@@ -104,8 +104,8 @@ func _ready() -> void:
 		if not save["gear"].has(_slot) or typeof(save["gear"][_slot]) != TYPE_DICTIONARY:
 			save["gear"][_slot] = {}
 	eggs_all = Eggs.build()
-	var model_name: String = OS.get_model().to_lower()
-	test_mode = model_name.begins_with("sdk_gphone") or model_name.find("emulator") >= 0 or OS.has_environment("GATES_TEST")
+	var model_name: String = OS.get_model_name().to_lower()
+	test_mode = model_name.begins_with("sdk_gphone") or model_name.find("emulator") >= 0 or OS.has_environment("GATES_TEST") or DisplayServer.get_name() == "headless"
 	_build_base()
 	ui = UIScript.new()
 	add_child(ui)
