@@ -112,6 +112,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 			max_hp *= em
 			atk *= lerpf(1.0, em, 0.6)
 			speed *= lerpf(1.0, em, 0.25)
+	if main != null and main.has_method("endless_curse_id"):
+		var cid: String = main.endless_curse_id()
+		if cid == "frenzy":
+			speed *= 1.18
+		if cid == "onslaught" and boss:
+			boss_skill_cd *= 0.8
 	if main != null and main.test_mode:
 		max_hp *= 0.45
 		atk *= 0.32

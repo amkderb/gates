@@ -28,6 +28,13 @@ const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
 const DAILY_REWARD_GOLD: int = 150
 const DAILY_REWARD_XP: int = 80
+const ENDLESS_CURSES: Array = [
+	{"id": "fragile", "name": "FRAGILE", "desc": "you take +20% damage"},
+	{"id": "swarm", "name": "SWARM", "desc": "+1 enemy in every wave"},
+	{"id": "frenzy", "name": "FRENZY", "desc": "enemies move +18% faster"},
+	{"id": "onslaught", "name": "ONSLAUGHT", "desc": "boss skills cool down 20% faster"},
+	{"id": "leech", "name": "LEECH", "desc": "floor-clear healing is halved"}
+]
 const DIFFICULTIES: Array = [
 	{"name": "NORMAL", "hp": 1.0, "atk": 1.0, "reward": 1.0},
 	{"name": "HARD", "hp": 1.35, "atk": 1.25, "reward": 1.3},
@@ -159,6 +166,11 @@ var boss_intro_t: float = 0.0
 var tutorial_active: bool = false
 var tutorial_step: int = -1
 var fov_punch: float = 0.0
+var boss_rush: bool = false
+var endless_curse: Dictionary = {}
+var hazards: Array = []
+var hazard_t: float = 0.0
+var hazard_marked: bool = false
 
 func _ready() -> void:
 	rng.randomize()
@@ -194,6 +206,8 @@ func _ready() -> void:
 	save["difficulty"] = int(clamp(int(dfv), 0, DIFFICULTIES.size() - 1))
 	if typeof(save.get("endless", false)) != TYPE_BOOL:
 		save["endless"] = false
+	if typeof(save.get("boss_rush", false)) != TYPE_BOOL:
+		save["boss_rush"] = false
 	if typeof(save.get("tut_done", false)) != TYPE_BOOL:
 		save["tut_done"] = false
 	var ebv: Variant = save.get("endless_best", 0)
@@ -284,8 +298,11 @@ func _clear_world() -> void:
 	temp_queue.clear()
 	temp_shadows.clear()
 	temp_ready_marked = false
+	hazards.clear()
+	hazard_t = 0.0
+	hazard_marked = false
 
-func _build_arena(accent: Color, floor_col: Color, fog_col: Color) -> void:
+func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
 	var cyl: CylinderMesh = CylinderMesh.new()
 	cyl.top_radius = 15.0
@@ -379,6 +396,155 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color) -> void:
 		p.emitting = true
 	if env_node != null and env_node.environment != null:
 		env_node.environment.fog_light_color = fog_col
+	_weather_spawn(weather)
+
+func _weather_spawn(weather: String) -> void:
+	if test_mode or weather == "":
+		return
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.amount = 40
+	p.lifetime = 7.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(15, 0.4, 15)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if weather == "snow":
+		p.direction = Vector3(0.2, -1, 0.1)
+		p.spread = 12.0
+		p.gravity = Vector3(0, -0.5, 0)
+		p.initial_velocity_min = 1.4
+		p.initial_velocity_max = 2.4
+		p.scale_amount_min = 0.35
+		p.scale_amount_max = 0.8
+		p.mesh = Fx._particle_mesh(Color(0.8, 0.92, 1.0, 0.7), 0.14)
+		p.position = Vector3(0, 8.0, 0)
+	elif weather == "embers":
+		p.amount = 36
+		p.lifetime = 5.0
+		p.direction = Vector3(0, 1, 0)
+		p.spread = 30.0
+		p.gravity = Vector3(0.3, 0.9, 0)
+		p.initial_velocity_min = 0.6
+		p.initial_velocity_max = 1.6
+		p.scale_amount_min = 0.3
+		p.scale_amount_max = 0.7
+		p.mesh = Fx._particle_mesh(Color(1.0, 0.55, 0.25, 0.8), 0.12)
+		p.position = Vector3(0, 1.0, 0)
+	elif weather == "ash":
+		p.amount = 34
+		p.lifetime = 8.0
+		p.direction = Vector3(0.3, -1, 0.2)
+		p.spread = 16.0
+		p.gravity = Vector3(0, -0.3, 0)
+		p.initial_velocity_min = 0.9
+		p.initial_velocity_max = 1.6
+		p.scale_amount_min = 0.3
+		p.scale_amount_max = 0.7
+		p.mesh = Fx._particle_mesh(Color(0.8, 0.5, 0.62, 0.6), 0.12)
+		p.position = Vector3(0, 8.0, 0)
+	else:
+		p.amount = 30
+		p.lifetime = 8.0
+		p.direction = Vector3(0.2, 1, 0.1)
+		p.spread = 40.0
+		p.gravity = Vector3(0, 0.2, 0)
+		p.initial_velocity_min = 0.3
+		p.initial_velocity_max = 0.9
+		p.scale_amount_min = 0.3
+		p.scale_amount_max = 0.8
+		p.mesh = Fx._particle_mesh(Color(1.0, 0.88, 0.55, 0.6), 0.12)
+		p.position = Vector3(0, 2.0, 0)
+	world.add_child(p)
+	p.emitting = true
+
+func _weather_for(g: int) -> String:
+	if g == 1:
+		return "snow"
+	if g == 2:
+		return "embers"
+	if g == 4:
+		return "motes"
+	if g == 5:
+		return "ash"
+	return "motes"
+
+func _roll_curse(floor_n: int) -> void:
+	if ENDLESS_CURSES.is_empty():
+		return
+	endless_curse = (ENDLESS_CURSES[rng.randi_range(0, ENDLESS_CURSES.size() - 1)] as Dictionary).duplicate()
+	gate["curse"] = str(endless_curse.get("id", ""))
+	bump_event("curse")
+	print("[GATES] CURSE %s" % str(endless_curse.get("id", "")))
+
+func endless_curse_id() -> String:
+	if not endless:
+		return ""
+	return str(endless_curse.get("id", ""))
+
+func _spawn_hazards() -> void:
+	if test_mode:
+		return
+	hazard_t = 0.0
+	hazard_marked = false
+	var kind: String = ""
+	var col: Color = Color(0.4, 0.85, 1.0)
+	if selected_gate == 1:
+		kind = "frost"
+		col = Color(0.55, 0.85, 1.0)
+	elif selected_gate == 2:
+		kind = "lava"
+		col = Color(1.0, 0.45, 0.2)
+	if kind == "":
+		return
+	var spots: Array = [Vector3(-6.0, 0, -3.0), Vector3(6.5, 0, 4.0)]
+	for sp in spots:
+		var pos: Vector3 = sp
+		var root: Node3D = Node3D.new()
+		root.position = Vector3(pos.x, 0.05, pos.z)
+		world.add_child(root)
+		var dm: StandardMaterial3D = Models.mat(Color(col.r, col.g, col.b, 0.22), col, 0.8, 0.4, 0.0, 0.24, true)
+		var disc: MeshInstance3D = Models.add_cyl(root, 2.4, 2.4, 0.05, dm, Vector3.ZERO)
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rm: StandardMaterial3D = Models.mat(col, col, 1.2, 0.3, 0.0, 0.6, true)
+		var ring: MeshInstance3D = Models.add_torus(root, 2.3, 2.45, rm, Vector3.ZERO)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hazards.append({"node": root, "pos": Vector3(pos.x, 0.0, pos.z), "radius": 2.4, "kind": kind, "col": col})
+
+func _update_hazards(delta: float) -> void:
+	if hazards.is_empty() or player == null:
+		return
+	for h in hazards:
+		var hd: Dictionary = h
+		var nd: Node3D = hd["node"]
+		if nd != null and is_instance_valid(nd):
+			nd.rotation.y += delta * 0.35
+	hazard_t -= delta
+	if hazard_t > 0.0:
+		return
+	hazard_t = 0.85
+	for h in hazards:
+		var hd2: Dictionary = h
+		var hp: Vector3 = hd2["pos"]
+		var d: float = Vector2(player.global_position.x - hp.x, player.global_position.z - hp.z).length()
+		if d <= float(hd2["radius"]):
+			if str(hd2["kind"]) == "lava":
+				if player.take_damage(5.0 + float(selected_gate) * 1.5, hp):
+					if not hazard_marked:
+						hazard_marked = true
+						print("[GATES] HAZARD")
+			else:
+				player.chill_t = max(player.chill_t, 0.5)
+
+func toggle_boss_rush() -> void:
+	save["boss_rush"] = not bool(save.get("boss_rush", false))
+	if bool(save["boss_rush"]) and bool(save.get("endless", false)):
+		save["endless"] = false
+		endless = false
+	boss_rush = bool(save["boss_rush"])
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_menu()
+		ui.toast("BOSS RUSH %s" % ("ON" if boss_rush else "OFF"), Color(1.0, 0.75, 0.5))
+	print("[GATES] BOSS_RUSH_MODE %s" % ("on" if boss_rush else "off"))
 
 func _build_hub_world() -> void:
 	_clear_world()
@@ -432,18 +598,27 @@ func start_gate(idx: int) -> void:
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
 	endless = bool(save.get("endless", false))
+	boss_rush = bool(save.get("boss_rush", false)) and not endless
+	endless_curse = {}
 	if endless:
 		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
 		gate["endless"] = true
 		endless_floor = 1
 		gate["waves"] = _endless_waves(endless_floor)
+		_roll_curse(endless_floor)
+	elif boss_rush:
+		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
+		gate["boss_rush"] = true
+		gate["waves"] = []
+		endless_floor = 0
 	else:
 		gate = GATES[selected_gate]
 		endless_floor = 0
 	get_tree().paused = false
 	_clear_world()
 	state = "gate"
-	_build_arena(gate["accent"], gate["floor"], gate["fog"])
+	_build_arena(gate["accent"], gate["floor"], gate["fog"], _weather_for(selected_gate))
+	_spawn_hazards()
 	player = PlayerScript.new()
 	world.add_child(player)
 	player.setup(self)
@@ -484,6 +659,11 @@ func start_gate(idx: int) -> void:
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 	if endless:
 		print("[GATES] ENDLESS %d" % endless_floor)
+		if not endless_curse.is_empty():
+			if ui != null:
+				ui.toast("CURSE: %s - %s" % [str(endless_curse.get("name", "")), str(endless_curse.get("desc", ""))], Color(1.0, 0.6, 0.45))
+	if boss_rush:
+		print("[GATES] BOSS_RUSH")
 	if not bool(save.get("tut_done", false)):
 		tutorial_active = true
 		tutorial_step = -1
@@ -619,6 +799,9 @@ func cycle_difficulty() -> void:
 func toggle_endless() -> void:
 	save["endless"] = not bool(save.get("endless", false))
 	endless = bool(save["endless"])
+	if endless:
+		save["boss_rush"] = false
+		boss_rush = false
 	SaveData.save_data(save)
 	if ui != null:
 		ui.refresh_menu()
@@ -879,6 +1062,8 @@ func _spawn_wave() -> void:
 	var w: Array = (gate["waves"] as Array)[wave_idx]
 	var melee_n: int = int(w[0])
 	var ranged_n: int = int(w[1])
+	if endless_curse_id() == "swarm":
+		melee_n += 1
 	var count: int = melee_n + ranged_n
 	var offset: float = rng.randf() * TAU
 	for i in range(count):
@@ -1677,8 +1862,10 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 	wave_idx = 0
 	endless_floor = floor_n + 1
 	gate["waves"] = _endless_waves(endless_floor)
+	_roll_curse(endless_floor)
 	if player != null and player.alive:
-		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.35)
+		var heal_frac: float = 0.18 if endless_curse_id() == "leech" else 0.35
+		player.hp = min(player.max_hp, player.hp + player.max_hp * heal_frac)
 	SaveData.save_data(save)
 	print("[GATES] ENDLESS %d" % endless_floor)
 
@@ -1696,6 +1883,9 @@ func _complete_gate(with_shadow: bool) -> void:
 		_finish_endless()
 	var g: Dictionary = gate
 	var dr: float = difficulty_reward_mult()
+	if boss_rush:
+		dr *= 1.25
+		bump_event("boss_rush_clear")
 	var gold_gain: int = int(round(float(g["reward_gold"]) * dr))
 	var xp_gain: int = int(round(float(g["reward_xp"]) * dr))
 	var clears: Array = save["clears"]
@@ -2426,6 +2616,7 @@ func _process(delta: float) -> void:
 		print("[GATES] MOVE")
 	if not player.alive:
 		return
+	_update_hazards(delta)
 	prune_t -= delta
 	if prune_t <= 0.0:
 		prune_t = 1.0

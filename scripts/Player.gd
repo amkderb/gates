@@ -31,6 +31,7 @@ var alpha_now: float = 1.0
 var moved_total: float = 0.0
 var dead_t: float = 0.0
 var dodge_anim: float = 0.0
+var chill_t: float = 0.0
 var alpha_target: float = 1.0
 var alpha_shown: float = 1.0
 
@@ -97,7 +98,8 @@ func take_damage(amount: float, from_pos: Vector3) -> bool:
 		return false
 	if invuln > 0.0 or dodge_t > 0.0:
 		return false
-	var dmg: float = max(1.0, amount * (1.0 - clamp(defense, 0.0, 0.78)))
+	var amp: float = 1.2 if (main != null and main.has_method("endless_curse_id") and main.endless_curse_id() == "fragile") else 1.0
+	var dmg: float = max(1.0, amount * amp * (1.0 - clamp(defense, 0.0, 0.78)))
 	hp -= dmg
 	invuln = 0.35
 	hit_flash = 0.45
@@ -137,6 +139,8 @@ func _process(delta: float) -> void:
 		Models.set_alpha(model["mats"] + [model["glow"]], alpha_now)
 	if bloodlust_t > 0.0:
 		bloodlust_t -= delta
+	if chill_t > 0.0:
+		chill_t = max(0.0, chill_t - delta)
 
 	var mv: Vector2 = main.get_move_input()
 	var dir: Vector3 = Vector3(mv.x, 0.0, mv.y)
@@ -149,7 +153,7 @@ func _process(delta: float) -> void:
 	else:
 		if dir.length() > 0.15:
 			dir = dir.normalized()
-			var spd: float = speed * (1.25 if bloodlust_t > 0.0 else 1.0)
+			var spd: float = speed * (1.25 if bloodlust_t > 0.0 else 1.0) * (0.72 if chill_t > 0.0 else 1.0)
 			vel = vel.lerp(dir * spd, clamp(12.0 * delta, 0.0, 1.0))
 			rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(14.0 * delta, 0.0, 1.0))
 		else:

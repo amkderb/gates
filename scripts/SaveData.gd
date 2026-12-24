@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "1.5"
+const VERSION := "1.6"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -48,6 +48,7 @@ static func default_data() -> Dictionary:
 		"quests": {},
 		"difficulty": 0,
 		"endless": false,
+		"boss_rush": false,
 		"endless_best": 0,
 		"tut_done": false,
 		"backup_date": "",

@@ -18,7 +18,9 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - Boss second phase: every boss enrages at half health (steady ground ring, darker glow, faster casts and movement).
 - Gear sets and loot beams (1.5): each rarity is a named set (Iron, Steel, Arcane, Dragon, Monarch); wearing 3 pieces of the same set gives +12% ATK and HP, shown in the gear panel. The selected spare item now shows its stat difference against what you have equipped, and gear drops shine with a soft rarity-coloured beam.
 - Boss health bar with quarter segments and an ENRAGED tag in phase two; off-screen enemy arrows around the edge of the screen point to enemies outside the view.
-- 254 hidden easter eggs with a daily hint and an egg log in Settings.
+- Boss Rush and endless curses (1.6): a BOSS RUSH toggle drops you straight onto the gate boss for 25% extra rewards, and every endless floor rolls a curse (FRAGILE, SWARM, FRENZY, ONSLAUGHT or LEECH) shown on entry.
+- Arena life: ambient weather per gate (snow in the ice gate, embers in the fire gate, drifting motes and ash elsewhere) and steady floor hazards - frost fields that slow you in the D gate, lava pools that burn in the C gate.
+- 260 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 
