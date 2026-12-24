@@ -1,6 +1,6 @@
 extends RefCounted
 
-# 155 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
+# 172 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
 # Found eggs are stored in the save file by id; hints never reveal the full trigger.
 
 static func build() -> Array:
@@ -30,7 +30,12 @@ static func build() -> Array:
 		["stat_point", [1, 5, 10], "Growth", "Spend {n} stat points."],
 		["shadow_kill", [1, 5, 20], "Soldier", "Let a shadow soldier land {n} kills."],
 		["sell_gear", [1, 5], "Merchant", "Sell {n} pieces of gear."],
-		["upgrade_shadow", [1, 5], "Commander", "Upgrade shadows {n} times."]
+		["upgrade_shadow", [1, 5], "Commander", "Upgrade shadows {n} times."],
+		["temp_arise", [1, 3, 6, 10, 20, 35], "Risen", "Raise {n} temporary shadows mid-gate."],
+		["pause_open", [1, 5, 15], "Breath", "Pause the gate {n} times."],
+		["camera_toggle", [1, 4, 10], "Eyes", "Switch camera view {n} times."],
+		["graphics_change", [1, 3, 6], "Tuner", "Change graphics settings {n} times."],
+		["quality_low", [1, 3], "Low Power", "Run the LOW quality preset {n} times."]
 	]
 	var id: int = 0
 	for g in groups:

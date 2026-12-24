@@ -105,6 +105,26 @@ done
 sleep 2
 shot 02-gate 0
 
+# Pause / resume test: II button (1238,37), RESUME (640,288)
+tap_d 1238 37
+for i in $(seq 1 20); do
+  sleep 1
+  dump_log
+  if mark "GATES] PAUSE"; then break; fi
+done
+sleep 1
+dump_log
+shot 02b-pause 0
+tap_d 640 288
+for i in $(seq 1 20); do
+  sleep 1
+  dump_log
+  if mark "GATES] RESUME"; then break; fi
+done
+sleep 1
+dump_log
+shot 02c-resume 0
+
 declare -A SHOT
 ITER=0
 ARISE_TAP_AT=0
@@ -147,6 +167,19 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   if mark "GATES] KILL" && [ -z "${SHOT[kill]:-}" ]; then
     SHOT[kill]=1
     shot 03-kill 0
+  fi
+  if mark "GATES] TEMP_READY" && ! mark "GATES] TEMP_ARISE"; then
+    NOW=$(date +%s)
+    if [ -z "${TEMP_TAP_AT:-}" ] || [ $((NOW - TEMP_TAP_AT)) -gt 5 ]; then
+      tap_d 1120 452
+      TEMP_TAP_AT=$NOW
+      echo "tapped TEMP ARISE"
+    fi
+  fi
+  if mark "GATES] TEMP_ARISE" && [ -z "${SHOT[temparise]:-}" ]; then
+    SHOT[temparise]=1
+    sleep 1
+    shot 03b-temp-arise 0
   fi
   if mark "GATES] WAVE 2" && [ -z "${SHOT[wave2]:-}" ]; then
     SHOT[wave2]=1
@@ -209,7 +242,7 @@ check() {
   if mark "$2"; then echo "$1: YES" >> "$OUT/checks.txt"; else echo "$1: NO" >> "$OUT/checks.txt"; fi
 }
 check boot "GATES] BOOT"
-check version "BOOT v1.0"
+check version "BOOT v1.1"
 check menu "GATES] MENU"
 check gate_start "GATES] GATE_START"
 check moved "GATES] MOVE"
@@ -226,6 +259,10 @@ check gate_clear "GATES] GATE_CLEAR"
 check level_up "GATES] LEVELUP"
 check loot "GATES] LOOT"
 check skill_used "GATES] SKILL"
+check paused "GATES] PAUSE"
+check resumed "GATES] RESUME"
+check temp_ready "GATES] TEMP_READY"
+check temp_arise "GATES] TEMP_ARISE"
 check menu_again_marker "GATES] MENU"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots

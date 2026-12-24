@@ -22,24 +22,46 @@ var name_str: String = "Shadow Soldier"
 var sid: int = 0
 var target = null
 var idle_t: float = 0.0
+var is_temp: bool = false
+var kind: String = "shadow"
+var hips_base: Vector3 = Vector3(0, 0.92, 0)
+var can_lean: bool = true
+var can_legs: bool = true
 
-func setup(main_ref, tier_v: int, atk_v: float, nm: String) -> void:
+func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow") -> void:
 	main = main_ref
 	tier = tier_v
 	atk = atk_v
 	name_str = nm
-	max_hp = 55.0 + float(tier) * 25.0
-	hp = max_hp
-	model = Models.build_shadow()
+	kind = kind_str
+	var gl: Color = Color(0.35, 0.9, 1.0)
+	if main != null and main.gate.has("accent"):
+		gl = main.gate["accent"]
+	if kind == "ranged":
+		model = Models.build_shaman(Color(0.07, 0.06, 0.14), gl)
+	elif kind == "melee":
+		model = Models.build_goblin(Color(0.08, 0.07, 0.15), gl)
+	else:
+		model = Models.build_shadow(gl)
 	add_child(model["root"])
 	model["root"].position = Vector3(0, -2.4, 0)
+	hips_base = (model["hips"] as Node3D).position
+	can_lean = model["hips"] != model["leg_l"]
+	can_legs = model["leg_l"] != model["hips"]
+	max_hp = 55.0 + float(tier) * 25.0
+	if is_temp:
+		max_hp = 38.0 + float(tier) * 12.0
+	hp = max_hp
+	# subtle blue rim: add a small glow orb above to mark it as a shadow
+	var gm: StandardMaterial3D = Models.mat(gl, gl, 1.6, 0.3, 0.0, 1.0, true)
+	var mark: MeshInstance3D = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func take_damage(dmg: float, from_pos: Vector3) -> void:
 	if not alive:
 		return
 	hp -= dmg
-	hit_flash = 0.12
-	Models.set_flash(model["mats"], true)
+	hit_flash = 0.4
 	var kd: Vector3 = global_position - from_pos
 	kd.y = 0.0
 	if kd.length() > 0.05:
@@ -56,7 +78,7 @@ func _process(delta: float) -> void:
 		rise_t -= delta
 		var r: Node3D = model["root"]
 		r.position.y = lerp(-2.4, 0.0, clamp(1.0 - rise_t / 0.9, 0.0, 1.0))
-		r.rotation.y = sin(anim_t * 20.0) * 0.08 * (rise_t / 0.9)
+		r.rotation.y = sin(anim_t * 9.0) * 0.06 * (rise_t / 0.9)
 		if rise_t <= 0.0:
 			rising = false
 			r.position.y = 0.0
@@ -65,9 +87,8 @@ func _process(delta: float) -> void:
 		return
 	attack_cd = max(0.0, attack_cd - delta)
 	if hit_flash > 0.0:
-		hit_flash -= delta
-		if hit_flash <= 0.0:
-			Models.set_flash(model["mats"], false)
+		hit_flash = max(0.0, hit_flash - delta)
+		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.4, 0.0, 1.0) * 0.6)
 	var vel_dir: Vector3 = Vector3.ZERO
 	target = main.get_shadow_target(self)
 	if target != null and is_instance_valid(target):
@@ -105,11 +126,16 @@ func _animate(delta: float) -> void:
 		var p: float = 1.0 - clamp(attack_anim / 0.3, 0.0, 1.0)
 		arm_r.rotation = Vector3(0.7 - p * 3.0, 0.0, -0.25)
 		arm_l.rotation = Vector3(0.4, 0.0, 0.2)
+		if can_lean:
+			hips.rotation = Vector3(-0.1 * sin(p * PI), 0.0, 0.0)
 	else:
 		var sw: float = sin(anim_t * 12.0) * 0.65 * moving
-		leg_l.rotation = Vector3(sw, 0.0, 0.0)
-		leg_r.rotation = Vector3(-sw, 0.0, 0.0)
+		if can_legs:
+			leg_l.rotation = Vector3(sw, 0.0, 0.0)
+			leg_r.rotation = Vector3(-sw, 0.0, 0.0)
 		arm_l.rotation = Vector3(-sw * 0.8, 0.0, 0.08)
 		arm_r.rotation = Vector3(sw * 0.5 - 0.25, 0.0, -0.08)
+		if can_lean:
+			hips.rotation = Vector3(-0.06 * moving, 0.0, 0.0)
 	var bob: float = absf(sin(anim_t * 12.0)) * 0.06 * moving + sin(anim_t * 3.0) * 0.04
-	hips.position = Vector3(0, 0.92 + bob, 0)
+	hips.position = Vector3(hips_base.x, hips_base.y + bob, hips_base.z)

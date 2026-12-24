@@ -1,7 +1,19 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "1.0"
+const VERSION := "1.1"
+
+static func default_settings() -> Dictionary:
+	return {
+		"quality": "MEDIUM",
+		"glow": true,
+		"shadows": false,
+		"particles": true,
+		"res_scale": 85,
+		"camera": "third",
+		"fov": 62,
+		"sfx": true
+	}
 
 static func default_data() -> Dictionary:
 	return {
@@ -27,7 +39,8 @@ static func default_data() -> Dictionary:
 		"eggs": {},
 		"counters": {},
 		"total_kills": 0,
-		"total_gold_earned": 0
+		"total_gold_earned": 0,
+		"settings": default_settings()
 	}
 
 static func load_data() -> Dictionary:
@@ -42,6 +55,15 @@ static func load_data() -> Dictionary:
 				var pd: Dictionary = parsed
 				for k in pd.keys():
 					d[k] = pd[k]
+	var defs: Dictionary = default_settings()
+	if typeof(d.get("settings")) != TYPE_DICTIONARY:
+		d["settings"] = defs
+	else:
+		var st: Dictionary = d["settings"]
+		for k in defs.keys():
+			if not st.has(k):
+				st[k] = defs[k]
+		d["settings"] = st
 	return d
 
 static func save_data(d: Dictionary) -> void:

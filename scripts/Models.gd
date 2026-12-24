@@ -19,20 +19,27 @@ static func mat(col: Color, emis: Color = Color(0, 0, 0), emis_e: float = 0.0, r
 	m.set_meta("base_emis_c", emis)
 	return m
 
-static func set_flash(mats: Array, on: bool) -> void:
+# Soft hit tint: a slow, low-energy warm glow (never a harsh white/red flash).
+# amount runs 0.0 (normal) to 1.0 (full tint). Callers fade it out gently.
+static func set_hit_tint(mats: Array, amount: float) -> void:
+	var a: float = clamp(amount, 0.0, 1.0)
 	for m in mats:
 		if m == null or not is_instance_valid(m):
 			continue
 		var mm: StandardMaterial3D = m
-		if on:
+		var e: float = float(mm.get_meta("base_emis_e", 0.0))
+		var base_c: Color = mm.get_meta("base_emis_c", Color(0, 0, 0))
+		if a > 0.01:
 			mm.emission_enabled = true
-			mm.emission = Color(1, 1, 1)
-			mm.emission_energy_multiplier = 1.6
+			mm.emission = base_c.lerp(Color(1.0, 0.94, 0.86), 0.45)
+			mm.emission_energy_multiplier = e + 0.3 * a
 		else:
-			var e: float = float(mm.get_meta("base_emis_e", 0.0))
 			mm.emission_enabled = e > 0.0
-			mm.emission = mm.get_meta("base_emis_c", Color(0, 0, 0))
+			mm.emission = base_c
 			mm.emission_energy_multiplier = e
+
+static func set_flash(mats: Array, on: bool) -> void:
+	set_hit_tint(mats, 0.3 if on else 0.0)
 
 static func set_alpha(mats: Array, alpha: float) -> void:
 	for m in mats:
@@ -99,6 +106,9 @@ static func add_torus(parent: Node3D, inner_r: float, outer_r: float, m: Materia
 	mesh.ring_segments = 8
 	return _attach(parent, mesh, m, pos)
 
+static func sprite_core_add(hips: Node3D, m_glow: Material) -> void:
+	add_sphere(hips, 0.055, m_glow, Vector3(0, 0.12, 0.18))
+
 static func add_blob(root: Node3D, size: float = 1.5, alpha: float = 0.42) -> MeshInstance3D:
 	var m: StandardMaterial3D = mat(Color(0, 0, 0, 1), Color(0, 0, 0), 0.0, 1.0, 0.0, alpha, true)
 	m.no_depth_test = false
@@ -128,6 +138,9 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	add_box(hips, Vector3(0.22, 0.15, 0.32), m_armor, Vector3(0.43, 0.56, 0))
 	add_box(hips, Vector3(0.62, 0.86, 0.04), m_cape, Vector3(0, 0.2, -0.21))
 	add_box(hips, Vector3(0.3, 0.14, 0.12), m_dark, Vector3(0, 0.62, 0.14))
+	sprite_core_add(hips, m_glow)
+	add_box(hips, Vector3(0.2, 0.045, 0.2), m_glow, Vector3(-0.43, 0.645, 0))
+	add_box(hips, Vector3(0.2, 0.045, 0.2), m_glow, Vector3(0.43, 0.645, 0))
 
 	var head: Node3D = Node3D.new()
 	head.position = Vector3(0, 0.64, 0)

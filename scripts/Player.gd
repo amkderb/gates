@@ -47,6 +47,9 @@ func apply_stats(max_hp_v: float, atk_v: float, crit_v: float, speed_v: float, d
 func facing() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 
+func eye_pos() -> Vector3:
+	return global_position + Vector3(0.0, 1.58, 0.0)
+
 func heal_full() -> void:
 	hp = max_hp
 
@@ -89,8 +92,7 @@ func take_damage(amount: float, from_pos: Vector3) -> bool:
 	var dmg: float = max(1.0, amount * (1.0 - clamp(defense, 0.0, 0.78)))
 	hp -= dmg
 	invuln = 0.35
-	hit_flash = 0.14
-	Models.set_flash(model["mats"], true)
+	hit_flash = 0.45
 	var kd: Vector3 = global_position - from_pos
 	kd.y = 0.0
 	if kd.length() > 0.05:
@@ -114,9 +116,8 @@ func _process(delta: float) -> void:
 	dodge_cd = max(0.0, dodge_cd - delta)
 	invuln = max(0.0, invuln - delta)
 	if hit_flash > 0.0:
-		hit_flash -= delta
-		if hit_flash <= 0.0:
-			Models.set_flash(model["mats"], false)
+		hit_flash = max(0.0, hit_flash - delta)
+		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.45, 0.0, 1.0) * 0.6)
 	if stealth_t > 0.0:
 		stealth_t -= delta
 		if stealth_t <= 0.0:

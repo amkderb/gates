@@ -3,22 +3,25 @@
 A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility renderer) for Ace.
 
 - 4 gates (E goblin, D ice, C fire, B shadow), each with waves of melee and ranged enemies and a boss.
-- Third-person 3D combat: touch joystick, attack combos, dodge, six skills with cooldowns, crits, hit flashes, damage numbers, screen shake, hit stop.
-- ARISE: kill a boss, tap ARISE, and its shadow rises as a soldier that fights for you (up to 3 active, upgradeable with gold).
+- Third-person or first-person 3D combat: touch joystick, attack combos, dodge, six skills with cooldowns, crits, soft hit tints, damage numbers, screen shake, hit stop.
+- Temp ARISE: every fallen enemy can be raised mid-gate as a temporary shadow soldier (up to 2 at once, this run only). Fell a gate boss, tap the ARISE prompt, and its shadow rises permanently as a soldier that fights for you (up to 3 active, upgradeable with gold).
+- Pause: pause button or the Android back button opens a real pause (the gate freezes) with settings and abandon. Back in the hub closes panels, then exits.
+- Graphics presets for low-end phones: LOW (glow, shadows, particles off, 65% resolution), MEDIUM (glow and particles, 85%), HIGH (everything, 100%). Glow, shadows and particles can also be toggled one by one, with a separate resolution slider (50-100%).
+- No harsh flashes: hits use a slow dark vignette and a soft tint; prompts are steady, never strobing.
 - Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities, rank E to S, daily quest + streak, save/load in `user://gates_save.json`.
-- 155 hidden easter eggs with a daily hint and an egg log in Settings.
+- 172 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 
 Every push to `main` runs `build.yml`, exports arm64 and arm32 debug APKs and publishes them to the rolling `latest` release.
 
-`gauntlet.yml` builds an x86_64 APK and drives it on an Android 13 emulator: boots to the menu, enters the E gate, moves, attacks, kills, reaches the boss, taps ARISE, clears the gate and returns to the hub, with screenshots and a logcat marker check list.
+`gauntlet.yml` builds an x86_64 APK and drives it on an Android 13 emulator: boots to the menu, enters the E gate, pauses and resumes, moves, attacks, kills, raises a temp shadow, reaches the boss, taps ARISE, clears the gate and returns to the hub, with screenshots and a logcat marker check list.
 
 ## Layout
 
-- `scripts/Main.gd` game manager: menu, gate waves, boss, ARISE, progression, save.
+- `scripts/Main.gd` game manager: menu, hub, gate waves, boss, ARISE, temp ARISE, pause, settings, graphics presets, camera, progression, save.
 - `scripts/Player.gd`, `Enemy.gd`, `Shadow.gd`, `Projectile.gd`, `Pickup.gd`: gameplay actors.
 - `scripts/Models.gd`: original low-poly characters built from Godot primitive meshes.
-- `scripts/UI.gd`, `HudCanvas.gd`, `Bar.gd`: menu, HUD, touch controls and panels.
-- `scripts/Fx.gd`: damage numbers and particle bursts.
+- `scripts/UI.gd`, `HudCanvas.gd`, `Bar.gd`: glossy menu, HUD, touch controls, shared settings view, pause box, panels.
+- `scripts/Fx.gd`: damage numbers and particle bursts (scaled by the quality setting).
 - `scripts/SaveData.gd`, `Eggs.gd`: persistence and the easter egg table.

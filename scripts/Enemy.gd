@@ -109,8 +109,7 @@ func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "pl
 	if not alive:
 		return
 	hp -= dmg
-	hit_flash = 0.12
-	Models.set_flash(model["mats"], true)
+	hit_flash = 0.4
 	var kd: Vector3 = global_position - from_pos
 	kd.y = 0.0
 	if kd.length() > 0.05:
@@ -151,9 +150,8 @@ func _process(delta: float) -> void:
 	if fear_t > 0.0:
 		fear_t -= delta
 	if hit_flash > 0.0:
-		hit_flash -= delta
-		if hit_flash <= 0.0:
-			Models.set_flash(model["mats"], false)
+		hit_flash = max(0.0, hit_flash - delta)
+		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.4, 0.0, 1.0) * 0.6)
 
 	var vel_dir: Vector3 = Vector3.ZERO
 	target = main.get_enemy_target(self)

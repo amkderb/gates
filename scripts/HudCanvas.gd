@@ -26,6 +26,14 @@ func _draw() -> void:
 		draw_arc(ac, 70.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clamp(atk_cd / 0.3, 0.0, 1.0)), 40, Color(1.0, 0.85, 0.4, 0.9), 8.0)
 	_draw_ctext("ATK", ac, 20, Color(1, 0.95, 0.95, 1))
 
+	# temp ARISE button (any fallen enemy this run) - steady, no pulsing
+	var tc: Vector2 = Vector2(1120, 452)
+	if main.temp_arise_available():
+		draw_circle(tc, 58.0, Color(0.03, 0.12, 0.18, 0.88))
+		draw_arc(tc, 56.0, 0.0, TAU, 44, Color(0.35, 0.85, 1.0, 0.85), 4.0)
+		_draw_ctext("ARISE", tc + Vector2(0, -6), 16, Color(0.72, 0.96, 1.0, 1))
+		_draw_ctext("x%d" % main.temp_arise_count(), tc + Vector2(0, 16), 13, Color(1.0, 0.86, 0.45, 1))
+
 	# dodge
 	var dc: Vector2 = Vector2(928, 640)
 	var dodge_cd: float = main.player.dodge_cd if main.player != null else 0.0
@@ -48,16 +56,13 @@ func _draw() -> void:
 		else:
 			_draw_ctext(main.skill_short(id), c, 13, Color(0.8, 0.96, 1.0, 1))
 
-	# arise prompt
+	# boss ARISE prompt - drawn solid and steady (no pulsing border)
 	if main.arise_pending:
-		var pulse: float = 0.5 + 0.5 * sin(t * 6.5)
 		var ar: Rect2 = Rect2(430, 260, 420, 140)
-		draw_rect(ar, Color(0.02, 0.1, 0.16, 0.9))
-		draw_rect(ar, Color(0.3, 0.85, 1.0, 0.55 + 0.4 * pulse), false, 6.0)
-		_draw_ctext("ARISE", Vector2(640, 318), 58, Color(0.65, 0.95, 1.0, 1))
-		_draw_ctext("extract the shadow", Vector2(640, 372), 15, Color(0.8, 0.95, 1.0, 0.8))
-
-	# level up / wave flicker label handled by UI labels
+		draw_rect(ar, Color(0.02, 0.1, 0.16, 0.92))
+		draw_rect(ar, Color(0.35, 0.85, 1.0, 0.85), false, 5.0)
+		_draw_ctext("ARISE", Vector2(640, 318), 58, Color(0.7, 0.96, 1.0, 1))
+		_draw_ctext("extract the shadow", Vector2(640, 372), 15, Color(0.82, 0.95, 1.0, 0.85))
 
 func _draw_ctext(txt: String, c: Vector2, fs: int, col: Color) -> void:
 	var font: Font = get_theme_default_font()

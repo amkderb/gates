@@ -84,6 +84,9 @@ var move_marked: bool = false
 var last_boss_name: String = "Boss Shadow"
 var last_boss_gate: int = 0
 var sid_counter: int = 1
+var temp_queue: Array = []
+var temp_shadows: Array = []
+var temp_ready_marked: bool = false
 
 func _ready() -> void:
 	rng.randomize()
@@ -107,6 +110,7 @@ func _ready() -> void:
 	var model_name: String = OS.get_model_name().to_lower()
 	test_mode = model_name.begins_with("sdk_gphone") or model_name.find("emulator") >= 0 or OS.has_environment("GATES_TEST") or DisplayServer.get_name() == "headless"
 	_build_base()
+	apply_graphics()
 	ui = UIScript.new()
 	add_child(ui)
 	ui.setup(self)
@@ -164,6 +168,9 @@ func _clear_world() -> void:
 	boss = null
 	hub_model = {}
 	domain_node = null
+	temp_queue.clear()
+	temp_shadows.clear()
+	temp_ready_marked = false
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color) -> void:
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
@@ -228,6 +235,17 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color) -> void:
 		var cr_mesh: MeshInstance3D = Models.add_sphere(world, 0.35 + 0.1 * float(i % 2), glow_mat, Vector3(cos(ca) * cr, 2.2 + float(i % 3) * 0.7, sin(ca) * cr))
 		cr_mesh.scale = Vector3(0.7, 1.6, 0.7)
 		cr_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# floor sigil: two steady accent rings at the center
+	var sig: StandardMaterial3D = Models.mat(Color(accent.r, accent.g, accent.b, 0.35), accent, 0.9, 0.4, 0.0, 0.4, true)
+	for sr in [2.1, 2.7]:
+		var sm: MeshInstance3D = Models.add_torus(world, float(sr) - 0.05, float(sr) + 0.05, sig, Vector3(0, 0.015, 0))
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# four obelisk pylons on the diagonals
+	for k in range(4):
+		var ka: float = float(k) / 4.0 * TAU + PI * 0.25
+		var kp: Vector3 = Vector3(cos(ka) * 6.2, 0, sin(ka) * 6.2)
+		Models.add_box(world, Vector3(0.5, 1.7, 0.5), pillar_mat, kp + Vector3(0, 0.85, 0))
+		Models.add_box(world, Vector3(0.16, 1.2, 0.16), glow_mat, kp + Vector3(0, 1.0, 0))
 	if not test_mode:
 		var p: CPUParticles3D = CPUParticles3D.new()
 		p.amount = 26
@@ -252,13 +270,35 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color) -> void:
 func _build_hub_world() -> void:
 	_clear_world()
 	_build_arena(Color(0.35, 0.9, 1.0), Color(0.035, 0.05, 0.08), Color(0.02, 0.04, 0.07))
+	# dais under the hunter
+	var dais_m: StandardMaterial3D = Models.mat(Color(0.05, 0.08, 0.12), Color(0, 0, 0), 0.0, 0.5, 0.3)
+	var dais: MeshInstance3D = Models.add_cyl(world, 2.6, 2.8, 0.24, dais_m, Vector3(0, 0.12, 3.5))
+	dais.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dais_r: StandardMaterial3D = Models.mat(Color(0.4, 0.9, 1.0), Color(0.4, 0.9, 1.0), 1.4, 0.3, 0.0, 0.9, true)
+	var dr: MeshInstance3D = Models.add_torus(world, 2.55, 2.75, dais_r, Vector3(0, 0.25, 3.5))
+	dr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# four gate rings behind the hunter, one per gate colour
+	var ring_pos: Array = [Vector3(-5.4, 1.6, 0.6), Vector3(-2.0, 1.6, -2.2), Vector3(2.0, 1.6, -2.2), Vector3(5.4, 1.6, 0.6)]
+	for gi in range(4):
+		var gc: Color = GATES[gi]["accent"]
+		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.5, 0.3, 0.0, 0.95, true)
+		var gr: MeshInstance3D = Models.add_torus(world, 0.82, 1.0, gm, ring_pos[gi])
+		gr.rotation_degrees = Vector3(90, 0, 0)
+		gr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var gm2: StandardMaterial3D = Models.mat(Color(gc.r, gc.g, gc.b, 0.2), gc, 1.0, 0.3, 0.0, 0.22, true)
+		gm2.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var gd: MeshInstance3D = Models.add_cyl(world, 0.8, 0.8, 0.06, gm2, ring_pos[gi])
+		gd.rotation_degrees = Vector3(90, 0, 0)
+		gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Models.add_box(world, Vector3(0.36, 0.5, 0.36), Models.mat(Color(0.05, 0.06, 0.1), Color(0, 0, 0), 0.0, 0.6, 0.3), ring_pos[gi] + Vector3(0, -1.35, 0))
 	hub_model = Models.build_hunter()
 	world.add_child(hub_model["root"])
-	hub_model["root"].position = Vector3(0, 0, 3.5)
+	hub_model["root"].position = Vector3(0, 0.24, 3.5)
 	hub_model["root"].rotation.y = 0.0
 
 func show_menu() -> void:
 	state = "menu"
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
 	_build_hub_world()
@@ -273,6 +313,7 @@ func start_gate(idx: int) -> void:
 	selected_gate = int(clamp(idx, 0, 3))
 	save["selected_gate"] = selected_gate
 	gate = GATES[selected_gate]
+	get_tree().paused = false
 	_clear_world()
 	state = "gate"
 	_build_arena(gate["accent"], gate["floor"], gate["fog"])
@@ -299,10 +340,14 @@ func start_gate(idx: int) -> void:
 	kill_marked = false
 	attack_marked = false
 	move_marked = false
+	temp_queue.clear()
+	temp_shadows.clear()
+	temp_ready_marked = false
 	prune_t = 1.0
 	joy_vec = Vector2.ZERO
 	apply_player_stats(true)
 	_spawn_active_shadows_at_start()
+	apply_camera_mode()
 	SaveData.save_data(save)
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 
@@ -629,6 +674,12 @@ func on_enemy_died(e, source: String) -> void:
 			_spawn_pickup("gold", 4 + selected_gate * 3 + rng.randi_range(0, 4), {}, pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
 		if rng.randf() < 0.16:
 			_spawn_pickup("gear", 0, _roll_gear(0), pos)
+		temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
+		if temp_queue.size() > 6:
+			temp_queue.pop_front()
+		if not temp_ready_marked:
+			temp_ready_marked = true
+			print("[GATES] TEMP_READY")
 	else:
 		save["bosses"] = int(save["bosses"]) + 1
 		bump_event("boss_kill")
@@ -691,7 +742,7 @@ func on_player_dodge(p) -> void:
 	print("[GATES] DODGE")
 
 func on_player_hit(p, dmg: float) -> void:
-	ui.flash_damage()
+	ui.damage_vignette()
 	Fx.damage_number(world, p.global_position + Vector3(0, 1.9, 0), "-%d" % int(round(dmg)), Color(1.0, 0.3, 0.3), false)
 	cam_shake = max(cam_shake, 0.4)
 	print("[GATES] PLAYER_HIT %d" % int(round(dmg)))
@@ -846,7 +897,7 @@ func _extract_shadow_at(pos: Vector3) -> void:
 	for a in _active_shadow_records():
 		active_ids.append(int(a.get("sid", 0)))
 	for s in shadows:
-		if is_instance_valid(s):
+		if is_instance_valid(s) and not s.is_temp:
 			if not active_ids.has(int(s.sid)):
 				Fx.smoke_rise(world, s.global_position, 12)
 				s.queue_free()
@@ -965,11 +1016,56 @@ func on_arise_tapped() -> void:
 	if state == "gate" and not result_pending and not gate_cleared and player != null and player.alive:
 		_complete_gate(true)
 
+func temp_arise_available() -> bool:
+	if state != "gate" or temp_queue.is_empty():
+		return false
+	if player == null or not player.alive:
+		return false
+	if result_pending or gate_cleared:
+		return false
+	if get_tree().paused:
+		return false
+	return true
+
+func temp_arise_count() -> int:
+	return temp_queue.size()
+
+func on_temp_arise_tapped() -> void:
+	if not temp_arise_available():
+		return
+	var rec: Dictionary = temp_queue.pop_back()
+	var pos: Vector3 = rec["pos"]
+	var kind_s: String = str(rec.get("kind", "melee"))
+	var sh = ShadowScript.new()
+	sh.is_temp = true
+	world.add_child(sh)
+	var atk_v: float = 11.0 + float(selected_gate) * 5.0 + float(save["level"]) * 0.9
+	var nm: String = "Risen Shaman" if kind_s == "ranged" else "Risen Goblin"
+	sh.setup(self, 1 + selected_gate, atk_v, nm, kind_s)
+	sh.sid = -1 - int(temp_shadows.size())
+	sh.global_position = Vector3(pos.x, 0.0, pos.z)
+	shadows.append(sh)
+	temp_shadows.append(sh)
+	var live: Array = []
+	for t2 in temp_shadows:
+		if is_instance_valid(t2) and t2.alive:
+			live.append(t2)
+	temp_shadows = live
+	while temp_shadows.size() > 2:
+		var old = temp_shadows.pop_front()
+		if is_instance_valid(old):
+			Fx.smoke_rise(world, old.global_position, 8)
+			old.queue_free()
+	Fx.smoke_rise(world, pos, 18)
+	bump_event("temp_arise")
+	print("[GATES] TEMP_ARISE")
+
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
 		return
 	gate_cleared = true
 	result_pending = true
+	get_tree().paused = false
 	set_joy(Vector2.ZERO)
 	var g: Dictionary = gate
 	var gold_gain: int = int(g["reward_gold"])
@@ -1011,6 +1107,7 @@ func return_to_hub() -> void:
 	if state != "gate":
 		return
 	state = "menu"
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
 	result_pending = false
@@ -1026,6 +1123,7 @@ func abandon_gate() -> void:
 	if state != "gate":
 		return
 	state = "menu"
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
 	result_pending = false
@@ -1116,6 +1214,7 @@ func reset_save() -> void:
 	selected_gate = 0
 	SaveData.save_data(save)
 	ensure_daily()
+	apply_graphics()
 	ui.refresh_menu()
 
 # ---------------- Text helpers ----------------
@@ -1166,6 +1265,124 @@ func skills_text() -> String:
 		var info: Dictionary = SKILL_INFO[id]
 		lines.append("%s  (%s)  -  cooldown %ds\n%s" % [str(info["name"]), str(info["short"]), int(info["cd"]), str(info["desc"])])
 	return "\n\n".join(lines)
+
+# ---------------- Pause / settings / camera ----------------
+
+func pause_game() -> void:
+	if state != "gate" or get_tree().paused:
+		return
+	get_tree().paused = true
+	set_joy(Vector2.ZERO)
+	bump_event("pause_open")
+	print("[GATES] PAUSE")
+
+func resume_game() -> void:
+	if not get_tree().paused:
+		return
+	get_tree().paused = false
+	print("[GATES] RESUME")
+
+func settings() -> Dictionary:
+	if typeof(save.get("settings")) != TYPE_DICTIONARY:
+		save["settings"] = SaveData.default_settings()
+	return save["settings"]
+
+func quality_preset(q: String) -> Dictionary:
+	if q == "LOW":
+		return {"glow": false, "shadows": false, "particles": false, "res_scale": 65}
+	if q == "HIGH":
+		return {"glow": true, "shadows": true, "particles": true, "res_scale": 100}
+	return {"glow": true, "shadows": false, "particles": true, "res_scale": 85}
+
+func set_quality(q: String) -> void:
+	q = q.to_upper()
+	if not ["LOW", "MEDIUM", "HIGH"].has(q):
+		return
+	var st: Dictionary = settings()
+	st["quality"] = q
+	var pre: Dictionary = quality_preset(q)
+	for k in pre.keys():
+		st[k] = pre[k]
+	bump_event("graphics_change")
+	if q == "LOW":
+		bump_event("quality_low")
+	apply_graphics()
+	SaveData.save_data(save)
+	print("[GATES] QUALITY %s" % q)
+	if ui != null:
+		ui.refresh_settings()
+
+func toggle_setting(key: String) -> void:
+	var st: Dictionary = settings()
+	if key == "camera":
+		st["camera"] = "first" if str(st.get("camera", "third")) != "first" else "third"
+		bump_event("camera_toggle")
+		apply_camera_mode()
+		print("[GATES] CAMERA %s" % str(st["camera"]))
+	else:
+		st[key] = not bool(st.get(key, true))
+		bump_event("graphics_change")
+		apply_graphics()
+		print("[GATES] SETTING %s %s" % [key, str(st[key])])
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_settings()
+
+func adjust_res(d: int) -> void:
+	var st: Dictionary = settings()
+	st["res_scale"] = int(clamp(int(st.get("res_scale", 85)) + 5 * d, 50, 100))
+	bump_event("graphics_change")
+	apply_graphics()
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_settings()
+
+func adjust_fov(d: int) -> void:
+	var st: Dictionary = settings()
+	st["fov"] = int(clamp(int(st.get("fov", 62)) + 4 * d, 48, 84))
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_settings()
+
+func apply_graphics() -> void:
+	var st: Dictionary = settings()
+	var q: String = str(st.get("quality", "MEDIUM"))
+	var low: bool = q == "LOW"
+	var glow_on: bool = bool(st.get("glow", true)) and not low
+	var sh_on: bool = bool(st.get("shadows", true)) and not low
+	var pt_on: bool = bool(st.get("particles", true)) and not low
+	var rs: int = int(clamp(int(st.get("res_scale", 85)), 50, 100))
+	if env_node != null and env_node.environment != null:
+		env_node.environment.glow_enabled = glow_on and not test_mode
+		env_node.environment.fog_enabled = not low and not test_mode
+	if dir_light != null:
+		dir_light.shadow_enabled = sh_on and not test_mode
+	if pt_on:
+		Fx.fx_scale = 0.55 if q == "MEDIUM" else 1.0
+	else:
+		Fx.fx_scale = 0.0
+	var sc: float = float(rs) / 100.0
+	if test_mode:
+		sc = min(sc, 0.6)
+	get_viewport().scaling_3d_scale = sc
+	apply_camera_mode()
+
+func apply_camera_mode() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var first: bool = str(settings().get("camera", "third")) == "first" and player.alive
+	if player.model.has("root") and is_instance_valid(player.model["root"]):
+		(player.model["root"] as Node3D).visible = not first
+
+func on_back_pressed() -> void:
+	if ui != null and ui.handle_back():
+		return
+	if state == "menu":
+		get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		on_back_pressed()
 
 # ---------------- Time effects ----------------
 
@@ -1272,6 +1489,12 @@ func _process(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
+	var st: Dictionary = settings()
+	var want_fov: float = 62.0
+	if state != "menu":
+		want_fov = float(st.get("fov", 62))
+	if absf(camera.fov - want_fov) > 0.05:
+		camera.fov = lerp(camera.fov, want_fov, clamp(delta * 6.0, 0.0, 1.0))
 	var shake_off: Vector3 = Vector3.ZERO
 	if cam_shake > 0.0:
 		cam_shake = max(0.0, cam_shake - delta * 2.6)
@@ -1281,14 +1504,23 @@ func _update_camera(delta: float) -> void:
 		camera.position = Vector3(sin(ang) * 11.5, 5.4, cos(ang) * 11.5)
 		camera.look_at(Vector3(0, 2.4, -4.5), Vector3.UP)
 	elif player != null:
-		var off_y: float = 10.6
-		var off_z: float = 10.2
-		if boss != null and is_instance_valid(boss) and boss.alive:
-			off_y = 11.8
-			off_z = 11.2
-		var want: Vector3 = player.global_position + Vector3(0.0, off_y, off_z)
-		camera.position = camera.position.lerp(want, clamp(delta * 5.0, 0.0, 1.0)) + shake_off
-		camera.look_at(player.global_position + Vector3(0.0, 1.3, -0.8), Vector3.UP)
+		var first: bool = str(st.get("camera", "third")) == "first" and player.alive
+		if player.model.has("root") and is_instance_valid(player.model["root"]):
+			(player.model["root"] as Node3D).visible = not first
+		if first:
+			var fwd: Vector3 = player.facing()
+			var eye: Vector3 = player.eye_pos() + fwd * 0.22
+			camera.position = camera.position.lerp(eye, clamp(delta * 16.0, 0.0, 1.0)) + shake_off * 0.35
+			camera.look_at(eye + fwd * 6.0 + Vector3(0.0, 0.55, 0.0), Vector3.UP)
+		else:
+			var off_y: float = 10.6
+			var off_z: float = 10.2
+			if boss != null and is_instance_valid(boss) and boss.alive:
+				off_y = 11.8
+				off_z = 11.2
+			var want: Vector3 = player.global_position + Vector3(0.0, off_y, off_z)
+			camera.position = camera.position.lerp(want, clamp(delta * 5.0, 0.0, 1.0)) + shake_off
+			camera.look_at(player.global_position + Vector3(0.0, 1.3, -0.8), Vector3.UP)
 
 func _animate_hub() -> void:
 	if hub_model.is_empty() or not hub_model.has("hips"):
