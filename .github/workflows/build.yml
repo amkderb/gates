@@ -1,0 +1,106 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK packages
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKM=""
+          for c in "$SDK"/cmdline-tools/*/bin/sdkmanager "$SDK"/cmdline-tools/bin/sdkmanager; do if [ -x "$c" ]; then SDKM="$c"; break; fi; done
+          echo "sdkmanager: $SDKM"
+          if [ -n "$SDKM" ]; then yes | "$SDKM" --licenses >/dev/null 2>&1 || true; "$SDKM" "platform-tools" "build-tools;36.1.0" "platforms;android-36" >/dev/null 2>&1 || true; fi
+          ls "$SDK/build-tools" || true
+      - name: Install Godot and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable" "$HOME/.config/godot" godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q -o godot.zip -d godot
+          BIN=$(find godot -maxdepth 2 -name 'Godot_v4.8-stable_linux.x86_64' | head -1)
+          cp "$BIN" godot/godot
+          chmod +x godot/godot
+          ./godot/godot --version || true
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+          mkdir -p tpl && unzip -q -o templates.tpz -d tpl
+          mv tpl/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          echo "4.8.stable" > "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
+          rm -rf templates.tpz tpl godot.zip
+          ls "$HOME/.local/share/godot/export_templates/4.8.stable" | head -20
+      - name: Keystore and Godot editor settings
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          for V in 4 4.8; do
+            F="$HOME/.config/godot/editor_settings-$V.tres"
+            {
+              echo '[gd_resource type="EditorSettings" format=3]'
+              echo ''
+              echo '[resource]'
+              echo "export/android/android_sdk_path = \"$ANDROID_SDK_ROOT\""
+              echo "export/android/java_sdk_path = \"$JAVA_HOME\""
+              echo "export/android/debug_keystore = \"$PWD/debug.keystore\""
+              echo 'export/android/debug_keystore_user = "androiddebugkey"'
+              echo 'export/android/debug_keystore_pass = "android"'
+              echo 'export/android/force_system_user = false'
+              echo 'export/android/shutdown_adb_on_exit = true'
+            } > "$F"
+          done
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Import project
+        run: |
+          mkdir -p out
+          ./godot/godot --headless --path . --import 2>&1 | tail -30 || true
+      - name: Export arm64
+        run: |
+          ./godot/godot --headless --path . --export-debug "Android ARM64" out/gates-arm64.apk 2>&1 | tail -40
+          ls -la out
+          test -s out/gates-arm64.apk
+      - name: Export arm32
+        run: |
+          ./godot/godot --headless --path . --export-debug "Android ARM32" out/gates-arm32.apk 2>&1 | tail -30 || true
+          ls -la out
+      - name: Verify and name the APKs
+        run: |
+          SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
+          echo "SHORT=$SHORT" >> "$GITHUB_ENV"
+          cp out/gates-arm64.apk "out/gates-arm64-$SHORT.apk"
+          cp out/gates-arm64.apk out/gates.apk
+          if [ -s out/gates-arm32.apk ]; then cp out/gates-arm32.apk "out/gates-arm32-$SHORT.apk"; fi
+          APKSIGNER="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "out/gates-arm64-$SHORT.apk" | head -12
+          sha256sum out/*.apk
+          ls -la out
+      - name: Publish latest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Gates APK
+          body: 'Gates, built from the latest commit. Use gates-arm64 on a 64-bit phone and gates-arm32 on an older 32-bit phone.'
+          files: |
+            out/gates-arm64-${{ env.SHORT }}.apk
+            out/gates.apk
+            out/gates-arm32-${{ env.SHORT }}.apk
+            out/gates-arm32.apk
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
