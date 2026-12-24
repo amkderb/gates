@@ -13,6 +13,7 @@ jobs:
         run: |
           gh release download latest --pattern gates17-upload.tar.gz --dir /tmp/up --clobber
           tar xzf /tmp/up/gates17-upload.tar.gz -C .
+          git checkout HEAD -- .github/workflows/build.yml .github/workflows/gauntlet.yml
           git status --short
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
