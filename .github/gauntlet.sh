@@ -257,9 +257,15 @@ if mark "GATES] GATE_CLEAR"; then
   shot 09b-hub 0
   sleep 1
   # codex panel open/close
-  tap_d 1120 218
+  tap_d 1058 218
   sleep 2
   shot 09b2-codex 0
+  tap_d 1090 83
+  sleep 1
+  # options panel open/close
+  tap_d 1182 218
+  sleep 2
+  shot 09b3-options 0
   tap_d 1090 83
   sleep 1
   # quick settings panel open/close (proves the audio sliders render)
@@ -305,6 +311,7 @@ check rankup "GATES] RANKUP"
 check combo "GATES] COMBO"
 check panel_settings "GATES] PANEL settings"
 check panel_codex "GATES] PANEL codex"
+check panel_options "GATES] PANEL options"
 check tutorial "GATES] TUTORIAL"
 check boss_intro "GATES] BOSS_INTRO"
 

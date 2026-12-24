@@ -156,6 +156,9 @@ var result_pending: bool = false
 var cam_shake: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var clock_t: float = 0.0
+var perf_acc: float = 0.0
+var perf_frames: int = 0
+var perf_downgraded: bool = false
 var skill_cds: Dictionary = {}
 var joy_vec: Vector2 = Vector2.ZERO
 var hub_model: Dictionary = {}
@@ -611,6 +614,9 @@ func show_menu() -> void:
 	print("[GATES] MENU")
 
 func start_gate(idx: int) -> void:
+	perf_acc = 0.0
+	perf_frames = 0
+	perf_downgraded = false
 	if state == "gate":
 		return
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
@@ -777,6 +783,8 @@ func add_xp(amount: int) -> int:
 func punch_fov(amount: float) -> void:
 	if test_mode:
 		return
+	if not bool(settings().get("shake", true)):
+		return
 	fov_punch = clamp(max(fov_punch, amount), 0.0, 5.0)
 
 func get_move_input() -> Vector2:
@@ -784,6 +792,19 @@ func get_move_input() -> Vector2:
 		return Vector2.ZERO
 	if boss_intro_t > 0.0 or state != "gate":
 		return Vector2.ZERO
+	if joy_vec.length() < 0.08:
+		var kx: float = 0.0
+		var kz: float = 0.0
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			kx -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			kx += 1.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			kz -= 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			kz += 1.0
+		if kx != 0.0 or kz != 0.0:
+			return Vector2(kx, kz).normalized()
 	return joy_vec
 
 func set_joy(v: Vector2) -> void:
@@ -1332,6 +1353,8 @@ func on_player_dodge(p) -> void:
 	print("[GATES] DODGE")
 
 func on_player_hit(p, dmg: float) -> void:
+	if not test_mode and bool(settings().get("haptics", true)):
+		Input.vibrate_handheld(40)
 	ui.damage_vignette()
 	combo_hits = 0
 	combo_timer = 0.0
@@ -1343,6 +1366,8 @@ func on_player_hit(p, dmg: float) -> void:
 	print("[GATES] PLAYER_HIT %d" % int(round(dmg)))
 
 func on_player_dead() -> void:
+	if not test_mode and bool(settings().get("haptics", true)):
+		Input.vibrate_handheld(160)
 	save["deaths"] = int(save.get("deaths", 0)) + 1
 	SaveData.save_data(save)
 	set_joy(Vector2.ZERO)
@@ -2579,7 +2604,14 @@ func set_quality(q: String) -> void:
 
 func toggle_setting(key: String) -> void:
 	var st: Dictionary = settings()
-	if key == "camera":
+	if key == "fps_cap":
+		var caps: Array = [30, 60, 120]
+		var cur: int = int(st.get("fps_cap", 60))
+		var idx: int = caps.find(cur)
+		st["fps_cap"] = int(caps[(idx + 1) % caps.size()])
+		apply_graphics()
+		print("[GATES] FPS_CAP %d" % int(st["fps_cap"]))
+	elif key == "camera":
 		st["camera"] = "first" if str(st.get("camera", "third")) != "first" else "third"
 		bump_event("camera_toggle")
 		apply_camera_mode()
@@ -2654,6 +2686,9 @@ func apply_graphics() -> void:
 		Fx.fx_scale = 0.55 if q == "MEDIUM" else 1.0
 	else:
 		Fx.fx_scale = 0.0
+	Fx.show_numbers = bool(st.get("dmg_numbers", true))
+	var fc: int = int(st.get("fps_cap", 60))
+	Engine.max_fps = fc if fc > 0 else 0
 	var sc: float = float(rs) / 100.0
 	if test_mode:
 		sc = min(sc, 0.6)
@@ -2718,6 +2753,19 @@ func _process(delta: float) -> void:
 		return
 	if not get_tree().paused and not test_mode:
 		save["play_sec"] = float(save.get("play_sec", 0.0)) + delta
+		perf_acc += delta
+		perf_frames += 1
+		if perf_acc >= 4.0:
+			var avg_fps: float = float(perf_frames) / max(perf_acc, 0.001)
+			perf_acc = 0.0
+			perf_frames = 0
+			if bool(settings().get("auto_quality", true)) and not perf_downgraded and avg_fps < 23.0:
+				if str(settings().get("quality", "MEDIUM")) != "LOW":
+					perf_downgraded = true
+					set_quality("LOW")
+					if ui != null:
+						ui.toast("AUTO QUALITY: LOW", Color(1.0, 0.86, 0.45))
+					print("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
 	if tutorial_active:
 		_tutorial_update()
 	for id in SKILL_IDS:
@@ -2805,7 +2853,10 @@ func _update_camera(delta: float) -> void:
 	var shake_off: Vector3 = Vector3.ZERO
 	if cam_shake > 0.0:
 		cam_shake = max(0.0, cam_shake - delta * 2.6)
-		shake_off = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), 0.0) * cam_shake * 0.35
+		if bool(st.get("shake", true)):
+			shake_off = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), 0.0) * cam_shake * 0.35
+		if not bool(st.get("shake", true)):
+			fov_punch = 0.0
 	if state == "menu":
 		var ang: float = sin(clock_t * 0.22) * 0.22
 		camera.position = Vector3(sin(ang) * 11.5, 5.4, cos(ang) * 11.5)

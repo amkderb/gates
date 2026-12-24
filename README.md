@@ -22,7 +22,8 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - Arena life: ambient weather per gate (snow in the ice gate, embers in the fire gate, drifting motes and ash elsewhere) and steady floor hazards - frost fields that slow you in the D gate, lava pools that burn in the C gate.
 - Shadow Command and shadow animations (1.7): a seventh skill, Shadow Command, orders every shadow to leap onto an enemy and fight harder and faster for a few seconds, while staggering enemies near you. Shadows now pounce from range with an airborne lunge and landing shockwave, wind up their strikes with a slash arc, lean and bank into their run, scan around when idle, and raise their weapons with a pulsing mark while commanded.
 - Codex and profile record (1.8): a CODEX panel tells the story in seven chapters that unlock as you clear gates, from the Awakening to the Eclipse Throne, alongside a profile record of gates cleared, enemies and bosses felled, deaths, gold earned, shadows extracted and shadow kills, best combo, endless best floor, achievements, eggs found and time spent in gates.
-- 268 hidden easter eggs with a daily hint and an egg log in Settings.
+- Options, accessibility and keyboard (1.9): an OPTIONS panel toggles screen shake (also the FOV punch), floating damage numbers, vibration, an FPS cap (30 / 60 / 120) and Auto Quality, which drops to LOW when the frame rate stays under 23 FPS. Keyboard controls work too (WASD or arrows to move, SPACE or J to attack, SHIFT or K to dodge, 1-7 for skills, ESC or P to pause), and the panel lists both touch and keyboard controls.
+- 270 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 

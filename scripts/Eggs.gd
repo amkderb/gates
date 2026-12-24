@@ -70,7 +70,8 @@ static func build() -> Array:
 		["curse", [1, 4, 10], "Oath", "Face {n} endless curses."],
 		["skill_command", [1, 5, 15], "Monarch's Word", "Command your shadow squad {n} times."],
 		["shadow_leap", [1, 5, 15], "Pounce", "Watch a shadow leap at an enemy {n} times."],
-		["panel_codex", [1, 5], "Chronicle", "Open the codex {n} times."]
+		["panel_codex", [1, 5], "Chronicle", "Open the codex {n} times."],
+		["panel_options", [1, 5], "Tuner II", "Open the options panel {n} times."]
 	]
 	var id: int = 0
 	for g in groups:

@@ -60,6 +60,7 @@ var ach_label: Label = null
 var eggs_label: Label = null
 var codex_story: Label = null
 var codex_stats: Label = null
+var opt_btns: Dictionary = {}
 var eggs_count_label: Label = null
 var reset_btn: Button = null
 var reset_armed: bool = false
@@ -455,10 +456,11 @@ func _build_menu() -> void:
 	claim_btn.visible = false
 
 	_mk_button(menu_root, "", Vector2(520, 150), Vector2(240, 92), 10, Callable(self, "_on_portal"), Color(0, 0, 0), true)
-	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(240, 48), 17, Callable(self, "_open_codex"))
+	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(116, 48), 16, Callable(self, "_open_codex"))
+	_mk_button(menu_root, "OPTIONS", Vector2(1124, 194), Vector2(116, 48), 16, Callable(self, "_open_panel").bind("options"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/268", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.8", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/270", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.9", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -586,7 +588,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/268", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/270", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -608,6 +610,24 @@ func _build_menu() -> void:
 	codex_stats = _mk_label(p_cx, "", Vector2(624, 84), Vector2(330, 540), 15, Color(0.86, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	codex_stats.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	codex_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var p_op: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
+	p_op.visible = false
+	panels["options"] = p_op
+	_mk_label(p_op, "OPTIONS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_op, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	_mk_label(p_op, "FEEL & PERFORMANCE", Vector2(32, 64), Vector2(600, 26), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	opt_btns["shake"] = _mk_button(p_op, "SCREEN SHAKE: ON", Vector2(32, 100), Vector2(280, 52), 17, Callable(self, "_on_toggle").bind("shake"))
+	opt_btns["dmg_numbers"] = _mk_button(p_op, "DAMAGE NUMBERS: ON", Vector2(324, 100), Vector2(310, 52), 17, Callable(self, "_on_toggle").bind("dmg_numbers"))
+	opt_btns["auto_quality"] = _mk_button(p_op, "AUTO QUALITY: ON", Vector2(646, 100), Vector2(300, 52), 17, Callable(self, "_on_toggle").bind("auto_quality"))
+	opt_btns["haptics"] = _mk_button(p_op, "VIBRATION: ON", Vector2(32, 164), Vector2(280, 52), 17, Callable(self, "_on_toggle").bind("haptics"))
+	opt_btns["fps_cap"] = _mk_button(p_op, "FPS CAP: 60", Vector2(324, 164), Vector2(310, 52), 17, Callable(self, "_on_toggle").bind("fps_cap"))
+	_mk_label(p_op, "Auto quality drops to LOW when the frame rate stays under 23 FPS.", Vector2(32, 228), Vector2(900, 24), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_op, "CONTROLS", Vector2(32, 276), Vector2(600, 26), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	var ctl_txt: String = "Touch: left stick moves, ATK attacks, DODGE rolls, and the seven buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed."
+	var ctl_lbl: Label = _mk_label(p_op, ctl_txt, Vector2(32, 306), Vector2(900, 150), 16, Color(0.86, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	ctl_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	ctl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 60), Vector2(980, 600), 0.98)
 	p_cr.visible = false
@@ -656,7 +676,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.8   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.9   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -906,6 +926,13 @@ func refresh_settings() -> void:
 		(wd["music_slider"] as HSlider).set_value_no_signal(float(mv))
 		(wd["sfx_val"] as Label).text = str(sv)
 		(wd["music_val"] as Label).text = str(mv)
+	if opt_btns.size() > 0:
+		_fmt_toggle(opt_btns["shake"], "SCREEN SHAKE", bool(st.get("shake", true)))
+		_fmt_toggle(opt_btns["dmg_numbers"], "DAMAGE NUMBERS", bool(st.get("dmg_numbers", true)))
+		_fmt_toggle(opt_btns["auto_quality"], "AUTO QUALITY", bool(st.get("auto_quality", true)))
+		_fmt_toggle(opt_btns["haptics"], "VIBRATION", bool(st.get("haptics", true)))
+		var fcb: Button = opt_btns["fps_cap"]
+		fcb.text = "FPS CAP: %d" % int(st.get("fps_cap", 60))
 	settings_refreshing = false
 
 func refresh_panels() -> void:
@@ -1036,6 +1063,8 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_achievements")
 	elif name_key == "codex":
 		main.bump_event("panel_codex")
+	elif name_key == "options":
+		main.bump_event("panel_options")
 
 func _close_panels() -> void:
 	for k in panels.keys():
@@ -1457,8 +1486,40 @@ func _logical(pos: Vector2) -> Vector2:
 			return (pos - off) / sc
 	return pos
 
+func _key_action(event: InputEventKey) -> bool:
+	if not event.pressed or event.echo:
+		return false
+	var kc: int = event.keycode
+	if kc >= KEY_1 and kc <= KEY_7:
+		var si: int = kc - KEY_1
+		if si < main.SKILL_IDS.size():
+			main.use_skill(str(main.SKILL_IDS[si]))
+			return true
+	if kc == KEY_SPACE or kc == KEY_J:
+		if main.player != null:
+			main.player.try_attack()
+		return true
+	if kc == KEY_SHIFT or kc == KEY_K:
+		if main.player != null:
+			main.player.try_dodge()
+		return true
+	if kc == KEY_ESCAPE or kc == KEY_P:
+		if pause_root.visible:
+			_on_resume()
+		else:
+			_on_pause()
+		return true
+	return false
+
 func _input(event: InputEvent) -> void:
-	if main == null or main.state != "gate":
+	if main == null:
+		return
+	if event is InputEventKey:
+		if main.state == "gate" and hud_root.visible and not pause_root.visible and not result_root.visible and not defeat_root.visible:
+			if _key_action(event):
+				return
+		return
+	if main.state != "gate":
 		return
 	if not hud_root.visible:
 		return

@@ -4,8 +4,11 @@ const Models = preload("res://scripts/Models.gd")
 
 # Scale for particle counts (set by Main from the quality setting). 0 means skip.
 static var fx_scale: float = 1.0
+static var show_numbers: bool = true
 
 static func damage_number(world: Node3D, pos: Vector3, txt: String, col: Color, big: bool) -> void:
+	if not show_numbers:
+		return
 	var l: Label3D = Label3D.new()
 	l.text = txt
 	l.font_size = 84 if big else 62

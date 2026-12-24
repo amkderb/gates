@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "1.8"
+const VERSION := "1.9"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -16,7 +16,12 @@ static func default_settings() -> Dictionary:
 		"sfx": true,
 		"sfx_vol": 80,
 		"music_vol": 45,
-		"fp_view": true
+		"fp_view": true,
+		"shake": true,
+		"dmg_numbers": true,
+		"auto_quality": true,
+		"haptics": true,
+		"fps_cap": 60
 	}
 
 static func default_data() -> Dictionary:
