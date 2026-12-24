@@ -1,6 +1,7 @@
 extends Node3D
 
 const Models = preload("res://scripts/Models.gd")
+const Fx = preload("res://scripts/Fx.gd")
 
 var main = null
 var kind: String = "melee"
