@@ -1,0 +1,24 @@
+name: Apply 1.6
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Gates 1.6 and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download latest --pattern gates16-upload.tar.gz --dir /tmp/up --clobber
+          tar xzf /tmp/up/gates16-upload.tar.gz -C .
+          git checkout HEAD -- .github/workflows/build.yml .github/workflows/gauntlet.yml 2>/dev/null || true
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/apply*.yml
+          git add -A
+          git commit -m "Gates 1.6: boss rush, endless curses, weather particles, arena hazards" || true
+          git push origin HEAD:main
+          for a in gates16-upload.tar.gz gates15-upload.tar.gz gates14-upload.tar.gz gates13b-upload.tar.gz gates13-upload.tar.gz gates12-upload.tar.gz gates-upload.tar.gz; do gh release delete-asset latest "$a" -y || true; done
