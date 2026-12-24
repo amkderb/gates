@@ -27,7 +27,7 @@ static func set_hit_tint(mats: Array, amount: float) -> void:
 		if m == null or not is_instance_valid(m):
 			continue
 		var mm: StandardMaterial3D = m
-		var e: float = float(mm.get_meta("base_emis_e", 0.0))
+		var e: float = float(mm.get_meta("base_emis_e", 0.0)) * float(mm.get_meta("emis_scale", 1.0))
 		var base_c: Color = mm.get_meta("base_emis_c", Color(0, 0, 0))
 		if a > 0.01:
 			mm.emission_enabled = true

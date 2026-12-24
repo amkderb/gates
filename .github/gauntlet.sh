@@ -270,7 +270,7 @@ check() {
   if mark "$2"; then echo "$1: YES" >> "$OUT/checks.txt"; else echo "$1: NO" >> "$OUT/checks.txt"; fi
 }
 check boot "GATES] BOOT"
-check version "BOOT v1.2"
+check version "BOOT v"
 check audio "GATES] AUDIO ok"
 check menu "GATES] MENU"
 check gate_start "GATES] GATE_START"

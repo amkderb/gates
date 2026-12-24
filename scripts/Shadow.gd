@@ -1,6 +1,7 @@
 extends Node3D
 
 const Models = preload("res://scripts/Models.gd")
+const Fx = preload("res://scripts/Fx.gd")
 
 var main = null
 var model: Dictionary = {}
@@ -77,12 +78,24 @@ func _process(delta: float) -> void:
 	if rising:
 		rise_t -= delta
 		var r: Node3D = model["root"]
-		r.position.y = lerp(-2.4, 0.0, clamp(1.0 - rise_t / 0.9, 0.0, 1.0))
-		r.rotation.y = sin(anim_t * 9.0) * 0.06 * (rise_t / 0.9)
+		var rp: float = clamp(1.0 - rise_t / 0.9, 0.0, 1.0)
+		var ease_in: float = 1.0 - pow(1.0 - rp, 3.0)
+		r.position.y = lerpf(-2.4, 0.0, ease_in)
+		r.rotation.y = sin(anim_t * 9.0) * 0.07 * (1.0 - rp)
+		# arms spread upward as the soldier claws out of the ground
+		var spread: float = sin(rp * PI)
+		(model["arm_l"] as Node3D).rotation = Vector3(-0.25 - 1.25 * spread, 0.0, 0.3 + 0.5 * spread)
+		(model["arm_r"] as Node3D).rotation = Vector3(-0.25 - 1.25 * spread, 0.0, -0.3 - 0.5 * spread)
+		if model.has("head"):
+			var hd: Node3D = model["head"]
+			if hd != model["hips"]:
+				hd.rotation = Vector3(-0.35 * (1.0 - rp), 0.0, 0.0)
 		if rise_t <= 0.0:
 			rising = false
 			r.position.y = 0.0
 			r.rotation.y = 0.0
+			if main != null and main.gate.has("accent"):
+				Fx.ring_pulse(main.world, global_position, main.gate["accent"], 2.2, 0.45)
 			main.on_shadow_ready(self)
 		return
 	attack_cd = max(0.0, attack_cd - delta)

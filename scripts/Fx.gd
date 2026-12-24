@@ -164,3 +164,164 @@ static func spark_burst(world: Node3D, pos: Vector3, col: Color, dir: Vector3, a
 static func _free_node_later(node) -> void:
 	if node != null and is_instance_valid(node):
 		node.queue_free()
+
+# --- 1.4 animation VFX: slash arcs, ground cracks, pillars, wind-up telegraphs ---
+
+static func slash_arc(world: Node3D, pos: Vector3, dir: Vector3, col: Color, radius: float = 2.4, arc_deg: float = 150.0, dur: float = 0.24, tilt: float = 0.0) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	var root: Node3D = Node3D.new()
+	root.position = pos + Vector3(0, 1.05, 0)
+	world.add_child(root)
+	var d: Vector3 = Vector3(dir.x, 0.0, dir.z)
+	if d.length() < 0.01:
+		d = Vector3(0, 0, 1)
+	d = d.normalized()
+	root.rotation.y = atan2(d.x, d.z)
+	root.rotation.z = tilt
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs: int = 18
+	var half: float = deg_to_rad(arc_deg) * 0.5
+	var inner: float = radius * 0.42
+	for i in range(segs):
+		var f0: float = float(i) / float(segs)
+		var f1: float = float(i + 1) / float(segs)
+		var a0: float = lerpf(-half, half, f0)
+		var a1: float = lerpf(-half, half, f1)
+		var r_in0: float = lerpf(radius, inner, sin(f0 * PI))
+		var r_in1: float = lerpf(radius, inner, sin(f1 * PI))
+		var p00: Vector3 = Vector3(sin(a0) * r_in0, 0.0, cos(a0) * r_in0)
+		var p01: Vector3 = Vector3(sin(a0) * radius, 0.0, cos(a0) * radius)
+		var p10: Vector3 = Vector3(sin(a1) * r_in1, 0.0, cos(a1) * r_in1)
+		var p11: Vector3 = Vector3(sin(a1) * radius, 0.0, cos(a1) * radius)
+		st.add_vertex(p00)
+		st.add_vertex(p01)
+		st.add_vertex(p11)
+		st.add_vertex(p00)
+		st.add_vertex(p11)
+		st.add_vertex(p10)
+	st.commit(mesh)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(col.r, col.g, col.b, 0.85)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = Color(col.r, col.g, col.b)
+	m.emission_energy_multiplier = 1.5
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	root.scale = Vector3(0.82, 1.0, 0.82)
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(root, "scale", Vector3(1.12, 1.0, 1.12), dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(m, "albedo_color:a", 0.0, dur).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(Callable(root, "queue_free"))
+
+static func ground_crack(world: Node3D, pos: Vector3, col: Color, radius: float = 3.0, dur: float = 0.9) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	ring_pulse(world, pos, col, radius, dur)
+	var root: Node3D = Node3D.new()
+	root.position = pos + Vector3(0, 0.06, 0)
+	world.add_child(root)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(col.r, col.g, col.b, 0.9)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.emission_enabled = true
+	m.emission = Color(col.r, col.g, col.b)
+	m.emission_energy_multiplier = 1.4
+	for i in range(7):
+		var ang: float = float(i) / 7.0 * TAU + 0.35
+		var ln: float = radius * (0.62 + 0.3 * float(i % 3) / 2.0)
+		var seg: MeshInstance3D = MeshInstance3D.new()
+		var bm: BoxMesh = BoxMesh.new()
+		bm.size = Vector3(0.09, 0.03, ln)
+		seg.mesh = bm
+		seg.material_override = m
+		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		seg.position = Vector3(sin(ang) * ln * 0.5, 0.0, cos(ang) * ln * 0.5)
+		seg.rotation.y = ang
+		root.add_child(seg)
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "albedo_color:a", 0.0, dur).set_delay(dur * 0.25)
+	tw.chain().tween_callback(Callable(root, "queue_free"))
+
+static func pillar_burst(world: Node3D, pos: Vector3, col: Color, radius: float = 1.4, height: float = 6.0, dur: float = 0.8) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	var root: Node3D = Node3D.new()
+	root.position = pos
+	world.add_child(root)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(col.r, col.g, col.b, 0.45)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = Color(col.r, col.g, col.b)
+	m.emission_energy_multiplier = 1.3
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = radius * 0.8
+	cyl.bottom_radius = radius
+	cyl.height = height
+	cyl.radial_segments = 16
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = cyl
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, height * 0.5, 0)
+	root.add_child(mi)
+	root.scale = Vector3(0.55, 0.05, 0.55)
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(root, "scale", Vector3(1.0, 1.0, 1.0), dur * 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(m, "albedo_color:a", 0.0, dur).set_ease(Tween.EASE_IN).set_delay(dur * 0.3)
+	tw.chain().tween_callback(Callable(root, "queue_free"))
+
+static func telegraph(world: Node3D, pos: Vector3, radius: float, col: Color, dur: float = 0.38) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	var root: Node3D = Node3D.new()
+	root.position = pos + Vector3(0, 0.05, 0)
+	world.add_child(root)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(col.r, col.g, col.b, 0.55)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var mesh: TorusMesh = TorusMesh.new()
+	mesh.inner_radius = 0.88
+	mesh.outer_radius = 1.0
+	mesh.rings = 28
+	mesh.ring_segments = 4
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	root.scale = Vector3(0.15, 1.0, 0.15)
+	var tw: Tween = root.create_tween()
+	tw.tween_property(root, "scale", Vector3(radius, 1.0, radius), dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.14)
+	tw.chain().tween_callback(Callable(root, "queue_free"))

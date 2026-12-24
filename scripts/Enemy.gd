@@ -39,6 +39,9 @@ var charge_t: float = 0.0
 var charge_dir: Vector3 = Vector3.ZERO
 var charge_hit: bool = false
 var add_cd: float = 8.0
+var enraged: bool = false
+var recoil_t: float = 0.0
+var cast_style: String = ""
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -141,11 +144,14 @@ func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "pl
 		return
 	hp -= dmg
 	hit_flash = 0.4
+	recoil_t = 0.16
 	var kd: Vector3 = global_position - from_pos
 	kd.y = 0.0
 	if kd.length() > 0.05:
 		knock += kd.normalized() * (1.4 if boss else 4.5)
 	_update_hp_bar()
+	if boss and not enraged and hp > 0.0 and hp <= max_hp * 0.5:
+		_enrage()
 	main.on_enemy_hit(self, dmg, crit, source)
 	if hp <= 0.0:
 		hp = 0.0
@@ -199,6 +205,8 @@ func _process(delta: float) -> void:
 	if hit_flash > 0.0:
 		hit_flash = max(0.0, hit_flash - delta)
 		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.4, 0.0, 1.0) * 0.6)
+	if recoil_t > 0.0:
+		recoil_t = max(0.0, recoil_t - delta)
 
 	var vel_dir: Vector3 = Vector3.ZERO
 	target = main.get_enemy_target(self)
@@ -256,6 +264,9 @@ func _process(delta: float) -> void:
 					attack_cd = 2.1 if boss else 1.7
 					windup_t = 0.38
 					attack_anim = 0.5
+					cast_style = "melee"
+					if main != null and main.world != null:
+						Fx.telegraph(main.world, global_position, reach + 0.9, Color(1.0, 0.45, 0.3), 0.38)
 			if dist > 0.01:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
 
@@ -268,6 +279,20 @@ func _process(delta: float) -> void:
 		var n: Vector3 = Vector3(p.x, 0, p.z).normalized() * 14.4
 		global_position = Vector3(n.x, 0, n.z)
 	_animate(delta)
+
+func _enrage() -> void:
+	enraged = true
+	speed *= 1.22
+	boss_skill_cd = min(boss_skill_cd, 1.2)
+	for m in model["mats"]:
+		if m != null and is_instance_valid(m):
+			var mm: StandardMaterial3D = m
+			var e: float = float(mm.get_meta("base_emis_e", 0.0))
+			if e > 0.0:
+				mm.set_meta("emis_scale", 1.45)
+				mm.emission_energy_multiplier = e * 1.45
+	if main != null:
+		main.on_boss_enrage(self)
 
 func _ring_cast(count: int, speed_v: float, dmg_v: float, col: Color) -> void:
 	var base: float = randf() * TAU
@@ -287,6 +312,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 	if boss_kind == "warden":
 		boss_skill_cd = 7.0
 		attack_anim = 0.7
+		cast_style = "nova"
 		_ring_cast(14, 9.0 * spd_mult, atk * 0.75, accent)
 		main.audio.play("skill", 0.85)
 		main.bump_event("boss_nova")
@@ -296,19 +322,24 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			boss_skill_cd = 7.5
 			attack_anim = 0.6
 			charge_wind = 0.55
+			cast_style = "charge"
 			Fx.ring_pulse(main.world, global_position, Color(1.0, 0.5, 0.25), 3.0, 0.45)
-			main.audio.play("skill", 0.6)
+			Fx.telegraph(main.world, global_position, 6.0, Color(1.0, 0.5, 0.25), 0.55)
+			main.bump_event("boss_charge")
 			print("[GATES] BOSS_CHARGE")
+			main.audio.play("skill", 0.6)
 		else:
 			boss_skill_cd = 6.0
 			attack_anim = 0.85
+			cast_style = "slam"
 			main.do_boss_slam(self, 5.0, atk * 1.35)
 			main.audio.play("slam")
 	elif boss_kind == "echo":
 		if add_cd <= 0.0:
 			add_cd = 10.0
 			boss_skill_cd = 5.0
-			attack_anim = 0.5
+			attack_anim = 0.6
+			cast_style = "summon"
 			for k in range(2):
 				var sa: float = float(k) * PI + rotation.y
 				var ap: Vector3 = global_position + Vector3(cos(sa) * 2.4, 0.0, sin(sa) * 2.4)
@@ -319,6 +350,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			print("[GATES] BOSS_ADDS")
 		else:
 			boss_skill_cd = 5.5
+			cast_style = "blink"
 			var ppos: Vector3 = global_position
 			if main != null and main.player != null:
 				ppos = main.player.global_position
@@ -336,6 +368,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 	elif boss_kind == "sovereign":
 		boss_skill_cd = 6.0
 		attack_anim = 0.75
+		cast_style = "nova"
 		_ring_cast(9, 11.0 * spd_mult, atk * 0.8, accent)
 		main.do_boss_slam(self, 3.4, atk * 1.1)
 		main.audio.play("skill", 1.3)
@@ -344,6 +377,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 	elif boss_kind == "monarch":
 		boss_skill_cd = 5.5
 		attack_anim = 0.8
+		cast_style = "nova"
 		_ring_cast(12, 8.5 * spd_mult, atk * 0.8, accent)
 		main.do_boss_slam(self, 4.8, atk * 1.25)
 		main.audio.play("slam")
@@ -352,6 +386,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 	else:
 		boss_skill_cd = 6.5
 		attack_anim = 0.85
+		cast_style = "slam"
 		main.do_boss_slam(self, 4.3, atk * 1.3)
 		main.audio.play("slam")
 
@@ -362,21 +397,48 @@ func _animate(delta: float) -> void:
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
 	var moving: float = clamp(vel.length() / max(speed, 0.1), 0.0, 1.0)
+	var bob: float = absf(sin(anim_t * 9.0)) * 0.05 * moving + sin(anim_t * 2.1) * 0.02
+	var recoil: float = clamp(recoil_t / 0.16, 0.0, 1.0)
+	if windup_t > 0.0:
+		# anticipation: weapon arm raised high and back, weight shifted back
+		var wu: float = clamp(1.0 - windup_t / 0.38, 0.0, 1.0)
+		arm_r.rotation = Vector3(lerpf(0.2, -2.35, wu), 0.0, -0.25 - 0.25 * wu)
+		arm_l.rotation = Vector3(0.45 - 0.5 * wu, 0.0, 0.25)
+		if can_lean:
+			hips.rotation = Vector3(0.13 * wu + 0.22 * recoil, 0.0, 0.0)
+		hips.position = Vector3(hips_base.x, hips_base.y - 0.05 * wu + bob, hips_base.z)
+		return
 	if attack_anim > 0.0:
 		attack_anim -= delta
 		var p: float = 1.0 - clamp(attack_anim / 0.5, 0.0, 1.0)
-		arm_r.rotation = Vector3(0.8 - p * 3.2, 0.0, -0.2)
-		arm_l.rotation = Vector3(0.4, 0.0, 0.2)
-		if can_lean:
-			hips.rotation = Vector3(-0.14 * sin(p * PI), 0.0, 0.0)
-	else:
-		var sw: float = sin(anim_t * 9.0) * 0.55 * moving
+		var hitp: float = clamp((p - 0.15) / 0.45, 0.0, 1.0)
+		var arc: float = sin(hitp * PI)
+		if cast_style == "nova" or cast_style == "summon" or cast_style == "blink":
+			# both arms flung wide
+			arm_r.rotation = Vector3(-0.5 - 1.4 * arc, 0.0, -0.9 - 0.5 * arc)
+			arm_l.rotation = Vector3(-0.5 - 1.4 * arc, 0.0, 0.9 + 0.5 * arc)
+			if can_lean:
+				hips.rotation = Vector3(0.16 * arc + 0.22 * recoil, 0.0, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y + 0.1 * arc + bob, hips_base.z)
+		else:
+			# slam / strike: raise then slam down
+			var sw: float = lerpf(-2.2, 1.15, hitp) if p > 0.15 else lerpf(0.5, -2.2, p / 0.15)
+			arm_r.rotation = Vector3(sw, 0.0, -0.22)
+			arm_l.rotation = Vector3(0.5 - 0.9 * hitp, 0.0, 0.24)
+			if can_lean:
+				hips.rotation = Vector3(-0.2 * (1.0 - hitp) * arc + 0.28 * hitp * (1.0 - hitp) + 0.22 * recoil, 0.0, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.08 * hitp + bob, hips_base.z)
 		if leg_l != hips:
-			leg_l.rotation = Vector3(sw, 0.0, 0.0)
-			leg_r.rotation = Vector3(-sw, 0.0, 0.0)
-		arm_l.rotation = Vector3(-sw * 0.7, 0.0, 0.05)
-		arm_r.rotation = Vector3(sw * 0.5 - 0.15, 0.0, -0.05)
-		if can_lean:
-			hips.rotation = Vector3(-0.07 * moving, 0.0, 0.0)
-	var bob: float = absf(sin(anim_t * 9.0)) * 0.05 * moving + sin(anim_t * 2.1) * 0.02
-	hips.position = Vector3(hips_base.x, hips_base.y + bob, hips_base.z)
+			leg_l.rotation = Vector3(0.3 * hitp, 0.0, 0.0)
+			leg_r.rotation = Vector3(-0.3 * hitp, 0.0, 0.0)
+		return
+	var sw2: float = sin(anim_t * 9.0) * 0.58 * moving
+	if leg_l != hips:
+		leg_l.rotation = Vector3(sw2, 0.0, 0.0)
+		leg_r.rotation = Vector3(-sw2, 0.0, 0.0)
+	var breathe: float = sin(anim_t * 1.7)
+	arm_l.rotation = Vector3(-sw2 * 0.7 + breathe * 0.03, 0.0, 0.05 + breathe * 0.015)
+	arm_r.rotation = Vector3(sw2 * 0.5 - 0.15 + breathe * 0.03, 0.0, -0.05)
+	if can_lean:
+		hips.rotation = Vector3(-0.08 * moving + 0.26 * recoil, 0.0, 0.0)
+	hips.position = Vector3(hips_base.x, hips_base.y + bob - 0.05 * recoil, hips_base.z)

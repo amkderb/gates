@@ -157,6 +157,7 @@ var endless_floor: int = 1
 var boss_intro_t: float = 0.0
 var tutorial_active: bool = false
 var tutorial_step: int = -1
+var fov_punch: float = 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -546,9 +547,19 @@ func add_xp(amount: int) -> int:
 		set_event_value("level_up", int(save["level"]))
 	if ups > 0:
 		apply_player_stats(true)
+		punch_fov(1.8)
+		if audio != null:
+			audio.play("levelup", 1.0, 0.72)
 		if ui != null:
 			ui.banner("LEVEL UP - LEVEL %d" % int(save["level"]), Color(1.0, 0.85, 0.4), 1.8)
+			if ui.has_method("show_levelup"):
+				ui.show_levelup(int(save["level"]))
 	return ups
+
+func punch_fov(amount: float) -> void:
+	if test_mode:
+		return
+	fov_punch = clamp(max(fov_punch, amount), 0.0, 5.0)
 
 func get_move_input() -> Vector2:
 	if player == null or not player.alive:
@@ -917,6 +928,8 @@ func enemy_melee_hit(e, reach: float, atk_v: float) -> void:
 
 func do_boss_slam(e, radius: float, dmg: float) -> void:
 	Fx.ring_pulse(world, e.global_position, Color(1.0, 0.4, 0.25), radius * 1.25, 0.55)
+	Fx.ground_crack(world, e.global_position, Color(1.0, 0.5, 0.3), radius * 1.05, 0.7)
+	punch_fov(2.6)
 	cam_shake = max(cam_shake, 0.9)
 	hitstop(0.05)
 	if player != null and player.alive:
@@ -942,6 +955,7 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 	if crit:
 		Fx.damage_number(world, pos, "%d!" % int(round(dmg)), Color(1.0, 0.85, 0.3), true)
 		bump_event("crit")
+		punch_fov(0.7)
 		Fx.ring_pulse(world, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.86, 0.4), 1.9, 0.22)
 	else:
 		Fx.damage_number(world, pos, str(int(round(dmg))), Color(1, 1, 1), false)
@@ -967,6 +981,7 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 					audio.play("combo", 1.0 + float(th) * 0.004, 0.8)
 				if int(th) >= 25 and ui != null:
 					ui.toast("COMBO x%d!" % int(th), Color(1.0, 0.88, 0.45))
+					punch_fov(1.2)
 	cam_shake = max(cam_shake, 0.16)
 	hitstop(0.02)
 
@@ -1055,13 +1070,31 @@ func on_player_attack(p) -> void:
 				continue
 		damage_enemy(e, dmg, is_crit, p.global_position, "player", true)
 		hit_any = true
+	var ac: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
+	var arc_col: Color = Color(0.68, 0.95, 1.0)
+	var arc_tilt: float = -0.85
+	var arc_rad: float = 2.5
+	var arc_deg: float = 155.0
+	if p.combo == 1:
+		arc_col = Color(1.0, 0.9, 0.55)
+		arc_tilt = 0.12
+		arc_rad = 2.7
+		arc_deg = 190.0
+	elif p.combo == 2:
+		arc_col = ac.lerp(Color(1.0, 1.0, 1.0), 0.3)
+		arc_tilt = 0.7
+		arc_rad = 3.1
+		arc_deg = 215.0
+	Fx.slash_arc(world, p.global_position + p.facing() * 0.5, p.facing(), arc_col, arc_rad, arc_deg, 0.24, arc_tilt)
 	if hit_any:
 		cam_shake = max(cam_shake, 0.35)
 		hitstop(0.035)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.7 if p.combo == 2 else 2.1, 0.25)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.5, Color(1.0, 0.88, 0.5), 1.3, 0.18)
+		if p.combo == 2:
+			bump_event("combo_finish")
+			punch_fov(1.0)
 	else:
-		var ac: Color = gate["accent"]
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.3, Color(ac.r, ac.g, ac.b, 0.55), 1.5, 0.16)
 
 func on_player_dodge(p) -> void:
@@ -1077,6 +1110,7 @@ func on_player_hit(p, dmg: float) -> void:
 	combo_timer = 0.0
 	Fx.damage_number(world, p.global_position + Vector3(0, 1.9, 0), "-%d" % int(round(dmg)), Color(1.0, 0.3, 0.3), false)
 	cam_shake = max(cam_shake, 0.4)
+	punch_fov(1.2)
 	if audio != null:
 		audio.play("hurt", 1.0, 0.85)
 	print("[GATES] PLAYER_HIT %d" % int(round(dmg)))
@@ -1153,8 +1187,11 @@ func use_skill(id: String) -> void:
 	bump_event("skill_use")
 	if id == "ruler":
 		cam_shake = 0.4
+		punch_fov(1.6)
 		var rad: float = 11.0 + float(lv - 1) * 1.0
 		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.85, 1.0), rad, 0.5)
+		Fx.ring_pulse(world, player.global_position, Color(0.75, 0.95, 1.0), rad * 0.62, 0.4)
+		Fx.ground_crack(world, player.global_position, Color(0.4, 0.85, 1.0), rad * 0.55, 0.6)
 		if audio != null:
 			audio.play("ruler", 1.0, 0.85)
 		for e in enemies:
@@ -1170,6 +1207,7 @@ func use_skill(id: String) -> void:
 		var sdur: float = 4.0 + 0.8 * float(lv - 1)
 		player.start_stealth(sdur)
 		Fx.smoke_rise(world, player.global_position, 14)
+		Fx.ring_pulse(world, player.global_position, Color(0.6, 0.9, 1.0), 2.6, 0.45)
 		if audio != null:
 			audio.play("stealth", 1.0, 0.8)
 		print("[GATES] SKILL stealth")
@@ -1195,6 +1233,9 @@ func use_skill(id: String) -> void:
 					damage_enemy(e, player.atk * (0.8 + 0.2 * float(lv - 1)) * power, false, from, "skill", true)
 		Fx.ring_pulse(world, from, Color(0.4, 0.9, 1.0), 2.4, 0.3)
 		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.9, 1.0), 2.4, 0.3)
+		Fx.slash_arc(world, from + dir * 2.2, dir, Color(0.55, 0.95, 1.0), 3.0, 55.0, 0.26, 0.0)
+		Fx.slash_arc(world, player.global_position - dir * 0.4, dir, Color(0.8, 0.97, 1.0), 2.2, 90.0, 0.22, -0.4)
+		punch_fov(0.9)
 		print("[GATES] SKILL dash")
 	elif id == "bloodlust":
 		player.bloodlust_t = 6.0 + 1.0 * float(lv - 1)
@@ -1202,6 +1243,8 @@ func use_skill(id: String) -> void:
 			if is_instance_valid(e) and e.alive:
 				e.apply_fear(6.0 + 1.0 * float(lv - 1))
 		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.2, 0.25), 8.0, 0.5)
+		Fx.ground_crack(world, player.global_position, Color(1.0, 0.25, 0.3), 3.4, 0.6)
+		punch_fov(1.4)
 		if audio != null:
 			audio.play("bloodlust", 1.0, 0.85)
 		print("[GATES] SKILL bloodlust")
@@ -1220,6 +1263,9 @@ func use_skill(id: String) -> void:
 			domain_node.queue_free()
 		domain_radius = 7.0 + 0.7 * float(lv - 1)
 		domain_node = _make_domain_visual(domain_radius)
+		Fx.pillar_burst(world, player.global_position, Color(0.65, 0.42, 1.0), domain_radius * 0.55, 9.0, 0.9)
+		Fx.ground_crack(world, player.global_position, Color(0.65, 0.42, 1.0), domain_radius * 0.8, 0.9)
+		punch_fov(2.2)
 		domain_timer = 6.0 + 0.8 * float(lv - 1)
 		domain_tick = 0.0
 		if audio != null:
@@ -1422,6 +1468,21 @@ func upgrade_squad() -> bool:
 	print("[GATES] SQUAD lv%d" % (lv + 1))
 	return true
 
+func on_boss_enrage(e) -> void:
+	if e == null or not is_instance_valid(e):
+		return
+	Fx.ring_pulse(world, e.global_position, Color(1.0, 0.45, 0.3), 7.0, 0.7)
+	Fx.ground_crack(world, e.global_position, Color(1.0, 0.45, 0.3), 4.2, 0.8)
+	Fx.smoke_rise(world, e.global_position, 16)
+	punch_fov(2.0)
+	cam_shake = max(cam_shake, 0.65)
+	bump_event("boss_enrage")
+	if ui != null:
+		ui.banner("BOSS ENRAGED", Color(1.0, 0.45, 0.35), 1.6)
+	if audio != null:
+		audio.play("boss", 1.15, 0.85)
+	print("[GATES] BOSS_PHASE2")
+
 # ---------------- Projectiles ----------------
 
 func spawn_enemy_projectile(pos: Vector3, vel: Vector3, atk_v: float, owner_node) -> void:
@@ -1479,6 +1540,13 @@ func on_arise_tapped() -> void:
 		return
 	arise_pending = false
 	arise_timer = 0.0
+	var acc0: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
+	Fx.ground_crack(world, arise_pos, acc0, 3.6, 1.1)
+	Fx.pillar_burst(world, arise_pos, acc0.lerp(Color(0.4, 0.9, 1.0), 0.5), 2.4, 10.0, 0.95)
+	Fx.ring_pulse(world, arise_pos, Color(0.6, 0.95, 1.0), 6.0, 0.7)
+	punch_fov(2.4)
+	slow_motion(0.5, 0.4)
+	cam_shake = max(cam_shake, 0.7)
 	_extract_shadow_at(arise_pos)
 	bump_event("arise")
 	if audio != null:
@@ -2274,6 +2342,8 @@ func _process(delta: float) -> void:
 	clock_t += delta
 	if boss_intro_t > 0.0:
 		boss_intro_t = max(0.0, boss_intro_t - delta)
+	if fov_punch > 0.0:
+		fov_punch = max(0.0, fov_punch - delta * 15.0)
 	_update_camera(delta)
 	if state == "menu":
 		_animate_hub()
@@ -2360,7 +2430,7 @@ func _update_camera(delta: float) -> void:
 	var st: Dictionary = settings()
 	var want_fov: float = 62.0
 	if state != "menu":
-		want_fov = float(st.get("fov", 62))
+		want_fov = float(st.get("fov", 62)) + fov_punch
 	if absf(camera.fov - want_fov) > 0.05:
 		camera.fov = lerp(camera.fov, want_fov, clamp(delta * 6.0, 0.0, 1.0))
 	var shake_off: Vector3 = Vector3.ZERO

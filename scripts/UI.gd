@@ -103,6 +103,13 @@ var backup_btn: Button = null
 var restore_btn: Button = null
 var restore_armed: bool = false
 var rankup_lock: float = 0.0
+var fade_rect: ColorRect = null
+var lvl_root: Control = null
+var lvl_panel: Control = null
+var lvl_label: Label = null
+var lvl_sub_label: Label = null
+var lvl_tw: Tween = null
+var menu_shield: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -113,7 +120,65 @@ func setup(main_ref) -> void:
 	_build_hud()
 	_build_menu()
 	_build_overlays()
+	_build_fade()
 	show_menu()
+
+func _build_fade() -> void:
+	var fl: CanvasLayer = CanvasLayer.new()
+	fl.layer = 30
+	add_child(fl)
+	fade_rect = ColorRect.new()
+	fade_rect.position = Vector2.ZERO
+	fade_rect.size = Vector2(1280, 720)
+	fade_rect.color = Color(0.01, 0.015, 0.03, 0.0)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fl.add_child(fade_rect)
+
+func fade_in() -> void:
+	if fade_rect == null or not is_instance_valid(fade_rect):
+		return
+	fade_rect.color.a = 0.92
+	var tw: Tween = fade_rect.create_tween()
+	tw.tween_property(fade_rect, "color:a", 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+func _anim_panel(p: Control) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	if p.has_meta("anim_tw"):
+		var old_tw: Variant = p.get_meta("anim_tw")
+		if old_tw != null and old_tw is Tween and (old_tw as Tween).is_valid():
+			(old_tw as Tween).kill()
+	var target: Vector2 = p.get_meta("base_pos", p.position)
+	p.set_meta("base_pos", target)
+	p.position = target + Vector2(28, 0)
+	p.modulate.a = 0.0
+	var tw: Tween = p.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(p, "position", target, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(p, "modulate:a", 1.0, 0.18)
+	p.set_meta("anim_tw", tw)
+
+func show_levelup(level: int) -> void:
+	if lvl_root == null or lvl_panel == null:
+		return
+	if lvl_label != null:
+		lvl_label.text = "LEVEL %d" % level
+	if lvl_tw != null and lvl_tw.is_valid():
+		lvl_tw.kill()
+	lvl_root.visible = true
+	lvl_root.modulate.a = 0.0
+	lvl_panel.position = Vector2(-8, 122)
+	lvl_tw = lvl_root.create_tween()
+	lvl_tw.set_parallel(true)
+	lvl_tw.tween_property(lvl_root, "modulate:a", 1.0, 0.18)
+	lvl_tw.tween_property(lvl_panel, "position", Vector2(24, 122), 0.26).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	lvl_tw.chain().tween_interval(1.3)
+	lvl_tw.chain().tween_property(lvl_root, "modulate:a", 0.0, 0.4)
+	lvl_tw.chain().tween_callback(Callable(self, "_hide_levelup"))
+
+func _hide_levelup() -> void:
+	if lvl_root != null:
+		lvl_root.visible = false
 
 func _build_menu_bg() -> void:
 	bg_layer = CanvasLayer.new()
@@ -384,9 +449,10 @@ func _build_menu() -> void:
 	claim_btn.add_theme_color_override("font_color", GOLD)
 	claim_btn.visible = false
 
+	_mk_button(menu_root, "", Vector2(520, 150), Vector2(240, 92), 10, Callable(self, "_on_portal"), Color(0, 0, 0), true)
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/232", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.3", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/252", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.4", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -514,7 +580,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/232", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/252", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -570,7 +636,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.3   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.4   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -635,6 +701,17 @@ func _build_overlays() -> void:
 	quest_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mk_button(quest_root, "CLAIM", Vector2(490, 506), Vector2(300, 64), 24, Callable(self, "_on_quest_claim"), Color(0.05, 0.22, 0.34, 0.96))
 
+	# level up window (non-blocking system toast on the HUD)
+	lvl_root = _mk_root(self)
+	lvl_root.visible = false
+	lvl_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lvl_panel = _mk_panel(lvl_root, Vector2(24, 122), Vector2(360, 96), 0.9, Color(0.4, 0.85, 1.0, 0.9))
+	(lvl_panel as Panel).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_brackets(lvl_panel, Vector2(360, 96), Color(0.55, 0.9, 1.0, 0.95))
+	_mk_label(lvl_root, "[ SYSTEM ]  LEVEL UP", Vector2(44, 132), Vector2(330, 22), 14, Color(0.55, 0.88, 1.0, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+	lvl_label = _mk_label(lvl_root, "LEVEL 2", Vector2(44, 153), Vector2(330, 38), 29, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	lvl_sub_label = _mk_label(lvl_root, "+1 stat point  -  full restore", Vector2(44, 191), Vector2(330, 20), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+
 	# result
 	result_root = _mk_root(self)
 	result_root.visible = false
@@ -666,9 +743,12 @@ func show_menu() -> void:
 	rankup_root.visible = false
 	rankup_active = false
 	quest_root.visible = false
+	if lvl_root != null:
+		lvl_root.visible = false
 	_close_panels()
 	refresh_menu()
 	refresh_settings()
+	fade_in()
 
 func show_hud() -> void:
 	if tut_label != null:
@@ -690,6 +770,9 @@ func show_hud() -> void:
 	vig_damage = 0.0
 	if vig_mat != null:
 		vig_mat.set_shader_parameter("damage", 0.0)
+	if lvl_root != null:
+		lvl_root.visible = false
+	fade_in()
 
 func _mk_icon(parent: Control, pos: Vector2, sz: float, slot: String = "weapon", col: Color = Color(0.3, 0.36, 0.42)) -> Control:
 	var ic: Control = Control.new()
@@ -901,7 +984,10 @@ func _open_panel(name_key: String) -> void:
 	if main.state != "menu":
 		return
 	for k in panels.keys():
-		(panels[k] as Control).visible = (k == name_key)
+		var pnl: Control = panels[k]
+		pnl.visible = (k == name_key)
+		if k == name_key:
+			_anim_panel(pnl)
 	refresh_panels()
 	print("[GATES] PANEL %s" % name_key)
 	if name_key == "settings":
@@ -932,6 +1018,11 @@ func _open_credits() -> void:
 	main.bump_event("tap_credits")
 	_open_panel("credits")
 
+func _on_portal() -> void:
+	main.bump_event("tap_portal")
+	if main.audio != null:
+		main.audio.play("click", 0.8, 0.4)
+
 func _on_title() -> void:
 	main.bump_event("tap_title")
 
@@ -939,11 +1030,15 @@ func _on_rank() -> void:
 	main.bump_event("tap_rank")
 
 func _on_gate_select(i: int) -> void:
+	if menu_shield > 0.0:
+		return
 	main.selected_gate = i
 	main.save["selected_gate"] = i
 	refresh_menu()
 
 func _on_enter() -> void:
+	if menu_shield > 0.0:
+		return
 	main.start_gate(main.selected_gate)
 
 func _on_add_stat(stat: String) -> void:
@@ -1064,9 +1159,14 @@ func show_rankup(from_r: String, to_r: String) -> void:
 	tw.tween_property(rankup_root, "modulate:a", 1.0, 0.22)
 	if rankup_panel != null and is_instance_valid(rankup_panel):
 		rankup_panel.pivot_offset = Vector2(300, 220)
-		rankup_panel.scale = Vector2(0.88, 0.88)
+		rankup_panel.scale = Vector2(0.86, 0.86)
 		var tw2: Tween = rankup_panel.create_tween()
-		tw2.tween_property(rankup_panel, "scale", Vector2(1, 1), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw2.tween_property(rankup_panel, "scale", Vector2(1, 1), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if rankup_letter_label != null and is_instance_valid(rankup_letter_label):
+		rankup_letter_label.pivot_offset = Vector2(300, 95)
+		rankup_letter_label.scale = Vector2(0.45, 0.45)
+		var tw3: Tween = rankup_letter_label.create_tween()
+		tw3.tween_property(rankup_letter_label, "scale", Vector2(1, 1), 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.06)
 
 func _rankup_input(event: InputEvent) -> void:
 	if not rankup_active or rankup_lock > 0.0:
@@ -1087,6 +1187,7 @@ func _close_rankup() -> void:
 		return
 	rankup_active = false
 	rankup_root.visible = false
+	menu_shield = 0.5
 	if main != null and main.audio != null:
 		main.audio.play("click", 0.9, 0.6)
 
@@ -1249,17 +1350,26 @@ func banner(txt: String, col: Color = Color(0.6, 0.95, 1.0), dur: float = 1.6) -
 	wave_label.text = txt
 	wave_label.add_theme_color_override("font_color", col)
 	wave_label.modulate.a = 1.0
+	wave_label.pivot_offset = Vector2(400, 45)
+	wave_label.scale = Vector2(0.8, 0.8)
+	var tw: Tween = wave_label.create_tween()
+	tw.tween_property(wave_label, "scale", Vector2(1, 1), 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	banner_t = dur
 
 func toast(txt: String, col: Color = Color(1, 1, 1)) -> void:
 	toast_label.text = txt
 	toast_label.add_theme_color_override("font_color", col)
 	toast_label.modulate.a = 1.0
+	toast_label.position.y = 660
+	var tw: Tween = toast_label.create_tween()
+	tw.tween_property(toast_label, "position:y", 650.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	toast_t = 2.2
 
 func _process(delta: float) -> void:
 	if main == null:
 		return
+	if menu_shield > 0.0:
+		menu_shield = max(0.0, menu_shield - delta)
 	if rankup_lock > 0.0:
 		rankup_lock = max(0.0, rankup_lock - delta)
 	if rankup_active and rankup_root.visible:

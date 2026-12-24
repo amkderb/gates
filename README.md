@@ -14,7 +14,9 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - Hit feel: crit rings, directional hit sparks, blade arcs, extra combo rings, soft vignette only (no harsh flashes).
 - Sound: every hit, crit, skill, ARISE, boss roar, menu tap and reward is a synthesized sound, plus a dark ambient loop; SFX and music volume sliders in Settings.
 - First-person view can show a blade and arm viewmodel (BLADE) or stay clean.
-- 232 hidden easter eggs with a daily hint and an egg log in Settings.
+- Animation pass (1.4): per-combo attack swings (overhead chop, horizontal sweep, rising finisher with a hop) with anticipation, strike and follow-through, glowing slash arcs, idle breathing, turn banking, a dodge tuck, enemy wind-up ground rings and recoil on hit, boss cast poses, ground cracks and pillars on slams, ARISE rise animation (ground crack, light pillar, arms-out claw out of the ground), skill VFX bursts for Ruler's Hand, Dash, Bloodlust and Monarch's Domain, a soft stealth dissolve, a System level-up window, animated panels, banners, toasts, rank-up letter pop and a gentle camera FOV punch on big hits (still no harsh flashes).
+- Boss second phase: every boss enrages at half health (steady ground ring, darker glow, faster casts and movement).
+- 252 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 

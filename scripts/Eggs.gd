@@ -1,6 +1,6 @@
 extends RefCounted
 
-# 232 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
+# Hidden eggs (list below; count is computed from the table). Each egg: id, name, hint, ev (event), n (count threshold).
 # Found eggs are stored in the save file by id; hints never reveal the full trigger.
 
 static func build() -> Array:
@@ -56,7 +56,15 @@ static func build() -> Array:
 		["tutorial_step", [1, 4], "Student", "Learn {n} steps of the System's first lesson."],
 		["save_backup", [1, 3], "Archive", "Back up your save {n} times."],
 		["panel_skills", [1, 5], "Codex", "Open the skill ledger {n} times."],
-		["panel_quests", [1, 5], "Ledger", "Open the quest board {n} times."]
+		["panel_quests", [1, 5], "Ledger", "Open the quest board {n} times."],
+		["boss_enrage", [1, 3, 6], "Fury", "Push a boss into its second phase {n} times."],
+		["boss_adds", [1, 3, 6], "Herald", "Watch a boss call its servants {n} times."],
+		["boss_charge", [1, 3, 6], "Stampede", "Survive {n} boss charges."],
+		["combo_finish", [10, 30, 60], "Finisher", "Land {n} third-strike finishers."],
+		["panel_character", [1, 5], "Status", "Open the hunter status window {n} times."],
+		["panel_gear", [1, 5], "Armory", "Open the gear window {n} times."],
+		["panel_shadows", [1, 5], "Cohort", "Open the shadow squad window {n} times."],
+		["panel_achievements", [1, 5], "Laurels", "Open the achievements window {n} times."]
 	]
 	var id: int = 0
 	for g in groups:

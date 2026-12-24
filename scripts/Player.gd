@@ -15,6 +15,8 @@ var vel: Vector3 = Vector3.ZERO
 var knock: Vector3 = Vector3.ZERO
 var attack_cd: float = 0.0
 var attack_anim: float = 0.0
+var attack_dur: float = 0.36
+var attack_style: int = 0
 var combo: int = 0
 var combo_t: float = 0.0
 var dodge_cd: float = 0.0
@@ -28,6 +30,9 @@ var anim_t: float = 0.0
 var alpha_now: float = 1.0
 var moved_total: float = 0.0
 var dead_t: float = 0.0
+var dodge_anim: float = 0.0
+var alpha_target: float = 1.0
+var alpha_shown: float = 1.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -62,7 +67,9 @@ func try_attack() -> bool:
 		combo = 0
 	combo_t = 1.05
 	attack_cd = 0.3
-	attack_anim = 0.34
+	attack_anim = 0.36
+	attack_dur = 0.36
+	attack_style = combo
 	main.on_player_attack(self)
 	return true
 
@@ -71,6 +78,7 @@ func try_dodge() -> void:
 		return
 	dodge_cd = 0.85
 	dodge_t = 0.2
+	dodge_anim = 0.24
 	invuln = max(invuln, 0.34)
 	var mv: Vector2 = main.get_move_input()
 	if mv.length() > 0.25:
@@ -81,8 +89,8 @@ func try_dodge() -> void:
 
 func start_stealth(dur: float) -> void:
 	stealth_t = dur
-	alpha_now = 0.32
-	Models.set_alpha(model["mats"] + [model["glow"]], alpha_now)
+	alpha_target = 0.26
+	alpha_shown = alpha_now
 
 func take_damage(amount: float, from_pos: Vector3) -> bool:
 	if not alive:
@@ -121,8 +129,12 @@ func _process(delta: float) -> void:
 	if stealth_t > 0.0:
 		stealth_t -= delta
 		if stealth_t <= 0.0:
-			alpha_now = 1.0
-			Models.set_alpha(model["mats"] + [model["glow"]], 1.0)
+			alpha_target = 1.0
+	if absf(alpha_now - alpha_target) > 0.004:
+		alpha_now = lerpf(alpha_now, alpha_target, clamp(7.0 * delta, 0.0, 1.0))
+		if absf(alpha_now - alpha_target) < 0.01:
+			alpha_now = alpha_target
+		Models.set_alpha(model["mats"] + [model["glow"]], alpha_now)
 	if bloodlust_t > 0.0:
 		bloodlust_t -= delta
 
@@ -162,22 +174,82 @@ func _animate(delta: float) -> void:
 	var leg_l: Node3D = model["leg_l"]
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
+	var head: Node3D = model["head"]
+	if dodge_anim > 0.0:
+		dodge_anim -= delta
+		var dp: float = 1.0 - clamp(dodge_anim / 0.24, 0.0, 1.0)
+		var tuck: float = sin(dp * PI)
+		hips.rotation = Vector3(-0.85 * tuck, 0.0, 0.0)
+		hips.position = Vector3(0, 0.92 - 0.26 * tuck, 0)
+		leg_l.rotation = Vector3(0.9 * tuck, 0.0, 0.0)
+		leg_r.rotation = Vector3(0.9 * tuck, 0.0, 0.0)
+		arm_l.rotation = Vector3(-0.75 * tuck, 0.0, 0.28 * tuck)
+		arm_r.rotation = Vector3(-0.95 * tuck, 0.0, -0.28 * tuck)
+		if head != null:
+			head.rotation = Vector3(0.25 * tuck, 0.0, 0.0)
+		return
 	if attack_anim > 0.0:
 		attack_anim -= delta
-		var p: float = 1.0 - clamp(attack_anim / 0.34, 0.0, 1.0)
-		var sw: float = sin(p * PI)
-		arm_r.rotation = Vector3(0.7 - p * 3.0, 0.0, -0.25 - sw * 0.3)
-		arm_l.rotation = Vector3(0.5, 0.0, 0.25)
-		hips.rotation = Vector3(-0.12 * sw, 0.0, 0.0)
-		hips.position = Vector3(0, 0.92, 0)
-		leg_l.rotation = Vector3(0.0, 0, 0)
-		leg_r.rotation = Vector3(0.0, 0, 0)
-	else:
-		var sw2: float = sin(anim_t * 11.0) * 0.65 * run
-		leg_l.rotation = Vector3(sw2, 0.0, 0.0)
-		leg_r.rotation = Vector3(-sw2, 0.0, 0.0)
-		arm_l.rotation = Vector3(-sw2 * 0.8, 0.0, 0.08)
-		arm_r.rotation = Vector3(sw2 * 0.5 - 0.25, 0.0, -0.08)
-		var bob: float = absf(sin(anim_t * 11.0)) * 0.055 * run + sin(anim_t * 2.3) * 0.015
-		hips.position = Vector3(0, 0.92 + bob, 0)
-		hips.rotation = Vector3(-0.09 * run, 0.0, 0.0)
+		var p: float = 1.0 - clamp(attack_anim / attack_dur, 0.0, 1.0)
+		# phases: anticipation (0..0.22), strike (0.22..0.55), follow-through (0.55..1.0)
+		var ant: float = 0.0
+		var hitp: float = 0.0
+		var follow: float = 0.0
+		if p < 0.22:
+			ant = p / 0.22
+		elif p < 0.55:
+			hitp = (p - 0.22) / 0.33
+		else:
+			hitp = 1.0
+			follow = (p - 0.55) / 0.45
+		var hit_arc: float = sin(hitp * PI)
+		if attack_style == 1:
+			# horizontal right-to-left sweep
+			var sweep: float = lerpf(-0.5, 1.2, ant) if p < 0.22 else lerpf(1.2, -1.4, hitp)
+			arm_r.rotation = Vector3(0.3 - 0.9 * hit_arc, sweep * 0.42, -1.15 + 0.35 * hit_arc)
+			arm_l.rotation = Vector3(0.25, 0.0, 0.6 - 0.2 * hit_arc)
+			hips.rotation = Vector3(-0.09, (0.4 * ant - 0.85 * hitp) * (1.0 - 0.45 * follow), 0.0)
+			hips.position = Vector3(0, 0.92 + 0.02 * hit_arc, 0)
+			leg_l.rotation = Vector3(0.34 * hitp, 0.0, 0.0)
+			leg_r.rotation = Vector3(-0.34 * hitp, 0.0, 0.0)
+		elif attack_style == 2:
+			# rising diagonal slash with a light hop
+			var sw2: float = lerpf(0.4, -2.4, ant) if p < 0.22 else lerpf(-2.4, 1.15, hitp)
+			arm_r.rotation = Vector3(sw2, 0.0, -0.35 - 0.3 * hit_arc)
+			arm_l.rotation = Vector3(0.45 - 0.7 * hitp, 0.0, 0.35 + 0.25 * hit_arc)
+			hips.rotation = Vector3(-0.2 * hit_arc + 0.1 * hitp * (1.0 - follow), (0.3 * ant - 0.75 * hitp) * (1.0 - 0.5 * follow), 0.0)
+			hips.position = Vector3(0, 0.92 + 0.22 * hit_arc * (1.0 - follow * 0.7), 0)
+			leg_l.rotation = Vector3(0.45 * hit_arc, 0.0, 0.0)
+			leg_r.rotation = Vector3(0.45 * hit_arc, 0.0, 0.0)
+		else:
+			# overhead chop: wind up high, slam down
+			var sw3: float = lerpf(0.3, -2.25, ant) if p < 0.22 else lerpf(-2.25, 1.25, hitp)
+			arm_r.rotation = Vector3(sw3, 0.0, -0.2)
+			arm_l.rotation = Vector3(0.55 - 0.45 * hitp, 0.0, 0.32)
+			hips.rotation = Vector3(-0.22 * ant + 0.3 * hitp * (1.0 - follow * 0.65), 0.0, 0.0)
+			hips.position = Vector3(0, 0.92 - 0.07 * hitp + 0.05 * ant, 0)
+			leg_l.rotation = Vector3(0.34 * hitp, 0.0, 0.0)
+			leg_r.rotation = Vector3(-0.46 * hitp, 0.0, 0.0)
+		if head != null:
+			head.rotation = Vector3(-0.1 + 0.16 * hitp, 0.0, 0.0)
+		return
+	# locomotion + idle breathing
+	var stride: float = anim_t * (7.5 + 4.2 * run)
+	var sw: float = sin(stride) * 0.74 * run
+	if leg_l != hips:
+		leg_l.rotation = Vector3(sw, 0.0, 0.0)
+		leg_r.rotation = Vector3(-sw, 0.0, 0.0)
+	var breathe: float = sin(anim_t * 1.9)
+	var arm_sw: float = cos(anim_t * (7.5 + 4.2 * run)) * 0.5 * run
+	arm_l.rotation = Vector3(arm_sw + breathe * 0.035, 0.0, 0.09 + breathe * 0.02)
+	arm_r.rotation = Vector3(-arm_sw * 0.7 - 0.28 + breathe * 0.035, 0.0, -0.1 - breathe * 0.02)
+	var bob: float = absf(sin(stride)) * 0.075 * run + breathe * 0.014
+	var lean: float = -0.15 * run - 0.02 * breathe
+	var bank: float = 0.0
+	if run > 0.2:
+		var side: Vector3 = Vector3(facing().z, 0.0, -facing().x)
+		bank = clamp(vel.dot(side) / max(speed, 0.1), -1.0, 1.0) * 0.13
+	hips.rotation = Vector3(lean, 0.0, bank)
+	hips.position = Vector3(0, 0.92 + bob, 0)
+	if head != null:
+		head.rotation = Vector3(0.05 * run - 0.025 * breathe, 0.0, -bank * 0.55)
