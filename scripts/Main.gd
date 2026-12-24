@@ -10,35 +10,88 @@ const EnemyScript = preload("res://scripts/Enemy.gd")
 const ShadowScript = preload("res://scripts/Shadow.gd")
 const ProjectileScript = preload("res://scripts/Projectile.gd")
 const PickupScript = preload("res://scripts/Pickup.gd")
+const AudioScript = preload("res://scripts/Audio.gd")
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain"]
 const SKILL_INFO: Dictionary = {
-	"ruler": {"name": "Ruler's Hand", "short": "HAND", "cd": 12.0, "desc": "Pulls every enemy within 11m toward you and deals damage."},
-	"stealth": {"name": "Stealth", "short": "VEIL", "cd": 18.0, "desc": "Vanish for 4s. Enemies lose track of you."},
-	"dash": {"name": "Dash", "short": "DASH", "cd": 6.0, "desc": "Blink 6.5m forward, untouchable, cutting enemies in the path."},
-	"bloodlust": {"name": "Bloodlust", "short": "RAGE", "cd": 16.0, "desc": "For 6s enemies flee in fear, slow down and take +25% damage."},
-	"rush": {"name": "Dagger Rush", "short": "RUSH", "cd": 10.0, "desc": "Hurl a fan of 6 flying daggers."},
-	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field for 6s that slows and burns enemies inside."}
+	"ruler": {"name": "Ruler's Hand", "short": "HAND", "cd": 12.0, "desc": "Pulls nearby enemies toward you and deals damage. Bigger reach and damage each level."},
+	"stealth": {"name": "Stealth", "short": "VEIL", "cd": 18.0, "desc": "Vanish; enemies lose track of you. Longer each level."},
+	"dash": {"name": "Dash", "short": "DASH", "cd": 6.0, "desc": "Blink forward, untouchable, cutting enemies in the path. Longer and stronger each level."},
+	"bloodlust": {"name": "Bloodlust", "short": "RAGE", "cd": 16.0, "desc": "Enemies flee in fear, slow down and take bonus damage. Longer and stronger each level."},
+	"rush": {"name": "Dagger Rush", "short": "RUSH", "cd": 10.0, "desc": "Hurl a fan of flying daggers. More daggers and damage each level."},
+	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field that slows and burns enemies inside. Wider and stronger each level."}
 }
 const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
+const SKILL_LV_MAX: int = 5
+const INV_MAX: int = 30
+const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
+const DAILY_REWARD_GOLD: int = 150
+const DAILY_REWARD_XP: int = 80
+
+const QUEST_POOL2: Array = [
+	{"id": "kills", "ev": "kills", "need": 10, "text": "Defeat 10 enemies"},
+	{"id": "crit", "ev": "crit", "need": 5, "text": "Land 5 critical hits"},
+	{"id": "skills", "ev": "skill_use", "need": 5, "text": "Use 5 skills"},
+	{"id": "dodge", "ev": "dodge", "need": 4, "text": "Dodge 4 times"}
+]
+const QUEST_POOL3: Array = [
+	{"id": "arise", "ev": "arise", "need": 1, "text": "Extract a shadow from a boss"},
+	{"id": "gold_day", "ev": "gold_day", "need": 120, "text": "Earn 120 gold in gates"},
+	{"id": "combo_best", "ev": "combo_best", "need": 12, "text": "Reach a 12-hit combo"},
+	{"id": "upgrade", "ev": "upgrade_any", "need": 1, "text": "Upgrade a skill, shadow or squad"}
+]
+
+const ACHIEVEMENTS: Array = [
+	{"id": "first_blood", "name": "First Blood", "desc": "Defeat your first enemy.", "ev": "kills", "n": 1, "gold": 25},
+	{"id": "centurion", "name": "Centurion", "desc": "Defeat 100 enemies.", "ev": "kills", "n": 100, "gold": 100},
+	{"id": "clear_e", "name": "Goblin Slayer", "desc": "Clear the E-rank gate.", "ev": "clear_g0", "n": 1, "gold": 40},
+	{"id": "clear_d", "name": "Icebreaker", "desc": "Clear the D-rank gate.", "ev": "clear_g1", "n": 1, "gold": 60},
+	{"id": "clear_c", "name": "Firewalker", "desc": "Clear the C-rank gate.", "ev": "clear_g2", "n": 1, "gold": 80},
+	{"id": "clear_b", "name": "Shadowfall", "desc": "Clear the B-rank gate.", "ev": "clear_g3", "n": 1, "gold": 100},
+	{"id": "clear_a", "name": "Stormbringer", "desc": "Clear the A-rank gate.", "ev": "clear_g4", "n": 1, "gold": 130},
+	{"id": "clear_s", "name": "Eclipse", "desc": "Clear the S-rank gate.", "ev": "clear_g5", "n": 1, "gold": 160},
+	{"id": "first_shadow", "name": "Arise", "desc": "Extract your first shadow.", "ev": "arise", "n": 1, "gold": 40},
+	{"id": "squad", "name": "Squad Leader", "desc": "Extract 3 shadows.", "ev": "arise", "n": 3, "gold": 80},
+	{"id": "level5", "name": "Rising Hunter", "desc": "Reach level 5.", "ev": "level", "n": 5, "gold": 50},
+	{"id": "level10", "name": "Elite Hunter", "desc": "Reach level 10.", "ev": "level", "n": 10, "gold": 120},
+	{"id": "rank_d", "name": "D-Rank Hunter", "desc": "Reach hunter rank D.", "ev": "rank", "n": 1, "gold": 50},
+	{"id": "rank_b", "name": "B-Rank Hunter", "desc": "Reach hunter rank B.", "ev": "rank", "n": 3, "gold": 100},
+	{"id": "rank_s", "name": "S-Rank Hunter", "desc": "Reach hunter rank S.", "ev": "rank", "n": 5, "gold": 300},
+	{"id": "rich", "name": "Gilded", "desc": "Earn 500 gold in total.", "ev": "gold", "n": 500, "gold": 50},
+	{"id": "combo25", "name": "Unbroken Chain", "desc": "Reach a 25-hit combo.", "ev": "combo_best", "n": 25, "gold": 80},
+	{"id": "skill_master", "name": "Skill Master", "desc": "Upgrade a skill 3 times.", "ev": "upgrade_skill", "n": 3, "gold": 80},
+	{"id": "full_kit", "name": "Full Kit", "desc": "Equip a weapon, armor and accessory.", "ev": "gear_full", "n": 1, "gold": 60},
+	{"id": "streak3", "name": "Regular", "desc": "Claim the daily reward 3 days running.", "ev": "streak", "n": 3, "gold": 80},
+	{"id": "daily3", "name": "Routine", "desc": "Claim 3 daily rewards.", "ev": "daily_claim", "n": 3, "gold": 60},
+	{"id": "collector", "name": "Egg Hunter", "desc": "Find 25 hidden eggs.", "ev": "eggs_found", "n": 25, "gold": 60},
+	{"id": "collector50", "name": "Egg Hoarder", "desc": "Find 50 hidden eggs.", "ev": "eggs_found", "n": 50, "gold": 120}
+]
 
 var GATES: Array = [
-	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief",
+	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief", "boss_kind": "chief",
 		"accent": Color(0.3, 0.9, 0.7), "floor": Color(0.07, 0.11, 0.09),
 		"enemy_skin": Color(0.28, 0.55, 0.3), "enemy_robe": Color(0.3, 0.25, 0.5), "fog": Color(0.04, 0.1, 0.08),
 		"waves": [[3, 0], [2, 1], [2, 2]], "reward_gold": 70, "reward_xp": 90},
-	{"name": "D-RANK ICE GATE", "rank": "D", "boss": "Frost Warden",
+	{"name": "D-RANK ICE GATE", "rank": "D", "boss": "Frost Warden", "boss_kind": "warden",
 		"accent": Color(0.45, 0.8, 1.0), "floor": Color(0.08, 0.1, 0.14),
 		"enemy_skin": Color(0.35, 0.5, 0.6), "enemy_robe": Color(0.25, 0.4, 0.65), "fog": Color(0.04, 0.07, 0.11),
 		"waves": [[4, 1], [2, 2], [3, 2]], "reward_gold": 110, "reward_xp": 150},
-	{"name": "C-RANK FIRE GATE", "rank": "C", "boss": "Flame Behemoth",
+	{"name": "C-RANK FIRE GATE", "rank": "C", "boss": "Flame Behemoth", "boss_kind": "behemoth",
 		"accent": Color(1.0, 0.55, 0.25), "floor": Color(0.12, 0.08, 0.07),
 		"enemy_skin": Color(0.55, 0.32, 0.2), "enemy_robe": Color(0.6, 0.25, 0.15), "fog": Color(0.12, 0.05, 0.03),
 		"waves": [[4, 1], [3, 2], [2, 3]], "reward_gold": 160, "reward_xp": 220},
-	{"name": "B-RANK SHADOW GATE", "rank": "B", "boss": "Shadow Monarch's Echo",
+	{"name": "B-RANK SHADOW GATE", "rank": "B", "boss": "Shadow Monarch's Echo", "boss_kind": "echo",
 		"accent": Color(0.75, 0.45, 1.0), "floor": Color(0.08, 0.06, 0.12),
 		"enemy_skin": Color(0.3, 0.25, 0.45), "enemy_robe": Color(0.35, 0.2, 0.5), "fog": Color(0.06, 0.03, 0.1),
-		"waves": [[4, 2], [3, 2], [3, 3]], "reward_gold": 230, "reward_xp": 320}
+		"waves": [[4, 2], [3, 2], [3, 3]], "reward_gold": 230, "reward_xp": 320},
+	{"name": "A-RANK STORM GATE", "rank": "A", "boss": "Storm Sovereign", "boss_kind": "sovereign",
+		"accent": Color(1.0, 0.92, 0.5), "floor": Color(0.09, 0.09, 0.12),
+		"enemy_skin": Color(0.42, 0.45, 0.56), "enemy_robe": Color(0.55, 0.48, 0.22), "fog": Color(0.07, 0.07, 0.09),
+		"waves": [[5, 2], [4, 2], [3, 3]], "reward_gold": 320, "reward_xp": 440},
+	{"name": "S-RANK ECLIPSE GATE", "rank": "S", "boss": "Eclipse Monarch", "boss_kind": "monarch",
+		"accent": Color(1.0, 0.35, 0.5), "floor": Color(0.1, 0.05, 0.08),
+		"enemy_skin": Color(0.4, 0.22, 0.3), "enemy_robe": Color(0.42, 0.14, 0.24), "fog": Color(0.09, 0.03, 0.06),
+		"waves": [[5, 3], [4, 3], [4, 4]], "reward_gold": 450, "reward_xp": 620}
 ]
 
 var save: Dictionary = {}
@@ -87,11 +140,16 @@ var sid_counter: int = 1
 var temp_queue: Array = []
 var temp_shadows: Array = []
 var temp_ready_marked: bool = false
+var audio = null
+var fp_model: Dictionary = {}
+var combo_hits: int = 0
+var combo_timer: float = 0.0
+var domain_radius: float = 7.0
 
 func _ready() -> void:
 	rng.randomize()
 	save = SaveData.load_data()
-	selected_gate = int(clamp(int(save.get("selected_gate", 0)), 0, 3))
+	selected_gate = int(clamp(int(save.get("selected_gate", 0)), 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
 	if typeof(save["counters"]) != TYPE_DICTIONARY:
 		save["counters"] = {}
@@ -99,21 +157,48 @@ func _ready() -> void:
 		save["eggs"] = {}
 	if typeof(save["gear"]) != TYPE_DICTIONARY:
 		save["gear"] = {"weapon": {}, "armor": {}, "accessory": {}}
-	if typeof(save["clears"]) != TYPE_ARRAY:
-		save["clears"] = [0, 0, 0, 0]
-	if typeof(save["shadows"]) != TYPE_ARRAY:
-		save["shadows"] = []
 	for _slot in ["weapon", "armor", "accessory"]:
 		if not save["gear"].has(_slot) or typeof(save["gear"][_slot]) != TYPE_DICTIONARY:
 			save["gear"][_slot] = {}
+	if typeof(save["clears"]) != TYPE_ARRAY:
+		save["clears"] = []
+	while (save["clears"] as Array).size() < GATES.size():
+		save["clears"].append(0)
+	if typeof(save["shadows"]) != TYPE_ARRAY:
+		save["shadows"] = []
+	if typeof(save["inventory"]) != TYPE_ARRAY:
+		save["inventory"] = []
+	if typeof(save["skill_lv"]) != TYPE_DICTIONARY:
+		save["skill_lv"] = {}
+	if typeof(save["achievements"]) != TYPE_DICTIONARY:
+		save["achievements"] = {}
+	if typeof(save["quests"]) != TYPE_DICTIONARY:
+		save["quests"] = {}
+	var sq_t: int = typeof(save.get("squad_lv", 0))
+	if sq_t != TYPE_FLOAT and sq_t != TYPE_INT:
+		save["squad_lv"] = 0
+	if str(save.get("rank_seen", "")) == "":
+		save["rank_seen"] = "E"
+	if typeof(save.get("best_combo", 0)) != TYPE_FLOAT and typeof(save.get("best_combo", 0)) != TYPE_INT:
+		save["best_combo"] = 0
+	var st0: Dictionary = settings()
+	if not bool(st0.get("sfx", true)) and not bool(st0.get("sfx_off_migrated", false)):
+		st0["sfx_vol"] = 0
+		st0["sfx_off_migrated"] = true
 	eggs_all = Eggs.build()
 	var model_name: String = OS.get_model_name().to_lower()
 	test_mode = model_name.begins_with("sdk_gphone") or model_name.find("emulator") >= 0 or OS.has_environment("GATES_TEST") or DisplayServer.get_name() == "headless"
 	_build_base()
 	apply_graphics()
+	audio = AudioScript.new()
+	add_child(audio)
+	audio.setup(self)
+	apply_audio()
+	audio.play_music()
 	ui = UIScript.new()
 	add_child(ui)
 	ui.setup(self)
+	print("[GATES] AUDIO ok")
 	print("[GATES] BOOT v%s test_mode=%s eggs=%d" % [SaveData.VERSION, str(test_mode), eggs_all.size()])
 	show_menu()
 
@@ -154,6 +239,9 @@ func _build_base() -> void:
 	camera.position = Vector3(0, 5.6, 12.0)
 	add_child(camera)
 	camera.current = true
+	fp_model = Models.build_fp_blade(Color(0.35, 0.9, 1.0))
+	camera.add_child(fp_model["root"])
+	(fp_model["root"] as Node3D).visible = false
 	if test_mode:
 		get_viewport().scaling_3d_scale = 0.6
 
@@ -277,9 +365,13 @@ func _build_hub_world() -> void:
 	var dais_r: StandardMaterial3D = Models.mat(Color(0.4, 0.9, 1.0), Color(0.4, 0.9, 1.0), 1.4, 0.3, 0.0, 0.9, true)
 	var dr: MeshInstance3D = Models.add_torus(world, 2.55, 2.75, dais_r, Vector3(0, 0.25, 3.5))
 	dr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# four gate rings behind the hunter, one per gate colour
-	var ring_pos: Array = [Vector3(-5.4, 1.6, 0.6), Vector3(-2.0, 1.6, -2.2), Vector3(2.0, 1.6, -2.2), Vector3(5.4, 1.6, 0.6)]
-	for gi in range(4):
+	# a gate ring behind the hunter for every gate colour
+	var ring_pos: Array = []
+	var ring_n: int = GATES.size()
+	for rgi in range(ring_n):
+		var ra: float = lerpf(-1.05, 1.05, float(rgi) / float(max(ring_n - 1, 1)))
+		ring_pos.append(Vector3(sin(ra) * 7.6, 1.6, -cos(ra) * 7.6 - 1.2))
+	for gi in range(ring_n):
 		var gc: Color = GATES[gi]["accent"]
 		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.5, 0.3, 0.0, 0.95, true)
 		var gr: MeshInstance3D = Models.add_torus(world, 0.82, 1.0, gm, ring_pos[gi])
@@ -295,6 +387,8 @@ func _build_hub_world() -> void:
 	world.add_child(hub_model["root"])
 	hub_model["root"].position = Vector3(0, 0.24, 3.5)
 	hub_model["root"].rotation.y = 0.0
+	if not fp_model.is_empty() and fp_model.has("root") and is_instance_valid(fp_model["root"]):
+		(fp_model["root"] as Node3D).visible = false
 
 func show_menu() -> void:
 	state = "menu"
@@ -310,7 +404,7 @@ func show_menu() -> void:
 func start_gate(idx: int) -> void:
 	if state == "gate":
 		return
-	selected_gate = int(clamp(idx, 0, 3))
+	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
 	gate = GATES[selected_gate]
 	get_tree().paused = false
@@ -345,9 +439,13 @@ func start_gate(idx: int) -> void:
 	temp_ready_marked = false
 	prune_t = 1.0
 	joy_vec = Vector2.ZERO
+	combo_hits = 0
+	combo_timer = 0.0
 	apply_player_stats(true)
 	_spawn_active_shadows_at_start()
 	apply_camera_mode()
+	if audio != null:
+		audio.play("skill", 0.7, 0.6)
 	SaveData.save_data(save)
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 
@@ -500,6 +598,20 @@ func _roll_gear(min_rarity: int) -> Dictionary:
 func _gear_score(it: Dictionary) -> float:
 	return float(it.get("atk", 0.0)) * 2.0 + float(it.get("def", 0.0)) * 2.0 + float(it.get("hp", 0.0)) * 0.5 + float(it.get("crit", 0.0)) * 120.0
 
+func _inv_add(item: Dictionary) -> void:
+	if item.is_empty():
+		return
+	var inv: Array = save["inventory"]
+	if inv.size() >= INV_MAX:
+		var sold: int = (int(item.get("rarity", 0)) + 1) * 18
+		save["gold"] = int(save["gold"]) + sold
+		save["total_gold_earned"] = int(save["total_gold_earned"]) + sold
+		bump_event("sell_gear")
+		if ui != null:
+			ui.toast("Bag full: sold %s (+%d gold)" % [str(item["name"]), sold], Color(0.8, 0.85, 0.9))
+	else:
+		inv.append(item)
+
 func _apply_gear(item: Dictionary) -> void:
 	if item.is_empty():
 		return
@@ -507,23 +619,55 @@ func _apply_gear(item: Dictionary) -> void:
 	var cur: Dictionary = save["gear"].get(slot, {})
 	if cur == null:
 		cur = {}
-	var sold: int = 0
 	if cur.is_empty() or _gear_score(item) > _gear_score(cur):
 		if not cur.is_empty():
-			sold = (int(cur.get("rarity", 0)) + 1) * 18
-			save["gold"] = int(save["gold"]) + sold
-			save["total_gold_earned"] = int(save["total_gold_earned"]) + sold
-			bump_event("sell_gear")
+			_inv_add(cur)
 		save["gear"][slot] = item
-		ui.toast("%s equipped: %s" % [slot.to_upper(), str(item["name"])], rarity_color(int(item["rarity"])))
+		bump_event("gear_equip")
+		if ui != null:
+			ui.toast("%s equipped: %s" % [slot.to_upper(), str(item["name"])], rarity_color(int(item["rarity"])))
 		print("[GATES] LOOT %s %s" % [slot, str(item["name"])])
 	else:
-		sold = (int(item.get("rarity", 0)) + 1) * 18
-		save["gold"] = int(save["gold"]) + sold
-		save["total_gold_earned"] = int(save["total_gold_earned"]) + sold
-		bump_event("sell_gear")
-		ui.toast("Sold %s (+%d gold)" % [str(item["name"]), sold], Color(0.8, 0.85, 0.9))
+		_inv_add(item)
+		if ui != null:
+			ui.toast("Stored: %s" % str(item["name"]), rarity_color(int(item["rarity"])))
 	apply_player_stats(false)
+
+func equip_inventory(i: int) -> bool:
+	var inv: Array = save["inventory"]
+	if i < 0 or i >= inv.size():
+		return false
+	var item: Dictionary = inv[i]
+	var slot: String = str(item.get("slot", "weapon"))
+	var cur: Dictionary = save["gear"].get(slot, {})
+	inv.remove_at(i)
+	save["gear"][slot] = item
+	if cur != null and not cur.is_empty():
+		inv.append(cur)
+	bump_event("gear_equip")
+	apply_player_stats(false)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("Equipped %s" % str(item["name"]), rarity_color(int(item["rarity"])))
+		ui.refresh_menu()
+	print("[GATES] EQUIP %s %s" % [slot, str(item["name"])])
+	return true
+
+func sell_inventory(i: int) -> int:
+	var inv: Array = save["inventory"]
+	if i < 0 or i >= inv.size():
+		return 0
+	var item: Dictionary = inv[i]
+	var sold: int = (int(item.get("rarity", 0)) + 1) * 18
+	inv.remove_at(i)
+	save["gold"] = int(save["gold"]) + sold
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + sold
+	bump_event("sell_gear")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("Sold %s (+%d gold)" % [str(item["name"]), sold], Color(0.8, 0.85, 0.9))
+	print("[GATES] SELL %s +%d" % [str(item["name"]), sold])
+	return sold
 
 func _spawn_pickup(kind: String, value: int, gear_item: Dictionary, pos: Vector3) -> void:
 	var pk = PickupScript.new()
@@ -537,13 +681,20 @@ func collect_pickup(pk) -> void:
 	if pk.kind == "xp":
 		add_xp(int(pk.value))
 		bump_event("xp")
+		if audio != null:
+			audio.play("pickup", 1.1, 0.5)
 	elif pk.kind == "gold":
 		save["gold"] = int(save["gold"]) + int(pk.value)
 		save["total_gold_earned"] = int(save["total_gold_earned"]) + int(pk.value)
 		set_event_value("gold", int(save["total_gold_earned"]))
+		_quest_add("gold_day", int(pk.value))
 		Fx.damage_number(world, pk.global_position + Vector3(0, 0.9, 0), "+%d GOLD" % int(pk.value), Color(1.0, 0.85, 0.35), false)
+		if audio != null:
+			audio.play("gold", 1.0, 0.5)
 	else:
 		_apply_gear(pk.gear_item)
+		if audio != null:
+			audio.play("pickup", 1.35, 0.6)
 
 # ---------------- Waves & enemies ----------------
 
@@ -582,6 +733,8 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool) -> Node3D:
 		boss = e
 		ui.banner("BOSS - %s" % str(gate["boss"]).to_upper(), Color(1.0, 0.45, 0.35), 2.0)
 		Fx.ring_pulse(world, pos, gate["accent"], 9.0, 0.9)
+		if audio != null:
+			audio.play("boss", 1.0, 0.9)
 		print("[GATES] BOSS")
 	return e
 
@@ -638,7 +791,7 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 		return
 	var final_dmg: float = dmg
 	if bonus and e.fear_t > 0.0:
-		final_dmg *= 1.25
+		final_dmg *= 1.25 + 0.05 * float(skill_level("bloodlust") - 1)
 	e.take_damage(final_dmg, crit, from_pos, source)
 
 func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
@@ -652,6 +805,22 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 		Fx.damage_number(world, pos, str(int(round(dmg))), Color(1, 1, 1), false)
 	if not test_mode:
 		Fx.burst(world, e.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0, 1.0), 5, 1.5, 4.0, 1.6, 0.3, -4.0)
+	if audio != null:
+		audio.play("crit" if crit else "hit", rng.randf_range(1.08, 1.2) if crit else rng.randf_range(0.92, 1.08), 0.7)
+	if state == "gate":
+		combo_hits += 1
+		combo_timer = 2.4
+		if combo_hits > int(save.get("best_combo", 0)):
+			save["best_combo"] = combo_hits
+		set_event_value("combo_best", combo_hits)
+		_quest_max("combo_best", combo_hits)
+		for th in [5, 10, 25, 50, 100]:
+			if combo_hits == int(th):
+				print("[GATES] COMBO %d" % int(th))
+				if audio != null:
+					audio.play("combo", 1.0 + float(th) * 0.004, 0.8)
+				if int(th) >= 25 and ui != null:
+					ui.toast("COMBO x%d!" % int(th), Color(1.0, 0.88, 0.45))
 	cam_shake = max(cam_shake, 0.16)
 	hitstop(0.02)
 
@@ -664,6 +833,8 @@ func on_enemy_died(e, source: String) -> void:
 		bump_event("shadow_kill")
 	Fx.burst(world, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2, 1.0), 14, 2.0, 6.0, 2.4, 0.55, -3.0)
 	Fx.ring_pulse(world, e.global_position, Color(1.0, 0.6, 0.3), 3.0, 0.4)
+	if audio != null:
+		audio.play("kill", 0.6 if e.boss else rng.randf_range(0.92, 1.1), 0.75)
 	if not e.boss:
 		if not kill_marked:
 			kill_marked = true
@@ -696,10 +867,15 @@ func on_enemy_died(e, source: String) -> void:
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
 		cam_shake = 0.8
 		slow_motion(0.4, 0.5)
+		if audio != null:
+			audio.play("arise", 0.85, 0.8)
 		print("[GATES] BOSS_DOWN")
 		print("[GATES] ARISE_SHOWN")
 
 # ---------------- Player events ----------------
+
+func combo_mult() -> float:
+	return 1.0 + min(0.25, float(combo_hits) * 0.005)
 
 func on_player_attack(p) -> void:
 	bump_event("attack")
@@ -713,9 +889,11 @@ func on_player_attack(p) -> void:
 	elif p.combo == 2:
 		mult = 1.5
 	var is_crit: bool = rng.randf() < p.crit
-	var dmg: float = p.atk * mult * power
+	var dmg: float = p.atk * mult * power * combo_mult()
 	if is_crit:
 		dmg *= 1.6
+	if audio != null:
+		audio.play("swing", rng.randf_range(0.92, 1.1), 0.55)
 	var hit_any: bool = false
 	for e in enemies:
 		if not is_instance_valid(e) or not e.alive:
@@ -739,21 +917,76 @@ func on_player_attack(p) -> void:
 func on_player_dodge(p) -> void:
 	bump_event("dodge")
 	Fx.ring_pulse(world, p.global_position, Color(0.5, 0.9, 1.0), 1.8, 0.25)
+	if audio != null:
+		audio.play("dodge", 1.0, 0.7)
 	print("[GATES] DODGE")
 
 func on_player_hit(p, dmg: float) -> void:
 	ui.damage_vignette()
+	combo_hits = 0
+	combo_timer = 0.0
 	Fx.damage_number(world, p.global_position + Vector3(0, 1.9, 0), "-%d" % int(round(dmg)), Color(1.0, 0.3, 0.3), false)
 	cam_shake = max(cam_shake, 0.4)
+	if audio != null:
+		audio.play("hurt", 1.0, 0.85)
 	print("[GATES] PLAYER_HIT %d" % int(round(dmg)))
 
 func on_player_dead() -> void:
 	set_joy(Vector2.ZERO)
+	combo_hits = 0
+	combo_timer = 0.0
+	if audio != null:
+		audio.play("defeat", 1.0, 0.9)
 	print("[GATES] DEFEAT")
 	if ui != null:
 		ui.show_defeat()
 
 # ---------------- Skills ----------------
+
+func skill_level(id: String) -> int:
+	var d: Dictionary = save.get("skill_lv", {})
+	return int(clamp(int(d.get(id, 1)), 1, SKILL_LV_MAX))
+
+func skill_upgrade_cost(id: String) -> int:
+	var lv: int = skill_level(id)
+	if lv >= SKILL_LV_MAX:
+		return 0
+	return 80 * lv
+
+func effective_skill_cd(id: String) -> float:
+	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
+	var lv: int = skill_level(id)
+	return float(SKILL_INFO[id]["cd"]) * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1))
+
+func upgrade_skill(id: String) -> bool:
+	if not SKILL_INFO.has(id):
+		return false
+	var lv: int = skill_level(id)
+	if lv >= SKILL_LV_MAX:
+		if ui != null:
+			ui.toast("%s is already max level" % str(SKILL_INFO[id]["name"]), Color(1.0, 0.85, 0.45))
+		return false
+	var cost: int = skill_upgrade_cost(id)
+	if int(save["gold"]) < cost:
+		if ui != null:
+			ui.toast("Need %d gold to upgrade" % cost, Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["gold"] = int(save["gold"]) - cost
+	if typeof(save["skill_lv"]) != TYPE_DICTIONARY:
+		save["skill_lv"] = {}
+	save["skill_lv"][id] = lv + 1
+	bump_event("upgrade_skill")
+	bump_event("upgrade_any")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("%s upgraded to level %d" % [str(SKILL_INFO[id]["name"]), lv + 1], Color(0.65, 0.95, 1.0))
+		ui.refresh_menu()
+	if audio != null:
+		audio.play("levelup", 1.15, 0.7)
+	print("[GATES] SKILLUP %s %d" % [id, lv + 1])
+	return true
 
 func use_skill(id: String) -> void:
 	if state != "gate" or player == null or not player.alive:
@@ -762,90 +995,107 @@ func use_skill(id: String) -> void:
 		return
 	if float(skill_cds.get(id, 0.0)) > 0.0:
 		return
-	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
-	skill_cds[id] = float(SKILL_INFO[id]["cd"]) * (1.0 - cdr)
+	var lv: int = skill_level(id)
+	skill_cds[id] = effective_skill_cd(id)
 	var power: float = float(derived_stats()["power"])
 	var ip: float = float(save["int"])
-	match id:
-		"ruler":
-			cam_shake = 0.4
-			Fx.ring_pulse(world, player.global_position, Color(0.4, 0.85, 1.0), 11.0, 0.5)
-			for e in enemies:
-				if is_instance_valid(e) and e.alive:
-					var to: Vector3 = player.global_position - e.global_position
-					to.y = 0.0
-					var d: float = to.length()
-					if d < 11.0 and d > 0.5:
-						e.knock += to.normalized() * 16.0
-						damage_enemy(e, (18.0 + ip * 1.5) * power, false, player.global_position, "skill", true)
-			print("[GATES] SKILL ruler")
-		"stealth":
-			player.start_stealth(4.0)
-			Fx.smoke_rise(world, player.global_position, 14)
-			print("[GATES] SKILL stealth")
-		"dash":
-			var dir: Vector3 = player.facing()
-			var from: Vector3 = player.global_position
-			var to_pos: Vector3 = from + dir * 6.5
-			if Vector2(to_pos.x, to_pos.z).length() > 14.0:
-				var n: Vector3 = Vector3(to_pos.x, 0, to_pos.z).normalized() * 14.0
-				to_pos = Vector3(n.x, 0, n.z)
-			player.global_position = Vector3(to_pos.x, 0.0, to_pos.z)
-			player.invuln = max(player.invuln, 0.55)
-			for e in enemies:
-				if is_instance_valid(e) and e.alive:
-					var rel: Vector3 = e.global_position - from
-					rel.y = 0.0
-					var along: float = rel.dot(dir)
-					var perp: float = (rel - dir * along).length()
-					if along > -1.0 and along < 7.5 and perp < 2.2:
-						damage_enemy(e, player.atk * 0.8 * power, false, from, "skill", true)
-			Fx.ring_pulse(world, from, Color(0.4, 0.9, 1.0), 2.4, 0.3)
-			Fx.ring_pulse(world, player.global_position, Color(0.4, 0.9, 1.0), 2.4, 0.3)
-			print("[GATES] SKILL dash")
-		"bloodlust":
-			player.bloodlust_t = 6.0
-			for e in enemies:
-				if is_instance_valid(e) and e.alive:
-					e.apply_fear(6.0)
-			Fx.ring_pulse(world, player.global_position, Color(1.0, 0.2, 0.25), 8.0, 0.5)
-			print("[GATES] SKILL bloodlust")
-		"rush":
-			var base_dir: Vector3 = player.facing()
-			for i in range(6):
-				var ang: float = (float(i) - 2.5) * 0.16
-				var d2: Vector3 = base_dir.rotated(Vector3.UP, ang)
-				spawn_player_projectile(player.global_position + Vector3(0, 1.1, 0) + d2 * 0.8, d2 * 24.0, player.atk * 0.7 * power, d2)
-			print("[GATES] SKILL rush")
-		"domain":
-			if domain_node != null and is_instance_valid(domain_node):
-				domain_node.queue_free()
-			domain_node = _make_domain_visual()
-			domain_timer = 6.0
-			domain_tick = 0.0
-			print("[GATES] SKILL domain")
+	bump_event("skill_use")
+	if id == "ruler":
+		cam_shake = 0.4
+		var rad: float = 11.0 + float(lv - 1) * 1.0
+		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.85, 1.0), rad, 0.5)
+		if audio != null:
+			audio.play("ruler", 1.0, 0.85)
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				var to: Vector3 = player.global_position - e.global_position
+				to.y = 0.0
+				var d: float = to.length()
+				if d < rad and d > 0.5:
+					e.knock += to.normalized() * 16.0
+					damage_enemy(e, (18.0 + ip * 1.5 + float(lv - 1) * 7.0) * power, false, player.global_position, "skill", true)
+		print("[GATES] SKILL ruler")
+	elif id == "stealth":
+		var sdur: float = 4.0 + 0.8 * float(lv - 1)
+		player.start_stealth(sdur)
+		Fx.smoke_rise(world, player.global_position, 14)
+		if audio != null:
+			audio.play("stealth", 1.0, 0.8)
+		print("[GATES] SKILL stealth")
+	elif id == "dash":
+		var dir: Vector3 = player.facing()
+		var from: Vector3 = player.global_position
+		var dd: float = 6.5 + 0.5 * float(lv - 1)
+		var to_pos: Vector3 = from + dir * dd
+		if Vector2(to_pos.x, to_pos.z).length() > 14.0:
+			var n: Vector3 = Vector3(to_pos.x, 0, to_pos.z).normalized() * 14.0
+			to_pos = Vector3(n.x, 0, n.z)
+		player.global_position = Vector3(to_pos.x, 0.0, to_pos.z)
+		player.invuln = max(player.invuln, 0.55)
+		if audio != null:
+			audio.play("dash", 1.0, 0.8)
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				var rel: Vector3 = e.global_position - from
+				rel.y = 0.0
+				var along: float = rel.dot(dir)
+				var perp: float = (rel - dir * along).length()
+				if along > -1.0 and along < dd + 1.0 and perp < 2.2:
+					damage_enemy(e, player.atk * (0.8 + 0.2 * float(lv - 1)) * power, false, from, "skill", true)
+		Fx.ring_pulse(world, from, Color(0.4, 0.9, 1.0), 2.4, 0.3)
+		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.9, 1.0), 2.4, 0.3)
+		print("[GATES] SKILL dash")
+	elif id == "bloodlust":
+		player.bloodlust_t = 6.0 + 1.0 * float(lv - 1)
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				e.apply_fear(6.0 + 1.0 * float(lv - 1))
+		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.2, 0.25), 8.0, 0.5)
+		if audio != null:
+			audio.play("bloodlust", 1.0, 0.85)
+		print("[GATES] SKILL bloodlust")
+	elif id == "rush":
+		var base_dir: Vector3 = player.facing()
+		var cnt: int = mini(6 + (lv - 1), 10)
+		for i in range(cnt):
+			var ang: float = (float(i) - float(cnt - 1) * 0.5) * 0.15
+			var d2: Vector3 = base_dir.rotated(Vector3.UP, ang)
+			spawn_player_projectile(player.global_position + Vector3(0, 1.1, 0) + d2 * 0.8, d2 * 24.0, player.atk * (0.7 + 0.08 * float(lv - 1)) * power, d2)
+		if audio != null:
+			audio.play("rush", 1.0, 0.8)
+		print("[GATES] SKILL rush")
+	elif id == "domain":
+		if domain_node != null and is_instance_valid(domain_node):
+			domain_node.queue_free()
+		domain_radius = 7.0 + 0.7 * float(lv - 1)
+		domain_node = _make_domain_visual(domain_radius)
+		domain_timer = 6.0 + 0.8 * float(lv - 1)
+		domain_tick = 0.0
+		if audio != null:
+			audio.play("domain", 1.0, 0.85)
+		print("[GATES] SKILL domain")
 	bump_event("skill_" + id)
 
-func _make_domain_visual() -> Node3D:
+func _make_domain_visual(rad: float = 7.0) -> Node3D:
 	var root: Node3D = Node3D.new()
 	world.add_child(root)
 	root.global_position = Vector3(player.global_position.x, 0.08, player.global_position.z)
 	var m: StandardMaterial3D = Models.mat(Color(0.25, 0.1, 0.42, 0.32), Color(0.55, 0.3, 0.95), 1.4, 0.4, 0.0, 0.32, true)
-	var disc: MeshInstance3D = Models.add_cyl(root, 7.0, 7.0, 0.08, m, Vector3.ZERO)
+	var disc: MeshInstance3D = Models.add_cyl(root, rad, rad, 0.08, m, Vector3.ZERO)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var rm: StandardMaterial3D = Models.mat(Color(0.65, 0.4, 1.0), Color(0.65, 0.4, 1.0), 2.0, 0.3, 0.0, 0.9, true)
-	var ring: MeshInstance3D = Models.add_torus(root, 6.8, 7.1, rm, Vector3.ZERO)
+	var ring: MeshInstance3D = Models.add_torus(root, rad - 0.2, rad + 0.1, rm, Vector3.ZERO)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 func _domain_pulse() -> void:
 	if player == null:
 		return
-	Fx.ring_pulse(world, player.global_position, Color(0.7, 0.4, 1.0), 7.0, 0.45)
-	var dmg: float = 20.0 * float(derived_stats()["power"])
+	Fx.ring_pulse(world, player.global_position, Color(0.7, 0.4, 1.0), domain_radius, 0.45)
+	var dmg: float = (20.0 + 6.0 * float(skill_level("domain") - 1)) * float(derived_stats()["power"])
 	for e in enemies:
 		if is_instance_valid(e) and e.alive:
-			if e.global_position.distance_to(player.global_position) < 7.2:
+			if e.global_position.distance_to(player.global_position) < domain_radius + 0.2:
 				e.apply_slow(0.8)
 				damage_enemy(e, dmg, false, player.global_position, "skill", true)
 
@@ -858,10 +1108,13 @@ func _active_shadow_records() -> Array:
 			out.append(rec)
 	return out
 
+func squad_bonus() -> float:
+	return 1.0 + 0.08 * float(int(save.get("squad_lv", 0)))
+
 func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 	var sh = ShadowScript.new()
 	world.add_child(sh)
-	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)), str(rec.get("name", "Shadow Soldier")))
+	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus(), str(rec.get("name", "Shadow Soldier")))
 	sh.sid = int(rec.get("sid", 0))
 	sh.global_position = Vector3(pos.x, 0.0, pos.z)
 	if not rising:
@@ -922,34 +1175,100 @@ func shadow_hit(s, e, atk_v: float) -> void:
 		return
 	damage_enemy(e, atk_v * (1.0 + float(save["int"]) * 0.02), false, s.global_position, "shadow", true)
 
+func upgrade_shadow_idx(idx: int) -> bool:
+	var arr: Array = save["shadows"]
+	if idx < 0 or idx >= arr.size():
+		return false
+	var rec: Dictionary = arr[idx]
+	var cost: int = 100 * int(rec.get("tier", 1))
+	if int(save["gold"]) < cost:
+		if ui != null:
+			ui.toast("Need %d gold to upgrade" % cost, Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["gold"] = int(save["gold"]) - cost
+	rec["tier"] = int(rec.get("tier", 1)) + 1
+	rec["atk"] = float(rec.get("atk", 10.0)) + 6.0
+	bump_event("upgrade_shadow")
+	bump_event("upgrade_any")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("%s upgraded to tier %d" % [str(rec.get("name", "Shadow")), int(rec["tier"])], Color(0.65, 0.95, 1.0))
+		ui.refresh_menu()
+	if audio != null:
+		audio.play("levelup", 1.1, 0.7)
+	print("[GATES] SHADOWUP %d %d" % [idx, int(rec["tier"])])
+	return true
+
 func upgrade_shadow() -> bool:
 	var arr: Array = save["shadows"]
 	if arr.is_empty():
 		return false
-	var best: int = -1
+	var best: int = 0
 	var best_atk: float = -1.0
 	for i in range(arr.size()):
 		if int(arr[i].get("active", 0)) == 1 and float(arr[i].get("atk", 0.0)) > best_atk:
 			best_atk = float(arr[i].get("atk", 0.0))
 			best = i
-	if best < 0:
+	if best_atk < 0.0:
 		for i in range(arr.size()):
 			if float(arr[i].get("atk", 0.0)) > best_atk:
 				best_atk = float(arr[i].get("atk", 0.0))
 				best = i
-	if best < 0:
+	return upgrade_shadow_idx(best)
+
+func toggle_shadow_active(idx: int) -> bool:
+	var arr: Array = save["shadows"]
+	if idx < 0 or idx >= arr.size():
 		return false
-	var cost: int = 100 * int(arr[best].get("tier", 1))
+	var rec: Dictionary = arr[idx]
+	if int(rec.get("active", 0)) == 1:
+		rec["active"] = 0
+		bump_event("shadow_toggle")
+		SaveData.save_data(save)
+		print("[GATES] SHADOW_REST %d" % idx)
+		return true
+	var act: int = 0
+	for r in arr:
+		if int(r.get("active", 0)) == 1:
+			act += 1
+	if act >= 3:
+		if ui != null:
+			ui.toast("3 shadows active - rest one first", Color(1.0, 0.7, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	rec["active"] = 1
+	bump_event("shadow_toggle")
+	SaveData.save_data(save)
+	print("[GATES] SHADOW_ACTIVE %d" % idx)
+	return true
+
+func upgrade_squad() -> bool:
+	var lv: int = int(save.get("squad_lv", 0))
+	if lv >= 10:
+		if ui != null:
+			ui.toast("Squad command is maxed", Color(1.0, 0.85, 0.45))
+		return false
+	var cost: int = 150 * (lv + 1)
 	if int(save["gold"]) < cost:
 		if ui != null:
-			ui.toast("Need %d gold to upgrade" % cost, Color(1.0, 0.6, 0.5))
+			ui.toast("Need %d gold for squad command" % cost, Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
 		return false
 	save["gold"] = int(save["gold"]) - cost
-	arr[best]["tier"] = int(arr[best].get("tier", 1)) + 1
-	arr[best]["atk"] = float(arr[best].get("atk", 10.0)) + 6.0
-	bump_event("upgrade_shadow")
+	save["squad_lv"] = lv + 1
+	bump_event("squad_upgrade")
+	bump_event("upgrade_any")
 	SaveData.save_data(save)
-	ui.refresh_menu()
+	if ui != null:
+		ui.toast("Squad command level %d: shadows +%d%% ATK" % [lv + 1, int(round((1.0 + 0.08 * float(lv + 1)) * 100.0 - 100.0))], Color(0.65, 0.95, 1.0))
+		ui.refresh_menu()
+	if audio != null:
+		audio.play("levelup", 1.2, 0.7)
+	print("[GATES] SQUAD lv%d" % (lv + 1))
 	return true
 
 # ---------------- Projectiles ----------------
@@ -1011,6 +1330,8 @@ func on_arise_tapped() -> void:
 	arise_timer = 0.0
 	_extract_shadow_at(arise_pos)
 	bump_event("arise")
+	if audio != null:
+		audio.play("rise", 0.9, 0.85)
 	print("[GATES] ARISE_DONE")
 	await get_tree().create_timer(1.7).timeout
 	if state == "gate" and not result_pending and not gate_cleared and player != null and player.alive:
@@ -1039,7 +1360,7 @@ func on_temp_arise_tapped() -> void:
 	var sh = ShadowScript.new()
 	sh.is_temp = true
 	world.add_child(sh)
-	var atk_v: float = 11.0 + float(selected_gate) * 5.0 + float(save["level"]) * 0.9
+	var atk_v: float = (11.0 + float(selected_gate) * 5.0 + float(save["level"]) * 0.9) * squad_bonus()
 	var nm: String = "Risen Shaman" if kind_s == "ranged" else "Risen Goblin"
 	sh.setup(self, 1 + selected_gate, atk_v, nm, kind_s)
 	sh.sid = -1 - int(temp_shadows.size())
@@ -1057,6 +1378,8 @@ func on_temp_arise_tapped() -> void:
 			Fx.smoke_rise(world, old.global_position, 8)
 			old.queue_free()
 	Fx.smoke_rise(world, pos, 18)
+	if audio != null:
+		audio.play("rise", 1.25, 0.7)
 	bump_event("temp_arise")
 	print("[GATES] TEMP_ARISE")
 
@@ -1074,23 +1397,11 @@ func _complete_gate(with_shadow: bool) -> void:
 	clears[selected_gate] = int(clears[selected_gate]) + 1
 	save["gold"] = int(save["gold"]) + gold_gain
 	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
-	set_event_value("gold", int(save["total_gold_earned"]))
-	bump_event("gate_clear")
 	ensure_daily()
-	if not bool(save["quest_done"]):
-		save["quest_done"] = true
-		var today: String = Time.get_date_string_from_system()
-		var last: String = str(save["last_daily"])
-		var yday: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
-		if last == yday:
-			save["streak"] = int(save["streak"]) + 1
-		else:
-			save["streak"] = 1
-		save["last_daily"] = today
-		save["gold"] = int(save["gold"]) + 100
-		save["total_gold_earned"] = int(save["total_gold_earned"]) + 100
-		gold_gain += 100
-		xp_gain += 50
+	set_event_value("gold", int(save["total_gold_earned"]))
+	_quest_add("gold_day", gold_gain)
+	bump_event("gate_clear")
+	bump_event("clear_g%d" % selected_gate)
 	var lvls: int = add_xp(xp_gain)
 	var shadow_msg: String = "No shadow extracted."
 	if with_shadow:
@@ -1099,6 +1410,8 @@ func _complete_gate(with_shadow: bool) -> void:
 	apply_player_stats(false)
 	SaveData.save_data(save)
 	ui.show_result(txt)
+	if audio != null:
+		audio.play("clear", 1.0, 0.85)
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
 	print("[GATES] GATE_CLEAR")
@@ -1106,22 +1419,14 @@ func _complete_gate(with_shadow: bool) -> void:
 func return_to_hub() -> void:
 	if state != "gate":
 		return
-	state = "menu"
-	get_tree().paused = false
-	Engine.time_scale = 1.0
-	base_time_scale = 1.0
-	result_pending = false
-	arise_pending = false
-	gate_cleared = false
-	_build_hub_world()
-	ensure_daily()
-	ui.show_menu()
-	SaveData.save_data(save)
-	print("[GATES] MENU")
+	_to_hub_common()
 
 func abandon_gate() -> void:
 	if state != "gate":
 		return
+	_to_hub_common()
+
+func _to_hub_common() -> void:
 	state = "menu"
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -1129,29 +1434,200 @@ func abandon_gate() -> void:
 	result_pending = false
 	arise_pending = false
 	gate_cleared = false
+	combo_hits = 0
+	combo_timer = 0.0
 	_build_hub_world()
 	ensure_daily()
 	ui.show_menu()
 	SaveData.save_data(save)
 	print("[GATES] MENU")
+	_check_rank_up_and_show()
+
+func rank_index(letter: String) -> int:
+	var i: int = RANKS.find(letter)
+	return i if i >= 0 else 0
+
+func _check_rank_up_and_show() -> void:
+	var cur: String = rank_letter()
+	var seen: String = str(save.get("rank_seen", "E"))
+	if rank_index(cur) > rank_index(seen):
+		save["rank_seen"] = cur
+		save["stat_points"] = int(save["stat_points"]) + 1
+		bump_event("rank_up")
+		SaveData.save_data(save)
+		if audio != null:
+			audio.play("rankup", 1.0, 0.9)
+		if ui != null:
+			ui.show_rankup(seen, cur)
+		print("[GATES] RANKUP %s" % cur)
 
 # ---------------- Save / daily / eggs ----------------
 
 func ensure_daily() -> void:
 	var today: String = Time.get_date_string_from_system()
-	if str(save.get("quest_date", "")) != today:
-		save["quest_date"] = today
-		save["quest_done"] = false
+	var q: Variant = save.get("quests", {})
+	if typeof(q) != TYPE_DICTIONARY:
+		q = {}
+	if str((q as Dictionary).get("date", "")) != today:
 		var last: String = str(save.get("last_daily", ""))
 		var yday: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
 		if last != "" and last != yday and last != today:
 			save["streak"] = 0
+		save["quests"] = _roll_daily(today)
+		save["quest_date"] = today
+		save["quest_done"] = false
+		save["quest_claimed"] = false
+	if typeof(save["quests"]) != TYPE_DICTIONARY or not (save["quests"] as Dictionary).has("items"):
+		save["quests"] = _roll_daily(today)
+
+func _roll_daily(today: String) -> Dictionary:
+	var r: RandomNumberGenerator = RandomNumberGenerator.new()
+	r.seed = int(hash(today))
+	var q2src: Dictionary = QUEST_POOL2[r.randi_range(0, QUEST_POOL2.size() - 1)]
+	var q3src: Dictionary = QUEST_POOL3[r.randi_range(0, QUEST_POOL3.size() - 1)]
+	var items: Array = []
+	items.append({"id": "clear", "ev": "gate_clear", "need": 1, "text": "Clear 1 gate", "prog": 0, "done": false})
+	var i2: Dictionary = q2src.duplicate()
+	i2["prog"] = 0
+	i2["done"] = false
+	items.append(i2)
+	var i3: Dictionary = q3src.duplicate()
+	i3["prog"] = 0
+	i3["done"] = false
+	items.append(i3)
+	return {"date": today, "items": items, "ready": false}
+
+func quest_items() -> Array:
+	var q: Variant = save.get("quests", {})
+	if typeof(q) != TYPE_DICTIONARY:
+		return []
+	var items: Variant = (q as Dictionary).get("items", [])
+	if typeof(items) != TYPE_ARRAY:
+		return []
+	return items
+
+func quests_all_done() -> bool:
+	var items: Array = quest_items()
+	if items.is_empty():
+		return false
+	for it in items:
+		if not bool((it as Dictionary).get("done", false)):
+			return false
+	return true
+
+func quests_claimed() -> bool:
+	return bool(save.get("quest_claimed", false))
+
+func _quest_sync() -> void:
+	if quests_all_done():
+		var q: Dictionary = save["quests"]
+		if not bool(q.get("ready", false)):
+			q["ready"] = true
+			if audio != null:
+				audio.play("quest", 1.0, 0.8)
+			print("[GATES] QUESTS_READY")
+
+func _quest_add(ev: String, amount: int) -> void:
+	if amount <= 0:
+		return
+	var items: Array = quest_items()
+	if items.is_empty():
+		return
+	if ev == "combo_best":
+		return
+	for it in items:
+		var d: Dictionary = it
+		if bool(d.get("done", false)):
+			continue
+		if str(d.get("ev", "")) != ev:
+			continue
+		d["prog"] = min(int(d.get("need", 1)), int(d.get("prog", 0)) + amount)
+		if int(d["prog"]) >= int(d.get("need", 1)):
+			d["done"] = true
+			d["prog"] = int(d.get("need", 1))
+			if ui != null:
+				ui.toast("QUEST DONE: %s" % str(d.get("text", "")), Color(1.0, 0.86, 0.45))
+			print("[GATES] QUEST_DONE %s" % str(d.get("id", "")))
+	_quest_sync()
+
+func _quest_max(ev: String, value: int) -> void:
+	var items: Array = quest_items()
+	if items.is_empty():
+		return
+	for it in items:
+		var d: Dictionary = it
+		if bool(d.get("done", false)):
+			continue
+		if str(d.get("ev", "")) != ev:
+			continue
+		if value > int(d.get("prog", 0)):
+			d["prog"] = min(int(d.get("need", 1)), value)
+		if int(d.get("prog", 0)) >= int(d.get("need", 1)):
+			d["done"] = true
+			if ui != null:
+				ui.toast("QUEST DONE: %s" % str(d.get("text", "")), Color(1.0, 0.86, 0.45))
+			print("[GATES] QUEST_DONE %s" % str(d.get("id", "")))
+	_quest_sync()
+
+func claim_daily() -> bool:
+	if bool(save.get("quest_claimed", false)) or not quests_all_done():
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["quest_claimed"] = true
+	save["quest_done"] = true
+	var today: String = Time.get_date_string_from_system()
+	var last: String = str(save.get("last_daily", ""))
+	var yday: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	if last == today:
+		pass
+	elif last == yday:
+		save["streak"] = int(save["streak"]) + 1
+	else:
+		save["streak"] = 1
+	save["last_daily"] = today
+	save["gold"] = int(save["gold"]) + DAILY_REWARD_GOLD
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + DAILY_REWARD_GOLD
+	set_event_value("gold", int(save["total_gold_earned"]))
+	var lvls: int = add_xp(DAILY_REWARD_XP)
+	bump_event("daily_claim")
+	set_event_value("streak", int(save["streak"]))
+	SaveData.save_data(save)
+	if audio != null:
+		audio.play("quest", 1.1, 0.9)
+	print("[GATES] QUEST_CLAIMED lvls=%d" % lvls)
+	if ui != null:
+		ui.refresh_menu()
+		ui.refresh_panels()
+	return true
 
 func daily_quest_text() -> String:
-	var done: bool = bool(save.get("quest_done", false))
-	if done:
-		return "Clear 1 gate  -  DONE (+100 gold)"
-	return "Clear 1 gate  -  open (+100 gold, +50 EXP)"
+	var items: Array = quest_items()
+	if items.is_empty():
+		return "Daily quests load on the next hub visit."
+	var lines: Array = []
+	for it in items:
+		var d: Dictionary = it
+		var done: bool = bool(d.get("done", false))
+		var mark: String = "[x]" if done else "[ ]"
+		lines.append("%s %s  (%d/%d)" % [mark, str(d.get("text", "")), int(d.get("prog", 0)), int(d.get("need", 1))])
+	if bool(save.get("quest_claimed", false)):
+		lines.append("Reward claimed today. Come back tomorrow.")
+	elif quests_all_done():
+		lines.append("All done - tap CLAIM REWARD.")
+	return "\n".join(lines)
+
+func daily_reward_text() -> String:
+	var lines: Array = []
+	var items: Array = quest_items()
+	for it in items:
+		var d: Dictionary = it
+		lines.append("DONE  %s" % str(d.get("text", "")))
+	lines.append("")
+	lines.append("+%d GOLD" % DAILY_REWARD_GOLD)
+	lines.append("+%d EXP" % DAILY_REWARD_XP)
+	lines.append("STREAK: %d day(s)" % int(save["streak"]))
+	return "\n".join(lines)
 
 func daily_hint() -> String:
 	var unfound: Array = []
@@ -1175,12 +1651,15 @@ func bump_event(ev: String, amount: int = 1) -> void:
 	var cur: int = int(c.get(ev, 0)) + amount
 	c[ev] = cur
 	_check_eggs(ev, cur)
+	_quest_add(ev, amount)
+	_check_achievements()
 
 func set_event_value(ev: String, val: int) -> void:
 	var c: Dictionary = save["counters"]
 	var cur: int = max(int(c.get(ev, 0)), val)
 	c[ev] = cur
 	_check_eggs(ev, cur)
+	_check_achievements()
 
 func _check_eggs(ev: String, value: int) -> void:
 	var changed: bool = false
@@ -1192,9 +1671,68 @@ func _check_eggs(ev: String, value: int) -> void:
 				changed = true
 	if changed:
 		print("[GATES] EGGS %d" % egg_count())
+		if audio != null:
+			audio.play("egg", 1.0, 0.55)
 		if state == "menu" and ui != null:
 			ui.refresh_menu()
 			ui.refresh_panels()
+
+func achievement_count() -> int:
+	return (save["achievements"] as Dictionary).size()
+
+func _ach_value(ev: String) -> int:
+	if ev == "level":
+		return int(save["level"])
+	if ev == "rank":
+		return rank_index(rank_letter())
+	if ev == "gear_full":
+		for slot in ["weapon", "armor", "accessory"]:
+			var it: Dictionary = save["gear"].get(slot, {})
+			if it == null or it.is_empty():
+				return 0
+		return 1
+	if ev == "eggs_found":
+		return egg_count()
+	if ev == "streak":
+		return int(save.get("streak", 0))
+	return int(save["counters"].get(ev, 0))
+
+func _check_achievements() -> void:
+	var ach: Dictionary = save["achievements"]
+	var unlocked_any: bool = false
+	for a in ACHIEVEMENTS:
+		var d: Dictionary = a
+		var aid: String = str(d["id"])
+		if ach.has(aid):
+			continue
+		if _ach_value(str(d["ev"])) >= int(d["n"]):
+			ach[aid] = 1
+			unlocked_any = true
+			var g: int = int(d.get("gold", 25))
+			save["gold"] = int(save["gold"]) + g
+			save["total_gold_earned"] = int(save["total_gold_earned"]) + g
+			var c: Dictionary = save["counters"]
+			if int(save["total_gold_earned"]) > int(c.get("gold", 0)):
+				c["gold"] = int(save["total_gold_earned"])
+				_check_eggs("gold", int(c["gold"]))
+			print("[GATES] ACHIEVEMENT %s" % aid)
+			if audio != null:
+				audio.play("ach", 1.0, 0.8)
+			if ui != null:
+				ui.toast("ACHIEVEMENT: %s (+%d gold)" % [str(d["name"]), g], Color(1.0, 0.86, 0.45))
+	if unlocked_any:
+		_check_eggs("achievement", achievement_count())
+
+func achievements_text() -> String:
+	var ach: Dictionary = save["achievements"]
+	var lines: Array = []
+	for a in ACHIEVEMENTS:
+		var d: Dictionary = a
+		var on: bool = ach.has(str(d["id"]))
+		lines.append("%s %s - %s" % ["[X]" if on else "[ ]", str(d["name"]), str(d["desc"])])
+	lines.append("")
+	lines.append("%d / %d unlocked" % [ach.size(), ACHIEVEMENTS.size()])
+	return "\n".join(lines)
 
 func spend_stat(stat: String) -> bool:
 	if int(save["stat_points"]) <= 0:
@@ -1212,10 +1750,15 @@ func spend_stat(stat: String) -> bool:
 func reset_save() -> void:
 	save = SaveData.default_data()
 	selected_gate = 0
-	SaveData.save_data(save)
 	ensure_daily()
+	SaveData.save_data(save)
 	apply_graphics()
-	ui.refresh_menu()
+	apply_audio()
+	if audio != null:
+		audio.play("back", 1.0, 0.7)
+	if ui != null:
+		ui.refresh_menu()
+		ui.refresh_panels()
 
 # ---------------- Text helpers ----------------
 
@@ -1247,24 +1790,52 @@ func gear_text() -> String:
 			lines.append("%s: %s  [%s]  %s" % [slot.to_upper(), str(it.get("name", "?")), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
 	return "\n".join(lines)
 
-func shadows_text() -> String:
+func inventory_lines(sel: int = -1) -> String:
+	var inv: Array = save["inventory"]
+	if inv.is_empty():
+		return "No spare gear. Drops you do not equip land here."
+	var lines: Array = []
+	var lim: int = min(inv.size(), 12)
+	for i in range(lim):
+		var it: Dictionary = inv[i]
+		var rar: int = int(it.get("rarity", 0))
+		var mark: String = ">" if i == sel else " "
+		lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), str(it.get("name", "?")), _item_stat_line(it)])
+	if inv.size() > lim:
+		lines.append("... and %d more" % (inv.size() - lim))
+	return "\n".join(lines)
+
+func shadows_text(sel: int = -1) -> String:
 	var arr: Array = save["shadows"]
 	if arr.is_empty():
 		return "No shadows yet.\nFell a gate boss, then tap ARISE to extract its shadow."
 	var lines: Array = []
-	for i in range(arr.size()):
+	var lim: int = min(arr.size(), 8)
+	for i in range(lim):
 		var rec: Dictionary = arr[i]
 		var on: bool = int(rec.get("active", 0)) == 1
-		var gidx: int = clamp(int(rec.get("gate", 0)), 0, 3)
-		lines.append("%s %s\n    rank %s  tier %d  ATK %d" % ["[ACTIVE]" if on else "[RESTING]", str(rec.get("name", "Shadow")), str(GATES[gidx]["rank"]), int(rec.get("tier", 1)), int(round(float(rec.get("atk", 0.0))))])
+		var gidx: int = clamp(int(rec.get("gate", 0)), 0, GATES.size() - 1)
+		var mark: String = ">" if i == sel else " "
+		var tier: int = int(rec.get("tier", 1))
+		var atk_now: int = int(round(float(rec.get("atk", 0.0)) * squad_bonus()))
+		lines.append("%s %d. %s" % [mark, i + 1, str(rec.get("name", "Shadow"))])
+		lines.append("      %s  rank %s  tier %d  ATK %d  (next upgrade %dg)" % ["[ACTIVE]" if on else "[RESTING]", str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
+	if arr.size() > lim:
+		lines.append("... and %d more" % (arr.size() - lim))
+	lines.append("")
+	lines.append("SQUAD COMMAND  Lv %d / 10  (+%d%% shadow ATK)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
+	lines.append("Next squad upgrade: %dg" % (150 * (int(save.get("squad_lv", 0)) + 1)))
 	return "\n".join(lines)
 
 func skills_text() -> String:
 	var lines: Array = []
 	for id in SKILL_IDS:
 		var info: Dictionary = SKILL_INFO[id]
-		lines.append("%s  (%s)  -  cooldown %ds\n%s" % [str(info["name"]), str(info["short"]), int(info["cd"]), str(info["desc"])])
-	return "\n\n".join(lines)
+		var lv: int = skill_level(id)
+		var cost_txt: String = "MAX" if lv >= SKILL_LV_MAX else "%dg" % skill_upgrade_cost(id)
+		lines.append("%s  [%s]  Lv %d/%d  CD %.1fs  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
+		lines.append(str(info["desc"]))
+	return "\n".join(lines)
 
 # ---------------- Pause / settings / camera ----------------
 
@@ -1319,14 +1890,42 @@ func toggle_setting(key: String) -> void:
 		bump_event("camera_toggle")
 		apply_camera_mode()
 		print("[GATES] CAMERA %s" % str(st["camera"]))
+	elif key == "fp_view":
+		st["fp_view"] = not bool(st.get("fp_view", true))
+		bump_event("fp_toggle")
+		apply_camera_mode()
+		print("[GATES] FPVIEW %s" % ("blade" if bool(st["fp_view"]) else "clean"))
 	else:
 		st[key] = not bool(st.get(key, true))
 		bump_event("graphics_change")
 		apply_graphics()
 		print("[GATES] SETTING %s %s" % [key, str(st[key])])
+	if audio != null:
+		audio.play("click", 1.0, 0.5)
 	SaveData.save_data(save)
 	if ui != null:
 		ui.refresh_settings()
+
+func set_volume(key: String, val: float) -> void:
+	var st: Dictionary = settings()
+	var v: int = int(clamp(round(val), 0.0, 100.0))
+	if key == "music":
+		st["music_vol"] = v
+	else:
+		st["sfx_vol"] = v
+		st["sfx"] = int(st.get("sfx_vol", 80)) > 0
+	bump_event("volume_change")
+	apply_audio()
+	SaveData.save_data(save)
+
+func apply_audio() -> void:
+	if audio == null:
+		return
+	var st: Dictionary = settings()
+	var sv: float = float(int(st.get("sfx_vol", 80))) / 100.0
+	var mv: float = float(int(st.get("music_vol", 45))) / 100.0
+	audio.set_volumes(sv, mv)
+	audio.play_music()
 
 func adjust_res(d: int) -> void:
 	var st: Dictionary = settings()
@@ -1368,11 +1967,12 @@ func apply_graphics() -> void:
 	apply_camera_mode()
 
 func apply_camera_mode() -> void:
-	if player == null or not is_instance_valid(player):
-		return
-	var first: bool = str(settings().get("camera", "third")) == "first" and player.alive
-	if player.model.has("root") and is_instance_valid(player.model["root"]):
+	var first: bool = str(settings().get("camera", "third")) == "first" and player != null and is_instance_valid(player) and player.alive
+	if player != null and is_instance_valid(player) and player.model.has("root") and is_instance_valid(player.model["root"]):
 		(player.model["root"] as Node3D).visible = not first
+	if not fp_model.is_empty() and fp_model.has("root") and is_instance_valid(fp_model["root"]):
+		var show_fp: bool = first and bool(settings().get("fp_view", true))
+		(fp_model["root"] as Node3D).visible = show_fp
 
 func on_back_pressed() -> void:
 	if ui != null and ui.handle_back():
@@ -1421,6 +2021,10 @@ func _process(delta: float) -> void:
 	for id in SKILL_IDS:
 		if float(skill_cds.get(id, 0.0)) > 0.0:
 			skill_cds[id] = max(0.0, float(skill_cds[id]) - delta)
+	if combo_timer > 0.0:
+		combo_timer -= delta
+		if combo_timer <= 0.0:
+			combo_hits = 0
 	if domain_node != null and is_instance_valid(domain_node):
 		domain_timer -= delta
 		domain_tick -= delta
@@ -1510,8 +2114,10 @@ func _update_camera(delta: float) -> void:
 		if first:
 			var fwd: Vector3 = player.facing()
 			var eye: Vector3 = player.eye_pos() + fwd * 0.22
-			camera.position = camera.position.lerp(eye, clamp(delta * 16.0, 0.0, 1.0)) + shake_off * 0.35
-			camera.look_at(eye + fwd * 6.0 + Vector3(0.0, 0.55, 0.0), Vector3.UP)
+			var bob: float = sin(player.anim_t * 11.0) * 0.035 * clamp(player.vel.length() / max(player.speed, 0.1), 0.0, 1.0)
+			camera.position = camera.position.lerp(eye + Vector3(0.0, bob, 0.0), clamp(delta * 16.0, 0.0, 1.0)) + shake_off * 0.35
+			camera.look_at(eye + fwd * 6.0 + Vector3(0.0, 0.42, 0.0), Vector3.UP)
+			_animate_fp(delta)
 		else:
 			var off_y: float = 10.6
 			var off_z: float = 10.2
@@ -1521,6 +2127,26 @@ func _update_camera(delta: float) -> void:
 			var want: Vector3 = player.global_position + Vector3(0.0, off_y, off_z)
 			camera.position = camera.position.lerp(want, clamp(delta * 5.0, 0.0, 1.0)) + shake_off
 			camera.look_at(player.global_position + Vector3(0.0, 1.3, -0.8), Vector3.UP)
+
+func _animate_fp(delta: float) -> void:
+	if fp_model.is_empty() or not fp_model.has("root") or player == null or not is_instance_valid(player):
+		return
+	var root: Node3D = fp_model["root"]
+	if not root.visible:
+		return
+	var base_pos: Vector3 = Vector3(0.34, -0.32, -0.62)
+	var run: float = clamp(player.vel.length() / max(player.speed, 0.1), 0.0, 1.0)
+	var bob: float = sin(player.anim_t * 9.0) * 0.016 * run + sin(player.anim_t * 2.1) * 0.006
+	var sway: float = sin(player.anim_t * 4.5) * 0.012 * run
+	var rot: Vector3 = Vector3(-4.0, -16.0, 10.0)
+	var pos: Vector3 = base_pos + Vector3(sway, bob, 0.0)
+	if player.attack_anim > 0.0:
+		var p: float = 1.0 - clamp(player.attack_anim / 0.34, 0.0, 1.0)
+		var sw: float = sin(p * PI)
+		rot = Vector3(-4.0 - sw * 64.0, -16.0 + sw * 30.0, 10.0 - sw * 38.0)
+		pos = base_pos + Vector3(-0.07 * sw, 0.05 * sw, -0.16 * sw)
+	root.position = pos
+	root.rotation_degrees = rot
 
 func _animate_hub() -> void:
 	if hub_model.is_empty() or not hub_model.has("hips"):

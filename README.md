@@ -2,14 +2,16 @@
 
 A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility renderer) for Ace.
 
-- 4 gates (E goblin, D ice, C fire, B shadow), each with waves of melee and ranged enemies and a boss.
+- 6 gates (E goblin, D ice, C fire, B shadow, A storm, S eclipse), each with waves of melee and ranged enemies and a boss with its own model and attacks (slam, frost nova, charge, blink + adds, storm ring).
 - Third-person or first-person 3D combat: touch joystick, attack combos, dodge, six skills with cooldowns, crits, soft hit tints, damage numbers, screen shake, hit stop.
 - Temp ARISE: every fallen enemy can be raised mid-gate as a temporary shadow soldier (up to 2 at once, this run only). Fell a gate boss, tap the ARISE prompt, and its shadow rises permanently as a soldier that fights for you (up to 3 active, upgradeable with gold).
 - Pause: pause button or the Android back button opens a real pause (the gate freezes) with settings and abandon. Back in the hub closes panels, then exits.
 - Graphics presets for low-end phones: LOW (glow, shadows, particles off, 65% resolution), MEDIUM (glow and particles, 85%), HIGH (everything, 100%). Glow, shadows and particles can also be toggled one by one, with a separate resolution slider (50-100%).
 - No harsh flashes: hits use a slow dark vignette and a soft tint; prompts are steady, never strobing.
-- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities, rank E to S, daily quest + streak, save/load in `user://gates_save.json`.
-- 172 hidden easter eggs with a daily hint and an egg log in Settings.
+- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities and a spare-gear inventory (equip or sell), rank E to S with a rank-up System window, six upgradeable skills, shadow squad screen (pick, rest, upgrade, Squad Command), 3 daily quests with a reward screen and streak, 23 achievements, a combo counter, save/load in `user://gates_save.json`.
+- Sound: every hit, crit, skill, ARISE, boss roar, menu tap and reward is a synthesized sound, plus a dark ambient loop; SFX and music volume sliders in Settings.
+- First-person view can show a blade and arm viewmodel (BLADE) or stay clean.
+- 211 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 
@@ -19,7 +21,8 @@ Every push to `main` runs `build.yml`, exports arm64 and arm32 debug APKs and pu
 
 ## Layout
 
-- `scripts/Main.gd` game manager: menu, hub, gate waves, boss, ARISE, temp ARISE, pause, settings, graphics presets, camera, progression, save.
+- `scripts/Main.gd` game manager: menu, hub, gate waves, boss, ARISE, temp ARISE, pause, settings, graphics presets, camera, progression, daily quests, achievements, save.
+- `scripts/Audio.gd`: synthesized sound effects, ambient loop and volume control.
 - `scripts/Player.gd`, `Enemy.gd`, `Shadow.gd`, `Projectile.gd`, `Pickup.gd`: gameplay actors.
 - `scripts/Models.gd`: original low-poly characters built from Godot primitive meshes.
 - `scripts/UI.gd`, `HudCanvas.gd`, `Bar.gd`: glossy menu, HUD, touch controls, shared settings view, pause box, panels.

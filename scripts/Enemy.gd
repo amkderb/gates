@@ -32,6 +32,12 @@ var dead_t: float = 0.0
 var hips_base: Vector3 = Vector3(0, 0.92, 0)
 var can_lean: bool = true
 var name_str: String = ""
+var boss_kind: String = "chief"
+var charge_wind: float = 0.0
+var charge_t: float = 0.0
+var charge_dir: Vector3 = Vector3.ZERO
+var charge_hit: bool = false
+var add_cd: float = 8.0
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -45,7 +51,8 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		var glow: Color = accent
 		if gate_idx == 0:
 			glow = Color(1.0, 0.32, 0.22)
-		model = Models.build_boss(glow)
+		boss_kind = str(main.gate.get("boss_kind", "chief"))
+		model = Models.build_boss_variant(boss_kind, glow)
 		name_str = str(main.gate.get("boss", "Gate Boss"))
 	elif kind == "ranged":
 		var robe_col: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55))
@@ -67,6 +74,16 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		speed = 2.7
 		reach = 2.9
 		boss_skill_cd = 4.5
+		if boss_kind == "behemoth":
+			max_hp *= 1.25
+			speed = 2.2
+			reach = 3.1
+		elif boss_kind == "echo":
+			max_hp *= 0.9
+			speed = 3.1
+		elif boss_kind == "monarch":
+			max_hp *= 1.2
+			speed = 2.9
 	elif kind == "ranged":
 		max_hp = 46.0 * gm
 		atk = 7.0 * gm
@@ -145,6 +162,19 @@ func _process(delta: float) -> void:
 	attack_cd = max(0.0, attack_cd - delta)
 	shoot_cd = max(0.0, shoot_cd - delta)
 	boss_skill_cd = max(0.0, boss_skill_cd - delta)
+	if boss:
+		if charge_wind > 0.0:
+			charge_wind = max(0.0, charge_wind - delta)
+			if charge_wind <= 0.0:
+				charge_t = 0.6
+				charge_hit = false
+				if target != null and is_instance_valid(target):
+					var td: Vector3 = target.global_position - global_position
+					td.y = 0.0
+					charge_dir = td.normalized() if td.length() > 0.01 else Vector3(0, 0, -1)
+				else:
+					charge_dir = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+		add_cd = max(0.0, add_cd - delta)
 	if slow_t > 0.0:
 		slow_t -= delta
 	if fear_t > 0.0:
@@ -185,11 +215,22 @@ func _process(delta: float) -> void:
 				if main.test_mode:
 					pspeed = 7.0
 				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, dir * pspeed, atk, self)
+		elif boss and charge_t > 0.0:
+			charge_t -= delta
+			vel_dir = charge_dir * 16.0
+			if not charge_hit and dist < 2.2:
+				charge_hit = true
+				main.enemy_melee_hit(self, 2.5, atk * 1.35)
+				main.cam_shake = max(main.cam_shake, 0.5)
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(charge_dir.x, charge_dir.z), clamp(14.0 * delta, 0.0, 1.0))
+		elif boss and charge_wind > 0.0:
+			vel_dir = Vector3.ZERO
 		else:
-			if boss and boss_skill_cd <= 0.0 and dist < 8.5:
-				boss_skill_cd = 6.5
-				attack_anim = 0.85
-				main.do_boss_slam(self, 4.3, atk * 1.3)
+			if boss and boss_skill_cd <= 0.0 and dist < 12.5 and windup_t <= 0.0:
+				_boss_cast(dist, dir)
+				if dist > reach - 0.35 and charge_wind <= 0.0 and charge_t <= 0.0:
+					vel_dir = dir * spd * 0.55
 			elif dist > reach - 0.35:
 				vel_dir = dir * spd
 			else:
@@ -210,6 +251,92 @@ func _process(delta: float) -> void:
 		var n: Vector3 = Vector3(p.x, 0, p.z).normalized() * 14.4
 		global_position = Vector3(n.x, 0, n.z)
 	_animate(delta)
+
+func _ring_cast(count: int, speed_v: float, dmg_v: float, col: Color) -> void:
+	var base: float = randf() * TAU
+	for i in range(count):
+		var ang: float = base + float(i) / float(count) * TAU
+		var dir_i: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir_i * 0.9, dir_i * speed_v, dmg_v, self)
+	Fx.ring_pulse(main.world, global_position, col, 6.0, 0.5)
+
+func _boss_cast(dist: float, dir: Vector3) -> void:
+	var spd_mult: float = 1.0
+	if main != null and main.test_mode:
+		spd_mult = 0.62
+	var accent: Color = Color(0.4, 0.8, 1.0)
+	if main != null and main.gate.has("accent"):
+		accent = main.gate["accent"]
+	if boss_kind == "warden":
+		boss_skill_cd = 7.0
+		attack_anim = 0.7
+		_ring_cast(14, 9.0 * spd_mult, atk * 0.75, accent)
+		main.audio.play("skill", 0.85)
+		main.bump_event("boss_nova")
+		print("[GATES] BOSS_NOVA")
+	elif boss_kind == "behemoth":
+		if dist > 2.4 and dist < 12.0:
+			boss_skill_cd = 7.5
+			attack_anim = 0.6
+			charge_wind = 0.55
+			Fx.ring_pulse(main.world, global_position, Color(1.0, 0.5, 0.25), 3.0, 0.45)
+			main.audio.play("skill", 0.6)
+			print("[GATES] BOSS_CHARGE")
+		else:
+			boss_skill_cd = 6.0
+			attack_anim = 0.85
+			main.do_boss_slam(self, 5.0, atk * 1.35)
+			main.audio.play("slam")
+	elif boss_kind == "echo":
+		if add_cd <= 0.0:
+			add_cd = 10.0
+			boss_skill_cd = 5.0
+			attack_anim = 0.5
+			for k in range(2):
+				var sa: float = float(k) * PI + rotation.y
+				var ap: Vector3 = global_position + Vector3(cos(sa) * 2.4, 0.0, sin(sa) * 2.4)
+				main._spawn_enemy("melee", ap, false)
+			Fx.smoke_rise(main.world, global_position, 14)
+			main.audio.play("arise", 1.25, 0.7)
+			main.bump_event("boss_adds")
+			print("[GATES] BOSS_ADDS")
+		else:
+			boss_skill_cd = 5.5
+			var ppos: Vector3 = global_position
+			if main != null and main.player != null:
+				ppos = main.player.global_position
+			var ba: float = randf() * TAU
+			var np: Vector3 = ppos + Vector3(cos(ba), 0.0, sin(ba)) * 4.6
+			if Vector2(np.x, np.z).length() > 13.0:
+				var nb: Vector3 = Vector3(np.x, 0.0, np.z).normalized() * 13.0
+				np = nb
+			Fx.smoke_rise(main.world, global_position, 14)
+			global_position = Vector3(np.x, 0.0, np.z)
+			Fx.smoke_rise(main.world, global_position, 14)
+			main.audio.play("dash", 0.7)
+			main.bump_event("boss_blink")
+			print("[GATES] BOSS_BLINK")
+	elif boss_kind == "sovereign":
+		boss_skill_cd = 6.0
+		attack_anim = 0.75
+		_ring_cast(9, 11.0 * spd_mult, atk * 0.8, accent)
+		main.do_boss_slam(self, 3.4, atk * 1.1)
+		main.audio.play("skill", 1.3)
+		main.bump_event("boss_nova")
+		print("[GATES] BOSS_NOVA")
+	elif boss_kind == "monarch":
+		boss_skill_cd = 5.5
+		attack_anim = 0.8
+		_ring_cast(12, 8.5 * spd_mult, atk * 0.8, accent)
+		main.do_boss_slam(self, 4.8, atk * 1.25)
+		main.audio.play("slam")
+		main.bump_event("boss_nova")
+		print("[GATES] BOSS_NOVA")
+	else:
+		boss_skill_cd = 6.5
+		attack_anim = 0.85
+		main.do_boss_slam(self, 4.3, atk * 1.3)
+		main.audio.play("slam")
 
 func _animate(delta: float) -> void:
 	var arm_r: Node3D = model["arm_r"]

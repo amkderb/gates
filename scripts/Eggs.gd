@@ -1,6 +1,6 @@
 extends RefCounted
 
-# 172 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
+# 211 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
 # Found eggs are stored in the save file by id; hints never reveal the full trigger.
 
 static func build() -> Array:
@@ -35,7 +35,20 @@ static func build() -> Array:
 		["pause_open", [1, 5, 15], "Breath", "Pause the gate {n} times."],
 		["camera_toggle", [1, 4, 10], "Eyes", "Switch camera view {n} times."],
 		["graphics_change", [1, 3, 6], "Tuner", "Change graphics settings {n} times."],
-		["quality_low", [1, 3], "Low Power", "Run the LOW quality preset {n} times."]
+		["quality_low", [1, 3], "Low Power", "Run the LOW quality preset {n} times."],
+		["skill_use", [1, 10, 30, 60], "Channeler", "Use active skills {n} times."],
+		["upgrade_skill", [1, 3, 6], "Adapt", "Upgrade a skill {n} times."],
+		["squad_upgrade", [1, 3], "Legion", "Grow your squad command {n} times."],
+		["daily_claim", [1, 3, 7], "Routine", "Claim the daily reward {n} times."],
+		["rank_up", [1, 2, 3, 4], "Ascendant", "Rank up {n} times."],
+		["combo_best", [5, 10, 20, 35, 50], "Unbroken", "Reach a {n}-hit combo."],
+		["gear_equip", [1, 5, 10], "Loadout", "Equip {n} pieces of gear."],
+		["sell_gear", [10, 25], "Pawnbroker", "Sell {n} pieces of gear."],
+		["fp_toggle", [1, 5], "Eyes Forward", "Switch the first-person view {n} times."],
+		["volume_change", [1, 5], "Conductor", "Change the volume {n} times."],
+		["shadow_toggle", [1, 5], "Muster", "Swap a shadow in or out {n} times."],
+		["achievement", [1, 5, 10, 15], "Trophy", "Unlock {n} achievements."],
+		["boss_nova", [1, 5], "Nova", "See a boss frost nova {n} times."]
 	]
 	var id: int = 0
 	for g in groups:

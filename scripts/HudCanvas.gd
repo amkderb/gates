@@ -56,6 +56,13 @@ func _draw() -> void:
 		else:
 			_draw_ctext(main.skill_short(id), c, 13, Color(0.8, 0.96, 1.0, 1))
 
+	# combo counter
+	if main.combo_hits >= 3:
+		var cm: float = main.combo_mult()
+		_draw_ctext("COMBO x%d" % main.combo_hits, Vector2(1030, 140), 28, Color(0.78, 0.95, 1.0, 0.95))
+		if cm > 1.001:
+			_draw_ctext("DMG +%d%%" % int(round((cm - 1.0) * 100.0)), Vector2(1030, 172), 16, Color(1.0, 0.86, 0.45, 0.9))
+
 	# boss ARISE prompt - drawn solid and steady (no pulsing border)
 	if main.arise_pending:
 		var ar: Rect2 = Rect2(430, 260, 420, 140)

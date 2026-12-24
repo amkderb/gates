@@ -101,10 +101,10 @@ tap_d 861 349
 sleep 1
 shot 01-menu 0
 
-# Enter gate (button center at design 640,416); retry if the first tap is swallowed
+# Enter gate (button center at design 640,398); retry if the first tap is swallowed
 ENTER_TRIES=0
 while [ "$ENTER_TRIES" -lt 6 ]; do
-  tap_d 640 416
+  tap_d 640 398
   for i in $(seq 1 8); do
     sleep 1
     dump_log
@@ -244,6 +244,18 @@ if mark "GATES] GATE_CLEAR"; then
   done
   sleep 2
   shot 09-menu-again 0
+  # dismiss the rank-up System window if it is up
+  tap_d 640 360
+  sleep 1
+  shot 09b-hub 0
+  sleep 1
+  # quick settings panel open/close (proves the audio sliders render)
+  tap_d 1120 554
+  sleep 1
+  shot 09c-settings 0
+  tap_d 1090 83
+  sleep 1
+  shot 09d-hub-clean 0
 fi
 
 dump_log
@@ -252,7 +264,8 @@ check() {
   if mark "$2"; then echo "$1: YES" >> "$OUT/checks.txt"; else echo "$1: NO" >> "$OUT/checks.txt"; fi
 }
 check boot "GATES] BOOT"
-check version "BOOT v1.1"
+check version "BOOT v1.2"
+check audio "GATES] AUDIO ok"
 check menu "GATES] MENU"
 check gate_start "GATES] GATE_START"
 check moved "GATES] MOVE"
@@ -274,6 +287,9 @@ check resumed "GATES] RESUME"
 check temp_ready "GATES] TEMP_READY"
 check temp_arise "GATES] TEMP_ARISE"
 check menu_again_marker "GATES] MENU"
+check rankup "GATES] RANKUP"
+check combo "GATES] COMBO"
+check panel_settings "GATES] PANEL settings"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then

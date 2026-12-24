@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "1.1"
+const VERSION := "1.2"
 
 static func default_settings() -> Dictionary:
 	return {
@@ -12,7 +12,10 @@ static func default_settings() -> Dictionary:
 		"res_scale": 85,
 		"camera": "third",
 		"fov": 62,
-		"sfx": true
+		"sfx": true,
+		"sfx_vol": 80,
+		"music_vol": 45,
+		"fp_view": true
 	}
 
 static func default_data() -> Dictionary:
@@ -27,15 +30,22 @@ static func default_data() -> Dictionary:
 		"agi": 5,
 		"vit": 5,
 		"int": 5,
-		"clears": [0, 0, 0, 0],
+		"clears": [0, 0, 0, 0, 0, 0],
 		"bosses": 0,
 		"gear": {"weapon": {}, "armor": {}, "accessory": {}},
 		"inventory": [],
 		"shadows": [],
+		"skill_lv": {},
+		"squad_lv": 0,
+		"rank_seen": "E",
+		"achievements": {},
 		"streak": 0,
 		"last_daily": "",
 		"quest_date": "",
 		"quest_done": false,
+		"quest_claimed": false,
+		"quests": {},
+		"best_combo": 0,
 		"eggs": {},
 		"counters": {},
 		"total_kills": 0,

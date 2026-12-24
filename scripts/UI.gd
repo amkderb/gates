@@ -14,6 +14,7 @@ var hud_canvas: Control = null
 var menu_root: Control = null
 var panels: Dictionary = {}
 var settings_views: Array = []
+var bg_layer: CanvasLayer = null
 
 var hp_bar = null
 var xp_bar = null
@@ -41,17 +42,25 @@ var hint_line: Label = null
 var egg_btn: Button = null
 var enter_btn: Button = null
 var level_menu_label: Label = null
+var claim_btn: Button = null
 
 var stat_label: Label = null
 var gear_label: Label = null
 var stat_pts_label: Label = null
 var stat_btns: Dictionary = {}
+var gear_sum_label: Label = null
+var inv_label: Label = null
+var gear_sel: int = 0
 var shadows_label: Label = null
+var squad_sel: int = 0
 var skills_label: Label = null
+var skill_btns: Dictionary = {}
+var ach_label: Label = null
 var eggs_label: Label = null
 var eggs_count_label: Label = null
 var reset_btn: Button = null
 var reset_armed: bool = false
+var settings_refreshing: bool = false
 
 var pause_root: Control = null
 var pause_panel: Control = null
@@ -59,6 +68,16 @@ var pause_settings_panel: Control = null
 var result_root: Control = null
 var result_body: Label = null
 var defeat_root: Control = null
+
+var rankup_root: Control = null
+var rankup_panel: Panel = null
+var rankup_letter_label: Label = null
+var rankup_sub_label: Label = null
+var rankup_timer: float = 0.0
+var rankup_active: bool = false
+
+var quest_root: Control = null
+var quest_body: Label = null
 
 var joy_id: int = -1
 var joy_origin: Vector2 = Vector2.ZERO
@@ -68,11 +87,28 @@ func setup(main_ref) -> void:
 	main = main_ref
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_menu_bg()
 	_build_vignette()
 	_build_hud()
 	_build_menu()
 	_build_overlays()
 	show_menu()
+
+func _build_menu_bg() -> void:
+	bg_layer = CanvasLayer.new()
+	bg_layer.layer = 2
+	add_child(bg_layer)
+	var rect: ColorRect = ColorRect.new()
+	rect.position = Vector2.ZERO
+	rect.size = Vector2(1280, 720)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh: Shader = Shader.new()
+	sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.0, 1.18));\n\tfloat edge = smoothstep(0.20, 0.80, d);\n\tfloat a = mix(0.16, 0.78, edge);\n\tCOLOR = vec4(0.01, 0.02, 0.05, a);\n}\n"
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = sh
+	rect.material = m
+	bg_layer.add_child(rect)
+	bg_layer.visible = true
 
 func _build_vignette() -> void:
 	vig_layer = CanvasLayer.new()
@@ -113,6 +149,28 @@ func _gloss(p: Control, sz: Vector2) -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(line)
 
+func _add_brackets(p: Control, sz: Vector2, col: Color) -> void:
+	var L: float = 18.0
+	var t: float = 3.0
+	var corners: Array = [[0.0, 0.0, 1.0, 1.0], [sz.x, 0.0, -1.0, 1.0], [0.0, sz.y, 1.0, -1.0], [sz.x, sz.y, -1.0, -1.0]]
+	for corner in corners:
+		var cx: float = float(corner[0])
+		var cy: float = float(corner[1])
+		var dx: float = float(corner[2])
+		var dy: float = float(corner[3])
+		var h: ColorRect = ColorRect.new()
+		h.color = col
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.position = Vector2(cx if dx > 0.0 else cx - L, cy if dy > 0.0 else cy - t)
+		h.size = Vector2(L, t)
+		p.add_child(h)
+		var v: ColorRect = ColorRect.new()
+		v.color = col
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.position = Vector2(cx if dx > 0.0 else cx - t, cy if dy > 0.0 else cy - L)
+		v.size = Vector2(t, L)
+		p.add_child(v)
+
 func _mk_panel(parent: Control, pos: Vector2, sz: Vector2, alpha: float = 0.94, border: Color = Color(0.3, 0.8, 1.0, 0.8)) -> Panel:
 	var p: Panel = Panel.new()
 	p.position = pos
@@ -149,8 +207,8 @@ func _style_btn(b: Button, bg: Color, border: Color, bw: int = 2) -> void:
 	sb.border_color = border
 	sb.set_border_width_all(bw)
 	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(border.r, border.g, border.b, 0.14)
-	sb.shadow_size = 6
+	sb.shadow_color = Color(border.r, border.g, border.b, 0.14 * border.a)
+	sb.shadow_size = 6 if border.a > 0.01 else 0
 	b.add_theme_stylebox_override("normal", sb)
 	var sbp: StyleBoxFlat = StyleBoxFlat.new()
 	sbp.bg_color = Color(min(1.0, bg.r + 0.08), min(1.0, bg.g + 0.12), min(1.0, bg.b + 0.14), bg.a)
@@ -165,6 +223,10 @@ func _style_btn(b: Button, bg: Color, border: Color, bw: int = 2) -> void:
 	sbd.set_border_width_all(2)
 	sbd.set_corner_radius_all(10)
 	b.add_theme_stylebox_override("disabled", sbd)
+
+func _play_click() -> void:
+	if main != null and main.audio != null:
+		main.audio.play("click", 1.0, 0.45)
 
 func _mk_button(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int, cb: Callable, col: Color = Color(0.07, 0.16, 0.26, 0.95), ghost: bool = false) -> Button:
 	var b: Button = Button.new()
@@ -182,6 +244,7 @@ func _mk_button(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int
 	else:
 		_style_btn(b, col, Color(0.32, 0.82, 1.0, 0.8), 2)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(Callable(self, "_play_click"))
 	if cb.is_valid():
 		b.pressed.connect(cb)
 	parent.add_child(b)
@@ -196,6 +259,19 @@ func _mk_bar(parent: Control, pos: Vector2, sz: Vector2, col: Color):
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(b)
 	return b
+
+func _mk_slider(parent: Control, pos: Vector2, sz: Vector2, key: String) -> HSlider:
+	var s: HSlider = HSlider.new()
+	s.position = pos
+	s.size = sz
+	s.min_value = 0.0
+	s.max_value = 100.0
+	s.step = 5.0
+	s.value = 80.0
+	s.focus_mode = Control.FOCUS_NONE
+	parent.add_child(s)
+	s.value_changed.connect(Callable(self, "_on_vol").bind(key))
+	return s
 
 func _build_hud() -> void:
 	hud_root = _mk_root(self)
@@ -224,146 +300,208 @@ func _build_hud() -> void:
 
 func _build_menu() -> void:
 	menu_root = _mk_root(self)
-	title_btn = _mk_button(menu_root, "GATES", Vector2(340, 18), Vector2(600, 128), 100, Callable(self, "_on_title"), Color(0, 0, 0), true)
-	title_btn.add_theme_color_override("font_color", Color(0.68, 0.95, 1.0))
+	# title window: dark glossy panel, corner brackets, cyan glow title
+	var tp: Panel = _mk_panel(menu_root, Vector2(340, 10), Vector2(600, 136), 0.66)
+	tp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_brackets(tp, Vector2(600, 136), Color(CYAN.r, CYAN.g, CYAN.b, 0.9))
+	var title_lbl: Label = _mk_label(menu_root, "GATES", Vector2(340, 6), Vector2(600, 102), 92, Color(0.62, 0.93, 1.0))
+	title_lbl.add_theme_color_override("font_shadow_color", Color(0.12, 0.55, 0.9, 0.55))
+	title_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	title_lbl.add_theme_constant_override("shadow_offset_y", 5)
+	title_lbl.add_theme_constant_override("shadow_outline_size", 12)
+	title_btn = _mk_button(menu_root, "", Vector2(340, 10), Vector2(600, 136), 10, Callable(self, "_on_title"), Color(0, 0, 0), true)
 	title_btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.85, 0.45))
 	var tl: ColorRect = ColorRect.new()
-	tl.position = Vector2(360, 146)
+	tl.position = Vector2(360, 129)
 	tl.size = Vector2(150, 2)
 	tl.color = Color(CYAN.r, CYAN.g, CYAN.b, 0.5)
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_root.add_child(tl)
 	var tr: ColorRect = ColorRect.new()
-	tr.position = Vector2(770, 146)
+	tr.position = Vector2(770, 129)
 	tr.size = Vector2(150, 2)
 	tr.color = Color(CYAN.r, CYAN.g, CYAN.b, 0.5)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_root.add_child(tr)
-	_mk_label(menu_root, "SHADOW MONARCH SYSTEM", Vector2(340, 152), Vector2(600, 26), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	rank_btn = _mk_button(menu_root, "RANK E", Vector2(1020, 26), Vector2(230, 56), 30, Callable(self, "_on_rank"), Color(0, 0, 0), true)
+	_mk_label(menu_root, "SHADOW MONARCH SYSTEM", Vector2(340, 104), Vector2(600, 24), 17, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	rank_btn = _mk_button(menu_root, "RANK E", Vector2(1010, 20), Vector2(230, 56), 28, Callable(self, "_on_rank"))
 	rank_btn.add_theme_color_override("font_color", GOLD)
-	level_menu_label = _mk_label(menu_root, "LV 1", Vector2(1020, 82), Vector2(230, 26), 18, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	rank_btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.95, 0.7))
+	_style_btn(rank_btn, Color(0.07, 0.055, 0.02, 0.9), Color(1.0, 0.84, 0.45, 0.85), 2)
+	level_menu_label = _mk_label(menu_root, "LV 1", Vector2(1010, 78), Vector2(230, 24), 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 
-	var gate_names: Array = ["E  GOBLIN", "D  ICE", "C  FIRE", "B  SHADOW"]
-	for i in range(4):
-		var gb: Button = _mk_button(menu_root, str(gate_names[i]), Vector2(60 + i * 227, 250), Vector2(215, 76), 20, Callable(self, "_on_gate_select").bind(i))
+	var gate_names: Array = ["E  GOBLIN", "D  ICE", "C  FIRE", "B  SHADOW", "A  STORM", "S  ECLIPSE"]
+	var gn: int = main.GATES.size() if main != null else 4
+	for i in range(gn):
+		var nm: String = str(gate_names[i]) if i < gate_names.size() else "GATE %d" % (i + 1)
+		var gb: Button = _mk_button(menu_root, nm, Vector2(60.0 + float(i) * 152.0, 250), Vector2(142, 72), 17, Callable(self, "_on_gate_select").bind(i))
 		gate_btns.append(gb)
-	gate_info_label = _mk_label(menu_root, "", Vector2(60, 332), Vector2(900, 24), 16, Color(0.75, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	enter_btn = _mk_button(menu_root, "ENTER GATE", Vector2(490, 372), Vector2(300, 88), 32, Callable(self, "_on_enter"), Color(0.05, 0.22, 0.34, 0.96))
+	gate_info_label = _mk_label(menu_root, "", Vector2(60, 326), Vector2(900, 22), 15, Color(0.75, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	enter_btn = _mk_button(menu_root, "ENTER GATE", Vector2(490, 356), Vector2(300, 84), 30, Callable(self, "_on_enter"), Color(0.05, 0.22, 0.34, 0.96))
 	enter_btn.add_theme_color_override("font_color", Color(0.78, 0.97, 1.0))
 	enter_btn.add_theme_color_override("font_pressed_color", GOLD)
 
-	_mk_button(menu_root, "CHARACTER", Vector2(1000, 250), Vector2(240, 50), 18, Callable(self, "_open_panel").bind("character"))
-	_mk_button(menu_root, "SHADOW ARMY", Vector2(1000, 310), Vector2(240, 50), 18, Callable(self, "_open_panel").bind("shadows"))
-	_mk_button(menu_root, "SKILLS", Vector2(1000, 370), Vector2(240, 50), 18, Callable(self, "_open_panel").bind("skills"))
-	_mk_button(menu_root, "SETTINGS", Vector2(1000, 430), Vector2(240, 50), 18, Callable(self, "_open_panel").bind("settings"))
+	var side: Array = [["CHARACTER", "character", 250], ["GEAR", "gear", 306], ["SQUAD", "shadows", 362], ["SKILLS", "skills", 418], ["ACHIEVEMENTS", "achievements", 474], ["SETTINGS", "settings", 530]]
+	for sd in side:
+		_mk_button(menu_root, str(sd[0]), Vector2(1000, int(sd[2])), Vector2(240, 48), 17, Callable(self, "_open_panel").bind(str(sd[1])))
 
-	var dp: Panel = _mk_panel(menu_root, Vector2(40, 468), Vector2(420, 204), 0.82)
-	_mk_label(dp, "DAILY QUEST", Vector2(18, 10), Vector2(380, 26), 19, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	daily_line = _mk_label(dp, "", Vector2(18, 40), Vector2(390, 28), 18, Color(0.9, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	streak_line = _mk_label(dp, "", Vector2(18, 72), Vector2(390, 24), 16, Color(0.7, 0.95, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
-	hint_line = _mk_label(dp, "", Vector2(18, 104), Vector2(388, 84), 14, Color(0.75, 0.85, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+	var dp: Panel = _mk_panel(menu_root, Vector2(36, 452), Vector2(470, 236), 0.86)
+	_mk_label(dp, "DAILY QUESTS", Vector2(18, 8), Vector2(380, 26), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	daily_line = _mk_label(dp, "", Vector2(18, 34), Vector2(434, 112), 15, Color(0.9, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	daily_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	daily_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_line = _mk_label(dp, "", Vector2(18, 148), Vector2(434, 42), 13, Color(0.75, 0.85, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
 	hint_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	streak_line = _mk_label(dp, "", Vector2(18, 196), Vector2(240, 26), 14, Color(0.7, 0.95, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	claim_btn = _mk_button(dp, "CLAIM REWARD", Vector2(296, 190), Vector2(158, 38), 15, Callable(self, "_on_claim"), Color(0.2, 0.16, 0.05, 0.96))
+	claim_btn.add_theme_color_override("font_color", GOLD)
+	claim_btn.visible = false
 
-	_mk_button(menu_root, "CREDITS", Vector2(1000, 606), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/172", Vector2(1000, 654), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.1", Vector2(16, 686), Vector2(300, 24), 16, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
+	egg_btn = _mk_button(menu_root, "EGGS 0/211", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.2", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
-	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_char.visible = false
 	panels["character"] = p_char
 	_mk_label(p_char, "HUNTER", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_char, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	stat_pts_label = _mk_label(p_char, "", Vector2(540, 18), Vector2(360, 30), 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	stat_label = _mk_label(p_char, "", Vector2(32, 72), Vector2(480, 340), 20, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_char, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	stat_pts_label = _mk_label(p_char, "", Vector2(520, 18), Vector2(380, 30), 20, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	stat_label = _mk_label(p_char, "", Vector2(32, 70), Vector2(480, 320), 19, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	stat_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	gear_label = _mk_label(p_char, "", Vector2(32, 420), Vector2(916, 140), 18, Color(0.8, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	gear_label = _mk_label(p_char, "", Vector2(32, 396), Vector2(916, 150), 16, Color(0.8, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	gear_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	gear_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var stat_names: Array = ["str", "agi", "vit", "int"]
 	var stat_caps: Array = ["+ STR", "+ AGI", "+ VIT", "+ INT"]
 	for i in range(4):
 		var sb: Button = _mk_button(p_char, str(stat_caps[i]), Vector2(590, 90 + i * 62), Vector2(200, 48), 20, Callable(self, "_on_add_stat").bind(str(stat_names[i])))
 		stat_btns[str(stat_names[i])] = sb
 
-	var p_sh: Panel = _mk_panel(menu_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	var p_gear: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
+	p_gear.visible = false
+	panels["gear"] = p_gear
+	_mk_label(p_gear, "GEAR", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_gear, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	gear_sum_label = _mk_label(p_gear, "", Vector2(32, 68), Vector2(520, 170), 17, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	gear_sum_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_mk_label(p_gear, "SPARE GEAR", Vector2(32, 246), Vector2(400, 26), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	inv_label = _mk_label(p_gear, "", Vector2(32, 282), Vector2(916, 300), 15, Color(0.86, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	inv_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	inv_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_button(p_gear, "SELECT NEXT", Vector2(690, 70), Vector2(250, 48), 17, Callable(self, "_on_gear_next"))
+	_mk_button(p_gear, "EQUIP SELECTED", Vector2(690, 128), Vector2(250, 48), 17, Callable(self, "_on_gear_equip"))
+	_mk_button(p_gear, "SELL SELECTED", Vector2(690, 186), Vector2(250, 48), 17, Callable(self, "_on_gear_sell"))
+
+	var p_sh: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_sh.visible = false
 	panels["shadows"] = p_sh
-	_mk_label(p_sh, "SHADOW ARMY", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_sh, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	shadows_label = _mk_label(p_sh, "", Vector2(32, 72), Vector2(620, 440), 19, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_sh, "SHADOW SQUAD", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_sh, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	shadows_label = _mk_label(p_sh, "", Vector2(32, 70), Vector2(620, 520), 17, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	shadows_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_mk_button(p_sh, "UPGRADE STRONGEST", Vector2(670, 90), Vector2(270, 52), 18, Callable(self, "_on_upgrade_shadow"))
-	_mk_label(p_sh, "Up to 3 shadows fight beside you.\nNew extractions replace the weakest active one.", Vector2(670, 160), Vector2(280, 120), 15, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	shadows_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_button(p_sh, "SELECT NEXT", Vector2(670, 74), Vector2(270, 48), 17, Callable(self, "_on_squad_next"))
+	_mk_button(p_sh, "UPGRADE SELECTED", Vector2(670, 130), Vector2(270, 48), 17, Callable(self, "_on_squad_upgrade"))
+	_mk_button(p_sh, "ACTIVE / REST", Vector2(670, 186), Vector2(270, 48), 17, Callable(self, "_on_squad_toggle"))
+	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(670, 242), Vector2(270, 48), 17, Callable(self, "_on_squad_up"))
+	var sh_help: Label = _mk_label(p_sh, "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nSquad Command gives +8% shadow ATK per level.", Vector2(664, 304), Vector2(284, 160), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	sh_help.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	sh_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	var p_sk: Panel = _mk_panel(menu_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	var p_sk: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_sk.visible = false
 	panels["skills"] = p_sk
 	_mk_label(p_sk, "SKILLS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_sk, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	skills_label = _mk_label(p_sk, "", Vector2(32, 68), Vector2(916, 490), 18, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_sk, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	skills_label = _mk_label(p_sk, "", Vector2(32, 66), Vector2(560, 540), 15, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	skills_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	skills_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if main != null:
+		for i in range(main.SKILL_IDS.size()):
+			var sid: String = str(main.SKILL_IDS[i])
+			var ub: Button = _mk_button(p_sk, "UPGRADE", Vector2(620, 70 + i * 70), Vector2(330, 56), 16, Callable(self, "_on_skill_up").bind(sid))
+			skill_btns[sid] = ub
 
-	var p_st: Panel = _mk_panel(menu_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	var p_ac: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
+	p_ac.visible = false
+	panels["achievements"] = p_ac
+	_mk_label(p_ac, "ACHIEVEMENTS", Vector2(30, 12), Vector2(700, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_ac, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	var asc: ScrollContainer = ScrollContainer.new()
+	asc.position = Vector2(30, 62)
+	asc.size = Vector2(920, 550)
+	p_ac.add_child(asc)
+	ach_label = _mk_label(asc, "", Vector2(0, 0), Vector2(880, 400), 15, Color(0.86, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	ach_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+	var p_st: Panel = _mk_panel(menu_root, Vector2(150, 50), Vector2(980, 620), 0.98)
 	p_st.visible = false
 	panels["settings"] = p_st
 	_mk_label(p_st, "SETTINGS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_st, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	settings_views.append(_build_settings_view(p_st, 78, true))
+	_mk_button(p_st, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	settings_views.append(_build_settings_view(p_st, 84, true))
 
-	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/172", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_eg, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/211", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
-	sc.size = Vector2(920, 490)
+	sc.size = Vector2(920, 550)
 	p_eg.add_child(sc)
 	eggs_label = _mk_label(sc, "", Vector2(0, 0), Vector2(880, 400), 15, Color(0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	eggs_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
-	var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 60), Vector2(980, 600), 0.98)
 	p_cr.visible = false
 	panels["credits"] = p_cr
 	_mk_label(p_cr, "CREDITS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_cr, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	var crt: Label = _mk_label(p_cr, "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects and UI art are original and built from Godot 4 primitives.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace.", Vector2(50, 90), Vector2(880, 420), 20, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_cr, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	var crt: Label = _mk_label(p_cr, "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects, UI art, sound and music are original and generated at runtime from Godot 4 primitives, shaders and synthesized sound waves.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace.", Vector2(50, 84), Vector2(880, 460), 19, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	crt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	crt.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictionary:
 	var w: Dictionary = {}
 	var qbtns: Dictionary = {}
-	_mk_label(p_parent, "GRAPHICS & CONTROLS", Vector2(40, top), Vector2(560, 34), 24, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_label(p_parent, "QUALITY PRESET", Vector2(40, top + 52), Vector2(250, 46), 18, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "GRAPHICS & CONTROLS", Vector2(40, top), Vector2(560, 32), 23, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "QUALITY PRESET", Vector2(40, top + 46), Vector2(250, 46), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	var qs: Array = ["LOW", "MEDIUM", "HIGH"]
 	for i in range(3):
-		var qbtn: Button = _mk_button(p_parent, str(qs[i]), Vector2(300 + i * 186, top + 48), Vector2(170, 52), 18, Callable(self, "_on_quality").bind(str(qs[i])))
+		var qbtn: Button = _mk_button(p_parent, str(qs[i]), Vector2(300 + i * 186, top + 42), Vector2(170, 50), 17, Callable(self, "_on_quality").bind(str(qs[i])))
 		qbtns[str(qs[i])] = qbtn
 	w["quality"] = qbtns
-	_mk_label(p_parent, "LOW: glow, shadows and particles off, 65% resolution - for low-end phones.", Vector2(300, top + 102), Vector2(640, 24), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_label(p_parent, "EFFECTS", Vector2(40, top + 146), Vector2(250, 44), 18, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["glow"] = _mk_button(p_parent, "GLOW: ON", Vector2(300, top + 142), Vector2(170, 46), 17, Callable(self, "_on_toggle").bind("glow"))
-	w["shadows"] = _mk_button(p_parent, "SHADOWS: ON", Vector2(486, top + 142), Vector2(170, 46), 17, Callable(self, "_on_toggle").bind("shadows"))
-	w["particles"] = _mk_button(p_parent, "PARTICLES: ON", Vector2(672, top + 142), Vector2(170, 46), 17, Callable(self, "_on_toggle").bind("particles"))
-	_mk_label(p_parent, "RESOLUTION", Vector2(40, top + 210), Vector2(250, 44), 18, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_parent, "-", Vector2(300, top + 206), Vector2(64, 46), 24, Callable(self, "_on_res").bind(-1))
-	w["res_label"] = _mk_label(p_parent, "85%", Vector2(372, top + 206), Vector2(120, 46), 20, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_mk_button(p_parent, "+", Vector2(500, top + 206), Vector2(64, 46), 24, Callable(self, "_on_res").bind(1))
-	_mk_label(p_parent, "CAMERA", Vector2(40, top + 274), Vector2(250, 44), 18, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["cam_btn"] = _mk_button(p_parent, "THIRD PERSON", Vector2(300, top + 270), Vector2(340, 46), 18, Callable(self, "_on_toggle").bind("camera"))
-	_mk_label(p_parent, "FIELD OF VIEW", Vector2(40, top + 338), Vector2(250, 44), 18, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(p_parent, "-", Vector2(300, top + 334), Vector2(64, 46), 24, Callable(self, "_on_fov").bind(-1))
-	w["fov_label"] = _mk_label(p_parent, "62", Vector2(372, top + 334), Vector2(120, 46), 20, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_mk_button(p_parent, "+", Vector2(500, top + 334), Vector2(64, 46), 24, Callable(self, "_on_fov").bind(1))
+	_mk_label(p_parent, "LOW: glow, shadows and particles off, 65% resolution, least uniforms.", Vector2(300, top + 94), Vector2(600, 22), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "EFFECTS", Vector2(40, top + 128), Vector2(250, 44), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	w["glow"] = _mk_button(p_parent, "GLOW: ON", Vector2(300, top + 124), Vector2(170, 44), 16, Callable(self, "_on_toggle").bind("glow"))
+	w["shadows"] = _mk_button(p_parent, "SHADOWS: ON", Vector2(486, top + 124), Vector2(170, 44), 16, Callable(self, "_on_toggle").bind("shadows"))
+	w["particles"] = _mk_button(p_parent, "PARTICLES: ON", Vector2(672, top + 124), Vector2(170, 44), 16, Callable(self, "_on_toggle").bind("particles"))
+	_mk_label(p_parent, "RESOLUTION", Vector2(40, top + 184), Vector2(250, 44), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_parent, "-", Vector2(300, top + 180), Vector2(64, 44), 22, Callable(self, "_on_res").bind(-1))
+	w["res_label"] = _mk_label(p_parent, "85%", Vector2(372, top + 180), Vector2(120, 44), 19, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_button(p_parent, "+", Vector2(500, top + 180), Vector2(64, 44), 22, Callable(self, "_on_res").bind(1))
 	if extras:
-		_mk_button(p_parent, "EGG LOG", Vector2(680, top + 206), Vector2(260, 50), 18, Callable(self, "_open_panel").bind("egglog"))
-		reset_btn = _mk_button(p_parent, "RESET SAVE", Vector2(680, top + 270), Vector2(260, 50), 18, Callable(self, "_on_reset"))
-	w["info"] = _mk_label(p_parent, "GATES v1.1   Changes save to your phone the moment you tap them.", Vector2(40, top + 408), Vector2(900, 30), 15, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		_mk_button(p_parent, "EGG LOG", Vector2(700, top + 152), Vector2(240, 46), 16, Callable(self, "_open_panel").bind("egglog"))
+		reset_btn = _mk_button(p_parent, "RESET SAVE", Vector2(700, top + 206), Vector2(240, 46), 16, Callable(self, "_on_reset"))
+	_mk_label(p_parent, "CAMERA", Vector2(40, top + 240), Vector2(250, 44), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	w["cam_btn"] = _mk_button(p_parent, "THIRD PERSON", Vector2(300, top + 236), Vector2(264, 44), 17, Callable(self, "_on_toggle").bind("camera"))
+	w["fp_btn"] = _mk_button(p_parent, "FP VIEW: BLADE", Vector2(574, top + 236), Vector2(230, 44), 16, Callable(self, "_on_toggle").bind("fp_view"))
+	_mk_label(p_parent, "FIELD OF VIEW", Vector2(40, top + 296), Vector2(250, 44), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_parent, "-", Vector2(300, top + 292), Vector2(64, 44), 22, Callable(self, "_on_fov").bind(-1))
+	w["fov_label"] = _mk_label(p_parent, "62", Vector2(372, top + 292), Vector2(120, 44), 19, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_button(p_parent, "+", Vector2(500, top + 292), Vector2(64, 44), 22, Callable(self, "_on_fov").bind(1))
+	_mk_label(p_parent, "AUDIO", Vector2(40, top + 352), Vector2(300, 32), 23, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "SFX VOLUME", Vector2(40, top + 396), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	w["sfx_slider"] = _mk_slider(p_parent, Vector2(300, top + 398), Vector2(300, 36), "sfx")
+	w["sfx_val"] = _mk_label(p_parent, "80", Vector2(612, top + 396), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
+	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.2   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -377,11 +515,56 @@ func _build_overlays() -> void:
 	_mk_button(pause_root, "SETTINGS", Vector2(490, 336), Vector2(300, 54), 20, Callable(self, "_on_pause_settings"))
 	_mk_button(pause_root, "ABANDON GATE", Vector2(490, 406), Vector2(300, 54), 20, Callable(self, "_on_abandon"), Color(0.2, 0.07, 0.09, 0.95))
 	_mk_label(pause_root, "Abandoning returns you to the hub with no rewards.", Vector2(400, 478), Vector2(480, 30), 15, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	pause_settings_panel = _mk_panel(pause_root, Vector2(150, 70), Vector2(980, 580), 0.98)
+	pause_settings_panel = _mk_panel(pause_root, Vector2(150, 50), Vector2(980, 620), 0.98)
 	pause_settings_panel.visible = false
 	_mk_label(pause_settings_panel, "SETTINGS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_button(pause_settings_panel, "X", Vector2(924, 12), Vector2(44, 42), 20, Callable(self, "_close_pause_settings"))
-	settings_views.append(_build_settings_view(pause_settings_panel, 78, false))
+	_mk_button(pause_settings_panel, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_pause_settings"))
+	settings_views.append(_build_settings_view(pause_settings_panel, 84, false))
+
+	# rank up: a System window that rises over the hub
+	rankup_root = _mk_root(self)
+	rankup_root.visible = false
+	rankup_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var rdim: ColorRect = ColorRect.new()
+	rdim.position = Vector2.ZERO
+	rdim.size = Vector2(1280, 720)
+	rdim.color = Color(0.01, 0.02, 0.04, 0.72)
+	rdim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rankup_root.add_child(rdim)
+	rankup_panel = _mk_panel(rankup_root, Vector2(340, 140), Vector2(600, 440), 0.97, Color(0.4, 0.85, 1.0, 0.95))
+	rankup_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_brackets(rankup_panel, Vector2(600, 440), Color(0.55, 0.9, 1.0, 0.95))
+	_mk_label(rankup_root, "[ SYSTEM ]", Vector2(340, 156), Vector2(600, 30), 20, Color(0.55, 0.85, 1.0, 0.9))
+	_mk_label(rankup_root, "R A N K   U P", Vector2(340, 190), Vector2(600, 54), 42, GOLD)
+	rankup_letter_label = _mk_label(rankup_root, "D", Vector2(340, 238), Vector2(600, 190), 150, Color(0.72, 0.96, 1.0))
+	rankup_letter_label.add_theme_color_override("font_shadow_color", Color(0.12, 0.5, 0.85, 0.5))
+	rankup_letter_label.add_theme_constant_override("shadow_offset_x", 0)
+	rankup_letter_label.add_theme_constant_override("shadow_offset_y", 5)
+	rankup_letter_label.add_theme_constant_override("shadow_outline_size", 12)
+	rankup_sub_label = _mk_label(rankup_root, "E  ->  D", Vector2(340, 438), Vector2(600, 40), 24, Color(0.88, 0.96, 1.0))
+	_mk_label(rankup_root, "REWARD: +1 STAT POINT", Vector2(340, 480), Vector2(600, 30), 18, GOLD)
+	_mk_label(rankup_root, "tap to continue", Vector2(340, 524), Vector2(600, 24), 14, TEXT_DIM)
+	rankup_root.gui_input.connect(Callable(self, "_rankup_input"))
+
+	# daily quest reward window
+	quest_root = _mk_root(self)
+	quest_root.visible = false
+	quest_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var qdim: ColorRect = ColorRect.new()
+	qdim.position = Vector2.ZERO
+	qdim.size = Vector2(1280, 720)
+	qdim.color = Color(0.01, 0.02, 0.04, 0.72)
+	qdim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quest_root.add_child(qdim)
+	var qp: Panel = _mk_panel(quest_root, Vector2(340, 120), Vector2(600, 480), 0.97, Color(0.4, 0.85, 1.0, 0.95))
+	qp.mouse_filter = Control.MOUSE_FILTER_STOP
+	_add_brackets(qp, Vector2(600, 480), Color(0.55, 0.9, 1.0, 0.95))
+	_mk_label(quest_root, "[ SYSTEM ]", Vector2(340, 136), Vector2(600, 30), 20, Color(0.55, 0.85, 1.0, 0.9))
+	_mk_label(quest_root, "DAILY QUEST COMPLETE", Vector2(340, 168), Vector2(600, 44), 32, GOLD)
+	quest_body = _mk_label(quest_root, "", Vector2(390, 222), Vector2(500, 260), 18, Color(0.9, 0.98, 1.0))
+	quest_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	quest_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_button(quest_root, "CLAIM", Vector2(490, 506), Vector2(300, 64), 24, Callable(self, "_on_quest_claim"), Color(0.05, 0.22, 0.34, 0.96))
 
 	# result
 	result_root = _mk_root(self)
@@ -404,18 +587,23 @@ func _build_overlays() -> void:
 func show_menu() -> void:
 	hud_root.visible = false
 	vig_layer.visible = false
+	bg_layer.visible = true
 	menu_root.visible = true
 	pause_root.visible = false
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
 	result_root.visible = false
 	defeat_root.visible = false
+	rankup_root.visible = false
+	rankup_active = false
+	quest_root.visible = false
 	_close_panels()
 	refresh_menu()
 	refresh_settings()
 
 func show_hud() -> void:
 	menu_root.visible = false
+	bg_layer.visible = false
 	hud_root.visible = true
 	vig_layer.visible = true
 	pause_root.visible = false
@@ -423,6 +611,9 @@ func show_hud() -> void:
 	pause_settings_panel.visible = false
 	result_root.visible = false
 	defeat_root.visible = false
+	rankup_root.visible = false
+	rankup_active = false
+	quest_root.visible = false
 	joy_id = -1
 	joy_knob = Vector2.ZERO
 	vig_damage = 0.0
@@ -437,6 +628,10 @@ func refresh_menu() -> void:
 	level_menu_label.text = "LV %d  GOLD %d" % [int(s["level"]), int(s["gold"])]
 	for i in range(gate_btns.size()):
 		var b: Button = gate_btns[i]
+		if i >= main.GATES.size():
+			b.visible = false
+			continue
+		b.visible = true
 		var acc: Color = main.GATES[i]["accent"]
 		var sel: bool = i == main.selected_gate
 		var bg: Color = Color(acc.r * 0.24, acc.g * 0.24, acc.b * 0.24, 0.96) if sel else Color(0.035, 0.06, 0.1, 0.94)
@@ -452,6 +647,8 @@ func refresh_menu() -> void:
 	hint_line.text = "Daily hint: " + main.daily_hint()
 	var found: int = main.egg_count()
 	egg_btn.text = "EGGS %d/%d" % [found, main.eggs_all.size()]
+	if claim_btn != null:
+		claim_btn.visible = main.quests_all_done() and not main.quests_claimed()
 	refresh_settings()
 
 func _fmt_toggle(b: Button, label: String, on: bool) -> void:
@@ -467,6 +664,7 @@ func refresh_settings() -> void:
 	var st: Dictionary = main.settings()
 	var q: String = str(st.get("quality", "MEDIUM"))
 	var low: bool = q == "LOW"
+	settings_refreshing = true
 	for w in settings_views:
 		var wd: Dictionary = w
 		var qb: Dictionary = wd["quality"]
@@ -488,6 +686,17 @@ func refresh_settings() -> void:
 		(wd["cam_btn"] as Button).text = "FIRST PERSON" if first else "THIRD PERSON"
 		(wd["cam_btn"] as Button).add_theme_color_override("font_color", GOLD if first else Color(0.86, 0.97, 1.0))
 		(wd["fov_label"] as Label).text = "%d" % int(st.get("fov", 62))
+		var blade: bool = bool(st.get("fp_view", true))
+		var fpb: Button = wd["fp_btn"]
+		fpb.text = "FP VIEW: BLADE" if blade else "FP VIEW: CLEAN"
+		fpb.add_theme_color_override("font_color", GOLD if blade else Color(0.8, 0.86, 0.9))
+		var sv: int = int(st.get("sfx_vol", 80))
+		var mv: int = int(st.get("music_vol", 45))
+		(wd["sfx_slider"] as HSlider).set_value_no_signal(float(sv))
+		(wd["music_slider"] as HSlider).set_value_no_signal(float(mv))
+		(wd["sfx_val"] as Label).text = str(sv)
+		(wd["music_val"] as Label).text = str(mv)
+	settings_refreshing = false
 
 func refresh_panels() -> void:
 	if main == null:
@@ -496,8 +705,30 @@ func refresh_panels() -> void:
 	stat_pts_label.text = "STAT POINTS: %d" % int(s["stat_points"])
 	stat_label.text = main.character_text()
 	gear_label.text = main.gear_text()
-	shadows_label.text = main.shadows_text()
+	gear_sum_label.text = main.gear_text()
+	var inv: Array = s["inventory"]
+	if gear_sel >= inv.size():
+		gear_sel = max(0, inv.size() - 1)
+	inv_label.text = main.inventory_lines(gear_sel if inv.size() > 0 else -1)
+	var arr: Array = s["shadows"]
+	if squad_sel >= arr.size():
+		squad_sel = max(0, arr.size() - 1)
+	shadows_label.text = main.shadows_text(squad_sel if arr.size() > 0 else -1)
 	skills_label.text = main.skills_text()
+	for k in skill_btns.keys():
+		var sid: String = str(k)
+		var b: Button = skill_btns[sid]
+		var lv: int = main.skill_level(sid)
+		if lv >= main.SKILL_LV_MAX:
+			b.text = "%s  MAX" % main.skill_short(sid)
+			b.disabled = true
+		else:
+			var cost: int = main.skill_upgrade_cost(sid)
+			b.text = "UPGRADE %s  (%dg)" % [main.skill_short(sid), cost]
+			b.disabled = int(s["gold"]) < cost
+	ach_label.text = main.achievements_text()
+	ach_label.custom_minimum_size = Vector2(880, 26 * (main.ACHIEVEMENTS.size() + 2))
+	ach_label.size = Vector2(880, 26 * (main.ACHIEVEMENTS.size() + 2))
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
@@ -522,6 +753,7 @@ func _open_panel(name_key: String) -> void:
 	for k in panels.keys():
 		(panels[k] as Control).visible = (k == name_key)
 	refresh_panels()
+	print("[GATES] PANEL %s" % name_key)
 	if name_key == "settings":
 		main.bump_event("settings_open")
 	elif name_key == "character":
@@ -530,6 +762,10 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_shadows")
 	elif name_key == "skills":
 		main.bump_event("panel_skills")
+	elif name_key == "gear":
+		main.bump_event("panel_gear")
+	elif name_key == "achievements":
+		main.bump_event("panel_achievements")
 
 func _close_panels() -> void:
 	for k in panels.keys():
@@ -562,9 +798,140 @@ func _on_add_stat(stat: String) -> void:
 	if main.spend_stat(stat):
 		refresh_panels()
 
-func _on_upgrade_shadow() -> void:
-	if main.upgrade_shadow():
+func _on_vol(value: float, key: String) -> void:
+	if settings_refreshing or main == null:
+		return
+	main.set_volume(key, value)
+
+func _on_gear_next() -> void:
+	if main == null:
+		return
+	var inv: Array = main.save["inventory"]
+	if inv.is_empty():
+		return
+	gear_sel = (gear_sel + 1) % inv.size()
+	refresh_panels()
+
+func _on_gear_equip() -> void:
+	if main == null:
+		return
+	var inv: Array = main.save["inventory"]
+	if inv.is_empty():
+		return
+	if gear_sel >= inv.size():
+		gear_sel = 0
+	if main.equip_inventory(gear_sel):
 		refresh_panels()
+		refresh_menu()
+
+func _on_gear_sell() -> void:
+	if main == null:
+		return
+	var inv: Array = main.save["inventory"]
+	if inv.is_empty():
+		return
+	if gear_sel >= inv.size():
+		gear_sel = 0
+	if main.sell_inventory(gear_sel) > 0:
+		refresh_panels()
+		refresh_menu()
+
+func _on_squad_next() -> void:
+	if main == null:
+		return
+	var arr: Array = main.save["shadows"]
+	if arr.is_empty():
+		return
+	squad_sel = (squad_sel + 1) % arr.size()
+	refresh_panels()
+
+func _on_squad_upgrade() -> void:
+	if main == null:
+		return
+	var arr: Array = main.save["shadows"]
+	if arr.is_empty():
+		return
+	if squad_sel >= arr.size():
+		squad_sel = 0
+	if main.upgrade_shadow_idx(squad_sel):
+		refresh_panels()
+		refresh_menu()
+
+func _on_squad_toggle() -> void:
+	if main == null:
+		return
+	var arr: Array = main.save["shadows"]
+	if arr.is_empty():
+		return
+	if squad_sel >= arr.size():
+		squad_sel = 0
+	if main.toggle_shadow_active(squad_sel):
+		refresh_panels()
+		refresh_menu()
+
+func _on_squad_up() -> void:
+	if main == null:
+		return
+	if main.upgrade_squad():
+		refresh_panels()
+		refresh_menu()
+
+func _on_skill_up(id: String) -> void:
+	if main == null:
+		return
+	if main.upgrade_skill(id):
+		refresh_panels()
+		refresh_menu()
+
+func _on_claim() -> void:
+	if main == null:
+		return
+	if main.quests_all_done() and not main.quests_claimed():
+		quest_body.text = main.daily_reward_text()
+		quest_root.visible = true
+		if main.audio != null:
+			main.audio.play("quest", 0.95, 0.7)
+
+func _on_quest_claim() -> void:
+	if main == null:
+		return
+	if main.claim_daily():
+		quest_root.visible = false
+		refresh_menu()
+		refresh_panels()
+
+func show_rankup(from_r: String, to_r: String) -> void:
+	rankup_letter_label.text = to_r
+	rankup_sub_label.text = "%s  ->  %s" % [from_r, to_r]
+	rankup_root.visible = true
+	rankup_active = true
+	rankup_timer = 3.0
+	rankup_root.modulate.a = 0.0
+	var tw: Tween = rankup_root.create_tween()
+	tw.tween_property(rankup_root, "modulate:a", 1.0, 0.22)
+	if rankup_panel != null and is_instance_valid(rankup_panel):
+		rankup_panel.pivot_offset = Vector2(300, 220)
+		rankup_panel.scale = Vector2(0.88, 0.88)
+		var tw2: Tween = rankup_panel.create_tween()
+		tw2.tween_property(rankup_panel, "scale", Vector2(1, 1), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _rankup_input(event: InputEvent) -> void:
+	if not rankup_active:
+		return
+	if event is InputEventScreenTouch:
+		if (event as InputEventScreenTouch).pressed:
+			_close_rankup()
+	elif event is InputEventMouseButton:
+		if (event as InputEventMouseButton).pressed:
+			_close_rankup()
+
+func _close_rankup() -> void:
+	if not rankup_active:
+		return
+	rankup_active = false
+	rankup_root.visible = false
+	if main != null and main.audio != null:
+		main.audio.play("click", 0.9, 0.6)
 
 func _on_quality(q: String) -> void:
 	if main != null:
@@ -640,6 +1007,12 @@ func _on_return_hub() -> void:
 func handle_back() -> bool:
 	if main == null:
 		return false
+	if rankup_active:
+		_close_rankup()
+		return true
+	if quest_root.visible:
+		quest_root.visible = false
+		return true
 	if main.state == "gate":
 		if result_root.visible or defeat_root.visible:
 			main.return_to_hub()
@@ -692,6 +1065,10 @@ func toast(txt: String, col: Color = Color(1, 1, 1)) -> void:
 func _process(delta: float) -> void:
 	if main == null:
 		return
+	if rankup_active and rankup_root.visible:
+		rankup_timer -= delta
+		if rankup_timer <= 0.0:
+			_close_rankup()
 	if banner_t > 0.0:
 		banner_t -= delta
 		wave_label.modulate.a = clamp(banner_t / 0.5, 0.0, 1.0)
