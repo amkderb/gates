@@ -27,6 +27,11 @@ const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
 const DAILY_REWARD_GOLD: int = 150
 const DAILY_REWARD_XP: int = 80
+const DIFFICULTIES: Array = [
+	{"name": "NORMAL", "hp": 1.0, "atk": 1.0, "reward": 1.0},
+	{"name": "HARD", "hp": 1.35, "atk": 1.25, "reward": 1.3},
+	{"name": "NIGHTMARE", "hp": 1.8, "atk": 1.55, "reward": 1.75}
+]
 
 const QUEST_POOL2: Array = [
 	{"id": "kills", "ev": "kills", "need": 10, "text": "Defeat 10 enemies"},
@@ -64,7 +69,9 @@ const ACHIEVEMENTS: Array = [
 	{"id": "streak3", "name": "Regular", "desc": "Claim the daily reward 3 days running.", "ev": "streak", "n": 3, "gold": 80},
 	{"id": "daily3", "name": "Routine", "desc": "Claim 3 daily rewards.", "ev": "daily_claim", "n": 3, "gold": 60},
 	{"id": "collector", "name": "Egg Hunter", "desc": "Find 25 hidden eggs.", "ev": "eggs_found", "n": 25, "gold": 60},
-	{"id": "collector50", "name": "Egg Hoarder", "desc": "Find 50 hidden eggs.", "ev": "eggs_found", "n": 50, "gold": 120}
+	{"id": "collector50", "name": "Egg Hoarder", "desc": "Find 50 hidden eggs.", "ev": "eggs_found", "n": 50, "gold": 120},
+	{"id": "endless3", "name": "Deep Diver", "desc": "Reach endless floor 3.", "ev": "endless_floor", "n": 3, "gold": 80},
+	{"id": "nightmare", "name": "Fearless", "desc": "Clear a gate on Nightmare difficulty.", "ev": "nightmare_clear", "n": 1, "gold": 100}
 ]
 
 var GATES: Array = [
@@ -145,6 +152,11 @@ var fp_model: Dictionary = {}
 var combo_hits: int = 0
 var combo_timer: float = 0.0
 var domain_radius: float = 7.0
+var endless: bool = false
+var endless_floor: int = 1
+var boss_intro_t: float = 0.0
+var tutorial_active: bool = false
+var tutorial_step: int = -1
 
 func _ready() -> void:
 	rng.randomize()
@@ -174,6 +186,17 @@ func _ready() -> void:
 		save["achievements"] = {}
 	if typeof(save["quests"]) != TYPE_DICTIONARY:
 		save["quests"] = {}
+	var dfv: Variant = save.get("difficulty", 0)
+	if typeof(dfv) != TYPE_INT and typeof(dfv) != TYPE_FLOAT:
+		dfv = 0
+	save["difficulty"] = int(clamp(int(dfv), 0, DIFFICULTIES.size() - 1))
+	if typeof(save.get("endless", false)) != TYPE_BOOL:
+		save["endless"] = false
+	if typeof(save.get("tut_done", false)) != TYPE_BOOL:
+		save["tut_done"] = false
+	var ebv: Variant = save.get("endless_best", 0)
+	if typeof(ebv) != TYPE_INT and typeof(ebv) != TYPE_FLOAT:
+		save["endless_best"] = 0
 	var sq_t: int = typeof(save.get("squad_lv", 0))
 	if sq_t != TYPE_FLOAT and sq_t != TYPE_INT:
 		save["squad_lv"] = 0
@@ -406,7 +429,15 @@ func start_gate(idx: int) -> void:
 		return
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
-	gate = GATES[selected_gate]
+	endless = bool(save.get("endless", false))
+	if endless:
+		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
+		gate["endless"] = true
+		endless_floor = 1
+		gate["waves"] = _endless_waves(endless_floor)
+	else:
+		gate = GATES[selected_gate]
+		endless_floor = 0
 	get_tree().paused = false
 	_clear_world()
 	state = "gate"
@@ -441,6 +472,7 @@ func start_gate(idx: int) -> void:
 	joy_vec = Vector2.ZERO
 	combo_hits = 0
 	combo_timer = 0.0
+	boss_intro_t = 0.0
 	apply_player_stats(true)
 	_spawn_active_shadows_at_start()
 	apply_camera_mode()
@@ -448,6 +480,16 @@ func start_gate(idx: int) -> void:
 		audio.play("skill", 0.7, 0.6)
 	SaveData.save_data(save)
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
+	if endless:
+		print("[GATES] ENDLESS %d" % endless_floor)
+	if not bool(save.get("tut_done", false)):
+		tutorial_active = true
+		tutorial_step = -1
+		_show_tutorial()
+	else:
+		tutorial_active = false
+		if ui != null and ui.has_method("set_tutorial"):
+			ui.set_tutorial("")
 
 func _spawn_active_shadows_at_start() -> void:
 	var actives: Array = _active_shadow_records()
@@ -511,10 +553,104 @@ func add_xp(amount: int) -> int:
 func get_move_input() -> Vector2:
 	if player == null or not player.alive:
 		return Vector2.ZERO
+	if boss_intro_t > 0.0 or state != "gate":
+		return Vector2.ZERO
 	return joy_vec
 
 func set_joy(v: Vector2) -> void:
 	joy_vec = v.limit_length(1.0)
+
+func difficulty_index() -> int:
+	return int(clamp(int(save.get("difficulty", 0)), 0, DIFFICULTIES.size() - 1))
+
+func difficulty_name() -> String:
+	return str(DIFFICULTIES[difficulty_index()]["name"])
+
+func difficulty_hp_mult() -> float:
+	return float(DIFFICULTIES[difficulty_index()]["hp"])
+
+func difficulty_atk_mult() -> float:
+	return float(DIFFICULTIES[difficulty_index()]["atk"])
+
+func difficulty_reward_mult() -> float:
+	return float(DIFFICULTIES[difficulty_index()]["reward"])
+
+func cycle_difficulty() -> void:
+	var n: int = DIFFICULTIES.size()
+	save["difficulty"] = (difficulty_index() + 1) % n
+	bump_event("difficulty_change")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_menu()
+		ui.toast("DIFFICULTY: %s" % difficulty_name(), Color(1.0, 0.86, 0.45))
+	print("[GATES] DIFFICULTY %s" % difficulty_name())
+
+func toggle_endless() -> void:
+	save["endless"] = not bool(save.get("endless", false))
+	endless = bool(save["endless"])
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_menu()
+		ui.toast("ENDLESS MODE %s" % ("ON" if endless else "OFF"), Color(0.72, 0.96, 1.0))
+	print("[GATES] ENDLESS_MODE %s" % ("on" if endless else "off"))
+
+func endless_scale() -> float:
+	if not endless:
+		return 1.0
+	return 1.0 + 0.16 * float(max(endless_floor - 1, 0))
+
+func _endless_waves(floor_n: int) -> Array:
+	var f: int = max(floor_n, 1)
+	var m1: int = 3 + f
+	var r1: int = int(f / 3)
+	if f % 2 == 0:
+		r1 += 1
+	var m2: int = 2 + f
+	var r2: int = int((f + 1) / 3)
+	return [[m1, r1], [m2, r2]]
+
+func tutorial_text(step: int) -> String:
+	if step == 0:
+		return "MOVE with the left stick"
+	if step == 1:
+		return "Tap ATK to strike"
+	if step == 2:
+		return "Tap DODGE to slip through an attack"
+	if step == 3:
+		return "Tap a skill when its cooldown is ready"
+	return ""
+
+func _show_tutorial() -> void:
+	if ui != null and ui.has_method("set_tutorial"):
+		ui.set_tutorial(tutorial_text(tutorial_step))
+	bump_event("tutorial_step")
+	print("[GATES] TUTORIAL %d" % tutorial_step)
+
+func _tutorial_update() -> void:
+	if not tutorial_active or state != "gate":
+		return
+	var c: Dictionary = save["counters"]
+	var step: int = 0
+	if move_marked:
+		step = 1
+	if attack_marked:
+		step = 2
+	if attack_marked and int(c.get("dodge", 0)) > 0:
+		step = 3
+	if step >= 3 and int(c.get("skill_use", 0)) > 0:
+		tutorial_active = false
+		tutorial_step = 4
+		save["tut_done"] = true
+		if ui != null and ui.has_method("set_tutorial"):
+			ui.set_tutorial("")
+		if ui != null:
+			ui.toast("Lesson complete - the gate is yours", Color(1.0, 0.86, 0.45))
+		print("[GATES] TUTORIAL_DONE")
+		SaveData.save_data(save)
+		return
+	if step != tutorial_step:
+		tutorial_step = step
+		_show_tutorial()
 
 func rank_letter() -> String:
 	var lv: int = int(save["level"])
@@ -731,10 +867,15 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool) -> Node3D:
 	enemies.append(e)
 	if is_boss:
 		boss = e
-		ui.banner("BOSS - %s" % str(gate["boss"]).to_upper(), Color(1.0, 0.45, 0.35), 2.0)
+		boss_intro_t = 0.45 if test_mode else 1.7
+		bump_event("boss_intro")
+		ui.banner("BOSS - %s" % str(gate["boss"]).to_upper(), Color(1.0, 0.45, 0.35), 2.2)
 		Fx.ring_pulse(world, pos, gate["accent"], 9.0, 0.9)
+		if not test_mode:
+			Fx.ring_pulse(world, pos, Color(1.0, 0.62, 0.35), 5.5, 0.55)
 		if audio != null:
 			audio.play("boss", 1.0, 0.9)
+		print("[GATES] BOSS_INTRO")
 		print("[GATES] BOSS")
 	return e
 
@@ -801,10 +942,15 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 	if crit:
 		Fx.damage_number(world, pos, "%d!" % int(round(dmg)), Color(1.0, 0.85, 0.3), true)
 		bump_event("crit")
+		Fx.ring_pulse(world, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.86, 0.4), 1.9, 0.22)
 	else:
 		Fx.damage_number(world, pos, str(int(round(dmg))), Color(1, 1, 1), false)
 	if not test_mode:
 		Fx.burst(world, e.global_position + Vector3(0, 1.0, 0), Color(0.6, 0.9, 1.0, 1.0), 5, 1.5, 4.0, 1.6, 0.3, -4.0)
+		var sdir: Vector3 = Vector3(0, 1, 0)
+		if player != null and is_instance_valid(player):
+			sdir = e.global_position - player.global_position
+		Fx.spark_burst(world, e.global_position + Vector3(0, 1.1, 0), Color(1.0, 0.86, 0.42) if crit else Color(0.7, 0.95, 1.0), sdir, 14 if crit else 7, 1.25 if crit else 0.9)
 	if audio != null:
 		audio.play("crit" if crit else "hit", rng.randf_range(1.08, 1.2) if crit else rng.randf_range(0.92, 1.08), 0.7)
 	if state == "gate":
@@ -912,7 +1058,11 @@ func on_player_attack(p) -> void:
 	if hit_any:
 		cam_shake = max(cam_shake, 0.35)
 		hitstop(0.035)
-		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.2, 0.25)
+		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.7 if p.combo == 2 else 2.1, 0.25)
+		Fx.ring_pulse(world, p.global_position + p.facing() * 1.5, Color(1.0, 0.88, 0.5), 1.3, 0.18)
+	else:
+		var ac: Color = gate["accent"]
+		Fx.ring_pulse(world, p.global_position + p.facing() * 1.3, Color(ac.r, ac.g, ac.b, 0.55), 1.5, 0.16)
 
 func on_player_dodge(p) -> void:
 	bump_event("dodge")
@@ -935,6 +1085,7 @@ func on_player_dead() -> void:
 	set_joy(Vector2.ZERO)
 	combo_hits = 0
 	combo_timer = 0.0
+	_finish_endless()
 	if audio != null:
 		audio.play("defeat", 1.0, 0.9)
 	print("[GATES] DEFEAT")
@@ -1114,7 +1265,7 @@ func squad_bonus() -> float:
 func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 	var sh = ShadowScript.new()
 	world.add_child(sh)
-	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus(), str(rec.get("name", "Shadow Soldier")))
+	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus(), str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)))
 	sh.sid = int(rec.get("sid", 0))
 	sh.global_position = Vector3(pos.x, 0.0, pos.z)
 	if not rising:
@@ -1383,16 +1534,78 @@ func on_temp_arise_tapped() -> void:
 	bump_event("temp_arise")
 	print("[GATES] TEMP_ARISE")
 
+func _finish_endless() -> void:
+	if not endless:
+		return
+	bump_event("endless_run")
+	var best: int = int(save.get("endless_best", 0))
+	if endless_floor > best:
+		save["endless_best"] = endless_floor
+	endless = false
+	SaveData.save_data(save)
+
+func _endless_floor_clear(with_shadow: bool) -> void:
+	if state != "gate" or player == null:
+		return
+	var floor_n: int = max(endless_floor, 1)
+	var dr: float = difficulty_reward_mult()
+	var gold_gain: int = int(round(float(gate["reward_gold"]) * (0.45 + 0.22 * float(floor_n)) * dr))
+	var xp_gain: int = int(round(float(gate["reward_xp"]) * (0.45 + 0.2 * float(floor_n)) * dr))
+	save["gold"] = int(save["gold"]) + gold_gain
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
+	ensure_daily()
+	set_event_value("gold", int(save["total_gold_earned"]))
+	_quest_add("gold_day", gold_gain)
+	_quest_add("gate_clear", 1)
+	bump_event("endless_floor")
+	if int(save.get("endless_best", 0)) < floor_n:
+		save["endless_best"] = floor_n
+	var lvls: int = add_xp(xp_gain)
+	if audio != null:
+		audio.play("clear", 1.0 + float(floor_n) * 0.03, 0.8)
+	if ui != null:
+		ui.banner("FLOOR %d CLEARED  +%d GOLD" % [floor_n, gold_gain], Color(1.0, 0.86, 0.45), 2.0)
+	print("[GATES] ENDLESS_FLOOR %d lvls=%d" % [floor_n, lvls])
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
+	for pr in projectiles:
+		if is_instance_valid(pr):
+			pr.queue_free()
+	projectiles.clear()
+	boss = null
+	boss_spawned = false
+	gate_cleared = false
+	result_pending = false
+	arise_pending = false
+	boss_intro_t = 0.0
+	wave_active = false
+	wave_delay = 2.0
+	wave_idx = 0
+	endless_floor = floor_n + 1
+	gate["waves"] = _endless_waves(endless_floor)
+	if player != null and player.alive:
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.35)
+	SaveData.save_data(save)
+	print("[GATES] ENDLESS %d" % endless_floor)
+
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
+		return
+	if endless:
+		_endless_floor_clear(with_shadow)
 		return
 	gate_cleared = true
 	result_pending = true
 	get_tree().paused = false
 	set_joy(Vector2.ZERO)
+	if endless:
+		_finish_endless()
 	var g: Dictionary = gate
-	var gold_gain: int = int(g["reward_gold"])
-	var xp_gain: int = int(g["reward_xp"])
+	var dr: float = difficulty_reward_mult()
+	var gold_gain: int = int(round(float(g["reward_gold"]) * dr))
+	var xp_gain: int = int(round(float(g["reward_xp"]) * dr))
 	var clears: Array = save["clears"]
 	clears[selected_gate] = int(clears[selected_gate]) + 1
 	save["gold"] = int(save["gold"]) + gold_gain
@@ -1401,6 +1614,8 @@ func _complete_gate(with_shadow: bool) -> void:
 	set_event_value("gold", int(save["total_gold_earned"]))
 	_quest_add("gold_day", gold_gain)
 	bump_event("gate_clear")
+	if difficulty_index() >= 2:
+		bump_event("nightmare_clear")
 	bump_event("clear_g%d" % selected_gate)
 	var lvls: int = add_xp(xp_gain)
 	var shadow_msg: String = "No shadow extracted."
@@ -1409,6 +1624,7 @@ func _complete_gate(with_shadow: bool) -> void:
 	var txt: String = "Rewards\n+%d gold\n+%d EXP\n%d level up(s)\n%s\n\nGold: %d   Level: %d" % [gold_gain, xp_gain, lvls, shadow_msg, int(save["gold"]), int(save["level"])]
 	apply_player_stats(false)
 	SaveData.save_data(save)
+	SaveData.write_backup(save)
 	ui.show_result(txt)
 	if audio != null:
 		audio.play("clear", 1.0, 0.85)
@@ -1427,6 +1643,7 @@ func abandon_gate() -> void:
 	_to_hub_common()
 
 func _to_hub_common() -> void:
+	_finish_endless()
 	state = "menu"
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -1436,6 +1653,10 @@ func _to_hub_common() -> void:
 	gate_cleared = false
 	combo_hits = 0
 	combo_timer = 0.0
+	boss_intro_t = 0.0
+	tutorial_active = false
+	if ui != null and ui.has_method("set_tutorial"):
+		ui.set_tutorial("")
 	_build_hub_world()
 	ensure_daily()
 	ui.show_menu()
@@ -1593,6 +1814,7 @@ func claim_daily() -> bool:
 	bump_event("daily_claim")
 	set_event_value("streak", int(save["streak"]))
 	SaveData.save_data(save)
+	SaveData.write_backup(save)
 	if audio != null:
 		audio.play("quest", 1.1, 0.9)
 	print("[GATES] QUEST_CLAIMED lvls=%d" % lvls)
@@ -1745,6 +1967,44 @@ func spend_stat(stat: String) -> bool:
 	apply_player_stats(false)
 	SaveData.save_data(save)
 	ui.refresh_menu()
+	return true
+
+func achievement_progress(a: Dictionary) -> int:
+	return mini(_ach_value(str(a["ev"])), int(a["n"]))
+
+func backup_save() -> bool:
+	var ok: bool = SaveData.write_backup(save)
+	if ok:
+		save["backup_date"] = Time.get_datetime_string_from_system()
+		SaveData.save_data(save)
+		bump_event("save_backup")
+		print("[GATES] BACKUP")
+		if ui != null:
+			ui.toast("Backup saved", Color(0.7, 0.95, 1.0))
+	return ok
+
+func restore_backup() -> bool:
+	var b: Dictionary = SaveData.read_backup()
+	if b.is_empty():
+		if ui != null:
+			ui.toast("No backup found", Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save = b
+	if typeof(save.get("quests")) != TYPE_DICTIONARY:
+		save["quests"] = {}
+	ensure_daily()
+	selected_gate = int(clamp(int(save.get("selected_gate", 0)), 0, GATES.size() - 1))
+	endless = false
+	SaveData.save_data(save)
+	apply_graphics()
+	apply_audio()
+	print("[GATES] RESTORE")
+	if ui != null:
+		ui.toast("Backup restored", Color(0.7, 0.95, 1.0))
+		ui.refresh_menu()
+		ui.refresh_panels()
 	return true
 
 func reset_save() -> void:
@@ -2012,12 +2272,16 @@ func _end_slow() -> void:
 
 func _process(delta: float) -> void:
 	clock_t += delta
+	if boss_intro_t > 0.0:
+		boss_intro_t = max(0.0, boss_intro_t - delta)
 	_update_camera(delta)
 	if state == "menu":
 		_animate_hub()
 		return
 	if state != "gate" or player == null:
 		return
+	if tutorial_active:
+		_tutorial_update()
 	for id in SKILL_IDS:
 		if float(skill_cds.get(id, 0.0)) > 0.0:
 			skill_cds[id] = max(0.0, float(skill_cds[id]) - delta)
@@ -2108,6 +2372,16 @@ func _update_camera(delta: float) -> void:
 		camera.position = Vector3(sin(ang) * 11.5, 5.4, cos(ang) * 11.5)
 		camera.look_at(Vector3(0, 2.4, -4.5), Vector3.UP)
 	elif player != null:
+		if boss_intro_t > 0.0 and boss != null and is_instance_valid(boss):
+			var bp: Vector3 = boss.global_position
+			var bh: float = 2.6
+			if boss.model.has("height"):
+				bh = float(boss.model["height"])
+			var drift: float = sin(clock_t * 0.9) * 0.7
+			var cam_pos: Vector3 = bp + Vector3(4.2 + drift, bh * 0.8 + 0.8, 6.2)
+			camera.position = camera.position.lerp(cam_pos, clamp(delta * 4.5, 0.0, 1.0))
+			camera.look_at(bp + Vector3(0, bh * 0.55, 0), Vector3.UP)
+			return
 		var first: bool = str(st.get("camera", "third")) == "first" and player.alive
 		if player.model.has("root") and is_instance_valid(player.model["root"]):
 			(player.model["root"] as Node3D).visible = not first

@@ -96,6 +96,19 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		atk = 8.0 * gm
 		speed = 3.3 + float(gate_idx) * 0.1
 		reach = 1.9
+	if main != null:
+		var dh: float = 1.0
+		var da: float = 1.0
+		if main.has_method("difficulty_hp_mult"):
+			dh = float(main.difficulty_hp_mult())
+			da = float(main.difficulty_atk_mult())
+		max_hp *= dh
+		atk *= da
+		if main.endless:
+			var em: float = float(main.endless_scale())
+			max_hp *= em
+			atk *= lerpf(1.0, em, 0.6)
+			speed *= lerpf(1.0, em, 0.25)
 	if main != null and main.test_mode:
 		max_hp *= 0.45
 		atk *= 0.32
@@ -151,6 +164,9 @@ func apply_fear(t: float) -> void:
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	if boss and main != null and float(main.boss_intro_t) > 0.0 and alive:
+		_animate(delta)
+		return
 	if dead:
 		dead_t += delta
 		var r: Node3D = model["root"]

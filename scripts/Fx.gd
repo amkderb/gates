@@ -129,6 +129,38 @@ static func ring_pulse(world: Node3D, pos: Vector3, col: Color, target_scale: fl
 	tw.tween_property(m, "albedo_color:a", 0.0, duration)
 	tw.chain().tween_callback(Callable(root, "queue_free"))
 
+static func spark_burst(world: Node3D, pos: Vector3, col: Color, dir: Vector3, amount: int = 10, power: float = 1.0) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	var amt: int = max(2, int(round(float(amount) * fx_scale)))
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = amt
+	p.lifetime = 0.38
+	p.explosiveness = 0.95
+	var d: Vector3 = dir
+	if d.length() < 0.01:
+		d = Vector3(0, 1, 0)
+	p.direction = d.normalized()
+	p.spread = 55.0
+	p.gravity = Vector3(0, -4.5, 0)
+	p.initial_velocity_min = 3.5 * power
+	p.initial_velocity_max = 8.5 * power
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.3
+	p.damping_min = 2.0
+	p.damping_max = 4.0
+	p.mesh = _particle_mesh(col, 0.13)
+	p.position = pos
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(p)
+	p.emitting = true
+	var tree: SceneTree = world.get_tree()
+	if tree != null:
+		tree.create_timer(0.95).timeout.connect(_free_node_later.bind(p))
+
 static func _free_node_later(node) -> void:
 	if node != null and is_instance_valid(node):
 		node.queue_free()

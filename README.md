@@ -8,10 +8,13 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - Pause: pause button or the Android back button opens a real pause (the gate freezes) with settings and abandon. Back in the hub closes panels, then exits.
 - Graphics presets for low-end phones: LOW (glow, shadows, particles off, 65% resolution), MEDIUM (glow and particles, 85%), HIGH (everything, 100%). Glow, shadows and particles can also be toggled one by one, with a separate resolution slider (50-100%).
 - No harsh flashes: hits use a slow dark vignette and a soft tint; prompts are steady, never strobing.
-- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities and a spare-gear inventory (equip or sell), rank E to S with a rank-up System window, six upgradeable skills, shadow squad screen (pick, rest, upgrade, Squad Command), 3 daily quests with a reward screen and streak, 23 achievements, a combo counter, save/load in `user://gates_save.json`.
+- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities and a spare-gear inventory with slot icons (equip or sell), rank E to S with a rank-up System window, six upgradeable skills in a skill ledger with level pips, shadow squad screen (pick, rest, upgrade, Squad Command) where each shadow keeps the look of the gate it came from, a daily quest board with progress bars and streak, 25 achievements with progress counters, a combo counter, save/load in `user://gates_save.json`, one-tap save backup and restore, and a first-run tutorial overlay.
+- Difficulty select (Normal / Hard / Nightmare, scaled enemies and rewards) and an Endless mode with floor scaling, a boss at the end of every floor and a saved best floor.
+- Boss entrances: a short cinematic camera on each boss, a warning banner and a ring pulse before the fight starts.
+- Hit feel: crit rings, directional hit sparks, blade arcs, extra combo rings, soft vignette only (no harsh flashes).
 - Sound: every hit, crit, skill, ARISE, boss roar, menu tap and reward is a synthesized sound, plus a dark ambient loop; SFX and music volume sliders in Settings.
 - First-person view can show a blade and arm viewmodel (BLADE) or stay clean.
-- 211 hidden easter eggs with a daily hint and an egg log in Settings.
+- 232 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 
@@ -26,5 +29,6 @@ Every push to `main` runs `build.yml`, exports arm64 and arm32 debug APKs and pu
 - `scripts/Player.gd`, `Enemy.gd`, `Shadow.gd`, `Projectile.gd`, `Pickup.gd`: gameplay actors.
 - `scripts/Models.gd`: original low-poly characters built from Godot primitive meshes.
 - `scripts/UI.gd`, `HudCanvas.gd`, `Bar.gd`: glossy menu, HUD, touch controls, shared settings view, pause box, panels.
-- `scripts/Fx.gd`: damage numbers and particle bursts (scaled by the quality setting).
+- `scripts/Fx.gd`: damage numbers, particle bursts, hit sparks and shock rings (scaled by the quality setting).
+- `scripts/Icon.gd`: small original gear slot icons drawn from canvas primitives.
 - `scripts/SaveData.gd`, `Eggs.gd`: persistence and the easter egg table.

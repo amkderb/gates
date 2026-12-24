@@ -28,7 +28,7 @@ var hips_base: Vector3 = Vector3(0, 0.92, 0)
 var can_lean: bool = true
 var can_legs: bool = true
 
-func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow") -> void:
+func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0) -> void:
 	main = main_ref
 	tier = tier_v
 	atk = atk_v
@@ -42,7 +42,7 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	elif kind == "melee":
 		model = Models.build_goblin(Color(0.08, 0.07, 0.15), gl)
 	else:
-		model = Models.build_shadow(gl)
+		model = Models.build_shadow(gl, variant_v, tier_v)
 	add_child(model["root"])
 	model["root"].position = Vector3(0, -2.4, 0)
 	hips_base = (model["hips"] as Node3D).position

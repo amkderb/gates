@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const BarScript = preload("res://scripts/Bar.gd")
 const HudCanvasScript = preload("res://scripts/HudCanvas.gd")
+const IconScript = preload("res://scripts/Icon.gd")
 
 const CYAN: Color = Color(0.35, 0.85, 1.0)
 const GOLD: Color = Color(1.0, 0.84, 0.45)
@@ -82,6 +83,26 @@ var quest_body: Label = null
 var joy_id: int = -1
 var joy_origin: Vector2 = Vector2.ZERO
 var joy_knob: Vector2 = Vector2.ZERO
+
+var tut_label: Label = null
+var diff_btn: Button = null
+var endless_btn: Button = null
+var quest_rows: Array = []
+var quest_info_label: Label = null
+var quest_claim_btn: Button = null
+var skill_row_name: Dictionary = {}
+var skill_row_lv: Dictionary = {}
+var skill_row_cd: Dictionary = {}
+var skill_row_desc: Dictionary = {}
+var skill_row_bar: Dictionary = {}
+var ach_header: Label = null
+var ach_rows: Array = []
+var gear_icons: Array = []
+var gear_sel_icon = null
+var backup_btn: Button = null
+var restore_btn: Button = null
+var restore_armed: bool = false
+var rankup_lock: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -297,6 +318,8 @@ func _build_hud() -> void:
 	wave_label.modulate.a = 0.0
 	toast_label = _mk_label(hud_root, "", Vector2(300, 650), Vector2(680, 34), 20, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
 	toast_label.modulate.a = 0.0
+	tut_label = _mk_label(hud_root, "", Vector2(340, 108), Vector2(600, 36), 19, Color(1.0, 0.86, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
+	tut_label.visible = false
 
 func _build_menu() -> void:
 	menu_root = _mk_root(self)
@@ -340,13 +363,16 @@ func _build_menu() -> void:
 	enter_btn = _mk_button(menu_root, "ENTER GATE", Vector2(490, 356), Vector2(300, 84), 30, Callable(self, "_on_enter"), Color(0.05, 0.22, 0.34, 0.96))
 	enter_btn.add_theme_color_override("font_color", Color(0.78, 0.97, 1.0))
 	enter_btn.add_theme_color_override("font_pressed_color", GOLD)
+	diff_btn = _mk_button(menu_root, "DIFFICULTY: NORMAL", Vector2(120, 378), Vector2(350, 54), 17, Callable(self, "_on_difficulty"))
+	endless_btn = _mk_button(menu_root, "ENDLESS: OFF", Vector2(802, 378), Vector2(188, 54), 15, Callable(self, "_on_endless"))
 
 	var side: Array = [["CHARACTER", "character", 250], ["GEAR", "gear", 306], ["SQUAD", "shadows", 362], ["SKILLS", "skills", 418], ["ACHIEVEMENTS", "achievements", 474], ["SETTINGS", "settings", 530]]
 	for sd in side:
 		_mk_button(menu_root, str(sd[0]), Vector2(1000, int(sd[2])), Vector2(240, 48), 17, Callable(self, "_open_panel").bind(str(sd[1])))
 
 	var dp: Panel = _mk_panel(menu_root, Vector2(36, 452), Vector2(470, 236), 0.86)
-	_mk_label(dp, "DAILY QUESTS", Vector2(18, 8), Vector2(380, 26), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(dp, "DAILY QUESTS", Vector2(18, 8), Vector2(330, 26), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(dp, "BOARD >", Vector2(366, 8), Vector2(92, 26), 12, Callable(self, "_open_panel").bind("quests"), Color(0.06, 0.14, 0.22, 0.95))
 	daily_line = _mk_label(dp, "", Vector2(18, 34), Vector2(434, 112), 15, Color(0.9, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	daily_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	daily_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -359,8 +385,8 @@ func _build_menu() -> void:
 	claim_btn.visible = false
 
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/211", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.2", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/232", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.3", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -394,6 +420,13 @@ func _build_menu() -> void:
 	_mk_button(p_gear, "SELECT NEXT", Vector2(690, 70), Vector2(250, 48), 17, Callable(self, "_on_gear_next"))
 	_mk_button(p_gear, "EQUIP SELECTED", Vector2(690, 128), Vector2(250, 48), 17, Callable(self, "_on_gear_equip"))
 	_mk_button(p_gear, "SELL SELECTED", Vector2(690, 186), Vector2(250, 48), 17, Callable(self, "_on_gear_sell"))
+	var g_slots: Array = ["weapon", "armor", "accessory"]
+	var g_tags: Array = ["WEAPON", "ARMOR", "ACC"]
+	for gi in range(3):
+		gear_icons.append(_mk_icon(p_gear, Vector2(566, 70 + gi * 44), 40, str(g_slots[gi]), Color(0.3, 0.36, 0.42)))
+		_mk_label(p_gear, str(g_tags[gi]), Vector2(612, 70 + gi * 44), Vector2(70, 40), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_gear, "SELECTED", Vector2(560, 222), Vector2(100, 22), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gear_sel_icon = _mk_icon(p_gear, Vector2(640, 236), 44, "weapon", Color(0.3, 0.36, 0.42))
 
 	var p_sh: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_sh.visible = false
@@ -416,26 +449,60 @@ func _build_menu() -> void:
 	panels["skills"] = p_sk
 	_mk_label(p_sk, "SKILLS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_sk, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	skills_label = _mk_label(p_sk, "", Vector2(32, 66), Vector2(560, 540), 15, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	skills_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	skills_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_label(p_sk, "[ SYSTEM ]  Skill ledger - upgrade with gold", Vector2(32, 52), Vector2(600, 20), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	if main != null:
 		for i in range(main.SKILL_IDS.size()):
 			var sid: String = str(main.SKILL_IDS[i])
-			var ub: Button = _mk_button(p_sk, "UPGRADE", Vector2(620, 70 + i * 70), Vector2(330, 56), 16, Callable(self, "_on_skill_up").bind(sid))
+			var row: Panel = _mk_panel(p_sk, Vector2(26, 78 + i * 92), Vector2(928, 84), 0.72, Color(0.3, 0.8, 1.0, 0.35))
+			skill_row_name[sid] = _mk_label(row, "", Vector2(18, 6), Vector2(280, 28), 20, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_lv[sid] = _mk_label(row, "", Vector2(304, 6), Vector2(160, 28), 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_cd[sid] = _mk_label(row, "", Vector2(468, 6), Vector2(120, 28), 15, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_bar[sid] = _mk_bar(row, Vector2(304, 44), Vector2(260, 14), Color(0.25, 0.85, 1.0))
+			skill_row_desc[sid] = _mk_label(row, "", Vector2(18, 32), Vector2(680, 46), 13, Color(0.78, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			(skill_row_desc[sid] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			(skill_row_desc[sid] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			var ub: Button = _mk_button(row, "UPGRADE", Vector2(746, 14), Vector2(166, 56), 16, Callable(self, "_on_skill_up").bind(sid))
 			skill_btns[sid] = ub
 
 	var p_ac: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_ac.visible = false
 	panels["achievements"] = p_ac
-	_mk_label(p_ac, "ACHIEVEMENTS", Vector2(30, 12), Vector2(700, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_ac, "ACHIEVEMENTS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_ac, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	ach_header = _mk_label(p_ac, "", Vector2(360, 20), Vector2(540, 32), 18, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	var asc: ScrollContainer = ScrollContainer.new()
 	asc.position = Vector2(30, 62)
-	asc.size = Vector2(920, 550)
+	asc.size = Vector2(920, 558)
 	p_ac.add_child(asc)
-	ach_label = _mk_label(asc, "", Vector2(0, 0), Vector2(880, 400), 15, Color(0.86, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	ach_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var avb: VBoxContainer = VBoxContainer.new()
+	avb.custom_minimum_size = Vector2(900, 0)
+	avb.add_theme_constant_override("separation", 4)
+	asc.add_child(avb)
+	if main != null:
+		for ai in range(main.ACHIEVEMENTS.size()):
+			var al: Label = _mk_label(avb, "", Vector2.ZERO, Vector2(880, 32), 15, Color(0.86, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			al.custom_minimum_size = Vector2(880, 32)
+			al.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ach_rows.append(al)
+
+	var p_qu: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
+	p_qu.visible = false
+	panels["quests"] = p_qu
+	_mk_label(p_qu, "DAILY QUESTS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_qu, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	_mk_label(p_qu, "[ SYSTEM ]  Three objectives each day - clear them for the daily reward", Vector2(32, 54), Vector2(900, 22), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	for qi in range(3):
+		var qr: Panel = _mk_panel(p_qu, Vector2(32, 88 + qi * 116), Vector2(916, 100), 0.74, Color(0.3, 0.8, 1.0, 0.4))
+		var qn: Label = _mk_label(qr, "", Vector2(20, 8), Vector2(560, 30), 19, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+		var qbar = _mk_bar(qr, Vector2(20, 46), Vector2(600, 28), Color(0.25, 0.85, 1.0))
+		var qp: Label = _mk_label(qr, "", Vector2(640, 42), Vector2(250, 34), 17, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		quest_rows.append({"name": qn, "bar": qbar, "prog": qp})
+	quest_info_label = _mk_label(p_qu, "", Vector2(32, 444), Vector2(916, 96), 16, Color(0.82, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	quest_info_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	quest_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_claim_btn = _mk_button(p_qu, "CLAIM REWARD", Vector2(340, 552), Vector2(300, 58), 20, Callable(self, "_on_claim"), Color(0.2, 0.16, 0.05, 0.96))
+	quest_claim_btn.add_theme_color_override("font_color", GOLD)
 
 	var p_st: Panel = _mk_panel(menu_root, Vector2(150, 50), Vector2(980, 620), 0.98)
 	p_st.visible = false
@@ -447,7 +514,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/211", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/232", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -487,6 +554,8 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	if extras:
 		_mk_button(p_parent, "EGG LOG", Vector2(700, top + 152), Vector2(240, 46), 16, Callable(self, "_open_panel").bind("egglog"))
 		reset_btn = _mk_button(p_parent, "RESET SAVE", Vector2(700, top + 206), Vector2(240, 46), 16, Callable(self, "_on_reset"))
+		backup_btn = _mk_button(p_parent, "BACKUP SAVE", Vector2(700, top + 304), Vector2(240, 46), 16, Callable(self, "_on_backup"))
+		restore_btn = _mk_button(p_parent, "RESTORE BACKUP", Vector2(700, top + 358), Vector2(240, 46), 16, Callable(self, "_on_restore"))
 	_mk_label(p_parent, "CAMERA", Vector2(40, top + 240), Vector2(250, 44), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["cam_btn"] = _mk_button(p_parent, "THIRD PERSON", Vector2(300, top + 236), Vector2(264, 44), 17, Callable(self, "_on_toggle").bind("camera"))
 	w["fp_btn"] = _mk_button(p_parent, "FP VIEW: BLADE", Vector2(574, top + 236), Vector2(230, 44), 16, Callable(self, "_on_toggle").bind("fp_view"))
@@ -501,7 +570,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.2   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.3   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -602,6 +671,8 @@ func show_menu() -> void:
 	refresh_settings()
 
 func show_hud() -> void:
+	if tut_label != null:
+		tut_label.visible = false
 	menu_root.visible = false
 	bg_layer.visible = false
 	hud_root.visible = true
@@ -620,12 +691,39 @@ func show_hud() -> void:
 	if vig_mat != null:
 		vig_mat.set_shader_parameter("damage", 0.0)
 
+func _mk_icon(parent: Control, pos: Vector2, sz: float, slot: String = "weapon", col: Color = Color(0.3, 0.36, 0.42)) -> Control:
+	var ic: Control = Control.new()
+	ic.set_script(IconScript)
+	ic.position = pos
+	ic.size = Vector2(sz, sz)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(ic)
+	ic.set("slot", slot)
+	ic.set("col", col)
+	return ic
+
 func refresh_menu() -> void:
 	if main == null:
 		return
 	var s: Dictionary = main.save
 	rank_btn.text = "RANK %s" % main.rank_letter()
 	level_menu_label.text = "LV %d  GOLD %d" % [int(s["level"]), int(s["gold"])]
+	if diff_btn != null:
+		diff_btn.text = "DIFFICULTY: %s" % main.difficulty_name()
+		var di: int = main.difficulty_index()
+		var dc: Color = Color(0.86, 0.97, 1.0)
+		if di == 1:
+			dc = GOLD
+		elif di >= 2:
+			dc = Color(1.0, 0.55, 0.45)
+		diff_btn.add_theme_color_override("font_color", dc)
+		diff_btn.add_theme_color_override("font_pressed_color", dc)
+	if endless_btn != null:
+		var eon: bool = bool(s.get("endless", false))
+		endless_btn.text = "ENDLESS: %s" % ("ON" if eon else "OFF")
+		var ec: Color = GOLD if eon else Color(0.82, 0.94, 1.0)
+		endless_btn.add_theme_color_override("font_color", ec)
+		endless_btn.add_theme_color_override("font_pressed_color", ec)
 	for i in range(gate_btns.size()):
 		var b: Button = gate_btns[i]
 		if i >= main.GATES.size():
@@ -641,7 +739,10 @@ func refresh_menu() -> void:
 		b.add_theme_color_override("font_pressed_color", Color(1.0, 0.9, 0.55))
 	var g: Dictionary = main.GATES[main.selected_gate]
 	var clears: Array = s["clears"]
-	gate_info_label.text = "%s  |  boss: %s  |  cleared %d times" % [str(g["name"]), str(g["boss"]), int(clears[main.selected_gate])]
+	var gtxt: String = "%s  |  boss: %s  |  cleared %d times" % [str(g["name"]), str(g["boss"]), int(clears[main.selected_gate])]
+	if int(s.get("endless_best", 0)) > 0:
+		gtxt += "  |  endless best F%d" % int(s.get("endless_best", 0))
+	gate_info_label.text = gtxt
 	daily_line.text = main.daily_quest_text()
 	streak_line.text = "STREAK: %d day(s)" % int(s["streak"])
 	hint_line.text = "Daily hint: " + main.daily_hint()
@@ -714,7 +815,6 @@ func refresh_panels() -> void:
 	if squad_sel >= arr.size():
 		squad_sel = max(0, arr.size() - 1)
 	shadows_label.text = main.shadows_text(squad_sel if arr.size() > 0 else -1)
-	skills_label.text = main.skills_text()
 	for k in skill_btns.keys():
 		var sid: String = str(k)
 		var b: Button = skill_btns[sid]
@@ -726,9 +826,59 @@ func refresh_panels() -> void:
 			var cost: int = main.skill_upgrade_cost(sid)
 			b.text = "UPGRADE %s  (%dg)" % [main.skill_short(sid), cost]
 			b.disabled = int(s["gold"]) < cost
-	ach_label.text = main.achievements_text()
-	ach_label.custom_minimum_size = Vector2(880, 26 * (main.ACHIEVEMENTS.size() + 2))
-	ach_label.size = Vector2(880, 26 * (main.ACHIEVEMENTS.size() + 2))
+		if skill_row_name.has(sid):
+			(skill_row_name[sid] as Label).text = str(main.SKILL_INFO[sid]["name"])
+			var lvlbl: Label = skill_row_lv[sid]
+			lvlbl.text = "Lv %d / %d" % [lv, main.SKILL_LV_MAX]
+			lvlbl.add_theme_color_override("font_color", Color(0.7, 0.95, 0.8) if lv >= main.SKILL_LV_MAX else GOLD)
+			(skill_row_cd[sid] as Label).text = "CD %.1fs" % main.effective_skill_cd(sid)
+			(skill_row_desc[sid] as Label).text = str(main.SKILL_INFO[sid]["desc"])
+			var sbar = skill_row_bar[sid]
+			sbar.set_values(float(lv), float(main.SKILL_LV_MAX), "")
+	ach_header.text = "%d / %d unlocked" % [main.achievement_count(), main.ACHIEVEMENTS.size()]
+	for ai in range(ach_rows.size()):
+		if ai >= main.ACHIEVEMENTS.size():
+			break
+		var a: Dictionary = main.ACHIEVEMENTS[ai]
+		var on: bool = s["achievements"].has(str(a["id"]))
+		var cur: int = main.achievement_progress(a)
+		var need: int = int(a["n"])
+		var al: Label = ach_rows[ai]
+		al.text = "%s %s - %s   (%d/%d)   +%dg" % ["[X]" if on else "[ ]", str(a["name"]), str(a["desc"]), cur, need, int(a.get("gold", 25))]
+		al.add_theme_color_override("font_color", GOLD if on else Color(0.82, 0.92, 1.0))
+	var qitems: Array = main.quest_items()
+	for qi in range(quest_rows.size()):
+		var row: Dictionary = quest_rows[qi]
+		if qi < qitems.size():
+			var qd: Dictionary = qitems[qi]
+			(row["name"] as Label).text = ("[x] " if bool(qd.get("done", false)) else "[ ] ") + str(qd.get("text", ""))
+			var qbar = row["bar"]
+			qbar.set_values(float(int(qd.get("prog", 0))), float(int(qd.get("need", 1))), "")
+			(row["prog"] as Label).text = "%d / %d" % [int(qd.get("prog", 0)), int(qd.get("need", 1))]
+		else:
+			(row["name"] as Label).text = "..."
+	if quest_info_label != null:
+		quest_info_label.text = "Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d\n%s" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0)), main.daily_quest_text()]
+	if quest_claim_btn != null:
+		quest_claim_btn.disabled = not (main.quests_all_done() and not main.quests_claimed())
+	if gear_icons.size() == 3:
+		var icon_slots: Array = ["weapon", "armor", "accessory"]
+		for gi in range(3):
+			var slot: String = str(icon_slots[gi])
+			var it: Dictionary = s["gear"].get(slot, {})
+			var has_it: bool = it != null and it.size() > 0
+			var ic: Control = gear_icons[gi]
+			ic.set("slot", slot)
+			ic.set("col", main.rarity_color(int(it.get("rarity", 0))) if has_it else Color(0.3, 0.36, 0.42))
+			ic.queue_redraw()
+	if gear_sel_icon != null:
+		if inv.size() > 0 and gear_sel < inv.size():
+			var it2: Dictionary = inv[gear_sel]
+			gear_sel_icon.set("slot", str(it2.get("slot", "weapon")))
+			gear_sel_icon.set("col", main.rarity_color(int(it2.get("rarity", 0))))
+		else:
+			gear_sel_icon.set("col", Color(0.3, 0.36, 0.42))
+		gear_sel_icon.queue_redraw()
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
@@ -762,6 +912,8 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_shadows")
 	elif name_key == "skills":
 		main.bump_event("panel_skills")
+	elif name_key == "quests":
+		main.bump_event("panel_quests")
 	elif name_key == "gear":
 		main.bump_event("panel_gear")
 	elif name_key == "achievements":
@@ -906,6 +1058,7 @@ func show_rankup(from_r: String, to_r: String) -> void:
 	rankup_root.visible = true
 	rankup_active = true
 	rankup_timer = 3.0
+	rankup_lock = 0.3
 	rankup_root.modulate.a = 0.0
 	var tw: Tween = rankup_root.create_tween()
 	tw.tween_property(rankup_root, "modulate:a", 1.0, 0.22)
@@ -916,13 +1069,15 @@ func show_rankup(from_r: String, to_r: String) -> void:
 		tw2.tween_property(rankup_panel, "scale", Vector2(1, 1), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _rankup_input(event: InputEvent) -> void:
-	if not rankup_active:
+	if not rankup_active or rankup_lock > 0.0:
 		return
 	if event is InputEventScreenTouch:
 		if (event as InputEventScreenTouch).pressed:
+			accept_event()
 			_close_rankup()
 	elif event is InputEventMouseButton:
 		if (event as InputEventMouseButton).pressed:
+			accept_event()
 			_close_rankup()
 
 func _close_rankup() -> void:
@@ -932,6 +1087,38 @@ func _close_rankup() -> void:
 	rankup_root.visible = false
 	if main != null and main.audio != null:
 		main.audio.play("click", 0.9, 0.6)
+
+func _on_difficulty() -> void:
+	if main == null:
+		return
+	main.cycle_difficulty()
+	refresh_menu()
+
+func _on_endless() -> void:
+	if main == null:
+		return
+	main.toggle_endless()
+	refresh_menu()
+
+func _on_backup() -> void:
+	if main == null:
+		return
+	main.backup_save()
+
+func _on_restore() -> void:
+	if main == null:
+		return
+	if not restore_armed:
+		restore_armed = true
+		if restore_btn != null:
+			restore_btn.text = "TAP AGAIN TO RESTORE"
+		return
+	restore_armed = false
+	if restore_btn != null:
+		restore_btn.text = "RESTORE BACKUP"
+	if main.restore_backup():
+		refresh_menu()
+		refresh_panels()
 
 func _on_quality(q: String) -> void:
 	if main != null:
@@ -1050,6 +1237,12 @@ func damage_vignette() -> void:
 func flash_damage() -> void:
 	damage_vignette()
 
+func set_tutorial(txt: String) -> void:
+	if tut_label == null:
+		return
+	tut_label.text = txt
+	tut_label.visible = txt != ""
+
 func banner(txt: String, col: Color = Color(0.6, 0.95, 1.0), dur: float = 1.6) -> void:
 	wave_label.text = txt
 	wave_label.add_theme_color_override("font_color", col)
@@ -1065,6 +1258,8 @@ func toast(txt: String, col: Color = Color(1, 1, 1)) -> void:
 func _process(delta: float) -> void:
 	if main == null:
 		return
+	if rankup_lock > 0.0:
+		rankup_lock = max(0.0, rankup_lock - delta)
 	if rankup_active and rankup_root.visible:
 		rankup_timer -= delta
 		if rankup_timer <= 0.0:
@@ -1087,8 +1282,9 @@ func _process(delta: float) -> void:
 		level_label.text = "LV %d  RANK %s  STR %d AGI %d VIT %d INT %d  SP %d" % [lv, main.rank_letter(), int(main.save["str"]), int(main.save["agi"]), int(main.save["vit"]), int(main.save["int"]), int(main.save["stat_points"])]
 		gold_label.text = "GOLD %d" % int(main.save["gold"])
 		var gname: String = str(main.gate.get("name", ""))
+		var efl: String = ("  FLOOR %d" % int(main.endless_floor)) if main.endless else ""
 		if main.boss != null and is_instance_valid(main.boss) and main.boss.alive:
-			gate_label.text = "%s  BOSS" % gname
+			gate_label.text = "%s%s  BOSS" % [gname, efl]
 			boss_bar.visible = true
 			boss_label.visible = true
 			boss_bar.set_values(main.boss.hp, main.boss.max_hp, "")
@@ -1096,7 +1292,7 @@ func _process(delta: float) -> void:
 		else:
 			boss_bar.visible = false
 			boss_label.visible = false
-			gate_label.text = "%s  WAVE %d/%d" % [gname, min(main.wave_idx + 1, main.wave_total()), main.wave_total()]
+			gate_label.text = "%s%s  WAVE %d/%d" % [gname, efl, min(main.wave_idx + 1, main.wave_total()), main.wave_total()]
 		hud_canvas.queue_redraw()
 
 func _logical(pos: Vector2) -> Vector2:

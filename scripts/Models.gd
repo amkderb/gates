@@ -197,8 +197,71 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 static func build_hunter(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionary:
 	return _humanoid(Color(0.72, 0.62, 0.54), Color(0.1, 0.13, 0.2), glow_col, Color(0.06, 0.08, 0.14), 2.2, true)
 
-static func build_shadow(glow_col: Color = Color(0.3, 0.85, 1.0)) -> Dictionary:
+static func build_shadow(glow_col: Color = Color(0.3, 0.85, 1.0), variant: int = 0, tier: int = 1) -> Dictionary:
 	var d: Dictionary = _humanoid(Color(0.06, 0.05, 0.1), Color(0.09, 0.07, 0.14), glow_col, Color(0.02, 0.02, 0.04), 2.6, true)
+	var root: Node3D = d["root"]
+	var hips: Node3D = d["hips"]
+	var head: Node3D = d["head"]
+	var m_edge: StandardMaterial3D = mat(glow_col, glow_col, 2.4, 0.25, 0.0, 1.0, true)
+	var m_dark: StandardMaterial3D = mat(Color(0.04, 0.04, 0.07), Color(0, 0, 0), 0.0, 0.6, 0.4)
+	(d["mats"] as Array).append(m_edge)
+	(d["mats"] as Array).append(m_dark)
+	if variant == 1:
+		# Ice warden shade: frost horns and shoulder shards
+		var hl: MeshInstance3D = add_cone(head, 0.06, 0.34, m_edge, Vector3(-0.14, 0.3, -0.02))
+		hl.rotation_degrees = Vector3(0, 0, 28)
+		var hr: MeshInstance3D = add_cone(head, 0.06, 0.34, m_edge, Vector3(0.14, 0.3, -0.02))
+		hr.rotation_degrees = Vector3(0, 0, -28)
+		for k in range(3):
+			var sa: float = (float(k) - 1.0) * 0.5
+			var sp: MeshInstance3D = add_cone(hips, 0.07, 0.36, m_edge, Vector3(sin(sa) * 0.4, 0.66, -0.2))
+			sp.rotation_degrees = Vector3(-24, 0, -sin(sa) * 34)
+	elif variant == 2:
+		# Behemoth shade: broad rock shoulders and back spikes
+		var m_rock: StandardMaterial3D = mat(Color(0.14, 0.11, 0.1), Color(0, 0, 0), 0.0, 0.65, 0.35)
+		(d["mats"] as Array).append(m_rock)
+		add_box(hips, Vector3(0.86, 0.16, 0.4), m_rock, Vector3(0, 0.62, -0.02))
+		for i in range(3):
+			var bs: MeshInstance3D = add_cone(hips, 0.09, 0.38, m_rock, Vector3((float(i) - 1.0) * 0.24, 0.74, -0.26))
+			bs.rotation_degrees = Vector3(-32, 0, 0)
+		add_box(d["arm_r"], Vector3(0.26, 0.26, 0.26), m_rock, Vector3(0, -0.56, 0))
+		add_box(d["arm_l"], Vector3(0.26, 0.26, 0.26), m_rock, Vector3(0, -0.56, 0))
+		root.scale = Vector3(1.12, 1.12, 1.12)
+	elif variant == 3:
+		# Echo shade: hooded wraith, no running legs, orbiting shards
+		(d["leg_l"] as Node3D).visible = false
+		(d["leg_r"] as Node3D).visible = false
+		var hood: MeshInstance3D = add_sphere(head, 0.24, m_dark, Vector3(0, 0.1, -0.03))
+		hood.scale = Vector3(1.0, 0.95, 1.05)
+		for i in range(3):
+			var sa2: float = float(i) / 3.0 * TAU
+			var shard: MeshInstance3D = add_box(root, Vector3(0.08, 0.4, 0.05), m_edge, Vector3(cos(sa2) * 0.68, 1.5 + float(i) * 0.2, sin(sa2) * 0.68))
+			shard.rotation_degrees = Vector3(0, rad_to_deg(sa2), 18)
+		hips.position.y = 1.12
+		(d["hips"] as Node3D).position.y = 1.12
+		root.scale = Vector3(1.0, 1.08, 1.0)
+		d["float"] = true
+	elif variant == 4:
+		# Storm sovereign shade: halo and wing slabs
+		var halo: MeshInstance3D = add_torus(head, 0.24, 0.29, m_edge, Vector3(0, 0.34, -0.12))
+		halo.rotation_degrees = Vector3(90, 0, 0)
+		var wl: MeshInstance3D = add_box(hips, Vector3(0.66, 0.06, 0.3), m_edge, Vector3(-0.6, 0.6, -0.1))
+		wl.rotation_degrees = Vector3(0, 0, 28)
+		var wr: MeshInstance3D = add_box(hips, Vector3(0.66, 0.06, 0.3), m_edge, Vector3(0.6, 0.6, -0.1))
+		wr.rotation_degrees = Vector3(0, 0, -28)
+		(d["weapon"] as Node3D).scale = Vector3(1.2, 1.2, 1.2)
+	elif variant == 5:
+		# Monarch shade: crown and chest core
+		var crown: MeshInstance3D = add_cone(head, 0.08, 0.44, m_dark, Vector3(0, 0.44, 0))
+		crown.rotation_degrees = Vector3.ZERO
+		var kl: MeshInstance3D = add_cone(head, 0.06, 0.32, m_dark, Vector3(-0.16, 0.32, 0))
+		kl.rotation_degrees = Vector3(0, 0, 26)
+		var kr: MeshInstance3D = add_cone(head, 0.06, 0.32, m_dark, Vector3(0.16, 0.32, 0))
+		kr.rotation_degrees = Vector3(0, 0, -26)
+		add_sphere(hips, 0.15, m_edge, Vector3(0, 0.42, 0.2))
+		root.scale = Vector3(1.1, 1.1, 1.1)
+	var tsc: float = 1.0 + 0.045 * float(clamp(tier - 1, 0, 6))
+	root.scale = root.scale * tsc
 	return d
 
 static func build_boss(glow_col: Color = Color(1.0, 0.25, 0.2)) -> Dictionary:

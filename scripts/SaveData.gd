@@ -1,7 +1,8 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "1.2"
+const VERSION := "1.3"
+const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
 	return {
@@ -45,6 +46,11 @@ static func default_data() -> Dictionary:
 		"quest_done": false,
 		"quest_claimed": false,
 		"quests": {},
+		"difficulty": 0,
+		"endless": false,
+		"endless_best": 0,
+		"tut_done": false,
+		"backup_date": "",
 		"best_combo": 0,
 		"eggs": {},
 		"counters": {},
@@ -81,3 +87,29 @@ static func save_data(d: Dictionary) -> void:
 	if f != null:
 		f.store_string(JSON.stringify(d))
 		f.close()
+
+static func write_backup(d: Dictionary) -> bool:
+	var f: FileAccess = FileAccess.open(BACKUP_PATH, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(d))
+	f.close()
+	return true
+
+static func has_backup() -> bool:
+	return FileAccess.file_exists(BACKUP_PATH)
+
+static func read_backup() -> Dictionary:
+	if not FileAccess.file_exists(BACKUP_PATH):
+		return {}
+	var f: FileAccess = FileAccess.open(BACKUP_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(txt)
+	if typeof(parsed) == TYPE_DICTIONARY:
+		var d: Dictionary = parsed
+		if d.has("level") and d.has("gold"):
+			return d
+	return {}

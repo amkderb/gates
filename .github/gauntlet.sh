@@ -212,6 +212,8 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   sleep 0.3
   tap_d 1120 600
   sleep 0.3
+  # exercise dodge so its marker is checked
+  if [ $((ITER % 7)) -eq 0 ]; then tap_d 928 640; sleep 0.2; fi
   # move in a slow rotating pattern so the hunter sweeps the arena
   if [ $((ITER % 4)) -eq 1 ]; then
     DIR=$(( (ITER / 4) % 4 ))
@@ -244,14 +246,18 @@ if mark "GATES] GATE_CLEAR"; then
   done
   sleep 2
   shot 09-menu-again 0
-  # dismiss the rank-up System window if it is up
-  tap_d 640 360
-  sleep 1
+  # dismiss the rank-up System window if it is up (past its tap lock)
+  dump_log
+  if mark "GATES] RANKUP"; then
+    sleep 1
+    tap_d 640 360
+    sleep 1
+  fi
   shot 09b-hub 0
   sleep 1
   # quick settings panel open/close (proves the audio sliders render)
   tap_d 1120 554
-  sleep 1
+  sleep 2
   shot 09c-settings 0
   tap_d 1090 83
   sleep 1
@@ -290,6 +296,8 @@ check menu_again_marker "GATES] MENU"
 check rankup "GATES] RANKUP"
 check combo "GATES] COMBO"
 check panel_settings "GATES] PANEL settings"
+check tutorial "GATES] TUTORIAL"
+check boss_intro "GATES] BOSS_INTRO"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then

@@ -1,6 +1,6 @@
 extends RefCounted
 
-# 211 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
+# 232 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
 # Found eggs are stored in the save file by id; hints never reveal the full trigger.
 
 static func build() -> Array:
@@ -48,7 +48,15 @@ static func build() -> Array:
 		["volume_change", [1, 5], "Conductor", "Change the volume {n} times."],
 		["shadow_toggle", [1, 5], "Muster", "Swap a shadow in or out {n} times."],
 		["achievement", [1, 5, 10, 15], "Trophy", "Unlock {n} achievements."],
-		["boss_nova", [1, 5], "Nova", "See a boss frost nova {n} times."]
+		["boss_nova", [1, 5], "Nova", "See a boss frost nova {n} times."],
+		["difficulty_change", [1, 3, 6], "Trial", "Change the difficulty {n} times."],
+		["endless_floor", [1, 2, 4, 6, 10], "Descent", "Reach endless floor {n}."],
+		["endless_run", [1, 3, 5], "Threshold", "Finish {n} endless runs."],
+		["boss_intro", [1, 5, 15], "Curtain", "Watch {n} boss entrances."],
+		["tutorial_step", [1, 4], "Student", "Learn {n} steps of the System's first lesson."],
+		["save_backup", [1, 3], "Archive", "Back up your save {n} times."],
+		["panel_skills", [1, 5], "Codex", "Open the skill ledger {n} times."],
+		["panel_quests", [1, 5], "Ledger", "Open the quest board {n} times."]
 	]
 	var id: int = 0
 	for g in groups:
