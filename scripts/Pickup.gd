@@ -34,6 +34,14 @@ func setup(main_ref, kind_str: String, value_v: int, gear: Dictionary, pos: Vect
 		mesh_node = Models.add_box(self, Vector3(0.32, 0.32, 0.32), m, Vector3(0, 0.8, 0))
 	if mesh_node != null:
 		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind == "gear":
+		var gc: Color = main.rarity_color(int(gear_item.get("rarity", 0)))
+		var bm: StandardMaterial3D = Models.mat(Color(gc.r, gc.g, gc.b, 0.22), gc, 1.2, 0.3, 0.0, 0.22, true)
+		bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var beam: MeshInstance3D = Models.add_cyl(self, 0.1, 0.22, 4.6, bm, Vector3(0, 2.3, 0))
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh_node = mesh_node if mesh_node != null else beam
 
 func _process(delta: float) -> void:
 	t += delta

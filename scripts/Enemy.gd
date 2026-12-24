@@ -235,6 +235,7 @@ func _process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
 			if shoot_cd <= 0.0 and dist < 12.0:
 				shoot_cd = 2.2
+				cast_style = "nova"
 				attack_anim = 0.35
 				var pspeed: float = 12.0
 				if main.test_mode:

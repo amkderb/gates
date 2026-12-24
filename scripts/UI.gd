@@ -376,6 +376,7 @@ func _build_hud() -> void:
 	gold_label = _mk_label(hud_root, "GOLD 0", Vector2(880, 18), Vector2(300, 28), 20, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_RIGHT)
 	_mk_button(hud_root, "II", Vector2(1214, 14), Vector2(48, 46), 20, Callable(self, "_on_pause"))
 	boss_bar = _mk_bar(hud_root, Vector2(340, 54), Vector2(600, 30), Color(0.9, 0.25, 0.2))
+	boss_bar.set("segments", 4)
 	boss_bar.visible = false
 	boss_label = _mk_label(hud_root, "", Vector2(340, 84), Vector2(600, 26), 18, Color(1, 0.8, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
 	boss_label.visible = false
@@ -451,8 +452,8 @@ func _build_menu() -> void:
 
 	_mk_button(menu_root, "", Vector2(520, 150), Vector2(240, 92), 10, Callable(self, "_on_portal"), Color(0, 0, 0), true)
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/252", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.4", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/254", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.5", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -580,7 +581,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/252", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/254", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -636,7 +637,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.4   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.5   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -1400,7 +1401,7 @@ func _process(delta: float) -> void:
 			boss_bar.visible = true
 			boss_label.visible = true
 			boss_bar.set_values(main.boss.hp, main.boss.max_hp, "")
-			boss_label.text = str(main.boss.name_str).to_upper()
+			boss_label.text = str(main.boss.name_str).to_upper() + ("  -  ENRAGED" if bool(main.boss.enraged) else "")
 		else:
 			boss_bar.visible = false
 			boss_label.visible = false

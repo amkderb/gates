@@ -64,7 +64,8 @@ static func build() -> Array:
 		["panel_character", [1, 5], "Status", "Open the hunter status window {n} times."],
 		["panel_gear", [1, 5], "Armory", "Open the gear window {n} times."],
 		["panel_shadows", [1, 5], "Cohort", "Open the shadow squad window {n} times."],
-		["panel_achievements", [1, 5], "Laurels", "Open the achievements window {n} times."]
+		["panel_achievements", [1, 5], "Laurels", "Open the achievements window {n} times."],
+		["set_bonus", [1, 3], "Sigil", "Complete a matching 3-piece gear set {n} times."]
 	]
 	var id: int = 0
 	for g in groups:

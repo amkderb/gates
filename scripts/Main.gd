@@ -22,6 +22,7 @@ const SKILL_INFO: Dictionary = {
 	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field that slows and burns enemies inside. Wider and stronger each level."}
 }
 const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
+const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
 const SKILL_LV_MAX: int = 5
 const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
@@ -506,6 +507,24 @@ func apply_player_stats(heal: bool) -> void:
 	var st: Dictionary = derived_stats()
 	player.apply_stats(float(st["max_hp"]), float(st["atk"]), float(st["crit"]), float(st["speed"]), float(st["defense"]), heal)
 
+func item_set(it: Dictionary) -> String:
+	if it == null or it.is_empty():
+		return ""
+	return str(RARITY_SETS[clamp(int(it.get("rarity", 0)), 0, 4)])
+
+func active_set() -> String:
+	var first: String = ""
+	for slot in ["weapon", "armor", "accessory"]:
+		var it: Dictionary = save["gear"].get(slot, {})
+		if it == null or it.is_empty():
+			return ""
+		var sname: String = item_set(it)
+		if first == "":
+			first = sname
+		elif sname != first:
+			return ""
+	return first
+
 func derived_stats() -> Dictionary:
 	var s: Dictionary = save
 	var ghp: float = 0.0
@@ -523,9 +542,10 @@ func derived_stats() -> Dictionary:
 	var strv: float = float(save["str"])
 	var agi: float = float(save["agi"])
 	var def_raw: float = vit * 1.2 + gdef
+	var set_mult: float = 1.12 if active_set() != "" else 1.0
 	return {
-		"max_hp": 100.0 + vit * 12.0 + ghp,
-		"atk": 14.0 + strv * 3.0 + gatk,
+		"max_hp": (100.0 + vit * 12.0 + ghp) * set_mult,
+		"atk": (14.0 + strv * 3.0 + gatk) * set_mult,
 		"crit": 0.08 + agi * 0.004 + gcrit,
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_raw / (def_raw + 60.0),
@@ -771,6 +791,8 @@ func _apply_gear(item: Dictionary) -> void:
 			_inv_add(cur)
 		save["gear"][slot] = item
 		bump_event("gear_equip")
+		if active_set() != "":
+			bump_event("set_bonus")
 		if ui != null:
 			ui.toast("%s equipped: %s" % [slot.to_upper(), str(item["name"])], rarity_color(int(item["rarity"])))
 		print("[GATES] LOOT %s %s" % [slot, str(item["name"])])
@@ -792,6 +814,8 @@ func equip_inventory(i: int) -> bool:
 	if cur != null and not cur.is_empty():
 		inv.append(cur)
 	bump_event("gear_equip")
+	if active_set() != "":
+		bump_event("set_bonus")
 	apply_player_stats(false)
 	SaveData.save_data(save)
 	if ui != null:
@@ -2115,7 +2139,14 @@ func gear_text() -> String:
 			lines.append("%s: (empty)" % slot.to_upper())
 		else:
 			var rar: int = int(it.get("rarity", 0))
-			lines.append("%s: %s  [%s]  %s" % [slot.to_upper(), str(it.get("name", "?")), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
+			lines.append("%s: %s  [%s set]  %s" % [slot.to_upper(), str(it.get("name", "?")), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
+	var aset: String = active_set()
+	if aset != "":
+		lines.append("")
+		lines.append("%s SET ACTIVE: +12%% ATK and HP" % aset)
+	else:
+		lines.append("")
+		lines.append("SET BONUS: equip 3 pieces of the same rarity set (+12% ATK and HP)")
 	return "\n".join(lines)
 
 func inventory_lines(sel: int = -1) -> String:
@@ -2131,6 +2162,27 @@ func inventory_lines(sel: int = -1) -> String:
 		lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), str(it.get("name", "?")), _item_stat_line(it)])
 	if inv.size() > lim:
 		lines.append("... and %d more" % (inv.size() - lim))
+	if sel >= 0 and sel < inv.size():
+		var sel_it: Dictionary = inv[sel]
+		var slot_s: String = str(sel_it.get("slot", "weapon"))
+		var cur_it: Dictionary = save["gear"].get(slot_s, {})
+		if cur_it == null:
+			cur_it = {}
+		var d_atk: float = float(sel_it.get("atk", 0.0)) - float(cur_it.get("atk", 0.0))
+		var d_def: float = float(sel_it.get("def", 0.0)) - float(cur_it.get("def", 0.0))
+		var d_hp: float = float(sel_it.get("hp", 0.0)) - float(cur_it.get("hp", 0.0))
+		var d_crit: float = float(sel_it.get("crit", 0.0)) - float(cur_it.get("crit", 0.0))
+		var parts: Array = []
+		if absf(d_atk) >= 0.5:
+			parts.append("%+d ATK" % int(round(d_atk)))
+		if absf(d_def) >= 0.5:
+			parts.append("%+d DEF" % int(round(d_def)))
+		if absf(d_hp) >= 0.5:
+			parts.append("%+d HP" % int(round(d_hp)))
+		if absf(d_crit) >= 0.001:
+			parts.append("%+d%% CRIT" % int(round(d_crit * 100.0)))
+		var cmp: String = "SELECTED vs EQUIPPED (%s): %s" % [slot_s.to_upper(), "  ".join(parts) if not parts.is_empty() else "no change"]
+		lines.append(cmp)
 	return "\n".join(lines)
 
 func shadows_text(sel: int = -1) -> String:

@@ -63,6 +63,37 @@ func _draw() -> void:
 		if cm > 1.001:
 			_draw_ctext("DMG +%d%%" % int(round((cm - 1.0) * 100.0)), Vector2(1030, 172), 16, Color(1.0, 0.86, 0.45, 0.9))
 
+	# off-screen enemy arrows (steady, pointing to enemies outside the view)
+	if main.camera != null and main.player != null:
+		var shown: int = 0
+		for e in main.enemies:
+			if shown >= 8:
+				break
+			if not is_instance_valid(e) or not e.alive:
+				continue
+			var wp: Vector3 = e.global_position + Vector3(0, 1.2, 0)
+			if main.camera.is_position_behind(wp):
+				continue
+			var sp: Vector2 = main.camera.unproject_position(wp)
+			var vp: Vector2 = get_viewport().get_visible_rect().size
+			if vp.x <= 1.0 or vp.y <= 1.0:
+				continue
+			sp = Vector2(sp.x / vp.x * 1280.0, sp.y / vp.y * 720.0)
+			if sp.x >= 30.0 and sp.x <= 1250.0 and sp.y >= 30.0 and sp.y <= 690.0:
+				continue
+			var c: Vector2 = Vector2(640, 360)
+			var dirv: Vector2 = sp - c
+			if dirv.length() < 1.0:
+				continue
+			dirv = dirv.normalized()
+			var edge: Vector2 = c + dirv * 305.0
+			var perp: Vector2 = Vector2(-dirv.y, dirv.x)
+			var tip: Vector2 = edge + dirv * 18.0
+			var b1: Vector2 = edge - dirv * 8.0 + perp * 12.0
+			var b2: Vector2 = edge - dirv * 8.0 - perp * 12.0
+			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), Color(1.0, 0.55, 0.4, 0.8))
+			shown += 1
+
 	# boss ARISE prompt - drawn solid and steady (no pulsing border)
 	if main.arise_pending:
 		var ar: Rect2 = Rect2(430, 260, 420, 140)
