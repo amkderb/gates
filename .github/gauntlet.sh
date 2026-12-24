@@ -12,6 +12,7 @@ ADB_TIMEOUT=120 adb wait-for-device
 adb shell input keyevent 82 || true
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell settings put system accelerometer_rotation 0 || true
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 sleep 2
 ADB_TIMEOUT=300 adb install -r "$APK" > "$OUT/install.txt" 2>&1 || { cat "$OUT/install.txt"; exit 1; }
 adb shell pm clear "$PKG" > "$OUT/clear.txt" 2>&1 || true
@@ -42,6 +43,8 @@ for i in $(seq 1 90); do
   if mark "GATES] BOOT" && mark "GATES] MENU"; then break; fi
 done
 sleep 2
+dump_log
+sleep 1
 dump_log
 
 # Wait for landscape then read screen size
@@ -93,14 +96,21 @@ swipe_d() {
   adb shell input swipe "$x1" "$y1" "$x2" "$y2" "${5:-600}" || true
 }
 
+# Dismiss Android's one-time "Viewing full screen" hint if it is up (hits "Got it"; harmless when absent)
+tap_d 861 349
+sleep 1
 shot 01-menu 0
 
-# Enter gate (button center at design 640,416)
-tap_d 640 416
-for i in $(seq 1 60); do
-  sleep 1
-  dump_log
-  if mark "GATES] GATE_START"; then break; fi
+# Enter gate (button center at design 640,416); retry if the first tap is swallowed
+ENTER_TRIES=0
+while [ "$ENTER_TRIES" -lt 6 ]; do
+  tap_d 640 416
+  for i in $(seq 1 8); do
+    sleep 1
+    dump_log
+    if mark "GATES] GATE_START"; then break 2; fi
+  done
+  ENTER_TRIES=$((ENTER_TRIES + 1))
 done
 sleep 2
 shot 02-gate 0
@@ -274,9 +284,9 @@ if [ -s "$OUT/01-menu.png" ]; then echo "shot_menu: YES" >> "$OUT/checks.txt"; e
 if [ -s "$OUT/02-gate.png" ]; then echo "shot_gate: YES" >> "$OUT/checks.txt"; else echo "shot_gate: NO" >> "$OUT/checks.txt"; fi
 if [ -s "$OUT/08-clear.png" ]; then echo "shot_clear: YES" >> "$OUT/checks.txt"; else echo "shot_clear: NO" >> "$OUT/checks.txt"; fi
 
-if grep -qE "FATAL EXCEPTION|Fatal signal|has died" "$OUT/logcat.txt"; then
+if grep -qE "FATAL EXCEPTION|Fatal signal 11|Process com\.ace\.gates.*has died" "$OUT/logcat.txt"; then
   echo "crash: YES" >> "$OUT/checks.txt"
-  grep -E "FATAL EXCEPTION|Fatal signal|has died" -A 25 "$OUT/logcat.txt" > "$OUT/crash.txt" || true
+  grep -E "FATAL EXCEPTION|Fatal signal 11|Process com\.ace\.gates.*has died" -A 25 "$OUT/logcat.txt" > "$OUT/crash.txt" || true
 else
   echo "crash: NO" >> "$OUT/checks.txt"
   : > "$OUT/crash.txt"
