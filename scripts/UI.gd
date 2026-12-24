@@ -595,7 +595,7 @@ func _build_menu() -> void:
 	eggs_label = _mk_label(sc, "", Vector2(0, 0), Vector2(880, 400), 15, Color(0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	eggs_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
-		var p_cx: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
+	var p_cx: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_cx.visible = false
 	panels["codex"] = p_cx
 	_mk_label(p_cx, "CODEX", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
@@ -609,7 +609,7 @@ func _build_menu() -> void:
 	codex_stats.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	codex_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 60), Vector2(980, 600), 0.98)
+	var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 60), Vector2(980, 600), 0.98)
 	p_cr.visible = false
 	panels["credits"] = p_cr
 	_mk_label(p_cr, "CREDITS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
