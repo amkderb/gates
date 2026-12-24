@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "2.0"
+const VERSION := "2.1"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -36,7 +36,7 @@ static func default_data() -> Dictionary:
 		"agi": 5,
 		"vit": 5,
 		"int": 5,
-		"clears": [0, 0, 0, 0, 0, 0],
+		"clears": [0, 0, 0, 0, 0, 0, 0],
 		"bosses": 0,
 		"gear": {"weapon": {}, "armor": {}, "accessory": {}},
 		"inventory": [],

@@ -2,6 +2,8 @@
 
 Gates was designed, coded and built for Ace.
 
+Version 2.1 (Monarch's Wrath): a seventh gate, the S+ Monarch's Trial, unlocked after the ending, with Gate Brutes and Gate Casters and the First Monarch boss; the Monarch's Wrath ultimate gauge (charge it with hits and kills, then unleash a shockwave that slows, heals and commands your shadows); a gear forge that upgrades spare gear to +5 with gold; a new story chapter, 3 achievements (30 total) and 300 hidden eggs.
+
 Version 2.0 (final chapter): ending sequence and credits roll, New Game+ up to NG+ 9 (+35% enemy health, +25% enemy attack, +30% rewards per level), 27 achievements and 274 hidden eggs.
 
 - Engine: Godot Engine 4.8 (MIT license), GL Compatibility renderer.

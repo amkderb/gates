@@ -26,6 +26,7 @@ const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
 const SKILL_LV_MAX: int = 5
 const NG_PLUS_MAX: int = 9
+const ULT_MAX: float = 100.0
 const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
 const DAILY_REWARD_GOLD: int = 150
@@ -83,7 +84,10 @@ const ACHIEVEMENTS: Array = [
 	{"id": "endless3", "name": "Deep Diver", "desc": "Reach endless floor 3.", "ev": "endless_floor", "n": 3, "gold": 80},
 	{"id": "nightmare", "name": "Fearless", "desc": "Clear a gate on Nightmare difficulty.", "ev": "nightmare_clear", "n": 1, "gold": 100},
 	{"id": "ng_clear", "name": "New Game Plus", "desc": "Clear a gate in New Game+.", "ev": "ng_clear", "n": 1, "gold": 150},
-	{"id": "ending", "name": "The Monarch", "desc": "Reach the ending of the story.", "ev": "ending", "n": 1, "gold": 200}
+	{"id": "ending", "name": "The Monarch", "desc": "Reach the ending of the story.", "ev": "ending", "n": 1, "gold": 200},
+	{"id": "trial", "name": "The First Monarch", "desc": "Clear the Monarch's Trial.", "ev": "clear_g6", "n": 1, "gold": 250},
+	{"id": "ult", "name": "Wrath Unbound", "desc": "Unleash Monarch's Wrath 3 times.", "ev": "ult_use", "n": 3, "gold": 100},
+	{"id": "forge", "name": "Master Smith", "desc": "Forge gear 3 times.", "ev": "forge", "n": 3, "gold": 80}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -100,7 +104,9 @@ const STORY_CHAPTERS: Array = [
 	{"n": 6, "title": "Storm Sovereign", "ev": "clear_g4", "req": 1, "hint": "Clear the A-rank gate.",
 		"text": "Thunder answered every step. The Sovereign spoke one sentence before it fell: the Eclipse is not a gate, it is a door. On the other side, the System has been waiting for its next monarch."},
 	{"n": 7, "title": "The Eclipse Throne", "ev": "clear_g5", "req": 1, "hint": "Clear the S-rank gate.",
-		"text": "The Eclipse Monarch falls, and for the first time the blue windows go quiet. Then one last message: THE SYSTEM ACKNOWLEDGES ITS MONARCH. The Gates still open, the shadows still answer, and your name is written in the dark. This is where the first story ends - New Game+ is unlocked, and the next Gate is already forming."}
+		"text": "The Eclipse Monarch falls, and for the first time the blue windows go quiet. Then one last message: THE SYSTEM ACKNOWLEDGES ITS MONARCH. The Gates still open, the shadows still answer, and your name is written in the dark. This is where the first story ends - New Game+ is unlocked, and the next Gate is already forming."},
+	{"n": 8, "title": "The First Monarch", "ev": "clear_g6", "req": 1, "hint": "Clear the Monarch's Trial.",
+		"text": "Beyond the Eclipse, the first throne waited. The First Monarch fell in a storm of gold and shadow, and the System wrote one last line: the throne was never empty, only waiting. Your army stands in the dark, your name sits at the head of the table, and the Gates answer when you call. The story goes on as long as you do."}
 ]
 
 var GATES: Array = [
@@ -127,7 +133,11 @@ var GATES: Array = [
 	{"name": "S-RANK ECLIPSE GATE", "rank": "S", "boss": "Eclipse Monarch", "boss_kind": "monarch",
 		"accent": Color(1.0, 0.35, 0.5), "floor": Color(0.1, 0.05, 0.08),
 		"enemy_skin": Color(0.4, 0.22, 0.3), "enemy_robe": Color(0.42, 0.14, 0.24), "fog": Color(0.09, 0.03, 0.06),
-		"waves": [[5, 3], [4, 3], [4, 4]], "reward_gold": 450, "reward_xp": 620}
+		"waves": [[5, 3], [4, 3], [4, 4]], "reward_gold": 450, "reward_xp": 620},
+	{"name": "S+ MONARCH'S TRIAL", "rank": "S+", "boss": "The First Monarch", "boss_kind": "emperor",
+		"accent": Color(1.0, 0.82, 0.35), "floor": Color(0.11, 0.09, 0.05),
+		"enemy_skin": Color(0.6, 0.48, 0.26), "enemy_robe": Color(0.52, 0.34, 0.12), "fog": Color(0.09, 0.06, 0.02),
+		"waves": [[4, 2, 2, 0], [3, 2, 2, 2], [3, 3, 2, 2]], "reward_gold": 620, "reward_xp": 860}
 ]
 
 var save: Dictionary = {}
@@ -196,6 +206,7 @@ var hazards: Array = []
 var hazard_t: float = 0.0
 var hazard_marked: bool = false
 var ending_pending: bool = false
+var ult_charge: float = 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -215,6 +226,9 @@ func _ready() -> void:
 		save["clears"] = []
 	while (save["clears"] as Array).size() < GATES.size():
 		save["clears"].append(0)
+	if not gate_unlocked(selected_gate):
+		selected_gate = 0
+		save["selected_gate"] = 0
 	if typeof(save["shadows"]) != TYPE_ARRAY:
 		save["shadows"] = []
 	if typeof(save["inventory"]) != TYPE_ARRAY:
@@ -623,6 +637,8 @@ func start_gate(idx: int) -> void:
 	perf_downgraded = false
 	if state == "gate":
 		return
+	if idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
+		idx = 0
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
 	endless = bool(save.get("endless", false))
@@ -678,12 +694,15 @@ func start_gate(idx: int) -> void:
 	combo_hits = 0
 	combo_timer = 0.0
 	boss_intro_t = 0.0
+	ult_charge = 0.0
 	apply_player_stats(true)
 	_spawn_active_shadows_at_start()
 	apply_camera_mode()
 	if audio != null:
 		audio.play("skill", 0.7, 0.6)
 	SaveData.save_data(save)
+	if selected_gate == 6:
+		bump_event("trial_enter")
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 	if endless:
 		print("[GATES] ENDLESS %d" % endless_floor)
@@ -837,6 +856,11 @@ func ng_plus_unlocked() -> bool:
 	if cl.size() <= 5:
 		return false
 	return int(cl[5]) > 0
+
+func gate_unlocked(i: int) -> bool:
+	if i < GATES.size() - 1:
+		return true
+	return ng_plus_unlocked() or bool(save.get("ending_seen", false))
 
 func ng_plus_hp_mult() -> float:
 	return 1.0 + 0.35 * float(ng_plus())
@@ -1083,6 +1107,53 @@ func equip_inventory(i: int) -> bool:
 	print("[GATES] EQUIP %s %s" % [slot, str(item["name"])])
 	return true
 
+func item_name(it: Dictionary) -> String:
+	var plus: int = int(it.get("plus", 0))
+	if plus > 0:
+		return "%s +%d" % [str(it.get("name", "?")), plus]
+	return str(it.get("name", "?"))
+
+func forge_cost(it: Dictionary) -> int:
+	var plus: int = int(it.get("plus", 0))
+	if plus >= 5:
+		return 0
+	return 70 * (plus + 1) * (int(it.get("rarity", 0)) + 1)
+
+func forge_item(it: Dictionary) -> bool:
+	if it == null or it.is_empty():
+		return false
+	var plus: int = int(it.get("plus", 0))
+	if plus >= 5:
+		if ui != null:
+			ui.toast("Already forged to +5", Color(1.0, 0.85, 0.45))
+		return false
+	var cost: int = forge_cost(it)
+	if int(save["gold"]) < cost:
+		if ui != null:
+			ui.toast("Need %d gold to forge" % cost, Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["gold"] = int(save["gold"]) - cost
+	it["plus"] = plus + 1
+	it["atk"] = roundf(float(it.get("atk", 0.0)) * 1.10)
+	it["def"] = roundf(float(it.get("def", 0.0)) * 1.10)
+	it["hp"] = roundf(float(it.get("hp", 0.0)) * 1.10)
+	if float(it.get("crit", 0.0)) > 0.0:
+		it["crit"] = float(it["crit"]) * 1.10
+	bump_event("forge")
+	bump_event("upgrade_any")
+	apply_player_stats(false)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("%s forged to +%d" % [item_name(it), int(it["plus"])], Color(1.0, 0.86, 0.45))
+		ui.refresh_menu()
+		ui.refresh_panels()
+	if audio != null:
+		audio.play("levelup", 0.95, 0.7)
+	print("[GATES] FORGE %s +%d" % [str(it.get("name", "?")), int(it["plus"])])
+	return true
+
 func sell_inventory(i: int) -> int:
 	var inv: Array = save["inventory"]
 	if i < 0 or i >= inv.size():
@@ -1138,13 +1209,21 @@ func _spawn_wave() -> void:
 	var w: Array = (gate["waves"] as Array)[wave_idx]
 	var melee_n: int = int(w[0])
 	var ranged_n: int = int(w[1])
+	var brute_n: int = int(w[2]) if w.size() > 2 else 0
+	var caster_n: int = int(w[3]) if w.size() > 3 else 0
 	if endless_curse_id() == "swarm":
 		melee_n += 1
-	var count: int = melee_n + ranged_n
+	var count: int = melee_n + ranged_n + brute_n + caster_n
 	var offset: float = rng.randf() * TAU
 	for i in range(count):
 		var kind: String = "melee"
-		if i >= melee_n:
+		if i < brute_n:
+			kind = "brute"
+		elif i < brute_n + melee_n:
+			kind = "melee"
+		elif i < brute_n + melee_n + caster_n:
+			kind = "caster"
+		else:
 			kind = "ranged"
 		var ang: float = offset + float(i) / float(max(count, 1)) * TAU
 		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
@@ -1231,6 +1310,8 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 	var final_dmg: float = dmg
 	if bonus and e.fear_t > 0.0:
 		final_dmg *= 1.25 + 0.05 * float(skill_level("bloodlust") - 1)
+	if source == "player" or source == "skill":
+		ult_charge = min(ULT_MAX, ult_charge + (1.5 if crit else 0.8))
 	e.take_damage(final_dmg, crit, from_pos, source)
 
 func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
@@ -1291,7 +1372,15 @@ func on_enemy_died(e, source: String) -> void:
 			_spawn_pickup("gold", 4 + selected_gate * 3 + rng.randi_range(0, 4), {}, pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
 		if rng.randf() < 0.16:
 			_spawn_pickup("gear", 0, _roll_gear(0), pos)
-		temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
+		if str(e.kind) == "brute":
+			bump_event("brute_kill")
+			temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "caster":
+			bump_event("caster_kill")
+			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
+		else:
+			temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
+		ult_charge = min(ULT_MAX, ult_charge + 3.0)
 		if temp_queue.size() > 6:
 			temp_queue.pop_front()
 		if not temp_ready_marked:
@@ -1300,6 +1389,9 @@ func on_enemy_died(e, source: String) -> void:
 	else:
 		save["bosses"] = int(save["bosses"]) + 1
 		bump_event("boss_kill")
+		if str(e.boss_kind) == "emperor":
+			bump_event("boss_trial")
+		ult_charge = min(ULT_MAX, ult_charge + 15.0)
 		last_boss_name = str(e.name_str) + " Shadow"
 		last_boss_gate = selected_gate
 		var bpos: Vector3 = e.global_position
@@ -1462,6 +1554,46 @@ func upgrade_skill(id: String) -> bool:
 	if audio != null:
 		audio.play("levelup", 1.15, 0.7)
 	print("[GATES] SKILLUP %s %d" % [id, lv + 1])
+	return true
+
+func use_ultimate() -> bool:
+	if state != "gate" or player == null or not player.alive:
+		return false
+	if ult_charge < ULT_MAX:
+		if ui != null:
+			ui.toast("MONARCH'S WRATH: %d%%" % int(ult_charge), Color(0.82, 0.9, 1.0))
+		return false
+	ult_charge = 0.0
+	var power: float = float(derived_stats()["power"])
+	var dmg: float = player.atk * 3.2 * power
+	var rad: float = 12.5
+	Fx.ring_pulse(world, player.global_position, Color(1.0, 0.85, 0.45), rad, 0.85)
+	Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), rad * 0.7, 0.6)
+	Fx.ring_pulse(world, player.global_position, Color(0.8, 0.97, 1.0), rad * 0.4, 0.45)
+	Fx.ground_crack(world, player.global_position, Color(0.65, 0.45, 1.0), rad * 0.75, 1.0)
+	Fx.pillar_burst(world, player.global_position, Color(0.72, 0.5, 1.0), rad * 0.5, 12.0, 1.1)
+	punch_fov(3.0)
+	cam_shake = max(cam_shake, 1.0)
+	hitstop(0.06)
+	if audio != null:
+		audio.play("domain", 0.9, 1.0)
+		audio.play("ruler", 0.8, 0.9)
+	if ui != null:
+		ui.banner("MONARCH'S WRATH", Color(1.0, 0.86, 0.45), 1.5)
+	if player.hp < player.max_hp:
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.15)
+	var hit_n: int = 0
+	for e in enemies:
+		if is_instance_valid(e) and e.alive:
+			if e.global_position.distance_to(player.global_position) <= rad:
+				e.apply_slow(2.6)
+				damage_enemy(e, dmg, true, player.global_position, "ult", false)
+				hit_n += 1
+	for s in shadows:
+		if is_instance_valid(s) and s.alive and not s.rising:
+			s.issue_command(get_shadow_target(s), 6.0, 1.5)
+	bump_event("ult_use")
+	print("[GATES] ULT %d" % hit_n)
 	return true
 
 func use_skill(id: String) -> void:
@@ -2159,6 +2291,7 @@ func stats_text() -> String:
 	lines.append("Shadows extracted: %d" % int(c2.get("arise", 0)))
 	lines.append("Shadow kills: %d" % int(c2.get("shadow_kill", 0)))
 	lines.append("Skills used: %d" % int(c2.get("skill_use", 0)))
+	lines.append("Ultimates unleashed: %d" % int(c2.get("ult_use", 0)))
 	lines.append("Best combo: %d" % int(save.get("best_combo", 0)))
 	lines.append("Endless best: floor %d" % int(save.get("endless_best", 0)))
 	lines.append("New Game+: NG+ %d" % ng_plus())
@@ -2531,7 +2664,7 @@ func gear_text() -> String:
 			lines.append("%s: (empty)" % slot.to_upper())
 		else:
 			var rar: int = int(it.get("rarity", 0))
-			lines.append("%s: %s  [%s set]  %s" % [slot.to_upper(), str(it.get("name", "?")), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
+			lines.append("%s: %s  [%s set]  %s" % [slot.to_upper(), item_name(it), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
 	var aset: String = active_set()
 	if aset != "":
 		lines.append("")
@@ -2551,7 +2684,7 @@ func inventory_lines(sel: int = -1) -> String:
 		var it: Dictionary = inv[i]
 		var rar: int = int(it.get("rarity", 0))
 		var mark: String = ">" if i == sel else " "
-		lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), str(it.get("name", "?")), _item_stat_line(it)])
+		lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), item_name(it), _item_stat_line(it)])
 	if inv.size() > lim:
 		lines.append("... and %d more" % (inv.size() - lim))
 	if sel >= 0 and sel < inv.size():

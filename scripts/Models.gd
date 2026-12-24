@@ -485,6 +485,32 @@ static func build_boss_variant(variant: String, glow_col: Color = Color(1.0, 0.2
 		d5["weapon"].scale = Vector3(1.7, 1.7, 1.7)
 		d5["height"] = 1.85 * 1.7
 		return d5
+	if variant == "emperor":
+		var d6: Dictionary = _humanoid(Color(0.16, 0.11, 0.05), Color(0.3, 0.2, 0.06), glow_col, Color(0.24, 0.12, 0.02), 3.4, true)
+		var root6: Node3D = d6["root"]
+		var head6: Node3D = d6["head"]
+		var hips6: Node3D = d6["hips"]
+		var m_gold: StandardMaterial3D = mat(Color(0.75, 0.56, 0.18), glow_col, 1.6, 0.35, 0.7)
+		(d6["mats"] as Array).append(m_gold)
+		var m_edge6: StandardMaterial3D = mat(glow_col, glow_col, 3.2, 0.2, 0.0, 1.0, true)
+		(d6["mats"] as Array).append(m_edge6)
+		add_cone(head6, 0.1, 0.58, m_gold, Vector3(0, 0.5, 0))
+		var el6: MeshInstance3D = add_cone(head6, 0.08, 0.42, m_gold, Vector3(-0.2, 0.38, 0))
+		el6.rotation_degrees = Vector3(0, 0, 28)
+		var er6: MeshInstance3D = add_cone(head6, 0.08, 0.42, m_gold, Vector3(0.2, 0.38, 0))
+		er6.rotation_degrees = Vector3(0, 0, -28)
+		var halo6: MeshInstance3D = add_torus(head6, 0.3, 0.36, m_edge6, Vector3(0, 0.34, -0.14))
+		halo6.rotation_degrees = Vector3(90, 0, 0)
+		for i6 in range(4):
+			var pa6: float = float(i6) / 4.0 * TAU
+			var spike6: MeshInstance3D = add_cone(hips6, 0.08, 0.46, m_gold, Vector3(cos(pa6) * 0.44, 0.72, sin(pa6) * 0.3 - 0.08))
+			spike6.rotation_degrees = Vector3(-22, 0, 0)
+		add_sphere(hips6, 0.22, m_edge6, Vector3(0, 0.44, 0.22))
+		add_box(hips6, Vector3(0.44, 0.06, 0.12), m_edge6, Vector3(0, 0.66, 0.3))
+		root6.scale = Vector3(1.85, 1.85, 1.85)
+		d6["weapon"].scale = Vector3(1.9, 1.9, 1.9)
+		d6["height"] = 1.85 * 1.85
+		return d6
 	return build_boss(glow_col)
 
 static func build_fp_blade(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionary:

@@ -105,6 +105,7 @@ var ach_header: Label = null
 var ach_rows: Array = []
 var gear_icons: Array = []
 var gear_sel_icon = null
+var gear_forge_btn: Button = null
 var backup_btn: Button = null
 var restore_btn: Button = null
 var restore_armed: bool = false
@@ -425,11 +426,11 @@ func _build_menu() -> void:
 	_style_btn(rank_btn, Color(0.07, 0.055, 0.02, 0.9), Color(1.0, 0.84, 0.45, 0.85), 2)
 	level_menu_label = _mk_label(menu_root, "LV 1", Vector2(1010, 78), Vector2(230, 24), 17, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 
-	var gate_names: Array = ["E  GOBLIN", "D  ICE", "C  FIRE", "B  SHADOW", "A  STORM", "S  ECLIPSE"]
+	var gate_names: Array = ["E  GOBLIN", "D  ICE", "C  FIRE", "B  SHADOW", "A  STORM", "S  ECLIPSE", "S+ TRIAL"]
 	var gn: int = main.GATES.size() if main != null else 4
 	for i in range(gn):
 		var nm: String = str(gate_names[i]) if i < gate_names.size() else "GATE %d" % (i + 1)
-		var gb: Button = _mk_button(menu_root, nm, Vector2(60.0 + float(i) * 152.0, 250), Vector2(142, 72), 17, Callable(self, "_on_gate_select").bind(i))
+		var gb: Button = _mk_button(menu_root, nm, Vector2(60.0 + float(i) * 133.0, 250), Vector2(126, 72), 15, Callable(self, "_on_gate_select").bind(i))
 		gate_btns.append(gb)
 	gate_info_label = _mk_label(menu_root, "", Vector2(60, 326), Vector2(900, 22), 15, Color(0.75, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	enter_btn = _mk_button(menu_root, "ENTER GATE", Vector2(490, 356), Vector2(300, 84), 30, Callable(self, "_on_enter"), Color(0.05, 0.22, 0.34, 0.96))
@@ -462,8 +463,8 @@ func _build_menu() -> void:
 	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(116, 48), 16, Callable(self, "_open_codex"))
 	_mk_button(menu_root, "OPTIONS", Vector2(1124, 194), Vector2(116, 48), 16, Callable(self, "_open_panel").bind("options"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/274", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v2.0", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/300", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v2.1", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -497,6 +498,8 @@ func _build_menu() -> void:
 	_mk_button(p_gear, "SELECT NEXT", Vector2(690, 70), Vector2(250, 48), 17, Callable(self, "_on_gear_next"))
 	_mk_button(p_gear, "EQUIP SELECTED", Vector2(690, 128), Vector2(250, 48), 17, Callable(self, "_on_gear_equip"))
 	_mk_button(p_gear, "SELL SELECTED", Vector2(690, 186), Vector2(250, 48), 17, Callable(self, "_on_gear_sell"))
+	gear_forge_btn = _mk_button(p_gear, "FORGE SELECTED", Vector2(690, 244), Vector2(250, 48), 17, Callable(self, "_on_gear_forge"), Color(0.18, 0.13, 0.04, 0.95))
+	gear_forge_btn.add_theme_color_override("font_color", GOLD)
 	var g_slots: Array = ["weapon", "armor", "accessory"]
 	var g_tags: Array = ["WEAPON", "ARMOR", "ACC"]
 	for gi in range(3):
@@ -591,7 +594,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/274", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/300", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -679,7 +682,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v2.0   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v2.1   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -916,6 +919,14 @@ func refresh_menu() -> void:
 		b.visible = true
 		var acc: Color = main.GATES[i]["accent"]
 		var sel: bool = i == main.selected_gate
+		var unlocked: bool = main.gate_unlocked(i)
+		if i == 6:
+			b.text = "S+ TRIAL" if unlocked else "S+ LOCKED"
+		if not unlocked:
+			_style_btn(b, Color(0.04, 0.05, 0.07, 0.94), Color(0.35, 0.38, 0.42, 0.5), 2)
+			b.add_theme_color_override("font_color", Color(0.45, 0.5, 0.55))
+			b.add_theme_color_override("font_pressed_color", Color(0.45, 0.5, 0.55))
+			continue
 		var bg: Color = Color(acc.r * 0.24, acc.g * 0.24, acc.b * 0.24, 0.96) if sel else Color(0.035, 0.06, 0.1, 0.94)
 		var bd: Color = Color(acc.r, acc.g, acc.b, 0.95) if sel else Color(acc.r, acc.g, acc.b, 0.42)
 		_style_btn(b, bg, bd, 3 if sel else 2)
@@ -926,6 +937,8 @@ func refresh_menu() -> void:
 	var gtxt: String = "%s  |  boss: %s  |  cleared %d times" % [str(g["name"]), str(g["boss"]), int(clears[main.selected_gate])]
 	if int(s.get("endless_best", 0)) > 0:
 		gtxt += "  |  endless best F%d" % int(s.get("endless_best", 0))
+	if not main.gate_unlocked(main.selected_gate):
+		gtxt = "THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE"
 	gate_info_label.text = gtxt
 	daily_line.text = main.daily_quest_text()
 	streak_line.text = "STREAK: %d day(s)" % int(s["streak"])
@@ -1074,6 +1087,19 @@ func refresh_panels() -> void:
 		else:
 			gear_sel_icon.set("col", Color(0.3, 0.36, 0.42))
 		gear_sel_icon.queue_redraw()
+	if gear_forge_btn != null:
+		if inv.size() > 0 and gear_sel < inv.size():
+			var fit: Dictionary = inv[gear_sel]
+			var fc: int = main.forge_cost(fit)
+			if fc <= 0:
+				gear_forge_btn.text = "FORGED +5 (MAX)"
+				gear_forge_btn.disabled = true
+			else:
+				gear_forge_btn.text = "FORGE TO +%d  (%dg)" % [int(fit.get("plus", 0)) + 1, fc]
+				gear_forge_btn.disabled = int(s["gold"]) < fc
+		else:
+			gear_forge_btn.text = "FORGE SELECTED"
+			gear_forge_btn.disabled = true
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
@@ -1151,6 +1177,9 @@ func _on_rank() -> void:
 func _on_gate_select(i: int) -> void:
 	if menu_shield > 0.0:
 		return
+	if main != null and main.has_method("gate_unlocked") and not main.gate_unlocked(i):
+		toast("THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE", Color(1.0, 0.72, 0.45))
+		return
 	main.selected_gate = i
 	main.save["selected_gate"] = i
 	refresh_menu()
@@ -1201,6 +1230,16 @@ func _on_gear_sell() -> void:
 	if main.sell_inventory(gear_sel) > 0:
 		refresh_panels()
 		refresh_menu()
+
+func _on_gear_forge() -> void:
+	if main == null:
+		return
+	var inv: Array = main.save["inventory"]
+	if inv.is_empty():
+		return
+	if gear_sel >= inv.size():
+		gear_sel = 0
+	main.forge_item(inv[gear_sel])
 
 func _on_squad_next() -> void:
 	if main == null:
@@ -1561,6 +1600,9 @@ func _key_action(event: InputEventKey) -> bool:
 		if si < main.SKILL_IDS.size():
 			main.use_skill(str(main.SKILL_IDS[si]))
 			return true
+	if kc == KEY_8:
+		main.use_ultimate()
+		return true
 	if kc == KEY_SPACE or kc == KEY_J:
 		if main.player != null:
 			main.player.try_attack()
@@ -1625,6 +1667,9 @@ func _touch_down(index: int, pos: Vector2) -> void:
 		return
 	if pos.distance_to(Vector2(928, 640)) < 60.0:
 		main.player.try_dodge()
+		return
+	if pos.distance_to(Vector2(1120, 330)) < 54.0:
+		main.use_ultimate()
 		return
 	for i in range(main.SKILL_IDS.size()):
 		var r: Rect2 = Rect2(330 + i * 78, 620, 74, 74)

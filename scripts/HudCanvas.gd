@@ -41,6 +41,20 @@ func _draw() -> void:
 	draw_arc(dc, 50.0, 0.0, TAU, 40, Color(0.4, 0.9, 1.0, 0.8), 4.0)
 	_draw_ctext("DODGE" if dodge_cd <= 0.0 else str(int(ceil(dodge_cd))), dc, 12, Color(0.85, 0.97, 1, 1))
 
+	# Monarch's Wrath ultimate button
+	var uc: Vector2 = Vector2(1120, 330)
+	var uq: float = clamp(main.ult_charge / max(main.ULT_MAX, 1.0), 0.0, 1.0)
+	draw_circle(uc, 46.0, Color(0.1, 0.08, 0.03, 0.85))
+	draw_arc(uc, 44.0, 0.0, TAU, 36, Color(0.75, 0.6, 0.25, 0.65), 4.0)
+	if uq >= 1.0:
+		draw_arc(uc, 47.0, 0.0, TAU, 40, Color(1.0, 0.88, 0.45, 0.95), 5.0)
+		_draw_ctext("ULT", uc + Vector2(0, -6), 18, Color(1.0, 0.9, 0.55, 1))
+		_draw_ctext("READY", uc + Vector2(0, 16), 12, Color(1.0, 0.95, 0.75, 0.95))
+	else:
+		draw_arc(uc, 42.0, -PI * 0.5, -PI * 0.5 + TAU * uq, 32, Color(1.0, 0.86, 0.45, 0.85), 7.0)
+		_draw_ctext("ULT", uc + Vector2(0, -6), 15, Color(0.9, 0.85, 0.7, 0.9))
+		_draw_ctext("%d%%" % int(uq * 100.0), uc + Vector2(0, 15), 13, Color(0.85, 0.9, 1.0, 0.85))
+
 	# skill buttons
 	var skill_ids: Array = main.SKILL_IDS
 	for i in range(skill_ids.size()):

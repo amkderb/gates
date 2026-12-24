@@ -62,6 +62,16 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		var robe_col: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55))
 		model = Models.build_shaman(robe_col, accent)
 		name_str = "Gate Shaman"
+	elif kind == "caster":
+		var robe_c: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55))
+		model = Models.build_shaman(robe_c.lightened(0.3), accent)
+		name_str = "Gate Caster"
+	elif kind == "brute":
+		var skin_b: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
+		model = Models.build_goblin(skin_b.darkened(0.12), Color(1.0, 0.45, 0.2))
+		name_str = "Gate Brute"
+		model["root"].scale = Vector3(1.55, 1.55, 1.55)
+		model["height"] = float(model.get("height", 1.3)) * 1.55
 	else:
 		var skin: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
 		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
@@ -88,12 +98,27 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		elif boss_kind == "monarch":
 			max_hp *= 1.2
 			speed = 2.9
+		elif boss_kind == "emperor":
+			max_hp *= 1.5
+			speed = 3.0
+			reach = 3.1
 	elif kind == "ranged":
 		max_hp = 46.0 * gm
 		atk = 7.0 * gm
 		speed = 2.7
 		reach = 7.0
 		shoot_cd = 1.6
+	elif kind == "caster":
+		max_hp = 40.0 * gm
+		atk = 8.0 * gm
+		speed = 2.5
+		reach = 8.0
+		shoot_cd = 1.9
+	elif kind == "brute":
+		max_hp = 105.0 * gm
+		atk = 13.0 * gm
+		speed = 2.3
+		reach = 2.4
 	else:
 		max_hp = 55.0 * gm
 		atk = 8.0 * gm
@@ -122,7 +147,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		max_hp *= 0.45
 		atk *= 0.32
 		speed *= 0.75
-		if kind == "ranged" and not boss:
+		if (kind == "ranged" or kind == "caster") and not boss:
 			reach = 2.0
 	hp = max_hp
 
@@ -225,7 +250,9 @@ func _process(delta: float) -> void:
 		if windup_t > 0.0:
 			windup_t -= delta
 			if windup_t <= 0.0 and alive:
-				main.enemy_melee_hit(self, reach + 0.9, atk)
+				main.enemy_melee_hit(self, reach + (1.35 if kind == "brute" else 0.9), atk)
+				if kind == "brute" and main != null and main.world != null:
+					Fx.ground_crack(main.world, global_position, Color(1.0, 0.5, 0.25), reach + 0.8, 0.5)
 		elif fear_t > 0.0:
 			vel_dir = -dir * spd * 0.85
 			if dist > 0.01:
@@ -247,6 +274,26 @@ func _process(delta: float) -> void:
 				if main.test_mode:
 					pspeed = 7.0
 				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, dir * pspeed, atk, self)
+		elif kind == "caster" and not boss:
+			if dist > reach + 1.0:
+				vel_dir = dir * spd
+			elif dist < reach - 3.0:
+				vel_dir = -dir * spd
+			else:
+				vel_dir = Vector3(-dir.z, 0.0, dir.x) * spd * 0.7
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
+			if shoot_cd <= 0.0 and dist < 13.0:
+				shoot_cd = 2.6
+				cast_style = "nova"
+				attack_anim = 0.4
+				var cspeed: float = 11.0
+				if main.test_mode:
+					cspeed = 7.0
+				for kc in range(3):
+					var ca: float = (float(kc) - 1.0) * 0.22
+					var cdir: Vector3 = dir.rotated(Vector3.UP, ca)
+					main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + cdir * 0.7, cdir * cspeed, atk * 0.8, self)
 		elif boss and charge_t > 0.0:
 			charge_t -= delta
 			vel_dir = charge_dir * 16.0
@@ -268,8 +315,8 @@ func _process(delta: float) -> void:
 			else:
 				vel_dir = Vector3.ZERO
 				if attack_cd <= 0.0 and windup_t <= 0.0:
-					attack_cd = 2.1 if boss else 1.7
-					windup_t = 0.38
+					attack_cd = 2.1 if boss else (2.4 if kind == "brute" else 1.7)
+					windup_t = 0.52 if kind == "brute" else 0.38
 					attack_anim = 0.5
 					cast_style = "melee"
 					if main != null and main.world != null:
@@ -390,6 +437,29 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		main.audio.play("slam")
 		main.bump_event("boss_nova")
 		print("[GATES] BOSS_NOVA")
+	elif boss_kind == "emperor":
+		if add_cd <= 0.0:
+			add_cd = 11.0
+			boss_skill_cd = 5.5
+			attack_anim = 0.7
+			cast_style = "summon"
+			for k in range(2):
+				var ea: float = float(k) * PI + rotation.y
+				var ep: Vector3 = global_position + Vector3(cos(ea) * 2.6, 0.0, sin(ea) * 2.6)
+				main._spawn_enemy("brute" if k == 0 else "caster", ep, false)
+			Fx.smoke_rise(main.world, global_position, 14)
+			main.audio.play("arise", 1.25, 0.7)
+			main.bump_event("boss_adds")
+			print("[GATES] BOSS_ADDS")
+		else:
+			boss_skill_cd = 6.0
+			attack_anim = 0.8
+			cast_style = "nova"
+			_ring_cast(10, 9.0 * spd_mult, atk * 0.75, accent)
+			main.do_boss_slam(self, 4.6, atk * 1.15)
+			main.audio.play("slam")
+			main.bump_event("boss_nova")
+			print("[GATES] BOSS_NOVA")
 	else:
 		boss_skill_cd = 6.5
 		attack_anim = 0.85

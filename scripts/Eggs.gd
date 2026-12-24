@@ -73,7 +73,14 @@ static func build() -> Array:
 		["panel_codex", [1, 5], "Chronicle", "Open the codex {n} times."],
 		["panel_options", [1, 5], "Tuner II", "Open the options panel {n} times."],
 		["ng_clear", [1, 3, 6], "Trial", "Clear a gate in New Game+ {n} times."],
-		["ending", [1], "Monarch", "Reach the ending of the System's story."]
+		["ending", [1], "Monarch", "Reach the ending of the System's story."],
+		["ult_use", [1, 3, 6, 10, 15, 20], "Wrath", "Unleash Monarch's Wrath {n} times."],
+		["forge", [1, 3, 6, 10, 15], "Smith", "Forge gear {n} times."],
+		["trial_enter", [1, 3, 6], "Gatecaller", "Step into the Monarch's Trial {n} times."],
+		["trial_clear", [1, 3, 6], "Trialborn", "Clear the Monarch's Trial {n} times."],
+		["brute_kill", [1, 5, 15], "Giant Slayer", "Defeat {n} gate brutes."],
+		["caster_kill", [1, 5, 15], "Silencer", "Defeat {n} gate casters."],
+		["boss_trial", [1, 3, 6], "First Throne", "Fell the First Monarch {n} times."]
 	]
 	var id: int = 0
 	for g in groups:
