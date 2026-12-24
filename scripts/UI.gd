@@ -1073,11 +1073,13 @@ func _rankup_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if (event as InputEventScreenTouch).pressed:
-			accept_event()
+			if rankup_root != null:
+				rankup_root.accept_event()
 			_close_rankup()
 	elif event is InputEventMouseButton:
 		if (event as InputEventMouseButton).pressed:
-			accept_event()
+			if rankup_root != null:
+				rankup_root.accept_event()
 			_close_rankup()
 
 func _close_rankup() -> void:
