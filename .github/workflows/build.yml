@@ -70,6 +70,20 @@ jobs:
         run: |
           mkdir -p out
           ./godot/godot --headless --path . --import 2>&1 | tail -30 || true
+      - name: Script check and headless smoke test
+        run: |
+          set -e
+          for f in scripts/*.gd; do
+            if ! ./godot/godot --headless --path . --check-only --script "res://$f" > out/parse.txt 2>&1; then
+              echo "parse failed: $f"
+              cat out/parse.txt
+              exit 1
+            fi
+          done
+          timeout 40 ./godot/godot --headless --path . --quit-after 150 > out/smoke.txt 2>&1 || true
+          tail -40 out/smoke.txt
+          grep -q "GATES\] BOOT" out/smoke.txt
+          grep -q "GATES\] MENU" out/smoke.txt
       - name: Export arm64
         run: |
           ./godot/godot --headless --path . --export-debug "Android ARM64" out/gates-arm64.apk 2>&1 | tail -40
