@@ -3,7 +3,7 @@
 A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility renderer) for Ace.
 
 - 6 gates (E goblin, D ice, C fire, B shadow, A storm, S eclipse), each with waves of melee and ranged enemies and a boss with its own model and attacks (slam, frost nova, charge, blink + adds, storm ring).
-- Third-person or first-person 3D combat: touch joystick, attack combos, dodge, six skills with cooldowns, crits, soft hit tints, damage numbers, screen shake, hit stop.
+- Third-person or first-person 3D combat: touch joystick, attack combos, dodge, seven skills with cooldowns, crits, soft hit tints, damage numbers, screen shake, hit stop.
 - Temp ARISE: every fallen enemy can be raised mid-gate as a temporary shadow soldier (up to 2 at once, this run only). Fell a gate boss, tap the ARISE prompt, and its shadow rises permanently as a soldier that fights for you (up to 3 active, upgradeable with gold).
 - Pause: pause button or the Android back button opens a real pause (the gate freezes) with settings and abandon. Back in the hub closes panels, then exits.
 - Graphics presets for low-end phones: LOW (glow, shadows, particles off, 65% resolution), MEDIUM (glow and particles, 85%), HIGH (everything, 100%). Glow, shadows and particles can also be toggled one by one, with a separate resolution slider (50-100%).
@@ -20,7 +20,8 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - Boss health bar with quarter segments and an ENRAGED tag in phase two; off-screen enemy arrows around the edge of the screen point to enemies outside the view.
 - Boss Rush and endless curses (1.6): a BOSS RUSH toggle drops you straight onto the gate boss for 25% extra rewards, and every endless floor rolls a curse (FRAGILE, SWARM, FRENZY, ONSLAUGHT or LEECH) shown on entry.
 - Arena life: ambient weather per gate (snow in the ice gate, embers in the fire gate, drifting motes and ash elsewhere) and steady floor hazards - frost fields that slow you in the D gate, lava pools that burn in the C gate.
-- 260 hidden easter eggs with a daily hint and an egg log in Settings.
+- Shadow Command and shadow animations (1.7): a seventh skill, Shadow Command, orders every shadow to leap onto an enemy and fight harder and faster for a few seconds, while staggering enemies near you. Shadows now pounce from range with an airborne lunge and landing shockwave, wind up their strikes with a slash arc, lean and bank into their run, scan around when idle, and raise their weapons with a pulsing mark while commanded.
+- 266 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 

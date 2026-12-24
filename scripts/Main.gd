@@ -12,14 +12,15 @@ const ProjectileScript = preload("res://scripts/Projectile.gd")
 const PickupScript = preload("res://scripts/Pickup.gd")
 const AudioScript = preload("res://scripts/Audio.gd")
 
-const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain"]
+const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command"]
 const SKILL_INFO: Dictionary = {
 	"ruler": {"name": "Ruler's Hand", "short": "HAND", "cd": 12.0, "desc": "Pulls nearby enemies toward you and deals damage. Bigger reach and damage each level."},
 	"stealth": {"name": "Stealth", "short": "VEIL", "cd": 18.0, "desc": "Vanish; enemies lose track of you. Longer each level."},
 	"dash": {"name": "Dash", "short": "DASH", "cd": 6.0, "desc": "Blink forward, untouchable, cutting enemies in the path. Longer and stronger each level."},
 	"bloodlust": {"name": "Bloodlust", "short": "RAGE", "cd": 16.0, "desc": "Enemies flee in fear, slow down and take bonus damage. Longer and stronger each level."},
 	"rush": {"name": "Dagger Rush", "short": "RUSH", "cd": 10.0, "desc": "Hurl a fan of flying daggers. More daggers and damage each level."},
-	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field that slows and burns enemies inside. Wider and stronger each level."}
+	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field that slows and burns enemies inside. Wider and stronger each level."},
+	"command": {"name": "Shadow Command", "short": "ORDER", "cd": 18.0, "desc": "Command every shadow to strike: they leap onto enemies, hit harder and move faster for a few seconds. Also staggers enemies near you."}
 }
 const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
@@ -1480,6 +1481,31 @@ func use_skill(id: String) -> void:
 		if audio != null:
 			audio.play("domain", 1.0, 0.85)
 		print("[GATES] SKILL domain")
+	elif id == "command":
+		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1)
+		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1)
+		var acc_c: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
+		Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), 6.2, 0.5)
+		Fx.ring_pulse(world, player.global_position, acc_c, 3.6, 0.4)
+		Fx.ground_crack(world, player.global_position, acc_c, 3.0, 0.6)
+		punch_fov(1.5)
+		cam_shake = max(cam_shake, 0.35)
+		if ui != null:
+			ui.banner("SHADOWS, STRIKE", Color(0.6, 0.95, 1.0), 1.1)
+		if audio != null:
+			audio.play("ruler", 1.15, 0.8)
+		var commanded: int = 0
+		for s in shadows:
+			if is_instance_valid(s) and s.alive and not s.rising:
+				s.issue_command(get_shadow_target(s), cmd_dur, cmd_mult)
+				commanded += 1
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				if e.global_position.distance_to(player.global_position) < 5.6:
+					e.apply_slow(0.8)
+					damage_enemy(e, (10.0 + ip * 0.8 + float(lv - 1) * 4.0) * power, false, player.global_position, "skill", true)
+		print("[GATES] COMMAND %d" % commanded)
+		print("[GATES] SKILL command")
 	bump_event("skill_" + id)
 
 func _make_domain_visual(rad: float = 7.0) -> Node3D:
@@ -1580,6 +1606,27 @@ func shadow_hit(s, e, atk_v: float) -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
 	damage_enemy(e, atk_v * (1.0 + float(save["int"]) * 0.02), false, s.global_position, "shadow", true)
+
+func shadow_leap_fx(s) -> void:
+	if s == null or not is_instance_valid(s):
+		return
+	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
+	Fx.smoke_rise(world, s.global_position, 6)
+	Fx.ring_pulse(world, s.global_position, acc, 1.7, 0.28)
+	print("[GATES] SHADOW_LEAP")
+
+func shadow_leap_land(s, target) -> void:
+	if s == null or not is_instance_valid(s):
+		return
+	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
+	Fx.ground_crack(world, s.global_position, acc, 2.2, 0.5)
+	Fx.slash_arc(world, s.global_position + Vector3(0, 1.0, 0), s.facing_vec(), Color(0.62, 0.95, 1.0), 2.2, 130.0, 0.24, 0.0)
+	var dmg: float = s.atk * s.atk_mult * 0.6 * (1.0 + float(save["int"]) * 0.02)
+	for e in enemies:
+		if is_instance_valid(e) and e.alive:
+			var d2: float = Vector2(e.global_position.x - s.global_position.x, e.global_position.z - s.global_position.z).length()
+			if d2 < 2.6:
+				damage_enemy(e, dmg, false, s.global_position, "shadow", true)
 
 func upgrade_shadow_idx(idx: int) -> bool:
 	var arr: Array = save["shadows"]

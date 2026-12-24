@@ -228,6 +228,7 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   if [ $((ITER % 17)) -eq 0 ]; then tap_d 777 657; sleep 0.2; fi
   if [ $((ITER % 23)) -eq 0 ]; then tap_d 367 657; sleep 0.2; fi
   if [ $((ITER % 29)) -eq 0 ]; then tap_d 531 657; sleep 0.2; fi
+  if [ $((ITER % 41)) -eq 0 ]; then tap_d 835 657; sleep 0.2; fi
   if [ $((ITER % 37)) -eq 0 ]; then
     shot "mid-$ITER" 0
   fi
@@ -288,6 +289,7 @@ check gate_clear "GATES] GATE_CLEAR"
 check level_up "GATES] LEVELUP"
 check loot "GATES] LOOT"
 check skill_used "GATES] SKILL"
+check command "GATES] COMMAND"
 check paused "GATES] PAUSE"
 check resumed "GATES] RESUME"
 check temp_ready "GATES] TEMP_READY"

@@ -45,8 +45,8 @@ func _draw() -> void:
 	var skill_ids: Array = main.SKILL_IDS
 	for i in range(skill_ids.size()):
 		var id: String = str(skill_ids[i])
-		var c: Vector2 = Vector2(367 + i * 82 - 37 + 37, 657)
-		var r: Rect2 = Rect2(330 + i * 82, 620, 74, 74)
+		var c: Vector2 = Vector2(367 + i * 78, 657)
+		var r: Rect2 = Rect2(330 + i * 78, 620, 74, 74)
 		var cd: float = float(main.skill_cds.get(id, 0.0))
 		draw_rect(r, Color(0.04, 0.1, 0.16, 0.85))
 		draw_rect(r, Color(0.35, 0.8, 1.0, 0.7), false, 2.0)

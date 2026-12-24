@@ -14,6 +14,7 @@ var vel: Vector3 = Vector3.ZERO
 var knock: Vector3 = Vector3.ZERO
 var attack_cd: float = 0.0
 var attack_anim: float = 0.0
+var attack_fx_done: bool = true
 var hit_flash: float = 0.0
 var anim_t: float = 0.0
 var rise_t: float = 0.9
@@ -28,6 +29,16 @@ var kind: String = "shadow"
 var hips_base: Vector3 = Vector3(0, 0.92, 0)
 var can_lean: bool = true
 var can_legs: bool = true
+var mark_node: MeshInstance3D = null
+var command_t: float = 0.0
+var atk_mult: float = 1.0
+var glow_t: float = 0.0
+var leap_t: float = 0.0
+var leap_cd: float = 0.0
+var leap_from: Vector3 = Vector3.ZERO
+var leap_to: Vector3 = Vector3.ZERO
+var leap_target = null
+var bank: float = 0.0
 
 func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0) -> void:
 	main = main_ref
@@ -55,8 +66,11 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	hp = max_hp
 	# subtle blue rim: add a small glow orb above to mark it as a shadow
 	var gm: StandardMaterial3D = Models.mat(gl, gl, 1.6, 0.3, 0.0, 1.0, true)
-	var mark: MeshInstance3D = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mark_node = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
+	mark_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func facing_vec() -> Vector3:
+	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 
 func take_damage(dmg: float, from_pos: Vector3) -> void:
 	if not alive:
@@ -72,6 +86,43 @@ func take_damage(dmg: float, from_pos: Vector3) -> void:
 		alive = false
 		main.on_shadow_died(self)
 		queue_free()
+
+func issue_command(tgt, dur: float, mult: float) -> void:
+	if not alive or rising:
+		return
+	command_t = dur
+	atk_mult = mult
+	glow_t = 1.0
+	leap_cd = 0.0
+	attack_cd = 0.0
+	if tgt != null and is_instance_valid(tgt):
+		_start_leap(tgt)
+
+func _start_leap(e) -> void:
+	if e == null or not is_instance_valid(e) or not alive or rising:
+		return
+	var to: Vector3 = e.global_position - global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d < 1.5:
+		return
+	var dir: Vector3 = to.normalized()
+	var land: Vector3 = e.global_position - dir * 1.7
+	var lp: Vector3 = Vector3(land.x, 0.0, land.z)
+	if Vector2(lp.x, lp.z).length() > 14.0:
+		var n: Vector3 = Vector3(lp.x, 0, lp.z).normalized() * 14.0
+		lp = Vector3(n.x, 0, n.z)
+	leap_from = global_position
+	leap_to = lp
+	leap_target = e
+	leap_t = 0.34
+	leap_cd = 3.4
+	attack_cd = max(attack_cd, 0.55)
+	rotation.y = atan2(dir.x, dir.z)
+	vel = Vector3.ZERO
+	if main != null:
+		main.bump_event("shadow_leap")
+		main.shadow_leap_fx(self)
 
 func _process(delta: float) -> void:
 	anim_t += delta
@@ -98,10 +149,20 @@ func _process(delta: float) -> void:
 				Fx.ring_pulse(main.world, global_position, main.gate["accent"], 2.2, 0.45)
 			main.on_shadow_ready(self)
 		return
+	command_t = max(0.0, command_t - delta)
+	if command_t <= 0.0:
+		atk_mult = 1.0
+	glow_t = max(0.0, glow_t - delta)
+	leap_cd = max(0.0, leap_cd - delta)
 	attack_cd = max(0.0, attack_cd - delta)
 	if hit_flash > 0.0:
 		hit_flash = max(0.0, hit_flash - delta)
 		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.4, 0.0, 1.0) * 0.6)
+	if leap_t > 0.0:
+		_leap_tick(delta)
+		_animate(delta)
+		return
+	var speed_now: float = speed * (1.35 if command_t > 0.0 else 1.0)
 	var vel_dir: Vector3 = Vector3.ZERO
 	target = main.get_shadow_target(self)
 	if target != null and is_instance_valid(target):
@@ -110,13 +171,16 @@ func _process(delta: float) -> void:
 		var dist: float = to.length()
 		var dir: Vector3 = to.normalized() if dist > 0.01 else Vector3.ZERO
 		if dist > 1.9:
-			vel_dir = dir * speed
+			vel_dir = dir * speed_now
 		if dist > 0.01:
 			rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
-		if dist < 2.4 and attack_cd <= 0.0:
+		if dist > 3.1 and dist < 9.5 and leap_cd <= 0.0 and attack_cd <= 0.0:
+			_start_leap(target)
+		elif dist < 2.4 and attack_cd <= 0.0:
 			attack_cd = 1.05
 			attack_anim = 0.3
-			main.shadow_hit(self, target, atk)
+			attack_fx_done = false
+			main.shadow_hit(self, target, atk * atk_mult)
 	vel = vel.lerp(vel_dir, clamp(9.0 * delta, 0.0, 1.0))
 	global_position += (vel + knock) * delta
 	knock = knock.lerp(Vector3.ZERO, clamp(7.0 * delta, 0.0, 1.0))
@@ -127,28 +191,92 @@ func _process(delta: float) -> void:
 		global_position = Vector3(n.x, 0, n.z)
 	_animate(delta)
 
+func _leap_tick(delta: float) -> void:
+	leap_t -= delta
+	var r: Node3D = model["root"]
+	var p: float = clamp(1.0 - leap_t / 0.34, 0.0, 1.0)
+	var horiz: Vector3 = leap_from.lerp(leap_to, p)
+	global_position = Vector3(horiz.x, 0.0, horiz.z)
+	r.position.y = sin(p * PI) * 1.5
+	var arm_r: Node3D = model["arm_r"]
+	var arm_l: Node3D = model["arm_l"]
+	arm_r.rotation = Vector3(0.9, 0.0, -0.45)
+	arm_l.rotation = Vector3(0.6, 0.0, 0.4)
+	if can_legs:
+		(model["leg_l"] as Node3D).rotation = Vector3(-0.55, 0.0, 0.0)
+		(model["leg_r"] as Node3D).rotation = Vector3(0.75, 0.0, 0.0)
+	if leap_t <= 0.0:
+		leap_t = 0.0
+		global_position = leap_to
+		r.position.y = 0.0
+		attack_anim = 0.3
+		attack_fx_done = false
+		var tgt = leap_target
+		if tgt != null and is_instance_valid(tgt) and tgt.alive:
+			main.shadow_hit(self, tgt, atk * atk_mult)
+		if main != null:
+			main.shadow_leap_land(self, tgt)
+
 func _animate(delta: float) -> void:
 	var arm_r: Node3D = model["arm_r"]
 	var arm_l: Node3D = model["arm_l"]
 	var leg_l: Node3D = model["leg_l"]
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
+	var head: Node3D = model["head"] if model.has("head") else null
+	if leap_t > 0.0:
+		return
 	var moving: float = clamp(vel.length() / max(speed, 0.1), 0.0, 1.0)
 	if attack_anim > 0.0:
 		attack_anim -= delta
-		var p: float = 1.0 - clamp(attack_anim / 0.3, 0.0, 1.0)
-		arm_r.rotation = Vector3(0.7 - p * 3.0, 0.0, -0.25)
-		arm_l.rotation = Vector3(0.4, 0.0, 0.2)
+		var ap: float = 1.0 - clamp(attack_anim / 0.3, 0.0, 1.0)
+		var ant: float = clamp(ap / 0.3, 0.0, 1.0)
+		var hitp: float = clamp((ap - 0.3) / 0.4, 0.0, 1.0)
+		var follow: float = clamp((ap - 0.7) / 0.3, 0.0, 1.0)
+		if not attack_fx_done and ap >= 0.38:
+			attack_fx_done = true
+			if main != null:
+				Fx.slash_arc(main.world, global_position + Vector3(0, 1.0, 0), facing_vec(), Color(0.62, 0.95, 1.0), 2.0, 115.0, 0.22, 0.0)
+		var swp: float = (0.85 - 2.9 * hitp) if ap >= 0.3 else (0.85 + 0.55 * ant)
+		arm_r.rotation = Vector3(swp, 0.0, -0.3)
+		arm_l.rotation = Vector3(0.45 - 0.25 * hitp, 0.0, 0.24)
+		if can_legs:
+			leg_l.rotation = Vector3(0.34 * hitp, 0.0, 0.0)
+			leg_r.rotation = Vector3(-0.34 * hitp, 0.0, 0.0)
 		if can_lean:
-			hips.rotation = Vector3(-0.1 * sin(p * PI), 0.0, 0.0)
+			hips.rotation = Vector3(-0.12 * ant + 0.24 * hitp * (1.0 - follow * 0.7), 0.0, 0.0)
+		hips.position = Vector3(hips_base.x, hips_base.y + 0.02 * hitp - 0.03 * follow, hips_base.z)
+		if head != null and head != hips:
+			head.rotation = Vector3(-0.12 + 0.2 * hitp, 0.0, 0.0)
 	else:
-		var sw: float = sin(anim_t * 12.0) * 0.65 * moving
+		var stride: float = anim_t * (10.0 + 4.5 * moving) * (1.15 if command_t > 0.0 else 1.0)
+		var sw: float = sin(stride) * 0.7 * moving
 		if can_legs:
 			leg_l.rotation = Vector3(sw, 0.0, 0.0)
 			leg_r.rotation = Vector3(-sw, 0.0, 0.0)
-		arm_l.rotation = Vector3(-sw * 0.8, 0.0, 0.08)
-		arm_r.rotation = Vector3(sw * 0.5 - 0.25, 0.0, -0.08)
+		var breathe: float = sin(anim_t * 2.1)
+		if command_t > 0.0:
+			arm_l.rotation = Vector3(-0.3 + 0.08 * breathe, 0.0, 0.42)
+			arm_r.rotation = Vector3(-0.55 + 0.08 * breathe, 0.0, -0.38)
+		else:
+			arm_l.rotation = Vector3(-sw * 0.8 + 0.04 * breathe, 0.0, 0.08)
+			arm_r.rotation = Vector3(sw * 0.5 - 0.25 + 0.04 * breathe, 0.0, -0.08)
+		if moving > 0.2:
+			var side: Vector3 = Vector3(facing_vec().z, 0.0, -facing_vec().x)
+			bank = lerpf(bank, clamp(vel.dot(side) / max(speed, 0.1), -1.0, 1.0) * 0.14, clamp(8.0 * delta, 0.0, 1.0))
+		else:
+			bank = lerpf(bank, 0.0, clamp(6.0 * delta, 0.0, 1.0))
 		if can_lean:
-			hips.rotation = Vector3(-0.06 * moving, 0.0, 0.0)
-	var bob: float = absf(sin(anim_t * 12.0)) * 0.06 * moving + sin(anim_t * 3.0) * 0.04
-	hips.position = Vector3(hips_base.x, hips_base.y + bob, hips_base.z)
+			hips.rotation = Vector3(-0.09 * moving, 0.0, bank)
+		var bob: float = absf(sin(stride)) * 0.06 * moving + breathe * 0.025
+		hips.position = Vector3(hips_base.x, hips_base.y + bob, hips_base.z)
+		if head != null and head != hips:
+			var scan: float = 0.0
+			if moving < 0.15:
+				scan = sin(anim_t * 0.9) * 0.32
+			head.rotation = Vector3(0.04 * moving - 0.02 * breathe, scan, -bank * 0.5)
+	if mark_node != null:
+		var gs: float = 1.0 + (0.45 * sin(anim_t * 11.0) if command_t > 0.0 else 0.0)
+		mark_node.scale = Vector3(gs, gs, gs)
+	if glow_t > 0.0 and mark_node != null:
+		mark_node.scale = Vector3.ONE * (1.0 + glow_t * 0.8)

@@ -454,8 +454,8 @@ func _build_menu() -> void:
 
 	_mk_button(menu_root, "", Vector2(520, 150), Vector2(240, 92), 10, Callable(self, "_on_portal"), Color(0, 0, 0), true)
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/260", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.6", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/266", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.7", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -522,15 +522,15 @@ func _build_menu() -> void:
 	if main != null:
 		for i in range(main.SKILL_IDS.size()):
 			var sid: String = str(main.SKILL_IDS[i])
-			var row: Panel = _mk_panel(p_sk, Vector2(26, 78 + i * 92), Vector2(928, 84), 0.72, Color(0.3, 0.8, 1.0, 0.35))
-			skill_row_name[sid] = _mk_label(row, "", Vector2(18, 6), Vector2(280, 28), 20, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_lv[sid] = _mk_label(row, "", Vector2(304, 6), Vector2(160, 28), 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_cd[sid] = _mk_label(row, "", Vector2(468, 6), Vector2(120, 28), 15, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_bar[sid] = _mk_bar(row, Vector2(304, 44), Vector2(260, 14), Color(0.25, 0.85, 1.0))
-			skill_row_desc[sid] = _mk_label(row, "", Vector2(18, 32), Vector2(680, 46), 13, Color(0.78, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			var row: Panel = _mk_panel(p_sk, Vector2(26, 76 + i * 79), Vector2(928, 74), 0.72, Color(0.3, 0.8, 1.0, 0.35))
+			skill_row_name[sid] = _mk_label(row, "", Vector2(18, 4), Vector2(280, 26), 19, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_lv[sid] = _mk_label(row, "", Vector2(304, 4), Vector2(160, 26), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_cd[sid] = _mk_label(row, "", Vector2(468, 4), Vector2(120, 26), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_bar[sid] = _mk_bar(row, Vector2(304, 38), Vector2(260, 12), Color(0.25, 0.85, 1.0))
+			skill_row_desc[sid] = _mk_label(row, "", Vector2(18, 26), Vector2(680, 46), 12, Color(0.78, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 			(skill_row_desc[sid] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			(skill_row_desc[sid] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-			var ub: Button = _mk_button(row, "UPGRADE", Vector2(746, 14), Vector2(166, 56), 16, Callable(self, "_on_skill_up").bind(sid))
+			var ub: Button = _mk_button(row, "UPGRADE", Vector2(746, 9), Vector2(166, 54), 15, Callable(self, "_on_skill_up").bind(sid))
 			skill_btns[sid] = ub
 
 	var p_ac: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -583,7 +583,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/260", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/266", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -639,7 +639,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.6   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.7   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -1474,7 +1474,7 @@ func _touch_down(index: int, pos: Vector2) -> void:
 		main.player.try_dodge()
 		return
 	for i in range(main.SKILL_IDS.size()):
-		var r: Rect2 = Rect2(330 + i * 82, 620, 74, 74)
+		var r: Rect2 = Rect2(330 + i * 78, 620, 74, 74)
 		if r.has_point(pos):
 			main.use_skill(str(main.SKILL_IDS[i]))
 			return
