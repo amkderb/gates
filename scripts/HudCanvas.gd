@@ -1,0 +1,65 @@
+extends Control
+
+var main = null
+
+func _draw() -> void:
+	if main == null:
+		return
+	var ui = main.ui
+	var t: float = main.clock_t
+
+	# joystick
+	var jc: Vector2 = Vector2(164, 570)
+	draw_circle(jc, 108.0, Color(0.03, 0.08, 0.13, 0.5))
+	draw_arc(jc, 106.0, 0.0, TAU, 48, Color(0.35, 0.85, 1.0, 0.5), 4.0)
+	draw_arc(jc, 72.0, 0.0, TAU, 40, Color(0.35, 0.85, 1.0, 0.22), 2.0)
+	var jk: Vector2 = ui.joy_knob
+	draw_circle(jc + jk, 40.0, Color(0.3, 0.85, 1.0, 0.72))
+	draw_arc(jc + jk, 40.0, 0.0, TAU, 36, Color(0.8, 0.96, 1.0, 0.9), 3.0)
+
+	# attack
+	var ac: Vector2 = Vector2(1120, 600)
+	var atk_cd: float = main.player.attack_cd if main.player != null else 0.0
+	draw_circle(ac, 88.0, Color(0.32, 0.08, 0.09, 0.78))
+	draw_arc(ac, 86.0, 0.0, TAU, 48, Color(1.0, 0.5, 0.45, 0.85), 5.0)
+	if atk_cd > 0.0:
+		draw_arc(ac, 70.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clamp(atk_cd / 0.3, 0.0, 1.0)), 40, Color(1.0, 0.85, 0.4, 0.9), 8.0)
+	_draw_ctext("ATK", ac, 20, Color(1, 0.95, 0.95, 1))
+
+	# dodge
+	var dc: Vector2 = Vector2(928, 640)
+	var dodge_cd: float = main.player.dodge_cd if main.player != null else 0.0
+	draw_circle(dc, 52.0, Color(0.06, 0.18, 0.24, 0.8))
+	draw_arc(dc, 50.0, 0.0, TAU, 40, Color(0.4, 0.9, 1.0, 0.8), 4.0)
+	_draw_ctext("DODGE" if dodge_cd <= 0.0 else str(int(ceil(dodge_cd))), dc, 12, Color(0.85, 0.97, 1, 1))
+
+	# skill buttons
+	var skill_ids: Array = main.SKILL_IDS
+	for i in range(skill_ids.size()):
+		var id: String = str(skill_ids[i])
+		var c: Vector2 = Vector2(367 + i * 82 - 37 + 37, 657)
+		var r: Rect2 = Rect2(330 + i * 82, 620, 74, 74)
+		var cd: float = float(main.skill_cds.get(id, 0.0))
+		draw_rect(r, Color(0.04, 0.1, 0.16, 0.85))
+		draw_rect(r, Color(0.35, 0.8, 1.0, 0.7), false, 2.0)
+		if cd > 0.0:
+			draw_rect(r, Color(0.0, 0.0, 0.0, 0.55))
+			_draw_ctext(str(int(ceil(cd))), c, 24, Color(1, 0.9, 0.5, 1))
+		else:
+			_draw_ctext(main.skill_short(id), c, 13, Color(0.8, 0.96, 1.0, 1))
+
+	# arise prompt
+	if main.arise_pending:
+		var pulse: float = 0.5 + 0.5 * sin(t * 6.5)
+		var ar: Rect2 = Rect2(430, 260, 420, 140)
+		draw_rect(ar, Color(0.02, 0.1, 0.16, 0.9))
+		draw_rect(ar, Color(0.3, 0.85, 1.0, 0.55 + 0.4 * pulse), false, 6.0)
+		_draw_ctext("ARISE", Vector2(640, 318), 58, Color(0.65, 0.95, 1.0, 1))
+		_draw_ctext("extract the shadow", Vector2(640, 372), 15, Color(0.8, 0.95, 1.0, 0.8))
+
+	# level up / wave flicker label handled by UI labels
+
+func _draw_ctext(txt: String, c: Vector2, fs: int, col: Color) -> void:
+	var font: Font = get_theme_default_font()
+	var ts: Vector2 = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	draw_string(font, Vector2(c.x - ts.x * 0.5, c.y + fs * 0.34), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

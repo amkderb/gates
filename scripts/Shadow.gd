@@ -1,0 +1,115 @@
+extends Node3D
+
+const Models = preload("res://scripts/Models.gd")
+
+var main = null
+var model: Dictionary = {}
+var hp: float = 80.0
+var max_hp: float = 80.0
+var atk: float = 15.0
+var speed: float = 5.4
+var alive: bool = true
+var vel: Vector3 = Vector3.ZERO
+var knock: Vector3 = Vector3.ZERO
+var attack_cd: float = 0.0
+var attack_anim: float = 0.0
+var hit_flash: float = 0.0
+var anim_t: float = 0.0
+var rise_t: float = 0.9
+var rising: bool = true
+var tier: int = 1
+var name_str: String = "Shadow Soldier"
+var sid: int = 0
+var target = null
+var idle_t: float = 0.0
+
+func setup(main_ref, tier_v: int, atk_v: float, nm: String) -> void:
+	main = main_ref
+	tier = tier_v
+	atk = atk_v
+	name_str = nm
+	max_hp = 55.0 + float(tier) * 25.0
+	hp = max_hp
+	model = Models.build_shadow()
+	add_child(model["root"])
+	model["root"].position = Vector3(0, -2.4, 0)
+
+func take_damage(dmg: float, from_pos: Vector3) -> void:
+	if not alive:
+		return
+	hp -= dmg
+	hit_flash = 0.12
+	Models.set_flash(model["mats"], true)
+	var kd: Vector3 = global_position - from_pos
+	kd.y = 0.0
+	if kd.length() > 0.05:
+		knock += kd.normalized() * 3.5
+	if hp <= 0.0:
+		hp = 0.0
+		alive = false
+		main.on_shadow_died(self)
+		queue_free()
+
+func _process(delta: float) -> void:
+	anim_t += delta
+	if rising:
+		rise_t -= delta
+		var r: Node3D = model["root"]
+		r.position.y = lerp(-2.4, 0.0, clamp(1.0 - rise_t / 0.9, 0.0, 1.0))
+		r.rotation.y = sin(anim_t * 20.0) * 0.08 * (rise_t / 0.9)
+		if rise_t <= 0.0:
+			rising = false
+			r.position.y = 0.0
+			r.rotation.y = 0.0
+			main.on_shadow_ready(self)
+		return
+	attack_cd = max(0.0, attack_cd - delta)
+	if hit_flash > 0.0:
+		hit_flash -= delta
+		if hit_flash <= 0.0:
+			Models.set_flash(model["mats"], false)
+	var vel_dir: Vector3 = Vector3.ZERO
+	target = main.get_shadow_target(self)
+	if target != null and is_instance_valid(target):
+		var to: Vector3 = target.global_position - global_position
+		to.y = 0.0
+		var dist: float = to.length()
+		var dir: Vector3 = to.normalized() if dist > 0.01 else Vector3.ZERO
+		if dist > 1.9:
+			vel_dir = dir * speed
+		if dist > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
+		if dist < 2.4 and attack_cd <= 0.0:
+			attack_cd = 1.05
+			attack_anim = 0.3
+			main.shadow_hit(self, target, atk)
+	vel = vel.lerp(vel_dir, clamp(9.0 * delta, 0.0, 1.0))
+	global_position += (vel + knock) * delta
+	knock = knock.lerp(Vector3.ZERO, clamp(7.0 * delta, 0.0, 1.0))
+	var p: Vector3 = global_position
+	p.y = 0.0
+	if Vector2(p.x, p.z).length() > 14.0:
+		var n: Vector3 = Vector3(p.x, 0, p.z).normalized() * 14.0
+		global_position = Vector3(n.x, 0, n.z)
+	_animate(delta)
+
+func _animate(delta: float) -> void:
+	var arm_r: Node3D = model["arm_r"]
+	var arm_l: Node3D = model["arm_l"]
+	var leg_l: Node3D = model["leg_l"]
+	var leg_r: Node3D = model["leg_r"]
+	var hips: Node3D = model["hips"]
+	var moving: float = clamp(vel.length() / max(speed, 0.1), 0.0, 1.0)
+	if attack_anim > 0.0:
+		attack_anim -= delta
+		var p: float = 1.0 - clamp(attack_anim / 0.3, 0.0, 1.0)
+		arm_r.rotation = Vector3(0.7 - p * 3.0, 0.0, -0.25)
+		arm_l.rotation = Vector3(0.4, 0.0, 0.2)
+	else:
+		var sw: float = sin(anim_t * 12.0) * 0.65 * moving
+		leg_l.rotation = Vector3(sw, 0.0, 0.0)
+		leg_r.rotation = Vector3(-sw, 0.0, 0.0)
+		arm_l.rotation = Vector3(-sw * 0.8, 0.0, 0.08)
+		arm_r.rotation = Vector3(sw * 0.5 - 0.25, 0.0, -0.08)
+	var bob: float = absf(sin(anim_t * 12.0)) * 0.06 * moving + sin(anim_t * 3.0) * 0.04
+	hips.position = Vector3(0, 0.92 + bob, 0)

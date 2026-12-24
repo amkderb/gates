@@ -1,0 +1,53 @@
+extends RefCounted
+
+# 155 hidden eggs. Each egg: id, name, hint, ev (event), n (count threshold).
+# Found eggs are stored in the save file by id; hints never reveal the full trigger.
+
+static func build() -> Array:
+	var out: Array = []
+	var groups: Array = [
+		["tap_title", [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 50, 60, 75, 100], "Title", "The gate title likes being pressed. {n} times, they say."],
+		["tap_rank", [1, 2, 3, 5, 8, 10, 15, 20, 30, 50], "Rank", "That rank stamp can take a beating. {n} knocks."],
+		["tap_credits", [1, 2, 3, 5, 8, 10, 15, 20, 30, 50], "Credits", "Credit where it is due, and then {n} more."],
+		["tap_portal", [1, 2, 3, 5, 8, 12, 20, 30], "Portal", "Knock on the portal in the hub {n} times."],
+		["tap_egg_counter", [1, 2, 3, 4, 5, 6, 8, 10, 15, 20], "Egg Counter", "The egg counter keeps score. Poke it {n} times."],
+		["attack", [5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750], "Blade", "Swing your blade {n} times."],
+		["kills", [1, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300], "Hunter", "Bring down {n} enemies."],
+		["dodge", [1, 3, 5, 10, 20, 30, 50, 100], "Shade", "Dodge {n} times."],
+		["crit", [1, 5, 10, 25, 50, 100], "Critical", "Land {n} critical hits."],
+		["arise", [1, 2, 3, 5, 8, 12], "Arise", "Extract {n} shadows from fallen bosses."],
+		["boss_kill", [1, 2, 3, 5, 8, 12], "Gatebreaker", "Fell {n} gate bosses."],
+		["level_up", [2, 3, 4, 5, 7, 10], "Ascension", "Reach hunter level {n}."],
+		["gate_clear", [1, 2, 3, 5, 8, 12], "Clear", "Clear {n} gates."],
+		["gold", [100, 300, 600, 1000], "Treasure", "Earn {n} gold in total."],
+		["skill_ruler", [1, 5, 15], "Ruler", "Use Ruler's Hand {n} times."],
+		["skill_stealth", [1, 5, 15], "Veil", "Use Stealth {n} times."],
+		["skill_dash", [1, 5, 15], "Blink", "Use Dash {n} times."],
+		["skill_bloodlust", [1, 5, 15], "Fury", "Use Bloodlust {n} times."],
+		["skill_rush", [1, 5, 15], "Volley", "Use Dagger Rush {n} times."],
+		["skill_domain", [1, 5, 15], "Monarch", "Use Monarch's Domain {n} times."],
+		["settings_open", [1, 5, 15], "Settings", "Open Settings {n} times."],
+		["stat_point", [1, 5, 10], "Growth", "Spend {n} stat points."],
+		["shadow_kill", [1, 5, 20], "Soldier", "Let a shadow soldier land {n} kills."],
+		["sell_gear", [1, 5], "Merchant", "Sell {n} pieces of gear."],
+		["upgrade_shadow", [1, 5], "Commander", "Upgrade shadows {n} times."]
+	]
+	var id: int = 0
+	for g in groups:
+		var ev: String = str(g[0])
+		var thresholds: Array = g[1]
+		var tag: String = str(g[2])
+		var hint_tpl: String = str(g[3])
+		var idx: int = 0
+		for n in thresholds:
+			idx += 1
+			var e: Dictionary = {
+				"id": id,
+				"ev": ev,
+				"n": int(n),
+				"name": "%s %d" % [tag, idx],
+				"hint": hint_tpl.replace("{n}", str(n))
+			}
+			out.append(e)
+			id += 1
+	return out
