@@ -58,6 +58,8 @@ var skills_label: Label = null
 var skill_btns: Dictionary = {}
 var ach_label: Label = null
 var eggs_label: Label = null
+var codex_story: Label = null
+var codex_stats: Label = null
 var eggs_count_label: Label = null
 var reset_btn: Button = null
 var reset_armed: bool = false
@@ -453,9 +455,10 @@ func _build_menu() -> void:
 	claim_btn.visible = false
 
 	_mk_button(menu_root, "", Vector2(520, 150), Vector2(240, 92), 10, Callable(self, "_on_portal"), Color(0, 0, 0), true)
+	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(240, 48), 17, Callable(self, "_open_codex"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/266", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.7", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/268", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v1.8", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -583,7 +586,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/266", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/268", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -592,7 +595,21 @@ func _build_menu() -> void:
 	eggs_label = _mk_label(sc, "", Vector2(0, 0), Vector2(880, 400), 15, Color(0.85, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	eggs_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
-	var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 60), Vector2(980, 600), 0.98)
+		var p_cx: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
+	p_cx.visible = false
+	panels["codex"] = p_cx
+	_mk_label(p_cx, "CODEX", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_cx, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
+	_mk_label(p_cx, "STORY", Vector2(32, 56), Vector2(460, 24), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	codex_story = _mk_label(p_cx, "", Vector2(32, 84), Vector2(560, 540), 13, Color(0.86, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	codex_story.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	codex_story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_label(p_cx, "PROFILE", Vector2(624, 56), Vector2(330, 24), 18, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	codex_stats = _mk_label(p_cx, "", Vector2(624, 84), Vector2(330, 540), 15, Color(0.86, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	codex_stats.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	codex_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+var p_cr: Panel = _mk_panel(menu_root, Vector2(150, 60), Vector2(980, 600), 0.98)
 	p_cr.visible = false
 	panels["credits"] = p_cr
 	_mk_label(p_cr, "CREDITS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
@@ -639,7 +656,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.7   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v1.8   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -927,6 +944,10 @@ func refresh_panels() -> void:
 			(skill_row_desc[sid] as Label).text = str(main.SKILL_INFO[sid]["desc"])
 			var sbar = skill_row_bar[sid]
 			sbar.set_values(float(lv), float(main.SKILL_LV_MAX), "")
+	if codex_story != null:
+		codex_story.text = main.story_text()
+	if codex_stats != null:
+		codex_stats.text = main.stats_text()
 	ach_header.text = "%d / %d unlocked" % [main.achievement_count(), main.ACHIEVEMENTS.size()]
 	for ai in range(ach_rows.size()):
 		if ai >= main.ACHIEVEMENTS.size():
@@ -1013,6 +1034,8 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_gear")
 	elif name_key == "achievements":
 		main.bump_event("panel_achievements")
+	elif name_key == "codex":
+		main.bump_event("panel_codex")
 
 func _close_panels() -> void:
 	for k in panels.keys():
@@ -1026,6 +1049,9 @@ func _open_eggs() -> void:
 func _open_credits() -> void:
 	main.bump_event("tap_credits")
 	_open_panel("credits")
+
+func _open_codex() -> void:
+	_open_panel("codex")
 
 func _on_portal() -> void:
 	main.bump_event("tap_portal")

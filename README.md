@@ -21,7 +21,8 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - Boss Rush and endless curses (1.6): a BOSS RUSH toggle drops you straight onto the gate boss for 25% extra rewards, and every endless floor rolls a curse (FRAGILE, SWARM, FRENZY, ONSLAUGHT or LEECH) shown on entry.
 - Arena life: ambient weather per gate (snow in the ice gate, embers in the fire gate, drifting motes and ash elsewhere) and steady floor hazards - frost fields that slow you in the D gate, lava pools that burn in the C gate.
 - Shadow Command and shadow animations (1.7): a seventh skill, Shadow Command, orders every shadow to leap onto an enemy and fight harder and faster for a few seconds, while staggering enemies near you. Shadows now pounce from range with an airborne lunge and landing shockwave, wind up their strikes with a slash arc, lean and bank into their run, scan around when idle, and raise their weapons with a pulsing mark while commanded.
-- 266 hidden easter eggs with a daily hint and an egg log in Settings.
+- Codex and profile record (1.8): a CODEX panel tells the story in seven chapters that unlock as you clear gates, from the Awakening to the Eclipse Throne, alongside a profile record of gates cleared, enemies and bosses felled, deaths, gold earned, shadows extracted and shadow kills, best combo, endless best floor, achievements, eggs found and time spent in gates.
+- 268 hidden easter eggs with a daily hint and an egg log in Settings.
 
 ## Builds
 

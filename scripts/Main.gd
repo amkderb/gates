@@ -83,6 +83,23 @@ const ACHIEVEMENTS: Array = [
 	{"id": "nightmare", "name": "Fearless", "desc": "Clear a gate on Nightmare difficulty.", "ev": "nightmare_clear", "n": 1, "gold": 100}
 ]
 
+const STORY_CHAPTERS: Array = [
+	{"n": 1, "title": "The Awakening", "ev": "", "req": 0, "hint": "",
+		"text": "The world cracked open on an ordinary night. A blue window hung in the air, the voice of the System, and the Gates began to spill out monsters that no blade should cut. You were chosen - not to hide from them, but to stand in front of them. Every hunter starts at rank E. Every monarch starts as a hunter."},
+	{"n": 2, "title": "Gate of the Goblins", "ev": "clear_g0", "req": 1, "hint": "Clear the E-rank gate.",
+		"text": "The goblins fell before the first System notification finished blinking. In the dust of their chief, the System showed you the word you had never seen before: ARISE. A shadow rose where the goblin fell, and it looked at you waiting for an order."},
+	{"n": 3, "title": "Frost and Iron", "ev": "clear_g1", "req": 1, "hint": "Clear the D-rank gate.",
+		"text": "Ice gates do not forgive slow feet. The Frost Warden shattered, and behind it stood the truth of the System: the shadow soldiers keep the look of the gate they came from, and they are not tools. They are your army."},
+	{"n": 4, "title": "The Burning Deep", "ev": "clear_g2", "req": 1, "hint": "Clear the C-rank gate.",
+		"text": "Fire remembers everything. The Behemoth fell and the ash drifted for hours. The System logged another title: Monarch's Domain, a field of your own law where enemies slow to a crawl. The Gates are no longer just gates - they are territory."},
+	{"n": 5, "title": "Echo of the Monarch", "ev": "clear_g3", "req": 1, "hint": "Clear the B-rank gate.",
+		"text": "The Shadow Monarch's Echo waited in the dark and wore your face in every moment that slowed. It called it a test; the System called it a warning. Something older than the Gates knows your name."},
+	{"n": 6, "title": "Storm Sovereign", "ev": "clear_g4", "req": 1, "hint": "Clear the A-rank gate.",
+		"text": "Thunder answered every step. The Sovereign spoke one sentence before it fell: the Eclipse is not a gate, it is a door. On the other side, the System has been waiting for its next monarch."},
+	{"n": 7, "title": "The Eclipse Throne", "ev": "clear_g5", "req": 1, "hint": "Clear the S-rank gate.",
+		"text": "The Eclipse Monarch falls, and for the first time the blue windows go quiet. Then one last message: THE SYSTEM ACKNOWLEDGES ITS MONARCH. The Gates still open, the shadows still answer, and your name is written in the dark. This is where the story ends for now - the next Gate is still forming."}
+]
+
 var GATES: Array = [
 	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief", "boss_kind": "chief",
 		"accent": Color(0.3, 0.9, 0.7), "floor": Color(0.07, 0.11, 0.09),
@@ -1326,6 +1343,8 @@ func on_player_hit(p, dmg: float) -> void:
 	print("[GATES] PLAYER_HIT %d" % int(round(dmg)))
 
 func on_player_dead() -> void:
+	save["deaths"] = int(save.get("deaths", 0)) + 1
+	SaveData.save_data(save)
 	set_joy(Vector2.ZERO)
 	combo_hits = 0
 	combo_timer = 0.0
@@ -2013,6 +2032,64 @@ func _check_rank_up_and_show() -> void:
 
 # ---------------- Save / daily / eggs ----------------
 
+func story_unlocked(ch: Dictionary) -> bool:
+	var ev: String = str(ch.get("ev", ""))
+	if ev == "":
+		return true
+	var c: Dictionary = save.get("counters", {})
+	return int(c.get(ev, 0)) >= int(ch.get("req", 1))
+
+func story_text() -> String:
+	var lines: Array = []
+	var unlocked: int = 0
+	for ch in STORY_CHAPTERS:
+		var d: Dictionary = ch
+		if story_unlocked(d):
+			unlocked += 1
+			lines.append("CHAPTER %d - %s" % [int(d["n"]), str(d["title"])])
+			lines.append(str(d["text"]))
+			lines.append("")
+		else:
+			lines.append("CHAPTER %d - ???  (%s)" % [int(d["n"]), str(d["hint"])])
+			lines.append("")
+	lines.insert(0, "Codex chapters unlocked: %d / %d" % [unlocked, STORY_CHAPTERS.size()])
+	lines.insert(1, "")
+	return "\n".join(lines)
+
+func fmt_time(sec: float) -> String:
+	var total: int = int(sec)
+	var h: int = int(total / 3600.0)
+	var m: int = int(float(total % 3600) / 60.0)
+	var s2: int = total % 60
+	if h > 0:
+		return "%dh %dm" % [h, m]
+	if m > 0:
+		return "%dm %ds" % [m, s2]
+	return "%ds" % s2
+
+func stats_text() -> String:
+	var clears: int = 0
+	for c in save["clears"]:
+		clears += int(c)
+	var c2: Dictionary = save.get("counters", {})
+	var lines: Array = []
+	lines.append("PROFILE RECORD")
+	lines.append("Hunter: level %d  rank %s" % [int(save["level"]), rank_letter()])
+	lines.append("Gates cleared: %d" % clears)
+	lines.append("Enemies defeated: %d" % int(save.get("total_kills", 0)))
+	lines.append("Bosses felled: %d" % int(save.get("bosses", 0)))
+	lines.append("Deaths: %d" % int(save.get("deaths", 0)))
+	lines.append("Gold earned: %d" % int(save.get("total_gold_earned", 0)))
+	lines.append("Shadows extracted: %d" % int(c2.get("arise", 0)))
+	lines.append("Shadow kills: %d" % int(c2.get("shadow_kill", 0)))
+	lines.append("Skills used: %d" % int(c2.get("skill_use", 0)))
+	lines.append("Best combo: %d" % int(save.get("best_combo", 0)))
+	lines.append("Endless best: floor %d" % int(save.get("endless_best", 0)))
+	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
+	lines.append("Eggs found: %d / %d" % [egg_count(), eggs_all.size()])
+	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))
+	return "\n".join(lines)
+
 func ensure_daily() -> void:
 	var today: String = Time.get_date_string_from_system()
 	var q: Variant = save.get("quests", {})
@@ -2639,6 +2716,8 @@ func _process(delta: float) -> void:
 		return
 	if state != "gate" or player == null:
 		return
+	if not get_tree().paused and not test_mode:
+		save["play_sec"] = float(save.get("play_sec", 0.0)) + delta
 	if tutorial_active:
 		_tutorial_update()
 	for id in SKILL_IDS:
