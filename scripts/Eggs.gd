@@ -71,7 +71,9 @@ static func build() -> Array:
 		["skill_command", [1, 5, 15], "Monarch's Word", "Command your shadow squad {n} times."],
 		["shadow_leap", [1, 5, 15], "Pounce", "Watch a shadow leap at an enemy {n} times."],
 		["panel_codex", [1, 5], "Chronicle", "Open the codex {n} times."],
-		["panel_options", [1, 5], "Tuner II", "Open the options panel {n} times."]
+		["panel_options", [1, 5], "Tuner II", "Open the options panel {n} times."],
+		["ng_clear", [1, 3, 6], "Trial", "Clear a gate in New Game+ {n} times."],
+		["ending", [1], "Monarch", "Reach the ending of the System's story."]
 	]
 	var id: int = 0
 	for g in groups:

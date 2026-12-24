@@ -25,6 +25,7 @@ const SKILL_INFO: Dictionary = {
 const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
 const SKILL_LV_MAX: int = 5
+const NG_PLUS_MAX: int = 9
 const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
 const DAILY_REWARD_GOLD: int = 150
@@ -80,7 +81,9 @@ const ACHIEVEMENTS: Array = [
 	{"id": "collector", "name": "Egg Hunter", "desc": "Find 25 hidden eggs.", "ev": "eggs_found", "n": 25, "gold": 60},
 	{"id": "collector50", "name": "Egg Hoarder", "desc": "Find 50 hidden eggs.", "ev": "eggs_found", "n": 50, "gold": 120},
 	{"id": "endless3", "name": "Deep Diver", "desc": "Reach endless floor 3.", "ev": "endless_floor", "n": 3, "gold": 80},
-	{"id": "nightmare", "name": "Fearless", "desc": "Clear a gate on Nightmare difficulty.", "ev": "nightmare_clear", "n": 1, "gold": 100}
+	{"id": "nightmare", "name": "Fearless", "desc": "Clear a gate on Nightmare difficulty.", "ev": "nightmare_clear", "n": 1, "gold": 100},
+	{"id": "ng_clear", "name": "New Game Plus", "desc": "Clear a gate in New Game+.", "ev": "ng_clear", "n": 1, "gold": 150},
+	{"id": "ending", "name": "The Monarch", "desc": "Reach the ending of the story.", "ev": "ending", "n": 1, "gold": 200}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -97,7 +100,7 @@ const STORY_CHAPTERS: Array = [
 	{"n": 6, "title": "Storm Sovereign", "ev": "clear_g4", "req": 1, "hint": "Clear the A-rank gate.",
 		"text": "Thunder answered every step. The Sovereign spoke one sentence before it fell: the Eclipse is not a gate, it is a door. On the other side, the System has been waiting for its next monarch."},
 	{"n": 7, "title": "The Eclipse Throne", "ev": "clear_g5", "req": 1, "hint": "Clear the S-rank gate.",
-		"text": "The Eclipse Monarch falls, and for the first time the blue windows go quiet. Then one last message: THE SYSTEM ACKNOWLEDGES ITS MONARCH. The Gates still open, the shadows still answer, and your name is written in the dark. This is where the story ends for now - the next Gate is still forming."}
+		"text": "The Eclipse Monarch falls, and for the first time the blue windows go quiet. Then one last message: THE SYSTEM ACKNOWLEDGES ITS MONARCH. The Gates still open, the shadows still answer, and your name is written in the dark. This is where the first story ends - New Game+ is unlocked, and the next Gate is already forming."}
 ]
 
 var GATES: Array = [
@@ -192,6 +195,7 @@ var endless_curse: Dictionary = {}
 var hazards: Array = []
 var hazard_t: float = 0.0
 var hazard_marked: bool = false
+var ending_pending: bool = false
 
 func _ready() -> void:
 	rng.randomize()
@@ -817,13 +821,46 @@ func difficulty_name() -> String:
 	return str(DIFFICULTIES[difficulty_index()]["name"])
 
 func difficulty_hp_mult() -> float:
-	return float(DIFFICULTIES[difficulty_index()]["hp"])
+	return float(DIFFICULTIES[difficulty_index()]["hp"]) * ng_plus_hp_mult()
 
 func difficulty_atk_mult() -> float:
-	return float(DIFFICULTIES[difficulty_index()]["atk"])
+	return float(DIFFICULTIES[difficulty_index()]["atk"]) * ng_plus_atk_mult()
 
 func difficulty_reward_mult() -> float:
-	return float(DIFFICULTIES[difficulty_index()]["reward"])
+	return float(DIFFICULTIES[difficulty_index()]["reward"]) * ng_plus_reward_mult()
+
+func ng_plus() -> int:
+	return int(clamp(int(save.get("ng_plus", 0)), 0, NG_PLUS_MAX))
+
+func ng_plus_unlocked() -> bool:
+	var cl: Array = save.get("clears", [])
+	if cl.size() <= 5:
+		return false
+	return int(cl[5]) > 0
+
+func ng_plus_hp_mult() -> float:
+	return 1.0 + 0.35 * float(ng_plus())
+
+func ng_plus_atk_mult() -> float:
+	return 1.0 + 0.25 * float(ng_plus())
+
+func ng_plus_reward_mult() -> float:
+	return 1.0 + 0.30 * float(ng_plus())
+
+func cycle_ng_plus() -> void:
+	if not ng_plus_unlocked():
+		if ui != null:
+			ui.toast("CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+", Color(1.0, 0.7, 0.45))
+		return
+	save["ng_plus"] = (ng_plus() + 1) % (NG_PLUS_MAX + 1)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_menu()
+		if ng_plus() > 0:
+			ui.toast("NEW GAME+ %d  -  ENEMIES +%d%% HP" % [ng_plus(), int(round((ng_plus_hp_mult() - 1.0) * 100.0))], Color(1.0, 0.86, 0.45))
+		else:
+			ui.toast("NEW GAME+ OFF", Color(0.72, 0.96, 1.0))
+	print("[GATES] NG_PLUS %d" % ng_plus())
 
 func cycle_difficulty() -> void:
 	var n: int = DIFFICULTIES.size()
@@ -1989,6 +2026,10 @@ func _complete_gate(with_shadow: bool) -> void:
 	bump_event("gate_clear")
 	if difficulty_index() >= 2:
 		bump_event("nightmare_clear")
+	if ng_plus() > 0:
+		bump_event("ng_clear")
+	if selected_gate == 5 and not bool(save.get("ending_seen", false)):
+		ending_pending = true
 	bump_event("clear_g%d" % selected_gate)
 	var lvls: int = add_xp(xp_gain)
 	var shadow_msg: String = "No shadow extracted."
@@ -2033,9 +2074,19 @@ func _to_hub_common() -> void:
 	_build_hub_world()
 	ensure_daily()
 	ui.show_menu()
+	var show_ending_now: bool = ending_pending
+	ending_pending = false
+	if not show_ending_now and not bool(save.get("ending_seen", false)) and ng_plus_unlocked():
+		show_ending_now = true
+	if show_ending_now:
+		save["ending_seen"] = true
+		bump_event("ending")
 	SaveData.save_data(save)
 	print("[GATES] MENU")
-	_check_rank_up_and_show()
+	if show_ending_now and ui != null:
+		ui.show_ending()
+	else:
+		_check_rank_up_and_show()
 
 func rank_index(letter: String) -> int:
 	var i: int = RANKS.find(letter)
@@ -2110,6 +2161,8 @@ func stats_text() -> String:
 	lines.append("Skills used: %d" % int(c2.get("skill_use", 0)))
 	lines.append("Best combo: %d" % int(save.get("best_combo", 0)))
 	lines.append("Endless best: floor %d" % int(save.get("endless_best", 0)))
+	lines.append("New Game+: NG+ %d" % ng_plus())
+	lines.append("NG+ clears: %d" % int(c2.get("ng_clear", 0)))
 	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 	lines.append("Eggs found: %d / %d" % [egg_count(), eggs_all.size()])
 	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))

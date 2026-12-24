@@ -91,6 +91,8 @@ var tut_label: Label = null
 var diff_btn: Button = null
 var endless_btn: Button = null
 var rush_btn: Button = null
+var ng_btn: Button = null
+var ending_root: Control = null
 var quest_rows: Array = []
 var quest_info_label: Label = null
 var quest_claim_btn: Button = null
@@ -436,6 +438,7 @@ func _build_menu() -> void:
 	diff_btn = _mk_button(menu_root, "DIFFICULTY: NORMAL", Vector2(120, 378), Vector2(350, 54), 17, Callable(self, "_on_difficulty"))
 	endless_btn = _mk_button(menu_root, "ENDLESS: OFF", Vector2(802, 378), Vector2(188, 54), 15, Callable(self, "_on_endless"))
 	rush_btn = _mk_button(menu_root, "BOSS RUSH: OFF", Vector2(802, 438), Vector2(188, 48), 14, Callable(self, "_on_rush"))
+	ng_btn = _mk_button(menu_root, "NEW GAME+: LOCKED", Vector2(802, 492), Vector2(188, 44), 14, Callable(self, "_on_ng_plus"))
 
 	var side: Array = [["CHARACTER", "character", 250], ["GEAR", "gear", 306], ["SQUAD", "shadows", 362], ["SKILLS", "skills", 418], ["ACHIEVEMENTS", "achievements", 474], ["SETTINGS", "settings", 530]]
 	for sd in side:
@@ -459,8 +462,8 @@ func _build_menu() -> void:
 	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(116, 48), 16, Callable(self, "_open_codex"))
 	_mk_button(menu_root, "OPTIONS", Vector2(1124, 194), Vector2(116, 48), 16, Callable(self, "_open_panel").bind("options"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/270", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v1.9", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/274", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v2.0", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -588,7 +591,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/270", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/274", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -676,7 +679,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v1.9   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v2.0   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -770,6 +773,45 @@ func _build_overlays() -> void:
 	_mk_label(dp, "The gate pushed you back.\nGear and level are safe.", Vector2(40, 120), Vector2(520, 110), 20, Color(0.9, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_button(dp, "RETURN TO HUB", Vector2(140, 300), Vector2(320, 68), 24, Callable(self, "_on_return_hub"), Color(0.05, 0.22, 0.34, 0.96))
 
+	# ending: final chapter, epilogue and credits
+	ending_root = _mk_root(self)
+	ending_root.visible = false
+	ending_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var edim: ColorRect = ColorRect.new()
+	edim.position = Vector2.ZERO
+	edim.size = Vector2(1280, 720)
+	edim.color = Color(0.005, 0.01, 0.03, 0.9)
+	edim.mouse_filter = Control.MOUSE_FILTER_STOP
+	ending_root.add_child(edim)
+	var ep: Panel = _mk_panel(ending_root, Vector2(120, 30), Vector2(1040, 660), 0.97, Color(0.5, 0.85, 1.0, 0.95))
+	_add_brackets(ep, Vector2(1040, 660), Color(0.62, 0.92, 1.0, 0.95))
+	_mk_label(ending_root, "[ SYSTEM ]", Vector2(120, 42), Vector2(1040, 26), 17, Color(0.55, 0.85, 1.0, 0.9))
+	_mk_label(ending_root, "THE SYSTEM ACKNOWLEDGES ITS MONARCH", Vector2(120, 70), Vector2(1040, 44), 30, GOLD)
+	_mk_label(ending_root, "FINAL CHAPTER  -  ECLIPSE THRONE CLEARED", Vector2(120, 112), Vector2(1040, 24), 15, Color(0.7, 0.9, 1.0))
+	var ebody_txt: String = "The goblin chief fell first. Then the frost, the flame, the shadow's echo and the storm. At the end, the Eclipse itself.\n\nYou were rank E when the first blue window opened. You stand now at the top of the dark, and every shadow you raised is still standing behind you.\n\nNEW GAME+ IS UNLOCKED - run any gate again at a higher level: every NG+ raises enemy health and attack, and every reward rises with it.\n\nThe first story ends here. The next gate is already forming.\n\n[ CREDITS ]\nGATES - designed, coded and built for Ace.\nEngine: Godot 4.8, GL Compatibility renderer.\nCharacters, arena, effects, UI art, sound and music are original and generated at runtime from Godot primitives, shaders and synthesised sound. No third-party art or audio is bundled."
+	var ebody: Label = _mk_label(ending_root, ebody_txt, Vector2(160, 146), Vector2(960, 440), 17, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	ebody.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	ebody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_button(ending_root, "CONTINUE", Vector2(490, 606), Vector2(300, 58), 24, Callable(self, "_on_ending_continue"), Color(0.05, 0.22, 0.34, 0.96))
+
+func show_ending() -> void:
+	if ending_root == null:
+		return
+	ending_root.visible = true
+	ending_root.modulate.a = 0.0
+	var tw: Tween = ending_root.create_tween()
+	tw.tween_property(ending_root, "modulate:a", 1.0, 0.35)
+	if main != null and main.audio != null:
+		main.audio.play("rankup", 1.0, 0.85)
+	print("[GATES] ENDING")
+
+func _on_ending_continue() -> void:
+	if ending_root == null:
+		return
+	ending_root.visible = false
+	if main != null:
+		main._check_rank_up_and_show()
+
 func show_menu() -> void:
 	hud_root.visible = false
 	vig_layer.visible = false
@@ -783,6 +825,8 @@ func show_menu() -> void:
 	rankup_root.visible = false
 	rankup_active = false
 	quest_root.visible = false
+	if ending_root != null:
+		ending_root.visible = false
 	if lvl_root != null:
 		lvl_root.visible = false
 	_close_panels()
@@ -853,6 +897,17 @@ func refresh_menu() -> void:
 		var rc: Color = Color(1.0, 0.7, 0.45) if ron else Color(0.82, 0.94, 1.0)
 		rush_btn.add_theme_color_override("font_color", rc)
 		rush_btn.add_theme_color_override("font_pressed_color", rc)
+	if ng_btn != null:
+		if not main.ng_plus_unlocked():
+			ng_btn.text = "NEW GAME+: LOCKED"
+			ng_btn.add_theme_color_override("font_color", Color(0.5, 0.58, 0.66))
+			ng_btn.add_theme_color_override("font_pressed_color", Color(0.5, 0.58, 0.66))
+		else:
+			var ngn: int = main.ng_plus()
+			ng_btn.text = ("NEW GAME+ %d" % ngn) if ngn > 0 else "NEW GAME+: OFF"
+			var nc: Color = Color(1.0, 0.55, 0.78) if ngn > 0 else Color(0.82, 0.94, 1.0)
+			ng_btn.add_theme_color_override("font_color", nc)
+			ng_btn.add_theme_color_override("font_pressed_color", nc)
 	for i in range(gate_btns.size()):
 		var b: Button = gate_btns[i]
 		if i >= main.GATES.size():
@@ -1273,6 +1328,12 @@ func _on_rush() -> void:
 	main.toggle_boss_rush()
 	refresh_menu()
 
+func _on_ng_plus() -> void:
+	if main == null:
+		return
+	main.cycle_ng_plus()
+	refresh_menu()
+
 func _on_backup() -> void:
 	if main == null:
 		return
@@ -1367,6 +1428,9 @@ func _on_return_hub() -> void:
 func handle_back() -> bool:
 	if main == null:
 		return false
+	if ending_root != null and ending_root.visible:
+		_on_ending_continue()
+		return true
 	if rankup_active:
 		_close_rankup()
 		return true
@@ -1464,6 +1528,8 @@ func _process(delta: float) -> void:
 		level_label.text = "LV %d  RANK %s  STR %d AGI %d VIT %d INT %d  SP %d" % [lv, main.rank_letter(), int(main.save["str"]), int(main.save["agi"]), int(main.save["vit"]), int(main.save["int"]), int(main.save["stat_points"])]
 		gold_label.text = "GOLD %d" % int(main.save["gold"])
 		var gname: String = str(main.gate.get("name", ""))
+		if main.ng_plus() > 0:
+			gname = "NG+%d  %s" % [main.ng_plus(), gname]
 		var efl: String = ("  FLOOR %d" % int(main.endless_floor)) if main.endless else ""
 		if main.boss != null and is_instance_valid(main.boss) and main.boss.alive:
 			gate_label.text = "%s%s  BOSS" % [gname, efl]
