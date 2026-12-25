@@ -36,6 +36,7 @@ var alpha_target: float = 1.0
 var alpha_shown: float = 1.0
 var step_t: float = 0.0
 var ghost_t: float = 0.0
+var ult_pose_t: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -73,6 +74,8 @@ func try_attack() -> bool:
 	attack_anim = 0.36
 	attack_dur = 0.36
 	attack_style = combo
+	if main != null and main.has_method("auto_face_nearest"):
+		main.auto_face_nearest(self, 3.7)
 	main.on_player_attack(self)
 	return true
 
@@ -193,6 +196,20 @@ func _animate(delta: float) -> void:
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
 	var head: Node3D = model["head"]
+	if ult_pose_t > 0.0:
+		ult_pose_t -= delta
+		var up: float = clamp(1.0 - ult_pose_t / 1.25, 0.0, 1.0)
+		var rise: float = sin(clamp(up * 1.65, 0.0, 1.0) * PI * 0.5)
+		# Monarch's Wrath pose: crouch into it, then both arms drive the blade skyward
+		hips.rotation = Vector3(-0.3 * rise, 0.0, 0.0)
+		hips.position = Vector3(0, 0.92 - 0.17 * rise + 0.09 * sin(up * PI), 0)
+		arm_r.rotation = Vector3(-2.8 * rise, 0.0, -0.1 - 0.4 * rise)
+		arm_l.rotation = Vector3(-1.2 * rise, 0.0, 0.1 + 0.85 * rise)
+		leg_l.rotation = Vector3(0.44 * rise, 0.0, 0.0)
+		leg_r.rotation = Vector3(-0.44 * rise, 0.0, 0.0)
+		if head != null:
+			head.rotation = Vector3(-0.38 * rise, 0.0, 0.0)
+		return
 	if dodge_anim > 0.0:
 		dodge_anim -= delta
 		var dp: float = 1.0 - clamp(dodge_anim / 0.24, 0.0, 1.0)

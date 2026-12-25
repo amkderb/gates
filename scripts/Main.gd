@@ -259,6 +259,29 @@ var hub_near: int = -1
 var hub_move: Vector2 = Vector2.ZERO
 var hub_walk_marked: bool = false
 var hub_locked_marked: int = -1
+var cam_yaw: float = 0.0
+var cam_pitch: float = 0.30
+var cam_dist: float = 5.2
+var look_marked: bool = false
+var hub_cam_yaw: float = 0.0
+var hub_rot_marked: bool = false
+var hub_npcs: Array = []
+var hub_fx_nodes: Array = []
+var hub_near_npc: int = -1
+var hub_talk_cd: float = 0.0
+var hub_say_count: Dictionary = {}
+var arise_cine_pos: Vector3 = Vector3.ZERO
+var arise_cine_dur: float = 2.6
+var arise_cine_active: bool = false
+var arise_cine_nodes: Array = []
+var arise_cine_soldier = null
+var arise_cine_step: int = 0
+var ult_cut_dur: float = 1.25
+const IDLE_CAP_SEC: float = 259200.0
+const IDLE_GOLD_HR: float = 20.0
+const IDLE_XP_HR: float = 10.0
+const IDLE_BASE_GOLD: int = 25
+const IDLE_BASE_XP: int = 10
 
 const STORY_AR: Array = [
 	{"title": "الصحوة", "hint": "",
@@ -414,6 +437,8 @@ func _clear_world() -> void:
 	player = null
 	boss = null
 	hub_model = {}
+	hub_npcs = []
+	hub_fx_nodes = []
 	domain_node = null
 	temp_queue.clear()
 	temp_shadows.clear()
@@ -668,20 +693,58 @@ func toggle_boss_rush() -> void:
 
 func _build_hub_world() -> void:
 	_clear_world()
-	_build_arena(Color(0.35, 0.9, 1.0), Color(0.035, 0.05, 0.08), Color(0.02, 0.04, 0.07))
-	var dais_m: StandardMaterial3D = Models.mat(Color(0.05, 0.08, 0.12), Color(0, 0, 0), 0.0, 0.5, 0.3)
-	var dais: MeshInstance3D = Models.add_cyl(world, 2.2, 2.4, 0.2, dais_m, Vector3(0, 0.1, 1.2))
+	_build_arena(Color(0.34, 0.86, 1.0), Color(0.035, 0.048, 0.075), Color(0.015, 0.03, 0.055))
+	var stone: StandardMaterial3D = Models.mat(Color(0.075, 0.09, 0.125), Color(0, 0, 0), 0.0, 0.55, 0.25)
+	var stone_d: StandardMaterial3D = Models.mat(Color(0.045, 0.055, 0.08), Color(0, 0, 0), 0.0, 0.6, 0.25)
+	var cyan_glow: StandardMaterial3D = Models.mat(Color(0.42, 0.9, 1.0), Color(0.42, 0.9, 1.0), 1.8, 0.3, 0.0, 0.95, true)
+	var gold_m: StandardMaterial3D = Models.mat(Color(1.0, 0.82, 0.42), Color(1.0, 0.82, 0.42), 1.2, 0.3, 0.6)
+	# stone plaza disc over the arena floor
+	var plaza: MeshInstance3D = MeshInstance3D.new()
+	var pcyl: CylinderMesh = CylinderMesh.new()
+	pcyl.top_radius = 8.4
+	pcyl.bottom_radius = 8.4
+	pcyl.height = 0.12
+	pcyl.radial_segments = 40
+	plaza.mesh = pcyl
+	plaza.material_override = stone
+	plaza.position = Vector3(0, 0.02, 0)
+	world.add_child(plaza)
+	var edge: MeshInstance3D = Models.add_torus(world, 8.35, 8.62, stone_d, Vector3(0, 0.08, 0))
+	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for rr in [8.0, 5.6, 3.4]:
+		var rg: MeshInstance3D = Models.add_torus(world, float(rr) - 0.025, float(rr) + 0.025, cyan_glow, Vector3(0, 0.09, 0))
+		rg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# columns around the plaza
+	for i in range(8):
+		var ang: float = float(i) / 8.0 * TAU + PI * 0.125
+		var cx: float = cos(ang) * 7.6
+		var cz: float = sin(ang) * 7.6
+		if cz > 4.4:
+			continue
+		Models.add_cyl(world, 0.34, 0.4, 4.4, stone, Vector3(cx, 2.3, cz))
+		Models.add_box(world, Vector3(1.0, 0.26, 1.0), stone_d, Vector3(cx, 4.6, cz))
+		Models.add_box(world, Vector3(1.1, 0.2, 1.1), stone_d, Vector3(cx, 0.2, cz))
+		Models.add_box(world, Vector3(0.07, 3.6, 0.07), cyan_glow, Vector3(cx * 0.985, 2.4, cz * 0.985 - 0.36))
+	# central dais where the hunter stands
+	var dais: MeshInstance3D = Models.add_cyl(world, 2.3, 2.5, 0.16, stone_d, Vector3(0, 0.1, 1.2))
 	dais.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var dais_r: StandardMaterial3D = Models.mat(Color(0.4, 0.9, 1.0), Color(0.4, 0.9, 1.0), 1.4, 0.3, 0.0, 0.9, true)
-	var dr: MeshInstance3D = Models.add_torus(world, 2.15, 2.35, dais_r, Vector3(0, 0.22, 1.2))
+	var dr: MeshInstance3D = Models.add_torus(world, 2.2, 2.36, cyan_glow, Vector3(0, 0.2, 1.2))
 	dr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dgem: MeshInstance3D = Models.add_torus(world, 1.1, 1.2, gold_m, Vector3(0, 0.19, 1.2))
+	dgem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# gate portal row along the back wall
 	hub_portals = []
+	hub_fx_nodes = []
 	var ring_n: int = GATES.size()
 	for gi in range(ring_n):
 		var gc: Color = GATES[gi]["accent"]
-		var px: float = lerpf(-4.4, 4.4, float(gi) / float(max(ring_n - 1, 1)))
-		var ppos: Vector3 = Vector3(px, 1.7, -5.2)
+		var px: float = lerpf(-5.0, 5.0, float(gi) / float(max(ring_n - 1, 1)))
+		var ppos: Vector3 = Vector3(px, 1.75, -5.6)
 		hub_portals.append(ppos)
+		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px - 1.25, 1.7, -5.62))
+		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px + 1.25, 1.7, -5.62))
+		Models.add_box(world, Vector3(2.9, 0.42, 0.6), stone_d, Vector3(px, 3.55, -5.62))
+		Models.add_box(world, Vector3(0.2, 0.2, 0.2), gold_m, Vector3(px, 3.55, -5.28))
 		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.6, 0.3, 0.0, 0.95, true)
 		var gr: MeshInstance3D = Models.add_torus(world, 0.86, 1.06, gm, ppos)
 		gr.rotation_degrees = Vector3(90, 0, 0)
@@ -691,13 +754,89 @@ func _build_hub_world() -> void:
 		var gd: MeshInstance3D = Models.add_cyl(world, 0.84, 0.84, 0.06, gm2, ppos)
 		gd.rotation_degrees = Vector3(90, 0, 0)
 		gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		Models.add_box(world, Vector3(0.42, 0.5, 0.42), Models.mat(Color(0.05, 0.06, 0.1), Color(0, 0, 0), 0.0, 0.6, 0.3), ppos + Vector3(0, -1.5, 0))
+		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd})
+		var rank_txt: String = str(GATES[gi]["rank"]) + "  ·  " + str(GATES[gi]["name"])
+		var lbl: Label3D = Models.make_label(world, rank_txt, Vector3(px, 4.25, -5.55), 0.0065, gc.lerp(Color(1, 1, 1), 0.4))
+		lbl.name = "PortalLabel%d" % gi
+	# banners behind the plaza
+	for bi in range(4):
+		var bx: float = -6.4 + float(bi) * 4.26
+		var bz: float = -3.5
+		Models.add_cyl(world, 0.07, 0.09, 5.6, stone_d, Vector3(bx, 2.8, bz))
+		Models.add_box(world, Vector3(0.06, 0.06, 1.1), stone_d, Vector3(bx, 5.4, bz + 0.5))
+		var ban: StandardMaterial3D = Models.mat(Color(0.06, 0.1, 0.24), Color(0.2, 0.42, 0.75), 0.35, 0.9)
+		Models.add_box(world, Vector3(0.8, 2.1, 0.05), ban, Vector3(bx, 4.3, bz + 0.95))
+		Models.add_box(world, Vector3(0.86, 0.08, 0.08), gold_m, Vector3(bx, 5.38, bz + 0.95))
+		var em: MeshInstance3D = Models.add_torus(world, 0.16, 0.24, cyan_glow, Vector3(bx, 4.5, bz + 0.99))
+		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# floating System screen above the portal row
+	var scr: Label3D = Models.make_label(world, "SYSTEM  //  HUNTER'S PLAZA", Vector3(0, 5.7, -5.4), 0.0085, Color(0.62, 0.92, 1.0))
+	scr.name = "SystemScreen"
+	var scr2: Label3D = Models.make_label(world, "SYSTEM ONLINE  ·  %d GATES" % ring_n, Vector3(0, 5.25, -5.4), 0.0052, Color(0.5, 0.76, 0.95))
+	scr2.name = "SystemScreen2"
+	_spawn_hub_npcs()
 	hub_model = Models.build_hunter()
 	world.add_child(hub_model["root"])
-	hub_model["root"].position = Vector3(0, 0.2, 1.2)
+	hub_model["root"].position = Vector3(0, 0.18, 1.2)
 	hub_model["root"].rotation.y = PI
 	if not fp_model.is_empty() and fp_model.has("root") and is_instance_valid(fp_model["root"]):
 		(fp_model["root"] as Node3D).visible = false
+
+func _spawn_hub_npcs() -> void:
+	hub_npcs = []
+	hub_near_npc = -1
+	var defs: Array = [
+		{"id": "keeper", "name": "BAEK", "role": "Gate Keeper", "kind": "keeper", "pos": Vector3(1.9, 0.0, -3.7), "ry": 0.35,
+			"lines": ["The gates are stable tonight, Hunter.", "Walk to a portal and it will answer you.", "Clear the waves, fell the boss, then ARISE.", "Harder gates open as your level rises."]},
+		{"id": "staff", "name": "HANA", "role": "Guild Staff", "kind": "staff", "pos": Vector3(-4.4, 0.0, -1.4), "ry": 0.9,
+			"lines": ["Your gear is logged. Sell what you outgrow.", "The forge makes a blade stronger for gold.", "Gold, EXP and shadows are all in your Codex."]},
+		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(4.5, 0.0, -1.0), "ry": -0.8,
+			"lines": ["Three objectives a day. Clear them all.", "The Activity Hub pays you for time away.", "Quests wait in the QUESTS panel."]},
+		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-2.6, 0.0, 2.4), "ry": -0.2,
+			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]},
+		{"id": "hunter_b", "name": "CHAE", "role": "B-Rank Hunter", "kind": "hunter_b", "pos": Vector3(-1.9, 0.0, 2.9), "ry": 2.4,
+			"lines": ["The boss hits harder at half health. Watch for it.", "Dodge is the only thing that saves you.", "Buy a skill level before the next raid."]},
+		{"id": "hunter_c", "name": "MIN", "role": "D-Rank Hunter", "kind": "hunter_c", "pos": Vector3(2.8, 0.0, 2.2), "ry": -1.9,
+			"lines": ["First gate's the goblins. Good luck out there.", "I keep dying at the boss. Any tips?", "The plaza looks better with the banners up."]}
+	]
+	for d0 in defs:
+		var m: Dictionary = Models.build_npc(str(d0["kind"]))
+		var root: Node3D = m["root"]
+		world.add_child(root)
+		root.position = Vector3(d0["pos"])
+		root.rotation.y = float(d0["ry"])
+		Models.make_label(root, str(d0["name"]), Vector3(0, 2.2, 0), 0.006, Color(0.86, 0.96, 1.0))
+		Models.make_label(root, str(d0["role"]), Vector3(0, 2.04, 0), 0.0038, Color(0.55, 0.8, 0.95))
+		var bubble: Label3D = Models.make_label(root, "", Vector3(0, 2.66, 0), 0.0048, Color(1.0, 0.9, 0.6))
+		bubble.visible = false
+		var mark: MeshInstance3D = null
+		if str(d0["id"]) == "envoy":
+			var gm: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.4, 0.3, 0.0, 1.0, true)
+			mark = Models.add_box(root, Vector3(0.16, 0.16, 0.16), gm, Vector3(0, 2.4, 0))
+			mark.rotation_degrees = Vector3(0, 45, 45)
+		hub_npcs.append({"id": str(d0["id"]), "name": str(d0["name"]), "role": str(d0["role"]), "root": root, "model": m, "lines": d0["lines"], "pos": root.position, "ry": float(d0["ry"]), "bubble": bubble, "mark": mark, "phase": float(hub_npcs.size()) * 1.7})
+
+func _say_npc(i: int) -> void:
+	if i < 0 or i >= hub_npcs.size():
+		return
+	for j in range(hub_npcs.size()):
+		var b0: Label3D = hub_npcs[j]["bubble"]
+		if b0 != null and j != i:
+			b0.visible = false
+	var np: Dictionary = hub_npcs[i]
+	var lines: Array = np["lines"]
+	var key: String = str(np["id"])
+	var n: int = int(hub_say_count.get(key, 0))
+	var line: String = str(lines[n % lines.size()]) if lines.size() > 0 else ""
+	hub_say_count[key] = n + 1
+	hub_talk_cd = 1.6
+	var bubble: Label3D = np["bubble"]
+	if bubble != null:
+		bubble.text = line
+		bubble.visible = true
+	if ui != null and ui.has_method("hub_say"):
+		ui.hub_say(str(np["name"]), str(np["role"]), line)
+	print("[GATES] NPC_TALK %s" % key)
 
 func set_hub_move(v: Vector2) -> void:
 	hub_move = v.limit_length(1.0)
@@ -736,6 +875,20 @@ func _update_hub_walk(delta: float) -> void:
 				if ui != null:
 					ui.toast("LOCKED - %s" % gate_lock_reason(best), Color(1.0, 0.72, 0.45))
 				print("[GATES] GATE_LOCKED %d" % best)
+	if hub_talk_cd > 0.0:
+		hub_talk_cd = max(0.0, hub_talk_cd - delta)
+	var near_npc: int = -1
+	var near_d: float = 2.35
+	for i in range(hub_npcs.size()):
+		var np_root: Node3D = hub_npcs[i]["root"]
+		var d2: float = Vector2(root.position.x - np_root.position.x, root.position.z - np_root.position.z).length()
+		if d2 < near_d:
+			near_d = d2
+			near_npc = i
+	if near_npc != hub_near_npc:
+		hub_near_npc = near_npc
+		if near_npc >= 0 and hub_talk_cd <= 0.0:
+			_say_npc(near_npc)
 
 func show_menu() -> void:
 	state = "menu"
@@ -747,6 +900,11 @@ func show_menu() -> void:
 	hub_locked_marked = -1
 	ult_cut_t = 0.0
 	arise_cine_t = 0.0
+	arise_cine_active = false
+	_cleanup_arise_cine()
+	cam_yaw = 0.0
+	cam_pitch = 0.30
+	activity_touch()
 	_build_hub_world()
 	ensure_daily()
 	ensure_login_streak()
@@ -951,10 +1109,17 @@ func punch_fov(amount: float) -> void:
 		return
 	fov_punch = clamp(max(fov_punch, amount), 0.0, 5.0)
 
+func cam_relative(v: Vector2) -> Vector2:
+	if state != "gate":
+		return v
+	var c: float = cos(cam_yaw)
+	var s: float = sin(cam_yaw)
+	return Vector2(c * v.x + s * v.y, -s * v.x + c * v.y)
+
 func get_move_input() -> Vector2:
 	if player == null or not player.alive:
 		return Vector2.ZERO
-	if boss_intro_t > 0.0 or state != "gate":
+	if boss_intro_t > 0.0 or state != "gate" or arise_cine_active:
 		return Vector2.ZERO
 	if joy_vec.length() < 0.08:
 		var kx: float = 0.0
@@ -968,11 +1133,33 @@ func get_move_input() -> Vector2:
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 			kz += 1.0
 		if kx != 0.0 or kz != 0.0:
-			return Vector2(kx, kz).normalized()
-	return joy_vec
+			return cam_relative(Vector2(kx, kz).normalized())
+		return Vector2.ZERO
+	return cam_relative(joy_vec)
 
 func set_joy(v: Vector2) -> void:
 	joy_vec = v.limit_length(1.0)
+
+func add_camera_look(dx: float, dy: float) -> void:
+	if state != "gate":
+		return
+	cam_yaw = wrapf(cam_yaw - dx * 0.0065, -PI, PI)
+	cam_pitch = clamp(cam_pitch + dy * 0.004, 0.02, 1.0)
+	if not look_marked and absf(dx) > 0.5:
+		look_marked = true
+		print("[GATES] CAM_LOOK")
+
+func add_hub_rot(dx: float) -> void:
+	hub_cam_yaw = wrapf(hub_cam_yaw + dx * 0.01, -PI, PI)
+	if not hub_rot_marked and absf(dx) > 0.5:
+		hub_rot_marked = true
+		print("[GATES] HUB_ROTATE")
+
+func hub_tap_rotate() -> void:
+	hub_cam_yaw = wrapf(hub_cam_yaw + PI * 0.25, -PI, PI)
+	if not hub_rot_marked:
+		hub_rot_marked = true
+	print("[GATES] HUB_ROTATE")
 
 func difficulty_index() -> int:
 	return int(clamp(int(save.get("difficulty", 0)), 0, DIFFICULTIES.size() - 1))
@@ -1969,6 +2156,19 @@ func fx_dodge_land(pos: Vector3) -> void:
 	Fx.ring_pulse(world, pos, Color(0.5, 0.88, 1.0, 0.6), 1.7, 0.22)
 	Fx.smoke_rise(world, pos, 5)
 
+func auto_face_nearest(p, reach: float) -> void:
+	var best = null
+	var bd: float = reach
+	for e in enemies:
+		if is_instance_valid(e) and e.alive:
+			var dd: float = Vector2(e.global_position.x - p.global_position.x, e.global_position.z - p.global_position.z).length()
+			if dd < bd:
+				bd = dd
+				best = e
+	if best != null and is_instance_valid(best):
+		var to: Vector3 = best.global_position - p.global_position
+		p.rotation.y = atan2(to.x, to.z)
+
 func on_player_attack(p) -> void:
 	bump_event("attack")
 	if not attack_marked:
@@ -2130,17 +2330,27 @@ func use_ultimate() -> bool:
 		return false
 	ult_charge = 0.0
 	ult_ready_marked = false
+	ult_cut_t = ult_cut_dur
 	if not test_mode:
-		ult_cut_t = 0.95
-		slow_motion(0.45, 0.55)
+		slow_motion(0.42, 0.62)
+	if player != null and is_instance_valid(player):
+		player.ult_pose_t = ult_cut_dur
 	var power: float = float(derived_stats()["power"])
 	var dmg: float = player.atk * 3.2 * power
 	var rad: float = 12.5
 	Fx.ring_pulse(world, player.global_position, Color(1.0, 0.85, 0.45), rad, 0.85)
 	Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), rad * 0.7, 0.6)
 	Fx.ring_pulse(world, player.global_position, Color(0.8, 0.97, 1.0), rad * 0.4, 0.45)
-	Fx.ground_crack(world, player.global_position, Color(0.65, 0.45, 1.0), rad * 0.75, 1.0)
-	Fx.pillar_burst(world, player.global_position, Color(0.72, 0.5, 1.0), rad * 0.5, 12.0, 1.1)
+	Fx.ring_pulse(world, player.global_position, Color(0.6, 0.28, 1.0), rad * 1.55, 1.05)
+	Fx.ring_pulse(world, player.global_position, Color(0.9, 0.72, 1.0), rad * 1.1, 0.75)
+	Fx.ground_crack(world, player.global_position, Color(0.6, 0.3, 1.0), rad * 0.85, 1.15)
+	Fx.pillar_burst(world, player.global_position, Color(0.68, 0.42, 1.0), rad * 0.5, 12.0, 1.15)
+	Fx.burst(world, player.global_position + Vector3(0.0, 1.0, 0.0), Color(0.6, 0.3, 1.0, 1.0), 46, 3.0, 9.0, 2.6, 0.95, 2.0)
+	Fx.burst(world, player.global_position + Vector3(0.0, 0.6, 0.0), Color(0.98, 0.82, 0.38, 1.0), 28, 2.0, 6.5, 2.2, 0.85, 3.5)
+	if not test_mode:
+		Fx.smoke_rise(world, player.global_position, 26)
+		Fx.smoke_rise(world, player.global_position + Vector3(1.5, 0.0, 0.0), 18)
+		Fx.smoke_rise(world, player.global_position + Vector3(-1.5, 0.0, 0.0), 18)
 	punch_fov(3.0)
 	cam_shake = max(cam_shake, 1.0)
 	hitstop(0.06)
@@ -2610,20 +2820,76 @@ func on_arise_tapped() -> void:
 	Fx.pillar_burst(world, arise_pos, acc0.lerp(Color(0.4, 0.9, 1.0), 0.5), 2.4, 10.0, 0.95)
 	Fx.ring_pulse(world, arise_pos, Color(0.6, 0.95, 1.0), 6.0, 0.7)
 	punch_fov(2.4)
+	arise_cine_t = arise_cine_dur
+	arise_cine_pos = arise_pos
+	arise_cine_name = last_boss_name
+	arise_cine_active = true
+	arise_cine_step = 0
 	if not test_mode:
-		arise_cine_t = 1.8
-		arise_cine_name = last_boss_name
-		slow_motion(0.4, 1.2)
-		print("[GATES] ARISE_CINE")
+		slow_motion(0.5, 1.4)
+	_start_arise_cine(arise_pos)
+	print("[GATES] ARISE_CINE")
 	cam_shake = max(cam_shake, 0.7)
 	_extract_shadow_at(arise_pos)
 	bump_event("arise")
 	if audio != null:
 		audio.play("rise", 0.9, 0.85)
 	print("[GATES] ARISE_DONE")
-	await get_tree().create_timer(1.7).timeout
+	await get_tree().create_timer(2.6).timeout
 	if state == "gate" and not result_pending and not gate_cleared and player != null and player.alive:
 		_complete_gate(true)
+
+func _start_arise_cine(pos: Vector3) -> void:
+	_cleanup_arise_cine()
+	# the Shadow Monarch watches from behind the fallen boss
+	var mm: Dictionary = Models.build_monarch()
+	var mroot: Node3D = mm["root"]
+	world.add_child(mroot)
+	mroot.position = pos + Vector3(0.0, 0.0, -1.9)
+	mroot.rotation.y = 0.0
+	var mats: Array = (mm["mats"] as Array).duplicate()
+	mats.append(mm["glow"])
+	Models.set_alpha(mats, 0.0)
+	mm["cine_mats"] = mats
+	mm["cine_t"] = 0.0
+	arise_cine_nodes.append({"kind": "monarch", "model": mm})
+	# dark pillar and smoke at the corpse
+	Fx.pillar_burst(world, pos, Color(0.55, 0.3, 1.0), 2.0, 9.0, 1.6)
+	Fx.ground_crack(world, pos, Color(0.55, 0.3, 1.0), 4.6, 1.6)
+	Fx.smoke_rise(world, pos, 44)
+	_arise_find_soldier(pos)
+
+func _arise_find_soldier(pos: Vector3) -> void:
+	arise_cine_soldier = null
+	var best = null
+	var bd: float = 4.0
+	for s in shadows:
+		if is_instance_valid(s) and not s.is_temp:
+			var dd: float = s.global_position.distance_to(pos)
+			if dd < bd:
+				bd = dd
+				best = s
+	arise_cine_soldier = best
+	if best != null and is_instance_valid(best):
+		best.rising = true
+		best.rise_t = 1.85
+		(best.model["root"] as Node3D).position.y = -2.4
+
+func _cleanup_arise_cine() -> void:
+	for n in arise_cine_nodes:
+		if not is_instance_valid(n):
+			continue
+		var rec: Dictionary = n
+		if rec.has("model") and typeof(rec["model"]) == TYPE_DICTIONARY:
+			var m: Dictionary = rec["model"]
+			if m.has("root") and is_instance_valid(m["root"]):
+				(m["root"] as Node3D).queue_free()
+		elif n is Node3D:
+			(n as Node3D).queue_free()
+	arise_cine_nodes = []
+	arise_cine_soldier = null
+	arise_cine_active = false
+	arise_cine_step = 0
 
 func temp_arise_available() -> bool:
 	if state != "gate" or temp_queue.is_empty():
@@ -2814,6 +3080,11 @@ func _to_hub_common() -> void:
 	tutorial_active = false
 	if ui != null and ui.has_method("set_tutorial"):
 		ui.set_tutorial("")
+	arise_cine_active = false
+	_cleanup_arise_cine()
+	cam_yaw = 0.0
+	cam_pitch = 0.30
+	activity_touch()
 	_build_hub_world()
 	ensure_daily()
 	ui.show_menu()
@@ -2985,22 +3256,64 @@ func ensure_login_streak() -> void:
 		cur = 1
 	save["login_streak"] = cur
 	save["login_last"] = today
-	var step: int = min(cur - 1, 6)
-	var gold: int = LOGIN_GOLD_BASE + step * 30
-	var xp: int = LOGIN_XP_BASE + step * 15
-	save["gold"] = int(save["gold"]) + gold
-	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold
-	save["xp"] = int(save["xp"]) + xp
-	while int(save["xp"]) >= xp_needed(int(save["level"])):
-		save["xp"] = int(save["xp"]) - xp_needed(int(save["level"]))
-		save["level"] = int(save["level"]) + 1
-		save["stat_points"] = int(save["stat_points"]) + 1
-		print("[GATES] LEVELUP %d" % int(save["level"]))
-		set_event_value("level_up", int(save["level"]))
 	bump_event("login_day")
 	set_event_value("login_streak", cur)
 	SaveData.save_data(save)
-	print("[GATES] LOGIN_STREAK %d %d %d" % [cur, gold, xp])
+	print("[GATES] LOGIN_STREAK %d" % cur)
+
+# ---------------- ACTIVITY HUB (idle rewards) ----------------
+
+func activity_touch() -> void:
+	var now: float = Time.get_unix_time_from_system()
+	var last: float = float(save.get("hub_last", 0.0))
+	if last > 0.0 and now > last:
+		var add: float = clamp(now - last, 0.0, IDLE_CAP_SEC)
+		save["idle_bank"] = clamp(float(save.get("idle_bank", 0.0)) + add, 0.0, IDLE_CAP_SEC)
+	save["hub_last"] = now
+
+func activity_seconds() -> float:
+	return clamp(float(save.get("idle_bank", 0.0)), 0.0, IDLE_CAP_SEC)
+
+func activity_reward() -> Dictionary:
+	var sec: float = activity_seconds()
+	var hrs: float = sec / 3600.0
+	return {"sec": sec, "gold": IDLE_BASE_GOLD + int(floor(hrs * IDLE_GOLD_HR)), "xp": IDLE_BASE_XP + int(floor(hrs * IDLE_XP_HR))}
+
+func activity_time_text() -> String:
+	var total_min: int = int(activity_seconds() / 60.0)
+	var h: int = total_min / 60
+	var m: int = total_min % 60
+	if h > 0:
+		return "%dh %02dm" % [h, m]
+	return "%dm" % m
+
+func activity_ready() -> bool:
+	if not bool(save.get("activity_claimed_once", false)):
+		return true
+	return activity_seconds() >= 45.0
+
+func activity_claim() -> bool:
+	if not activity_ready():
+		return false
+	var r: Dictionary = activity_reward()
+	var gold: int = int(r["gold"])
+	var xp: int = int(r["xp"])
+	save["gold"] = int(save["gold"]) + gold
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold
+	save["idle_bank"] = 0.0
+	save["hub_last"] = Time.get_unix_time_from_system()
+	save["activity_claimed_once"] = true
+	add_xp(xp)
+	bump_event("gold_day")
+	_quest_add("gold_day", gold)
+	apply_player_stats(false)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("ACTIVITY REWARD  +%d GOLD  +%d EXP" % [gold, xp], Color(1.0, 0.84, 0.45))
+	if audio != null:
+		audio.play("quest", 0.95, 0.7)
+	print("[GATES] ACTIVITY_CLAIM %d %d %d" % [int(r["sec"]), gold, xp])
+	return true
 
 func _roll_daily(today: String) -> Dictionary:
 	var r: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -3626,6 +3939,7 @@ func _process(delta: float) -> void:
 		ult_cut_t = max(0.0, ult_cut_t - delta)
 	if arise_cine_t > 0.0:
 		arise_cine_t = max(0.0, arise_cine_t - delta)
+		_arise_cine_tick(delta)
 	if boss_intro_t > 0.0:
 		boss_intro_t = max(0.0, boss_intro_t - delta)
 	if fov_punch > 0.0:
@@ -3737,6 +4051,45 @@ func _process(delta: float) -> void:
 			elif dl <= 0.01:
 				a.global_position += Vector3(0.2, 0, 0)
 
+func _arise_cine_tick(delta: float) -> void:
+	if not arise_cine_active:
+		return
+	var dur: float = max(arise_cine_dur, 0.1)
+	var pr: float = clamp(1.0 - arise_cine_t / dur, 0.0, 1.0)
+	for n in arise_cine_nodes:
+		if not is_instance_valid(n):
+			continue
+		var rec: Dictionary = n
+		if str(rec["kind"]) == "monarch":
+			var m: Dictionary = rec["model"]
+			var mroot: Node3D = m["root"]
+			if not is_instance_valid(mroot):
+				continue
+			var want_a: float = clamp(pr / 0.3, 0.0, 1.0) * 0.92
+			if pr > 0.84:
+				want_a *= clamp((1.0 - pr) / 0.16, 0.0, 1.0)
+			Models.set_alpha(m["cine_mats"], want_a)
+			var rise: float = clamp(pr / 0.55, 0.0, 1.0)
+			mroot.position.y = arise_cine_pos.y - 0.9 + rise * 0.9
+			if camera != null:
+				var to_c: Vector3 = camera.global_position - mroot.position
+				mroot.rotation.y = atan2(to_c.x, to_c.z)
+			(m["arm_r"] as Node3D).rotation = Vector3(-0.4 - 0.55 * sin(pr * PI), 0.0, -0.5 - 0.4 * sin(pr * PI))
+			(m["arm_l"] as Node3D).rotation = Vector3(-0.3, 0.0, 0.55 + 0.45 * sin(pr * PI))
+	if arise_cine_step == 0 and pr >= 0.28:
+		arise_cine_step = 1
+		Fx.ring_pulse(world, arise_cine_pos, Color(0.6, 0.34, 1.0), 6.0, 0.8)
+		Fx.smoke_rise(world, arise_cine_pos, 30)
+		_arise_find_soldier(arise_cine_pos)
+		if audio != null and not test_mode:
+			audio.play("rise", 0.85, 0.9)
+	elif arise_cine_step == 1 and pr >= 0.62:
+		arise_cine_step = 2
+		Fx.pillar_burst(world, arise_cine_pos, Color(0.72, 0.62, 1.0), 1.5, 7.0, 0.9)
+		Fx.ring_pulse(world, arise_cine_pos, Color(0.85, 0.92, 1.0), 3.2, 0.55)
+	if arise_cine_t <= 0.0:
+		arise_cine_active = false
+
 func _update_camera(delta: float) -> void:
 	if camera == null:
 		return
@@ -3754,12 +4107,28 @@ func _update_camera(delta: float) -> void:
 		if not bool(st.get("shake", true)):
 			fov_punch = 0.0
 	if state == "menu":
-		var hx: float = 0.0
-		if not hub_model.is_empty() and hub_model.has("root"):
-			hx = (hub_model["root"] as Node3D).position.x * 0.45
-		camera.position = camera.position.lerp(Vector3(hx, 3.5, 10.4), clamp(delta * 3.0, 0.0, 1.0))
-		camera.look_at(Vector3(hx, 1.7, -4.6), Vector3.UP)
-	elif player != null:
+		var root_pos: Vector3 = Vector3(0.0, 0.0, 1.2)
+		if not hub_model.is_empty() and hub_model.has("root") and is_instance_valid(hub_model["root"]):
+			root_pos = (hub_model["root"] as Node3D).position
+		var hcx: float = root_pos.x * 0.35
+		var hcz: float = root_pos.z * 0.35
+		var hyaw: float = hub_cam_yaw + sin(clock_t * 0.28) * 0.13
+		var hr: float = 6.4
+		var cpos: Vector3 = Vector3(hcx + sin(hyaw) * hr, 2.72, hcz + 1.0 + cos(hyaw) * hr)
+		camera.position = camera.position.lerp(cpos, clamp(delta * 3.0, 0.0, 1.0))
+		camera.look_at(Vector3(hcx, 1.55, hcz - 1.7), Vector3.UP)
+		return
+	if arise_cine_active and arise_cine_t > 0.0:
+		var cdur: float = max(arise_cine_dur, 0.1)
+		var cpr: float = clamp(1.0 - arise_cine_t / cdur, 0.0, 1.0)
+		var ang: float = cam_yaw + 0.55 + cpr * PI * 1.15
+		var rad: float = 4.9 - 0.9 * cpr
+		var cyh: float = 1.35 + sin(cpr * PI) * 1.25
+		var acp: Vector3 = arise_cine_pos + Vector3(sin(ang) * rad, cyh, cos(ang) * rad)
+		camera.position = camera.position.lerp(acp, clamp(delta * 9.0, 0.0, 1.0))
+		camera.look_at(arise_cine_pos + Vector3(0.0, 1.15, 0.0), Vector3.UP)
+		return
+	if player != null:
 		if boss_intro_t > 0.0 and boss != null and is_instance_valid(boss):
 			var bp: Vector3 = boss.global_position
 			var bh: float = 2.6
@@ -3773,19 +4142,19 @@ func _update_camera(delta: float) -> void:
 		var first: bool = str(st.get("camera", "third")) == "first" and player.alive
 		if player.model.has("root") and is_instance_valid(player.model["root"]):
 			(player.model["root"] as Node3D).visible = not first
+		var fwd_h: Vector3 = Vector3(-sin(cam_yaw), 0.0, -cos(cam_yaw))
 		if first:
-			var fwd: Vector3 = player.facing()
-			var eye: Vector3 = player.eye_pos() + fwd * 0.22
+			player.rotation.y = cam_yaw + PI
+			var eye: Vector3 = player.eye_pos() + fwd_h * 0.22
 			var bob: float = sin(player.anim_t * 11.0) * 0.035 * clamp(player.vel.length() / max(player.speed, 0.1), 0.0, 1.0)
 			camera.position = camera.position.lerp(eye + Vector3(0.0, bob, 0.0), clamp(delta * 16.0, 0.0, 1.0)) + shake_off * 0.35
-			camera.look_at(eye + fwd * 6.0 + Vector3(0.0, 0.42, 0.0), Vector3.UP)
+			camera.look_at(eye + fwd_h * 6.0 + Vector3(0.0, 0.42 - (cam_pitch - 0.30) * 4.5, 0.0), Vector3.UP)
 			_animate_fp(delta)
 		else:
-			var fwd: Vector3 = player.facing()
-			var rightv: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
-			var want: Vector3 = player.global_position - fwd * 4.5 + rightv * 0.6 + Vector3(0.0, 2.4, 0.0)
-			camera.position = camera.position.lerp(want, clamp(delta * 7.0, 0.0, 1.0)) + shake_off
-			camera.look_at(player.global_position + Vector3(0.0, 1.3, 0.0) + fwd * 1.6, Vector3.UP)
+			var flat: float = cam_dist * cos(cam_pitch)
+			var want: Vector3 = player.global_position - fwd_h * flat + Vector3(0.0, 1.3 + cam_dist * sin(cam_pitch), 0.0)
+			camera.position = camera.position.lerp(want, clamp(delta * 8.0, 0.0, 1.0)) + shake_off
+			camera.look_at(player.global_position + Vector3(0.0, 1.35, 0.0) + fwd_h * 0.9, Vector3.UP)
 
 func _animate_fp(delta: float) -> void:
 	if fp_model.is_empty() or not fp_model.has("root") or player == null or not is_instance_valid(player):
@@ -3808,17 +4177,59 @@ func _animate_fp(delta: float) -> void:
 	root.rotation_degrees = rot
 
 func _animate_hub() -> void:
-	if hub_model.is_empty() or not hub_model.has("hips"):
-		return
 	var t: float = clock_t
-	var moving: float = clamp(hub_move.length(), 0.0, 1.0)
-	var hips: Node3D = hub_model["hips"]
-	hips.position = Vector3(0, 0.92 + sin(t * 1.8) * 0.015 - absf(sin(t * 9.0)) * 0.04 * moving, 0)
-	var arm_l: Node3D = hub_model["arm_l"]
-	var arm_r: Node3D = hub_model["arm_r"]
-	var sw: float = sin(t * 9.0) * 0.5 * moving
-	arm_l.rotation = Vector3(sw + sin(t * 1.5) * 0.06 * (1.0 - moving), 0.0, 0.1)
-	arm_r.rotation = Vector3(-sw * 0.7 - 0.25 + sin(t * 1.5) * 0.06 * (1.0 - moving), 0.0, -0.1)
-	if hub_model.has("leg_l") and hub_model.has("leg_r"):
-		(hub_model["leg_l"] as Node3D).rotation = Vector3(-sw, 0.0, 0.0)
-		(hub_model["leg_r"] as Node3D).rotation = Vector3(sw, 0.0, 0.0)
+	if not hub_model.is_empty() and hub_model.has("hips"):
+		var moving: float = clamp(hub_move.length(), 0.0, 1.0)
+		var hips: Node3D = hub_model["hips"]
+		hips.position = Vector3(0, 0.92 + sin(t * 1.8) * 0.015 - absf(sin(t * 9.0)) * 0.04 * moving, 0)
+		var arm_l: Node3D = hub_model["arm_l"]
+		var arm_r: Node3D = hub_model["arm_r"]
+		var sw: float = sin(t * 9.0) * 0.5 * moving
+		arm_l.rotation = Vector3(sw + sin(t * 1.5) * 0.06 * (1.0 - moving), 0.0, 0.1 + sin(t * 1.2) * 0.03)
+		arm_r.rotation = Vector3(-sw * 0.7 - 0.25 + sin(t * 1.5) * 0.06 * (1.0 - moving), 0.0, -0.1)
+		if hub_model.has("leg_l") and hub_model.has("leg_r"):
+			(hub_model["leg_l"] as Node3D).rotation = Vector3(-sw, 0.0, 0.0)
+			(hub_model["leg_r"] as Node3D).rotation = Vector3(sw, 0.0, 0.0)
+		if hub_model.has("head"):
+			(hub_model["head"] as Node3D).rotation = Vector3(0.0, sin(t * 0.45) * 0.3 * (1.0 - moving), 0.0)
+	var hpos: Vector3 = Vector3(0.0, 0.0, 1.2)
+	if not hub_model.is_empty() and hub_model.has("root"):
+		hpos = (hub_model["root"] as Node3D).position
+	for i in range(hub_npcs.size()):
+		var np: Dictionary = hub_npcs[i]
+		if not np.has("model"):
+			continue
+		var m: Dictionary = np["model"]
+		var ph: float = float(np["phase"])
+		if m.has("hips"):
+			var h: Node3D = m["hips"]
+			var hy: float = 0.92 + sin(t * 1.6 + ph) * 0.02
+			if str(np["id"]) == "envoy":
+				hy += 0.06 + sin(t * 1.2 + ph) * 0.05
+			h.position = Vector3(0, hy, 0)
+		if m.has("arm_l") and m.has("arm_r"):
+			if str(np["id"]) != "keeper":
+				(m["arm_l"] as Node3D).rotation = Vector3(sin(t * 1.3 + ph) * 0.14, 0.0, 0.1)
+				(m["arm_r"] as Node3D).rotation = Vector3(-0.25 + sin(t * 1.3 + ph + 0.8) * 0.16, 0.0, -0.1)
+			else:
+				(m["arm_l"] as Node3D).rotation = Vector3(sin(t * 1.1 + ph) * 0.06, 0.0, 0.12)
+		if m.has("head"):
+			var to_h: Vector3 = hpos - (np["pos"] as Vector3)
+			var near: bool = Vector2(to_h.x, to_h.z).length() < 3.4
+			var want_ry: float = float(np["ry"])
+			if near:
+				want_ry = atan2(to_h.x, to_h.z)
+			var rr: Node3D = m["root"]
+			rr.rotation.y = lerp_angle(rr.rotation.y, want_ry, 0.06)
+			(m["head"] as Node3D).rotation = Vector3(0.0, sin(t * 0.55 + ph) * (0.1 if near else 0.4), 0.0)
+		if np["mark"] != null and is_instance_valid(np["mark"]):
+			var mk: MeshInstance3D = np["mark"]
+			mk.rotation_degrees = Vector3(0, t * 90.0, 45)
+			mk.position.y = 2.4 + sin(t * 2.2) * 0.07
+	for pn in hub_fx_nodes:
+		var rec: Dictionary = pn
+		var ring: MeshInstance3D = rec["ring"]
+		if ring != null and is_instance_valid(ring):
+			var sel: bool = int(rec["idx"]) == selected_gate
+			var sc: float = 1.0 + (0.07 * (0.5 + 0.5 * sin(t * 3.2)) if sel else 0.0)
+			ring.scale = Vector3(sc, sc, sc)

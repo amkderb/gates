@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "3.0"
+const VERSION := "3.1"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -69,6 +69,9 @@ static func default_data() -> Dictionary:
 		"total_gold_earned": 0,
 		"play_sec": 0.0,
 		"deaths": 0,
+		"hub_last": 0.0,
+		"idle_bank": 0.0,
+		"activity_claimed_once": false,
 		"settings": default_settings()
 	}
 

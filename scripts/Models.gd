@@ -195,7 +195,136 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	}
 
 static func build_hunter(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionary:
-	return _humanoid(Color(0.72, 0.62, 0.54), Color(0.1, 0.13, 0.2), glow_col, Color(0.06, 0.08, 0.14), 2.2, true)
+	var d: Dictionary = _humanoid(Color(0.72, 0.62, 0.54), Color(0.1, 0.13, 0.2), glow_col, Color(0.06, 0.08, 0.14), 2.2, true)
+	var hips: Node3D = d["hips"]
+	var head: Node3D = d["head"]
+	var mats: Array = d["mats"]
+	var m_armor: StandardMaterial3D = mats[1]
+	var m_dark: StandardMaterial3D = mats[2]
+	var m_cape: StandardMaterial3D = mats[3]
+	var m_glow: StandardMaterial3D = d["glow"]
+	var m_gold: StandardMaterial3D = mat(Color(0.85, 0.7, 0.38), Color(0.85, 0.7, 0.38), 0.8, 0.35, 0.6)
+	mats.append(m_gold)
+	# pauldrons: layered shoulder plates with a glowing edge
+	for s in [-1.0, 1.0]:
+		var pl: MeshInstance3D = add_sphere(hips, 0.17, m_armor, Vector3(0.47 * s, 0.6, 0.0))
+		pl.scale = Vector3(1.15, 0.72, 1.05)
+		add_box(hips, Vector3(0.2, 0.035, 0.2), m_gold, Vector3(0.47 * s, 0.69, 0.0))
+		add_box(hips, Vector3(0.06, 0.2, 0.06), m_glow, Vector3(0.56 * s, 0.56, 0.0))
+	# high collar and coat tails
+	add_box(hips, Vector3(0.46, 0.12, 0.3), m_dark, Vector3(0, 0.66, -0.02))
+	add_box(hips, Vector3(0.16, 0.6, 0.05), m_cape, Vector3(-0.2, -0.12, -0.26))
+	add_box(hips, Vector3(0.16, 0.6, 0.05), m_cape, Vector3(0.2, -0.12, -0.26))
+	# chest emblem and sash
+	add_box(hips, Vector3(0.09, 0.09, 0.03), m_gold, Vector3(0, 0.5, 0.185))
+	add_box(hips, Vector3(0.3, 0.05, 0.04), m_gold, Vector3(0, 0.14, 0.18))
+	# crest
+	add_box(head, Vector3(0.02, 0.12, 0.24), m_dark, Vector3(0, 0.26, -0.02))
+	# knee guards
+	if d.has("leg_l") and d.has("leg_r"):
+		add_box(d["leg_l"], Vector3(0.22, 0.14, 0.26), m_armor, Vector3(0, -0.34, 0.02))
+		add_box(d["leg_r"], Vector3(0.22, 0.14, 0.26), m_armor, Vector3(0, -0.34, 0.02))
+	# longer blade with a bright tip
+	var weapon: Node3D = d["weapon"]
+	add_box(weapon, Vector3(0.05, 0.05, 0.34), m_glow, Vector3(0, 0, 1.16))
+	weapon.scale = Vector3(1.08, 1.08, 1.15)
+	return d
+
+# Lobby NPCs (original, built from the same primitives).
+static func build_npc(kind: String) -> Dictionary:
+	var d: Dictionary
+	if kind == "keeper":
+		d = _humanoid(Color(0.66, 0.6, 0.56), Color(0.15, 0.2, 0.32), Color(0.42, 0.9, 1.0), Color(0.04, 0.07, 0.15), 2.0, true)
+		var hips: Node3D = d["hips"]
+		var mats: Array = d["mats"]
+		var m_armor: StandardMaterial3D = mats[1]
+		var m_dark: StandardMaterial3D = mats[2]
+		var m_glow: StandardMaterial3D = d["glow"]
+		for s in [-1.0, 1.0]:
+			var pl: MeshInstance3D = add_sphere(hips, 0.19, m_armor, Vector3(0.47 * s, 0.62, 0.0))
+			pl.scale = Vector3(1.2, 0.75, 1.1)
+		add_box(hips, Vector3(0.54, 0.7, 0.06), mats[3], Vector3(0, 0.12, -0.24))
+		var arm_r: Node3D = d["arm_r"]
+		add_cyl(arm_r, 0.035, 0.035, 2.3, m_dark, Vector3(0.05, -0.1, 0.12))
+		add_cone(arm_r, 0.11, 0.42, m_glow, Vector3(0.05, 1.2, 0.12))
+		add_box(arm_r, Vector3(0.3, 0.05, 0.05), m_glow, Vector3(0.05, 0.92, 0.12))
+		(d["weapon"] as Node3D).visible = false
+		(d["root"] as Node3D).scale = Vector3(1.08, 1.08, 1.08)
+	elif kind == "staff":
+		d = _humanoid(Color(0.6, 0.5, 0.44), Color(0.16, 0.2, 0.34), Color(1.0, 0.84, 0.45), Color(0.1, 0.12, 0.26), 1.6, true)
+		var head2: Node3D = d["head"]
+		var mats2: Array = d["mats"]
+		var hood: MeshInstance3D = add_sphere(head2, 0.24, mats2[3], Vector3(0, 0.1, -0.03))
+		hood.scale = Vector3(1.0, 0.95, 1.05)
+		add_box(d["arm_l"], Vector3(0.34, 0.44, 0.08), mats2[1], Vector3(0, -0.46, 0.14))
+		(d["weapon"] as Node3D).visible = false
+	elif kind == "envoy":
+		d = _humanoid(Color(0.08, 0.07, 0.14), Color(0.12, 0.1, 0.2), Color(1.0, 0.84, 0.45), Color(0.03, 0.03, 0.06), 2.8, true)
+		var hips3: Node3D = d["hips"]
+		var head3: Node3D = d["head"]
+		var mats3: Array = d["mats"]
+		var m_glow3: StandardMaterial3D = d["glow"]
+		add_cone(head3, 0.09, 0.4, m_glow3, Vector3(0, 0.44, 0))
+		var hl: MeshInstance3D = add_cone(head3, 0.06, 0.3, m_glow3, Vector3(-0.14, 0.36, 0))
+		hl.rotation_degrees = Vector3(0, 0, 26)
+		var hr: MeshInstance3D = add_cone(head3, 0.06, 0.3, m_glow3, Vector3(0.14, 0.36, 0))
+		hr.rotation_degrees = Vector3(0, 0, -26)
+		add_box(hips3, Vector3(0.7, 1.0, 0.05), mats3[3], Vector3(0, 0.0, -0.24))
+		(d["weapon"] as Node3D).visible = false
+		(d["root"] as Node3D).scale = Vector3(1.05, 1.12, 1.05)
+	else:
+		var gc: Color = Color(0.55, 0.95, 0.75)
+		if kind == "hunter_b":
+			gc = Color(1.0, 0.62, 0.45)
+		elif kind == "hunter_c":
+			gc = Color(0.72, 0.55, 1.0)
+		d = _humanoid(Color(0.7, 0.6, 0.52), Color(0.12, 0.14, 0.2), gc, Color(0.08, 0.07, 0.12), 1.8, true)
+		var hips4: Node3D = d["hips"]
+		var mats4: Array = d["mats"]
+		add_box(hips4, Vector3(0.3, 0.6, 0.05), mats4[3], Vector3(0, -0.1, -0.26))
+		var pl2: MeshInstance3D = add_sphere(hips4, 0.16, mats4[1], Vector3(0.46, 0.6, 0.0))
+		pl2.scale = Vector3(1.1, 0.7, 1.0)
+	return d
+
+# The Shadow Monarch silhouette that appears over a boss ARISE.
+static func build_monarch() -> Dictionary:
+	var d: Dictionary = _humanoid(Color(0.07, 0.05, 0.12), Color(0.1, 0.07, 0.18), Color(0.62, 0.36, 1.0), Color(0.03, 0.02, 0.05), 3.0, false)
+	var root: Node3D = d["root"]
+	var hips: Node3D = d["hips"]
+	var head: Node3D = d["head"]
+	var mats: Array = d["mats"]
+	var m_armor: StandardMaterial3D = mats[1]
+	var m_cape: StandardMaterial3D = mats[3]
+	var m_glow: StandardMaterial3D = d["glow"]
+	root.scale = Vector3(1.55, 1.62, 1.55)
+	add_cone(head, 0.1, 0.5, m_glow, Vector3(0, 0.5, 0))
+	var cl: MeshInstance3D = add_cone(head, 0.07, 0.36, m_glow, Vector3(-0.15, 0.42, 0))
+	cl.rotation_degrees = Vector3(0, 0, 30)
+	var cr: MeshInstance3D = add_cone(head, 0.07, 0.36, m_glow, Vector3(0.15, 0.42, 0))
+	cr.rotation_degrees = Vector3(0, 0, -30)
+	add_box(hips, Vector3(1.15, 1.25, 0.06), m_cape, Vector3(0, 0.05, -0.3))
+	add_box(hips, Vector3(0.34, 0.36, 0.06), m_cape, Vector3(-0.42, -0.66, -0.3))
+	add_box(hips, Vector3(0.34, 0.36, 0.06), m_cape, Vector3(0.42, -0.66, -0.3))
+	for s in [-1.0, 1.0]:
+		var sp: MeshInstance3D = add_cone(hips, 0.11, 0.44, m_armor, Vector3(0.5 * s, 0.78, 0.0))
+		sp.rotation_degrees = Vector3(0, 0, 22.0 * s)
+	add_sphere(hips, 0.13, m_glow, Vector3(0, 0.42, 0.2))
+	return d
+
+static func make_label(parent: Node3D, txt: String, pos: Vector3, size: float = 0.012, col: Color = Color(0.8, 0.95, 1.0)) -> Label3D:
+	var l: Label3D = Label3D.new()
+	l.text = txt
+	l.position = pos
+	l.pixel_size = size
+	l.font_size = 48
+	l.modulate = col
+	l.outline_size = 10
+	l.outline_modulate = Color(0.02, 0.03, 0.06, 0.9)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = false
+	l.render_priority = 1
+	parent.add_child(l)
+	return l
 
 static func build_shadow(glow_col: Color = Color(0.3, 0.85, 1.0), variant: int = 0, tier: int = 1) -> Dictionary:
 	var d: Dictionary = _humanoid(Color(0.06, 0.05, 0.1), Color(0.09, 0.07, 0.14), glow_col, Color(0.02, 0.02, 0.04), 2.6, true)

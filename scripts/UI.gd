@@ -126,6 +126,21 @@ var joy_origin: Vector2 = Vector2.ZERO
 var joy_knob: Vector2 = Vector2.ZERO
 var hub_drag_id: int = -1
 var hub_drag_origin: Vector2 = Vector2.ZERO
+var hub_rot_id: int = -1
+var hub_rot_last: Vector2 = Vector2.ZERO
+var look_id: int = -1
+var look_last: Vector2 = Vector2.ZERO
+var gates_btn: Button = null
+var activity_btn: Button = null
+var rot_btn: Button = null
+var hub_say_label: Label = null
+var say_t: float = 0.0
+var act_time_label: Label = null
+var act_reward_label: Label = null
+var act_cap_label: Label = null
+var act_claim_btn: Button = null
+var act_info_label: Label = null
+var act_bar = null
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -427,52 +442,23 @@ func _build_menu() -> void:
 	rank_btn.add_theme_color_override("font_color", GOLD)
 	level_menu_label = _mk_label(menu_root, "LEVEL 1", Vector2(152, 7), Vector2(260, 24), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	menu_xp_bar = _mk_bar(menu_root, Vector2(152, 38), Vector2(260, 8), Color(0.25, 0.82, 1.0))
-	_mk_label(menu_root, "GATES", Vector2(470, 2), Vector2(340, 56), 34, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.0", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.1", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
-	# gate list (left)
-	var list_p: Panel = _mk_panel(menu_root, Vector2(30, 82), Vector2(404, 556), 0.97)
-	_mk_label(list_p, "GATES", Vector2(16, 8), Vector2(200, 32), 19, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	var gate_names: Array = ["E  ·  GOBLIN GATE", "D  ·  ICE GATE", "C  ·  FIRE GATE", "B  ·  SHADOW GATE", "A  ·  STORM GATE", "S  ·  ECLIPSE GATE", "S+  ·  MONARCH'S TRIAL"]
-	var gn: int = main.GATES.size() if main != null else 7
-	for i in range(gn):
-		var nm: String = str(gate_names[i]) if i < gate_names.size() else "GATE %d" % (i + 1)
-		var gb: Button = _mk_button(list_p, nm, Vector2(12.0, 50.0 + float(i) * 66.0), Vector2(380, 56), 17, Callable(self, "_on_gate_select").bind(i), Color(0.045, 0.07, 0.11, 0.95))
-		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		gate_btns.append(gb)
-	_mk_label(list_p, "Drag the hub or walk to a portal to choose a gate.", Vector2(16, 516), Vector2(372, 24), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
+	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
+	gates_btn.add_theme_color_override("font_color", Color(0.86, 0.97, 1.0))
+	activity_btn = _mk_button(menu_root, "ACTIVITY", Vector2(1092, 436), Vector2(176, 70), 17, Callable(self, "_open_panel").bind("activity"), Color(0.09, 0.075, 0.03, 0.95))
+	activity_btn.add_theme_color_override("font_color", GOLD)
+	rot_btn = _mk_button(menu_root, "VIEW", Vector2(1196, 70), Vector2(68, 40), 12, Callable(self, "_on_hub_rotate"))
 
-	# selected gate detail (right)
-	var det: Panel = _mk_panel(menu_root, Vector2(850, 82), Vector2(400, 556), 0.97)
-	gate_detail_rank = _mk_label(det, "E", Vector2(16, 4), Vector2(88, 96), 78, CYAN, HORIZONTAL_ALIGNMENT_CENTER)
-	gate_detail_name = _mk_label(det, "", Vector2(108, 10), Vector2(276, 50), 18, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
-	(gate_detail_name as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	(gate_detail_name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	gate_detail_boss = _mk_label(det, "", Vector2(108, 64), Vector2(276, 24), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	gate_detail_info = _mk_label(det, "", Vector2(20, 106), Vector2(360, 22), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	var div: ColorRect = ColorRect.new()
-	div.position = Vector2(20, 136)
-	div.size = Vector2(360, 1)
-	div.color = Color(CYAN.r, CYAN.g, CYAN.b, 0.22)
-	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	det.add_child(div)
-	diff_btn = _mk_button(det, "DIFFICULTY: NORMAL", Vector2(20, 148), Vector2(360, 44), 15, Callable(self, "_on_difficulty"))
-	endless_btn = _mk_button(det, "ENDLESS: OFF", Vector2(20, 200), Vector2(174, 40), 12, Callable(self, "_on_endless"))
-	rush_btn = _mk_button(det, "BOSS RUSH: OFF", Vector2(206, 200), Vector2(174, 40), 12, Callable(self, "_on_rush"))
-	ng_btn = _mk_button(det, "NEW GAME+: LOCKED", Vector2(20, 248), Vector2(360, 38), 12, Callable(self, "_on_ng_plus"))
-	enter_btn = _mk_button(det, "ENTER GATE", Vector2(20, 300), Vector2(360, 88), 27, Callable(self, "_on_enter"), Color(0.05, 0.24, 0.36, 0.96))
-	enter_btn.add_theme_color_override("font_color", Color(0.82, 0.97, 1.0))
-	_mk_button(det, "CHALLENGES", Vector2(20, 402), Vector2(174, 42), 13, Callable(self, "_open_panel").bind("challenges"))
-	_mk_button(det, "CREDITS", Vector2(206, 402), Vector2(174, 42), 13, Callable(self, "_open_panel").bind("credits"))
-	gate_detail_note = _mk_label(det, "", Vector2(20, 452), Vector2(360, 90), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	(gate_detail_note as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	(gate_detail_note as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	# center hub hints
-	_mk_label(menu_root, "HUB  ·  drag here to walk", Vector2(440, 86), Vector2(404, 24), 11, Color(0.5, 0.66, 0.82), HORIZONTAL_ALIGNMENT_CENTER)
-	hub_near_label = _mk_label(menu_root, "", Vector2(440, 606), Vector2(404, 34), 16, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-	menu_toast_label = _mk_label(menu_root, "", Vector2(330, 624), Vector2(620, 30), 14, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, Color(0.5, 0.66, 0.82), HORIZONTAL_ALIGNMENT_CENTER)
+	hub_say_label = _mk_label(menu_root, "", Vector2(300, 548), Vector2(760, 56), 15, Color(0.93, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	hub_say_label.modulate.a = 0.0
+	hub_near_label = _mk_label(menu_root, "", Vector2(300, 606), Vector2(760, 28), 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	menu_toast_label = _mk_label(menu_root, "", Vector2(330, 630), Vector2(620, 24), 12, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_toast_label.modulate.a = 0.0
 
 	# bottom navigation
@@ -512,6 +498,54 @@ func _build_modal() -> void:
 	panel_host.size = Vector2(1000, 560)
 	panel_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modal_root.add_child(panel_host)
+
+	# GATES (gate menu overlay: opened by the GATES button, X closes back to the plaza)
+	var p_gates: Panel = _panel_shell("gates", "GATE MENU")
+	var gate_names: Array = ["E  ·  GOBLIN GATE", "D  ·  ICE GATE", "C  ·  FIRE GATE", "B  ·  SHADOW GATE", "A  ·  STORM GATE", "S  ·  ECLIPSE GATE", "S+  ·  MONARCH'S TRIAL"]
+	var gn: int = main.GATES.size() if main != null else 7
+	for i in range(gn):
+		var nm: String = str(gate_names[i]) if i < gate_names.size() else "GATE %d" % (i + 1)
+		var gb: Button = _mk_button(p_gates, nm, Vector2(24.0, 68.0 + float(i) * 62.0), Vector2(392, 56), 17, Callable(self, "_on_gate_select").bind(i), Color(0.045, 0.07, 0.11, 0.95))
+		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		gate_btns.append(gb)
+	_mk_label(p_gates, "Tap a gate above, or walk your hunter to its portal in the plaza.", Vector2(24, 504), Vector2(392, 44), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_detail_rank = _mk_label(p_gates, "E", Vector2(444, 64), Vector2(110, 100), 76, CYAN, HORIZONTAL_ALIGNMENT_CENTER)
+	gate_detail_name = _mk_label(p_gates, "", Vector2(560, 68), Vector2(412, 50), 18, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(gate_detail_name as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	(gate_detail_name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gate_detail_boss = _mk_label(p_gates, "", Vector2(560, 120), Vector2(412, 24), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_detail_info = _mk_label(p_gates, "", Vector2(452, 166), Vector2(520, 22), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var div: ColorRect = ColorRect.new()
+	div.position = Vector2(452, 192)
+	div.size = Vector2(520, 1)
+	div.color = Color(CYAN.r, CYAN.g, CYAN.b, 0.22)
+	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p_gates.add_child(div)
+	diff_btn = _mk_button(p_gates, "DIFFICULTY: NORMAL", Vector2(452, 200), Vector2(520, 44), 15, Callable(self, "_on_difficulty"))
+	endless_btn = _mk_button(p_gates, "ENDLESS: OFF", Vector2(452, 250), Vector2(254, 42), 12, Callable(self, "_on_endless"))
+	rush_btn = _mk_button(p_gates, "BOSS RUSH: OFF", Vector2(718, 250), Vector2(254, 42), 12, Callable(self, "_on_rush"))
+	ng_btn = _mk_button(p_gates, "NEW GAME+: LOCKED", Vector2(452, 298), Vector2(520, 40), 12, Callable(self, "_on_ng_plus"))
+	enter_btn = _mk_button(p_gates, "ENTER GATE", Vector2(452, 346), Vector2(520, 86), 27, Callable(self, "_on_enter"), Color(0.05, 0.24, 0.36, 0.96))
+	enter_btn.add_theme_color_override("font_color", Color(0.82, 0.97, 1.0))
+	_mk_button(p_gates, "CHALLENGES", Vector2(452, 440), Vector2(254, 42), 13, Callable(self, "_open_panel").bind("challenges"))
+	_mk_button(p_gates, "CREDITS", Vector2(718, 440), Vector2(254, 42), 13, Callable(self, "_open_panel").bind("credits"))
+	gate_detail_note = _mk_label(p_gates, "", Vector2(452, 488), Vector2(520, 60), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	(gate_detail_note as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(gate_detail_note as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	# ACTIVITY HUB (idle rewards; replaced the daily login gift)
+	var p_act: Panel = _panel_shell("activity", "ACTIVITY HUB")
+	_mk_label(p_act, "Time away turns into gold and EXP. Capped at 3 days.", Vector2(30, 64), Vector2(940, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var act_box: Panel = _mk_panel(p_act, Vector2(130, 96), Vector2(740, 258), 0.72, Color(0.3, 0.8, 1.0, 0.25))
+	_mk_label(act_box, "TIME ACCUMULATED", Vector2(0, 16), Vector2(740, 22), 13, TEXT_DIM)
+	act_time_label = _mk_label(act_box, "0m", Vector2(0, 40), Vector2(740, 74), 56, Color(0.72, 0.95, 1.0))
+	act_bar = _mk_bar(act_box, Vector2(120, 128), Vector2(500, 18), Color(0.4, 0.85, 1.0))
+	act_reward_label = _mk_label(act_box, "", Vector2(0, 156), Vector2(740, 34), 24, GOLD)
+	act_cap_label = _mk_label(act_box, "20 gold + 10 EXP an hour  ·  up to 3 days", Vector2(0, 202), Vector2(740, 24), 12, TEXT_DIM)
+	act_claim_btn = _mk_button(p_act, "CLAIM REWARD", Vector2(300, 378), Vector2(400, 70), 22, Callable(self, "_on_activity_claim"), Color(0.18, 0.14, 0.04, 0.95))
+	act_claim_btn.add_theme_color_override("font_color", GOLD)
+	act_info_label = _mk_label(p_act, "Every hour you are away pays out here, up to three days. The Activity Hub replaced the old daily login gift.", Vector2(60, 462), Vector2(880, 56), 12, TEXT_DIM)
+	(act_info_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	# CHARACTER
 	var p_char: Panel = _panel_shell("character", "CHARACTER")
@@ -916,6 +950,11 @@ func show_hud() -> void:
 	quest_root.visible = false
 	joy_id = -1
 	joy_knob = Vector2.ZERO
+	look_id = -1
+	hub_rot_id = -1
+	say_t = 0.0
+	if hub_say_label != null:
+		hub_say_label.modulate.a = 0.0
 	vig_damage = 0.0
 	if vig_mat != null:
 		vig_mat.set_shader_parameter("damage", 0.0)
@@ -1015,8 +1054,28 @@ func refresh_menu() -> void:
 			hub_near_label.text = Lang.t("LOCKED PORTAL")
 		else:
 			hub_near_label.text = ""
+	if activity_btn != null:
+		var rdy: bool = main.activity_ready() and (main.activity_seconds() >= 45.0 or not bool(s.get("activity_claimed_once", false)))
+		activity_btn.text = Lang.t("ACTIVITY  !" if rdy else "ACTIVITY")
 	refresh_settings()
 	refresh_panels()
+
+func _refresh_activity() -> void:
+	if main == null or act_time_label == null:
+		return
+	var sec: float = main.activity_seconds()
+	var r: Dictionary = main.activity_reward()
+	var total_min: int = int(sec / 60.0)
+	var h: int = total_min / 60
+	var m: int = total_min % 60
+	act_time_label.text = Lang.t("%dh %02dm" % [h, m]) if h > 0 else Lang.t("%dm" % m)
+	if act_bar != null:
+		act_bar.set_values(clamp(sec, 0.0, 259200.0), 259200.0, "")
+	act_reward_label.text = Lang.t("+%d GOLD   ·   +%d EXP" % [int(r["gold"]), int(r["xp"])])
+	if act_claim_btn != null:
+		var ok: bool = main.activity_ready()
+		act_claim_btn.disabled = not ok
+		act_claim_btn.text = Lang.t("CLAIM REWARD" if ok else "COME BACK LATER")
 
 func _walk_lang(n: Node, ar: bool) -> void:
 	if n is Control:
@@ -1245,6 +1304,7 @@ func refresh_panels() -> void:
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
+	_refresh_activity()
 	refresh_settings()
 
 # ---------------- ACTIONS ----------------
@@ -1283,10 +1343,39 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_options")
 
 func _close_panels() -> void:
+	var was_gates: bool = panels.has("gates") and (panels["gates"] as Control).visible
 	for k in panels.keys():
 		(panels[k] as Control).visible = false
 	if modal_root != null:
 		modal_root.visible = false
+	if was_gates:
+		print("[GATES] GATES_CLOSE")
+
+func _on_gates_btn() -> void:
+	if menu_shield > 0.0 or main == null:
+		return
+	if main.state != "menu":
+		return
+	print("[GATES] GATES_MENU")
+	_open_panel("gates")
+
+func _on_hub_rotate() -> void:
+	if main != null:
+		main.hub_tap_rotate()
+
+func _on_activity_claim() -> void:
+	if main == null:
+		return
+	if main.activity_claim():
+		refresh_menu()
+		refresh_panels()
+
+func hub_say(who: String, role: String, line: String) -> void:
+	if hub_say_label == null:
+		return
+	hub_say_label.text = "%s  ·  %s\n\"%s\"" % [who, role, line]
+	say_t = 4.4
+	hub_say_label.modulate.a = 1.0
 
 func _on_gate_select(i: int) -> void:
 	if menu_shield > 0.0:
@@ -1713,6 +1802,10 @@ func _process(delta: float) -> void:
 	if banner_t > 0.0:
 		banner_t -= delta
 		wave_label.modulate.a = clamp(banner_t / 0.5, 0.0, 1.0)
+	if say_t > 0.0:
+		say_t -= delta
+		if hub_say_label != null and menu_root != null and menu_root.visible:
+			hub_say_label.modulate.a = clamp(say_t / 0.7, 0.0, 1.0)
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast_label.modulate.a = clamp(toast_t / 0.6, 0.0, 1.0)
@@ -1801,25 +1894,36 @@ func _input(event: InputEvent) -> void:
 	if main.state == "menu":
 		if modal_root.visible or rankup_active or (ending_root != null and ending_root.visible):
 			hub_drag_id = -1
+			hub_rot_id = -1
 			main.set_hub_move(Vector2.ZERO)
 			return
 		if event is InputEventScreenTouch:
 			var st0: InputEventScreenTouch = event
 			var p0: Vector2 = _logical(st0.position)
 			if st0.pressed:
-				if hub_drag_id == -1 and p0.x > 440.0 and p0.x < 840.0 and p0.y > 84.0 and p0.y < 646.0:
+				if hub_drag_id == -1 and p0.x > 280.0 and p0.x < 1060.0 and p0.y > 66.0 and p0.y < 644.0:
 					hub_drag_id = st0.index
 					hub_drag_origin = p0
 					main.set_hub_move(Vector2.ZERO)
-			elif st0.index == hub_drag_id:
-				hub_drag_id = -1
-				main.set_hub_move(Vector2.ZERO)
+				elif hub_rot_id == -1 and hub_drag_id != -1:
+					hub_rot_id = st0.index
+					hub_rot_last = p0
+			else:
+				if st0.index == hub_drag_id:
+					hub_drag_id = -1
+					main.set_hub_move(Vector2.ZERO)
+				elif st0.index == hub_rot_id:
+					hub_rot_id = -1
 		elif event is InputEventScreenDrag:
 			var sd0: InputEventScreenDrag = event
 			if sd0.index == hub_drag_id:
 				var p1: Vector2 = _logical(sd0.position)
 				var d0: Vector2 = (p1 - hub_drag_origin) / 70.0
 				main.set_hub_move(d0.limit_length(1.0))
+			elif sd0.index == hub_rot_id:
+				var p2: Vector2 = _logical(sd0.position)
+				main.add_hub_rot(p2.x - hub_rot_last.x)
+				hub_rot_last = p2
 		return
 	if main.state != "gate":
 		return
@@ -1854,6 +1958,10 @@ func _touch_down(index: int, pos: Vector2) -> void:
 		joy_knob = Vector2.ZERO
 		main.set_joy(Vector2.ZERO)
 		return
+	if look_id == -1 and index != joy_id and pos.x > 336.0 and pos.x < 1040.0 and pos.y > 60.0 and pos.y < 586.0:
+		look_id = index
+		look_last = pos
+		return
 	if main.player == null or not main.player.alive:
 		return
 	if pos.distance_to(Vector2(1150, 600)) < 92.0:
@@ -1878,9 +1986,17 @@ func _touch_drag(index: int, pos: Vector2) -> void:
 			d = d.normalized() * 78.0
 		joy_knob = d
 		main.set_joy(Vector2(d.x, d.y) / 78.0)
+		return
+	if index == look_id:
+		var dl: Vector2 = pos - look_last
+		look_last = pos
+		if dl.length() > 0.01:
+			main.add_camera_look(dl.x, dl.y)
 
 func _touch_up(index: int) -> void:
 	if index == joy_id:
 		joy_id = -1
 		joy_knob = Vector2.ZERO
 		main.set_joy(Vector2.ZERO)
+	if index == look_id:
+		look_id = -1

@@ -101,10 +101,24 @@ tap_d 861 349
 sleep 1
 shot 01-menu 0
 
-# Enter gate (button center at design 640,398); retry if the first tap is swallowed
+# Open the gate menu overlay with the bottom-right GATES button (design 1180,568)
+GM_TRIES=0
+while [ "$GM_TRIES" -lt 6 ]; do
+  tap_d 1180 568
+  for i in $(seq 1 6); do
+    sleep 1
+    dump_log
+    if mark "GATES] GATES_MENU"; then break 2; fi
+  done
+  GM_TRIES=$((GM_TRIES + 1))
+done
+sleep 1
+shot 01b-gate-menu 0
+
+# Enter gate (ENTER GATE in the overlay at design 852,479); retry if the first tap is swallowed
 ENTER_TRIES=0
 while [ "$ENTER_TRIES" -lt 6 ]; do
-  tap_d 1050 426
+  tap_d 852 479
   for i in $(seq 1 8); do
     sleep 1
     dump_log
@@ -220,6 +234,8 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   sleep 0.3
   # exercise dodge so its marker is checked
   if [ $((ITER % 7)) -eq 0 ]; then tap_d 1002 652; sleep 0.2; fi
+  # drag in the middle of the screen to turn the camera (touch look)
+  if [ "$ITER" -eq 4 ]; then swipe_d 700 300 810 330 400; sleep 0.3; fi
   # move in a slow rotating pattern so the hunter sweeps the arena
   if [ $((ITER % 4)) -eq 1 ]; then
     DIR=$(( (ITER / 4) % 4 ))
@@ -262,8 +278,12 @@ if mark "GATES] GATE_CLEAR"; then
   fi
   shot 09b-hub 0
   sleep 1
-  # walkable hub: drag in the middle of the menu to walk the hunter
-  swipe_d 640 360 640 300 500
+  # walkable hub: drag in the middle of the menu to walk the hunter (toward the chatting hunters)
+  swipe_d 640 360 500 420 700
+  sleep 1
+  dump_log
+  # VIEW button turns the lobby camera
+  tap_d 1234 90
   sleep 1
   # codex panel open/close (bottom nav CODEX)
   tap_d 718 680
@@ -290,10 +310,25 @@ if mark "GATES] GATE_CLEAR"; then
   shot 09b1-gear 0
   tap_d 1102 124
   sleep 1
-  shot 09d-hub-clean 0
-  # trial gate is locked on a fresh save
-  tap_d 232 556
+  # activity hub: open, claim the idle reward, close
+  tap_d 1180 471
+  sleep 2
+  shot 09f-activity 0
+  tap_d 640 509
   sleep 1
+  dump_log
+  tap_d 1102 124
+  sleep 1
+  # gate menu overlay: GATES opens it, the 7th gate is locked on a fresh save, X closes it
+  tap_d 1180 568
+  sleep 2
+  tap_d 360 558
+  sleep 1
+  dump_log
+  tap_d 1102 124
+  sleep 1
+  dump_log
+  shot 09d-hub-clean 0
   # settings: switch to Arabic, screenshot, switch back
   tap_d 1186 680
   sleep 2
@@ -304,9 +339,11 @@ if mark "GATES] GATE_CLEAR"; then
   sleep 1
   tap_d 1102 124
   sleep 1
-  # start the daily challenge from the menu
-  tap_d 957 505
-  sleep 1
+  # start the daily challenge from the gate menu: GATES -> CHALLENGES -> START
+  tap_d 1180 568
+  sleep 2
+  tap_d 719 551
+  sleep 2
   tap_d 987 223
   for i in $(seq 1 15); do
     sleep 1
@@ -367,6 +404,12 @@ check elite_kill "GATES] ELITE_KILL"
 check assassin "GATES] ASSASSIN"
 check wraith "GATES] WRAITH"
 check hub_walk "GATES] HUB_WALK"
+check gates_menu "GATES] GATES_MENU"
+check gates_close "GATES] GATES_CLOSE"
+check cam_look "GATES] CAM_LOOK"
+check hub_rotate "GATES] HUB_ROTATE"
+check npc_talk "GATES] NPC_TALK"
+check activity_claim "GATES] ACTIVITY_CLAIM"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then
