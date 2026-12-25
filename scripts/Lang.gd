@@ -1,0 +1,563 @@
+extends RefCounted
+
+# Localization for GATES: English (default) and Arabic (right-to-left).
+# t()/line() translate any visible text: exact dictionary first, then numbered regex rules.
+
+static var lang: String = "en"
+static var _rx: Array = []
+static var _theme: Theme = null
+
+static func is_ar() -> bool:
+	return lang == "ar"
+
+static var _cache: Dictionary = {}
+
+static func set_lang(l: String) -> void:
+	lang = "ar" if str(l) == "ar" else "en"
+	_cache.clear()
+
+const D: Dictionary = {
+	# ----- menu -----
+	"SHADOW MONARCH SYSTEM": "نظام ملك الظلال",
+	"E  GOBLIN": "E  غوبلن",
+	"D  ICE": "D  الجليد",
+	"C  FIRE": "C  النار",
+	"B  SHADOW": "B  الظل",
+	"A  STORM": "A  العاصفة",
+	"S  ECLIPSE": "S  الكسوف",
+	"S+ TRIAL": "S+ المحاكمة",
+	"S+ LOCKED": "S+ مقفلة",
+	"ENTER GATE": "ادخل البوابة",
+	"DIFFICULTY: NORMAL": "الصعوبة: عادي",
+	"ENDLESS: OFF": "اللانهائي: إيقاف",
+	"BOSS RUSH: OFF": "هجوم الزعماء: إيقاف",
+	"NEW GAME+: LOCKED": "نيو جيم+: مقفل",
+	"NEW GAME+: OFF": "نيو جيم+: إيقاف",
+	"CHARACTER": "الشخصية",
+	"GEAR": "العتاد",
+	"SQUAD": "الفرقة",
+	"SKILLS": "المهارات",
+	"ACHIEVEMENTS": "الإنجازات",
+	"SETTINGS": "الإعدادات",
+	"DAILY QUESTS": "المهام اليومية",
+	"BOARD >": "اللوحة >",
+	"CLAIM REWARD": "استلم المكافأة",
+	"CODEX": "الموسوعة",
+	"OPTIONS": "الخيارات",
+	"CREDITS": "الفريق",
+	"DAILY CHALLENGE": "تحدي اليوم",
+	"DAILY CHALLENGE - CLEARED": "تحدي اليوم - مكتمل",
+	"WEEKLY CHALLENGE": "تحدي الأسبوع",
+	"WEEKLY CHALLENGE - CLEARED": "تحدي الأسبوع - مكتمل",
+	"THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE": "المحاكمة تفتح بعد النهاية - نظّف بوابة الرتبة S",
+	"Daily hint:": "تلميح اليوم:",
+	# gate + boss names
+	"E-RANK GOBLIN GATE": "بوابة غوبلن رتبة E",
+	"D-RANK ICE GATE": "بوابة الجليد رتبة D",
+	"C-RANK FIRE GATE": "بوابة النار رتبة C",
+	"B-RANK SHADOW GATE": "بوابة الظل رتبة B",
+	"A-RANK STORM GATE": "بوابة العاصفة رتبة A",
+	"S-RANK ECLIPSE GATE": "بوابة الكسوف رتبة S",
+	"S+ MONARCH'S TRIAL": "محاكمة الملك S+",
+	"Goblin Chief": "زعيم الغوبلن",
+	"Frost Warden": "حارس الصقيع",
+	"Flame Behemoth": "وحش اللهب",
+	"Shadow Monarch's Echo": "صدى ملك الظلال",
+	"Storm Sovereign": "سيّد العاصفة",
+	"Eclipse Monarch": "ملك الكسوف",
+	"The First Monarch": "الملك الأول",
+	"Goblin Chief Shadow": "ظل زعيم الغوبلن",
+	"Frost Warden Shadow": "ظل حارس الصقيع",
+	"Flame Behemoth Shadow": "ظل وحش اللهب",
+	"Shadow Monarch's Echo Shadow": "ظل صدى ملك الظلال",
+	"Storm Sovereign Shadow": "ظل سيّد العاصفة",
+	"Eclipse Monarch Shadow": "ظل ملك الكسوف",
+	"The First Monarch Shadow": "ظل الملك الأول",
+	# difficulty and toggles
+	"NORMAL": "عادي",
+	"HARD": "صعب",
+	"NIGHTMARE": "كابوس",
+	"ON": "تشغيل",
+	"OFF": "إيقاف",
+	"GLOW": "التوهج",
+	"SHADOWS": "الظلال",
+	"PARTICLES": "الجسيمات",
+	"SCREEN SHAKE": "اهتزاز الشاشة",
+	"DAMAGE NUMBERS": "أرقام الضرر",
+	"AUTO QUALITY": "جودة تلقائية",
+	"VIBRATION": "اهتزاز الهاتف",
+	"GLOW: ON": "التوهج: تشغيل",
+	"SHADOWS: ON": "الظلال: تشغيل",
+	"PARTICLES: ON": "الجسيمات: تشغيل",
+	"SCREEN SHAKE: ON": "اهتزاز الشاشة: تشغيل",
+	"DAMAGE NUMBERS: ON": "أرقام الضرر: تشغيل",
+	"AUTO QUALITY: ON": "جودة تلقائية: تشغيل",
+	"VIBRATION: ON": "اهتزاز الهاتف: تشغيل",
+	# ----- panels -----
+	"HUNTER": "الصياد",
+	"SPARE GEAR": "عتاد احتياطي",
+	"SELECT NEXT": "التالي",
+	"EQUIP SELECTED": "جهّز المحدد",
+	"SELL SELECTED": "بِع المحدد",
+	"FORGE SELECTED": "طوّر المحدد",
+	"FORGED +5 (MAX)": "مطوّر +5 (أقصى)",
+	"WEAPON": "سلاح",
+	"ARMOR": "درع",
+	"ACC": "إكسسوار",
+	"ACCESSORY": "إكسسوار",
+	"SELECTED": "المحدد",
+	"SHADOW SQUAD": "فرقة الظلال",
+	"UPGRADE SELECTED": "ارفع المحدد",
+	"EVOLVE SELECTED": "ارتقِ بالمحدد",
+	"ACTIVE / REST": "نشط / راحة",
+	"UPGRADE SQUAD": "رقِّ الفرقة",
+	"UPGRADE": "ترقية",
+	"[ SYSTEM ]  Skill ledger - upgrade with gold": "[ النظام ]  سجل المهارات - طوّرها بالذهب",
+	"[ SYSTEM ]  Three objectives each day - clear them for the daily reward": "[ النظام ]  ثلاثة أهداف كل يوم - أكملها لتحصل على مكافأة اليوم",
+	"EGG LOG": "سجل البيض",
+	"EGGS 0/316": "البيض 0/316",
+	"EGG LOG 0/316": "سجل البيض 0/316",
+	"STORY": "القصة",
+	"PROFILE": "الملف",
+	"FEEL & PERFORMANCE": "الإحساس والأداء",
+	"FPS CAP: 60": "حد الإطارات: 60",
+	"Auto quality drops to LOW when the frame rate stays under 23 FPS.": "الجودة التلقائية تنزل إلى منخفضة إذا نزل معدل الإطارات تحت 23.",
+	"CONTROLS": "التحكم",
+	"GRAPHICS & CONTROLS": "الرسوميات والتحكم",
+	"QUALITY PRESET": "إعداد الجودة",
+	"LOW": "منخفضة",
+	"MEDIUM": "متوسطة",
+	"HIGH": "عالية",
+	"LOW: glow, shadows and particles off, 65% resolution, least uniforms.": "منخفضة: إيقاف التوهج والظلال والجسيمات، دقة 65%، أقل أحمال.",
+	"EFFECTS": "المؤثرات",
+	"RESOLUTION": "الدقة",
+	"RESET SAVE": "إعادة ضبط الحفظ",
+	"TAP AGAIN TO RESET": "اضغط مرة ثانية للضبط",
+	"BACKUP SAVE": "نسخة احتياطية",
+	"RESTORE BACKUP": "استرجاع النسخة",
+	"TAP AGAIN TO RESTORE": "اضغط مرة ثانية للاسترجاع",
+	"CAMERA": "الكاميرا",
+	"THIRD PERSON": "من الخلف",
+	"FIRST PERSON": "من الأمام",
+	"FP VIEW: BLADE": "عرض السلاح: نصل",
+	"FP VIEW: CLEAN": "عرض السلاح: نظيف",
+	"FIELD OF VIEW": "مجال الرؤية",
+	"AUDIO": "الصوت",
+	"SFX VOLUME": "صوت المؤثرات",
+	"MUSIC VOLUME": "الموسيقى",
+	"LANGUAGE: ARABIC": "اللغة: العربية",
+	"LANGUAGE: ENGLISH": "اللغة: الإنجليزية",
+	"GATES v2.2   Changes save to your phone the moment you tap them.": "GATES v2.2   التغييرات تُحفظ على هاتفك لحظة الضغط.",
+	# ----- overlays -----
+	"PAUSED": "إيقاف مؤقت",
+	"The gate waits for you.": "البوابة تنتظرك.",
+	"RESUME": "استمرار",
+	"ABANDON GATE": "انسحب من البوابة",
+	"Abandoning returns you to the hub with no rewards.": "الانسحاب يعيدك للقاعدة بدون مكافآت.",
+	"[ SYSTEM ]": "[ النظام ]",
+	"R A N K   U P": "ارتفاع الرتبة",
+	"REWARD: +1 STAT POINT": "المكافأة: +1 نقطة قوة",
+	"tap to continue": "اضغط للمتابعة",
+	"DAILY QUEST COMPLETE": "اكتملت مهام اليوم",
+	"CLAIM": "استلام",
+	"[ SYSTEM ]  LEVEL UP": "[ النظام ]  مستوى جديد",
+	"+1 stat point  -  full restore": "+1 نقطة قوة  -  استرجاع كامل",
+	"GATE CLEARED": "تم تنظيف البوابة",
+	"RETURN TO HUB": "العودة للقاعدة",
+	"YOU FELL": "سقطت",
+	"The gate pushed you back.\nGear and level are safe.": "البوابة أرجعتك للخلف.\nعتادك ومستواك في أمان.",
+	"THE SYSTEM ACKNOWLEDGES ITS MONARCH": "النظام يعترف بملكه",
+	"FINAL CHAPTER  -  ECLIPSE THRONE CLEARED": "الفصل الأخير  -  عرش الكسوف انتهى",
+	"CONTINUE": "متابعة",
+	# ----- HUD / controls -----
+	"ATK": "هجوم",
+	"DODGE": "مراوغة",
+	"ARISE": "انهض",
+	"extract the shadow": "استخرج الظل",
+	"ULT": "قدرة",
+	"READY": "جاهزة",
+	"HAND": "يد",
+	"VEIL": "حجاب",
+	"DASH": "اندفاع",
+	"RAGE": "غضب",
+	"RUSH": "وابل",
+	"DOMAIN": "سيادة",
+	"ORDER": "أمر",
+	"MAX": "أقصى",
+	# ----- toasts and banners -----
+	"BOSS DOWN": "سقط الزعيم",
+	"BOSS ENRAGED": "الزعيم استشاط غضباً",
+	"MONARCH'S WRATH": "غضب الملك",
+	"SHADOWS, STRIKE": "أيها الظلال، اهجموا",
+	"NEW GAME+ OFF": "نيو جيم+ إيقاف",
+	"CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+": "نظّف بوابة الرتبة S لفتح نيو جيم+",
+	"Lesson complete - the gate is yours": "انتهى الدرس - البوابة لك",
+	"Already forged to +5": "مطوّر إلى +5 بالفعل",
+	"3 shadows active - rest one first": "3 ظلال نشطة - أرِح واحداً أولاً",
+	"Squad command is maxed": "قيادة الفرقة في أقصى مستوى",
+	"Backup saved": "تم حفظ نسخة احتياطية",
+	"No backup found": "لا توجد نسخة احتياطية",
+	"Backup restored": "تم استرجاع النسخة",
+	"AUTO QUALITY: LOW": "الجودة التلقائية: منخفضة",
+	"No shadows yet.\nFell a gate boss, then tap ARISE to extract its shadow.": "لا توجد ظلال بعد.\nأسقط زعيم بوابة ثم اضغط انهض لتستخرج ظله.",
+	"Fully evolved": "وصل لأقصى تطور",
+	"No spare gear. Drops you do not equip land here.": "لا يوجد عتاد احتياطي. الغنائم التي لا تجهزها تصل هنا.",
+	"Shadow Ascendant": "صعود الظل",
+	"Evolve a shadow.": "طوّر ظلاً.",
+	"Perfected Shadow": "ظل مكتمل",
+	"Raise a shadow to its final form.": "ارفع ظلاً إلى شكله الأخير.",
+	"Challenger": "المتحدي",
+	"Clear the daily challenge.": "اكمل تحدي اليوم.",
+	"Weekly Legend": "أسطورة الأسبوع",
+	"Clear the weekly challenge.": "اكمل تحدي الأسبوع.",
+	# curses
+	"FRAGILE": "هش",
+	"you take +20% damage": "تتلقى +20% ضرر",
+	"SWARM": "حشد",
+	"+1 enemy in every wave": "عدو إضافي في كل موجة",
+	"FRENZY": "جنون",
+	"enemies move +18% faster": "الأعداء أسرع بـ18%",
+	"ONSLAUGHT": "هجوم شرس",
+	"boss skills cool down 20% faster": "مهارات الزعيم تبرد أسرع بـ20%",
+	"LEECH": "مصّاصة",
+	"floor-clear healing is halved": "شفاء إنهاء الطابق ينخفض للنصف",
+	# challenge modifiers
+	"GLASS CANNON": "مدفع زجاجي",
+	"you have 30% less health": "صحتك أقل بـ30%",
+	"BRUTAL": "وحشي",
+	"enemies hit 25% harder": "الأعداء يضربون أقوى بـ25%",
+	"IRON HIDE": "جلد حديدي",
+	"enemies have 30% more health": "الأعداء صحتهم أكثر بـ30%",
+	"HUNTER'S FURY": "غضب الصياد",
+	"you deal 30% more damage": "ضررك أعلى بـ30%",
+	"SWIFT": "سريع",
+	"skill cooldowns 25% faster": "تبريد المهارات أسرع بـ25%",
+	"GOLD RUSH": "حمى الذهب",
+	"gold rewards +70%": "مكافآت الذهب +70%",
+	"STONE SKIN": "جلد حجري",
+	"you take 20% less damage": "تتلقى ضرر أقل بـ20%",
+	# equipment names and rarities
+	"Iron Blade": "نصل حديدي",
+	"Hunter Edge": "حد الصياد",
+	"Shadow Fang": "ناب الظل",
+	"Moonlight Blade": "نصل ضوء القمر",
+	"Monarch's Judgment": "حكم الملك",
+	"Leather Vest": "سترة جلدية",
+	"Chain Guard": "درع سلاسل",
+	"Night Armor": "درع الليل",
+	"Dragonhide": "جلد تنين",
+	"Monarch's Mantle": "عباءة الملك",
+	"Copper Ring": "خاتم نحاسي",
+	"Agate Charm": "تميمة عقيق",
+	"Ghost Pendant": "قلادة شبح",
+	"Star Earring": "حلق نجمة",
+	"Monarch's Seal": "ختم الملك",
+	"Common": "عادي",
+	"Uncommon": "غير شائع",
+	"Rare": "نادر",
+	"Epic": "ملحمي",
+	"Legendary": "أسطوري",
+	"IRON": "حديد",
+	"STEEL": "فولاذ",
+	"ARCANE": "سحري",
+	"DRAGON": "تنين",
+	"MONARCH": "ملكي",
+	# skills
+	"Ruler's Hand": "يد الحاكم",
+	"Stealth": "اختفاء",
+	"Dash": "اندفاع",
+	"Bloodlust": "شهوة الدم",
+	"Dagger Rush": "وابل الخناجر",
+	"Monarch's Domain": "سيادة الملك",
+	"Shadow Command": "أمر الظلال",
+	"Pulls nearby enemies toward you and deals damage. Bigger reach and damage each level.": "يجذب الأعداء القريبين نحوك ويسبب ضرراً. المدى والضرر يزيدان كل مستوى.",
+	"Vanish; enemies lose track of you. Longer each level.": "تختفي فتضيع الأعداء أثرك. المدة تزيد كل مستوى.",
+	"Blink forward, untouchable, cutting enemies in the path. Longer and stronger each level.": "اندفاع أمامي بلا لمس تقطع الأعداء في الطريق. أطول وأقوى كل مستوى.",
+	"Enemies flee in fear, slow down and take bonus damage. Longer and stronger each level.": "الأعداء يهربون خوفاً ويبطؤون ويتلقون ضرراً إضافياً. أطول وأقوى كل مستوى.",
+	"Hurl a fan of flying daggers. More daggers and damage each level.": "تقذف مروحة خناجر طائرة. خناجر وضرر أكثر كل مستوى.",
+	"A dark field that slows and burns enemies inside. Wider and stronger each level.": "حقل مظلم يبطئ ويحرق الأعداء بداخله. أوسع وأقوى كل مستوى.",
+	"Command every shadow to strike: they leap onto enemies, hit harder and move faster for a few seconds. Also staggers enemies near you.": "تأمر كل الظلال بالهجوم: تقفز على الأعداء وتضرب أقوى وتتحرك أسرع لثوانٍ. وترنح الأعداء القريبين منك.",
+	# quests
+	"Clear 1 gate": "نظّف بوابة واحدة",
+	"Defeat 10 enemies": "اهزم 10 أعداء",
+	"Land 5 critical hits": "اضرب 5 ضربات حاسمة",
+	"Use 5 skills": "استخدم 5 مهارات",
+	"Dodge 4 times": "راوغ 4 مرات",
+	"Extract a shadow from a boss": "استخرج ظلاً من زعيم",
+	"Earn 120 gold in gates": "اكسب 120 ذهب في البوابات",
+	"Reach a 12-hit combo": "اوصل كومبو 12 ضربة",
+	"Upgrade a skill, shadow or squad": "طوّر مهارة أو ظلاً أو الفرقة",
+	"Daily quests load on the next hub visit.": "تُحمَّل مهام اليوم في الزيارة القادمة للقاعدة.",
+	"Reward claimed today. Come back tomorrow.": "استلمت مكافأة اليوم. عُد غداً.",
+	"All done - tap CLAIM REWARD.": "انتهى الكل - اضغط استلم المكافأة.",
+	"All eggs found.": "تم إيجاد كل البيض.",
+	# achievements
+	"First Blood": "أول دم",
+	"Defeat your first enemy.": "اهزم أول عدو لك.",
+	"Centurion": "المئوي",
+	"Defeat 100 enemies.": "اهزم 100 عدو.",
+	"Goblin Slayer": "قاتل الغوبلن",
+	"Clear the E-rank gate.": "نظّف بوابة رتبة E.",
+	"Icebreaker": "كاسر الجليد",
+	"Clear the D-rank gate.": "نظّف بوابة رتبة D.",
+	"Firewalker": "ماشي النار",
+	"Clear the C-rank gate.": "نظّف بوابة رتبة C.",
+	"Shadowfall": "سقوط الظل",
+	"Clear the B-rank gate.": "نظّف بوابة رتبة B.",
+	"Stormbringer": "جالب العاصفة",
+	"Clear the A-rank gate.": "نظّف بوابة رتبة A.",
+	"Eclipse": "الكسوف",
+	"Clear the S-rank gate.": "نظّف بوابة رتبة S.",
+	"Arise": "انهض",
+	"Extract your first shadow.": "استخرج أول ظل لك.",
+	"Squad Leader": "قائد الفرقة",
+	"Extract 3 shadows.": "استخرج 3 ظلال.",
+	"Rising Hunter": "صياد صاعد",
+	"Reach level 5.": "اوصل المستوى 5.",
+	"Elite Hunter": "صياد نخبة",
+	"Reach level 10.": "اوصل المستوى 10.",
+	"D-Rank Hunter": "صياد رتبة D",
+	"Reach hunter rank D.": "اوصل رتبة الصياد D.",
+	"B-Rank Hunter": "صياد رتبة B",
+	"Reach hunter rank B.": "اوصل رتبة الصياد B.",
+	"S-Rank Hunter": "صياد رتبة S",
+	"Reach hunter rank S.": "اوصل رتبة الصياد S.",
+	"Gilded": "مذهّب",
+	"Earn 500 gold in total.": "اكسب 500 ذهب إجمالاً.",
+	"Unbroken Chain": "سلسلة بلا انقطاع",
+	"Reach a 25-hit combo.": "اوصل كومبو 25 ضربة.",
+	"Skill Master": "سيد المهارات",
+	"Upgrade a skill 3 times.": "طوّر مهارة 3 مرات.",
+	"Full Kit": "عدة كاملة",
+	"Equip a weapon, armor and accessory.": "جهّز سلاحاً ودرعاً وإكسسواراً.",
+	"Regular": "منتظم",
+	"Claim the daily reward 3 days running.": "استلم مكافأة اليوم 3 أيام متتابعة.",
+	"Routine": "روتين",
+	"Claim 3 daily rewards.": "استلم 3 مكافآت يومية.",
+	"Egg Hunter": "صائد البيض",
+	"Find 25 hidden eggs.": "اعثر على 25 بيضة مخفية.",
+	"Egg Hoarder": "مكدّس البيض",
+	"Find 50 hidden eggs.": "اعثر على 50 بيضة مخفية.",
+	"Deep Diver": "غواص عميق",
+	"Reach endless floor 3.": "اوصل الطابق 3 في اللانهائي.",
+	"Fearless": "بلا خوف",
+	"Clear a gate on Nightmare difficulty.": "نظّف بوابة على صعوبة كابوس.",
+	"New Game Plus": "نيو جيم بلس",
+	"Clear a gate in New Game+.": "نظّف بوابة في نيو جيم+.",
+	"The Monarch": "الملك",
+	"Reach the ending of the story.": "اوصل إلى نهاية القصة.",
+	"Wrath Unbound": "غضب بلا قيود",
+	"Unleash Monarch's Wrath 3 times.": "أطلق غضب الملك 3 مرات.",
+	"Master Smith": "سيد الحدادة",
+	"Forge gear 3 times.": "طوّر عتاداً 3 مرات.",
+	"  -  ENRAGED": "  -  غاضب",
+	"FLOOR": "طابق",
+	"MOVE with the left stick": "تحرك بالعصا اليسرى",
+	"Tap ATK to strike": "اضغط هجوم للضرب",
+	"Tap DODGE to slip through an attack": "اضغط مراوغة لتفادي الهجوم",
+	"Tap a skill when its cooldown is ready": "اضغط مهارة عندما يجهز تبريدها",
+	"ELITE": "نخبة",
+	"ASCENDANT": "مُرتقي",
+	"✔": "✔",
+	# result window
+	"Rewards": "المكافآت",
+	"No shadow extracted.": "لم يُستخرج ظل."
+}
+
+const R: Array = [
+	["^EGGS (\\d+)/(\\d+)$", "البيض %s/%s"],
+	["^EGG LOG (\\d+)/(\\d+)$", "سجل البيض %s/%s"],
+	["^RANK (\\w+)$", "الرتبة %s"],
+	["^LV (\\d+)  GOLD (\\d+)$", "المستوى %s  ذهب %s"],
+	["^DIFFICULTY: (.+)$", "الصعوبة: %s"],
+	["^ENDLESS: (ON|OFF)$", "اللانهائي: %s"],
+	["^BOSS RUSH: (ON|OFF)$", "هجوم الزعماء: %s"],
+	["^NEW GAME\\+ (\\d+)$", "نيو جيم+ %s"],
+	["^NEW GAME\\+ (\\d+)  -  ENEMIES \\+(\\d+)%% HP$", "نيو جيم+ %s  -  الأعداء +%s%% صحة"],
+	["^(.+)  \\|  boss: (.+)  \\|  cleared (\\d+) times$", "%s  |  الزعيم: %s  |  نُظّفت %s مرة"],
+	["^(.+)  \\|  endless best F(\\d+)$", "%s  |  أفضل اللانهائي F%s"],
+	["^  \\|  endless best F(\\d+)$", "  |  أفضل اللانهائي F%s"],
+	["^STREAK: (\\d+) day\\(s\\)$", "سلسلة: %s يوم"],
+	["^STAT POINTS: (\\d+)$", "نقاط القوة: %s"],
+	["^(\\d+) / (\\d+) unlocked$", "مفتوح %s / %s"],
+	["^Lv (\\d+) / (\\d+)$", "مستوى %s / %s"],
+	["^CD ([\\d.]+)s$", "تبريد %sث"],
+	["^(.+)  MAX$", "%s  أقصى"],
+	["^UPGRADE (.+)  \\((\\d+)g\\)$", "ترقية %s  (%s ذهب)"],
+	["^FORGE TO \\+(\\d+)  \\((\\d+)g\\)$", "تطوير إلى +%s  (%s ذهب)"],
+	["^HP (\\d+) / (\\d+)$", "صحة %s / %s"],
+	["^LV (\\d+)  RANK (\\w+)  STR (\\d+) AGI (\\d+) VIT (\\d+) INT (\\d+)  SP (\\d+)$", "مستوى %s  رتبة %s  قوة %s سرعة %s حياة %s ذكاء %s  نقاط %s"],
+	["^GOLD (\\d+)$", "ذهب %s"],
+	["^GOLD 0$", "ذهب 0"],
+	["^LV 1$", "مستوى 1"],
+	["^NG\\+(\\d+)  (.+)$", "نيو+%s  %s"],
+	["^  FLOOR (\\d+)$", "  طابق %s"],
+	["^(.+)  BOSS$", "%s  زعيم"],
+	["^(.+)  WAVE (\\d+)/(\\d+)$", "%s  موجة %s/%s"],
+	["^  -  ENRAGED$", "  -  غاضب"],
+	["^COMBO x(\\d+)$", "كومبو x%s"],
+	["^COMBO x(\\d+)!$", "كومبو x%s!"],
+	["^DMG \\+(\\d+)%%$", "ضرر +%s%%"],
+	["^WAVE (\\d+)$", "الموجة %s"],
+	["^BOSS - (.+)$", "الزعيم - %s"],
+	["^LEVEL UP - LEVEL (\\d+)$", "مستوى جديد - %s"],
+	["^LEVEL (\\d+)$", "المستوى %s"],
+	["^FLOOR (\\d+) CLEARED  \\+(\\d+) GOLD$", "الطابق %s انتهى  +%s ذهب"],
+	["^MONARCH'S WRATH: (\\d+)%%$", "غضب الملك: %s%%"],
+	["^Need (\\d+) gold to upgrade$", "تحتاج %s ذهب للترقية"],
+	["^Need (\\d+) gold to forge$", "تحتاج %s ذهب للتطوير"],
+	["^Need (\\d+) gold for squad command$", "تحتاج %s ذهب لقيادة الفرقة"],
+	["^Need (\\d+) gold to evolve$", "تحتاج %s ذهب للارتقاء"],
+	["^Need tier (\\d+) to evolve$", "تحتاج رتبة %s للارتقاء"],
+	["^(.+) forged to \\+(\\d+)$", "%s طُوّر إلى +%s"],
+	["^Sold (.+) \\(\\+(\\d+) gold\\)$", "بِعت %s (+%s ذهب)"],
+	["^Bag full: sold (.+) \\(\\+(\\d+) gold\\)$", "الحقيبة ممتلئة: بِعت %s (+%s ذهب)"],
+	["^Stored: (.+)$", "خُزّن: %s"],
+	["^Equipped (.+)$", "جُهّز %s"],
+	["^(.+) equipped: (.+)$", "%s مجهّز: %s"],
+	["^(.+) upgraded to level (\\d+)$", "%s رُقّي إلى مستوى %s"],
+	["^(.+) is already max level$", "%s في أقصى مستوى"],
+	["^(.+) upgraded to tier (\\d+)$", "%s رُقّي إلى رتبة %s"],
+	["^(.+) evolved to (.+)$", "%s ارتقى إلى %s"],
+	["^Squad command level (\\d+): shadows \\+(\\d+)%% ATK$", "قيادة الفرقة مستوى %s: ظلال +%s%% هجوم"],
+	["^ENDLESS MODE (ON|OFF)$", "الوضع اللانهائي %s"],
+	["^BOSS RUSH (ON|OFF)$", "هجوم الزعماء %s"],
+	["^CURSE: (.+) - (.+)$", "لعنة: %s - %s"],
+	["^QUEST DONE: (.+)$", "مهمة منتهية: %s"],
+	["^ACHIEVEMENT: (.+) \\(\\+(\\d+) gold\\)$", "إنجاز: %s (+%s ذهب)"],
+	["^DAILY CHALLENGE: (.+) - (.+)$", "تحدي اليوم: %s - %s"],
+	["^WEEKLY CHALLENGE: (.+) - (.+)$", "تحدي الأسبوع: %s - %s"],
+	["^DAILY CHALLENGE CLEARED  score (\\d+)  best (\\d+)$", "تحدي اليوم مكتمل  نتيجة %s  أفضل %s"],
+	["^WEEKLY CHALLENGE CLEARED  score (\\d+)  best (\\d+)$", "تحدي الأسبوع مكتمل  نتيجة %s  أفضل %s"],
+	["^DAILY CHALLENGE FAILED - score (\\d+)  best (\\d+)$", "تحدي اليوم فشل - نتيجة %s  أفضل %s"],
+	["^WEEKLY CHALLENGE FAILED - score (\\d+)  best (\\d+)$", "تحدي الأسبوع فشل - نتيجة %s  أفضل %s"],
+	["^\\+(\\d+) gold$", "+%s ذهب"],
+	["^\\+(\\d+) gold  \\+(\\d+) EXP$", "+%s ذهب  +%s خبرة"],
+	["^\\+(\\d+) EXP$", "+%s خبرة"],
+	["^(\\d+) level up\\(s\\)$", "%s مستوى جديد"],
+	["^Shadow extracted: (.+)$", "ظل مستخرج: %s"],
+	["^Gold: (\\d+)   Level: (\\d+)$", "ذهب: %s   مستوى: %s"],
+	["^FPS CAP: (\\d+)$", "حد الإطارات: %s"],
+	["^Evolved shadows: (\\d+)$", "ظلال متطورة: %s"],
+	["^DAILY: (.+)  \\|  (.+)  \\|  best (\\d+)$", "اليوم: %s  |  %s  |  أفضل %s"],
+	["^WEEKLY: (.+)  \\|  (.+)  \\|  best (\\d+)$", "الأسبوع: %s  |  %s  |  أفضل %s"],
+	["^DAILY: (.+)  \\|  (.+)  \\|  best (\\d+)  \\[CLEARED\\]$", "اليوم: %s  |  %s  |  أفضل %s  [مكتمل]"],
+	["^WEEKLY: (.+)  \\|  (.+)  \\|  best (\\d+)  \\[CLEARED\\]$", "الأسبوع: %s  |  %s  |  أفضل %s  [مكتمل]"],
+	["^EVOLVE  \\((\\d+)g\\)$", "ارتقِ  (%s ذهب)"],
+	["^EVOLVE: TIER (\\d+) REQUIRED$", "الارتقاء: يحتاج رتبة %s"],
+	["^EVOLVED TO MAX$", "تطور كامل"],
+	["^Reward: \\+(\\d+) gold  \\+(\\d+) EXP   \\|   Streak: (\\d+) day\\(s\\)   \\|   Endless best: floor (\\d+)$", "المكافأة: +%s ذهب  +%s خبرة  |  سلسلة: %s يوم  |  أفضل اللانهائي: الطابق %s"],
+	["^CHAPTER (\\d+) - \\?\\?\\?  \\((.+)\\)$", "الفصل %s - ؟؟؟  (%s)"],
+	["^CHAPTER (\\d+) - (.+)$", "الفصل %s - %s"],
+	["^Codex chapters unlocked: (\\d+) / (\\d+)$", "فصول القصة المفتوحة: %s / %s"]
+]
+
+const RAW: Dictionary = {
+	"@ctl": "Touch: left stick moves, ATK attacks, DODGE rolls, and the seven buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed.",
+	"@credits": "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects, UI art, sound and music are original and generated at runtime from Godot 4 primitives, shaders and synthesized sound waves.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace.",
+	"@ending": "The goblin chief fell first. Then the frost, the flame, the shadow's echo and the storm. At the end, the Eclipse itself.\n\nYou were rank E when the first blue window opened. You stand now at the top of the dark, and every shadow you raised is still standing behind you.\n\nNEW GAME+ IS UNLOCKED - run any gate again at a higher level: every NG+ raises enemy health and attack, and every reward rises with it.\n\nThe first story ends here. The next gate is already forming.\n\n[ CREDITS ]\nGATES - designed, coded and built for Ace.\nEngine: Godot 4.8, GL Compatibility renderer.\nCharacters, arena, effects, UI art, sound and music are original and generated at runtime from Godot primitives, shaders and synthesised sound. No third-party art or audio is bundled.",
+	"@squad": "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nEvolution needs tier 4, then tier 7.\nSquad Command gives +8% shadow ATK per level."
+}
+
+const AR_SPECIAL: Dictionary = {
+	"@ctl": "اللمس: العصا اليسرى للحركة، هجوم للضرب، مراوغة للانقلاب، والأزرار السبعة أسفل الشاشة تشغّل مهاراتك (أمر يأمر الظلال).\nالكيبورد: WASD أو الأسهم للحركة، SPACE أو J للهجوم، SHIFT أو K للمراوغة، الأرقام 1 إلى 7 للمهارات، ESC أو P للإيقاف المؤقت.\nإيقاف اهتزاز الشاشة يوقف اندفاع عدسة الكاميرا أيضاً، وإيقاف أرقام الضرر يخفي الأرقام الطائرة لسرعة أعلى.",
+	"@credits": "GATES - لعبة أكشن ثلاثية الأبعاد مستوحاة من Solo Leveling.\n\nالكود والعالم والشخصيات والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل من عناصر Godot 4 الأولية والشيدرز والموجات الصوتية المُصنَّعة.\n\nالمحرك: Godot 4.8 (GL Compatibility).\nلا توجد أي أصول أو فنون أو صوتيات من طرف ثالث.\n\nصُنعت لأجل Ace.",
+	"@ending": "سقط زعيم الغوبلن أولاً. ثم الجليد، ثم اللهب، ثم صدى الظل والعاصفة. وفي النهاية الكسوف نفسه.\n\nكنت رتبة E حين انفتحت أول نافذة زرقاء. وأنت الآن تقف على قمة الظلام، وكل ظل أقمته ما زال واقفاً خلفك.\n\nنيو جيم+ مفتوح - أعد أي بوابة على مستوى أعلى: كل مستوى يرفع صحة الأعداء وهجومهم، وترتفع معه كل المكافآت.\n\nتنتهي القصة الأولى هنا. والبوابة التالية تتشكل بالفعل.\n\n[ الفريق ]\nGATES - صُممت وكُتبت وبُنيت لأجل Ace.\nالمحرك: Godot 4.8، GL Compatibility.\nالشخصيات والساحة والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل. لا توجد أي أصول أو صوتيات من طرف ثالث.",
+	"@squad": "حتى 3 ظلال تقاتل بجانبك.\nالترقية تكلف 100 ذهب لكل رتبة.\nالارتقاء يحتاج رتبة 4 ثم 7.\nقيادة الفرقة تعطي +8% هجوم للظلال لكل مستوى."
+}
+
+static func raw(s: String) -> String:
+	if RAW.has(s):
+		return str(RAW[s])
+	return s
+
+static func _ts(s: String) -> String:
+	if D.has(s):
+		return str(D[s])
+	return s
+
+static func _ensure() -> void:
+	if not _rx.is_empty():
+		return
+	for r in R:
+		var re: RegEx = RegEx.new()
+		if re.compile(str(r[0])) == OK:
+			_rx.append([re, str(r[1])])
+
+static func _line(s: String) -> String:
+	if s == "":
+		return s
+	if AR_SPECIAL.has(s):
+		return str(AR_SPECIAL[s])
+	if D.has(s):
+		return str(D[s])
+	_ensure()
+	for r in _rx:
+		var m: RegExMatch = (r[0] as RegEx).search(s)
+		if m != null:
+			var g: Array = []
+			for i in range(1, m.get_group_count() + 1):
+				g.append(_ts(m.get_string(i)))
+			var tpl: String = str(r[1])
+			if g.is_empty():
+				return tpl
+			return tpl % g
+	return s
+
+static func t(s: String) -> String:
+	if lang != "ar" or s == "":
+		return s
+	if _cache.has(s):
+		return str(_cache[s])
+	var res: String = ""
+	if AR_SPECIAL.has(s):
+		res = str(AR_SPECIAL[s])
+	elif D.has(s):
+		res = str(D[s])
+	elif s.find("\n") >= 0:
+		var parts: PackedStringArray = s.split("\n")
+		var out: Array = []
+		for p in parts:
+			out.append(_line(str(p)))
+		res = "\n".join(out)
+	else:
+		res = _line(s)
+	if _cache.size() > 4000:
+		_cache.clear()
+	_cache[s] = res
+	return res
+
+static func line(s: String) -> String:
+	if lang != "ar" or s == "":
+		return s
+	return _line(s)
+
+static func controls_text() -> String:
+	if lang == "ar":
+		return "اللمس: العصا اليسرى للحركة، هجوم للضرب، مراوغة للانقلاب، والأزرار السبعة أسفل الشاشة تشغّل مهاراتك (أمر يأمر الظلال).\nالكيبورد: WASD أو الأسهم للحركة، SPACE أو J للهجوم، SHIFT أو K للمراوغة، الأرقام 1 إلى 7 للمهارات، ESC أو P للإيقاف المؤقت.\nإيقاف اهتزاز الشاشة يوقف اندفاع عدسة الكاميرا أيضاً، وإيقاف أرقام الضرر يخفي الأرقام الطائرة لسرعة أعلى."
+	return "Touch: left stick moves, ATK attacks, DODGE rolls, and the seven buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed."
+
+static func credits_text() -> String:
+	if lang == "ar":
+		return "GATES - لعبة أكشن ثلاثية الأبعاد مستوحاة من Solo Leveling.\n\nالكود والعالم والشخصيات والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل من عناصر Godot 4 الأولية والشيدرز والموجات الصوتية المُصنَّعة.\n\nالمحرك: Godot 4.8 (GL Compatibility).\nلا توجد أي أصول أو فنون أو صوتيات من طرف ثالث.\n\nصُنعت لأجل Ace."
+	return "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects, UI art, sound and music are original and generated at runtime from Godot 4 primitives, shaders and synthesized sound waves.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace."
+
+static func ending_body() -> String:
+	if lang == "ar":
+		return "سقط زعيم الغوبلن أولاً. ثم الجليد، ثم اللهب، ثم صدى الظل والعاصفة. وفي النهاية الكسوف نفسه.\n\nكنت رتبة E حين انفتحت أول نافذة زرقاء. وأنت الآن تقف على قمة الظلام، وكل ظل أقمته ما زال واقفاً خلفك.\n\nنيو جيم+ مفتوح - أعد أي بوابة على مستوى أعلى: كل مستوى يرفع صحة الأعداء وهجومهم، وترتفع معه كل المكافآت.\n\nتنتهي القصة الأولى هنا. والبوابة التالية تتشكل بالفعل.\n\n[ الفريق ]\nGATES - صُممت وكُتبت وبُنيت لأجل Ace.\nالمحرك: Godot 4.8، GL Compatibility.\nالشخصيات والساحة والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل. لا توجد أي أصول أو صوتيات من طرف ثالث."
+	return "The goblin chief fell first. Then the frost, the flame, the shadow's echo and the storm. At the end, the Eclipse itself.\n\nYou were rank E when the first blue window opened. You stand now at the top of the dark, and every shadow you raised is still standing behind you.\n\nNEW GAME+ IS UNLOCKED - run any gate again at a higher level: every NG+ raises enemy health and attack, and every reward rises with it.\n\nThe first story ends here. The next gate is already forming.\n\n[ CREDITS ]\nGATES - designed, coded and built for Ace.\nEngine: Godot 4.8, GL Compatibility renderer.\nCharacters, arena, effects, UI art, sound and music are original and generated at runtime from Godot primitives, shaders and synthesised sound. No third-party art or audio is bundled."
+
+static func squad_help_text() -> String:
+	if lang == "ar":
+		return "حتى 3 ظلال تقاتل بجانبك.\nالترقية تكلف 100 ذهب لكل رتبة.\nالارتقاء يحتاج رتبة 4 ثم 7.\nقيادة الفرقة تعطي +8% هجوم للظلال لكل مستوى."
+	return "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nEvolution needs tier 4, then tier 7.\nSquad Command gives +8% shadow ATK per level."
+
+static func ar_theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var sf: SystemFont = SystemFont.new()
+	sf.font_names = PackedStringArray(["sans-serif", "Noto Naskh Arabic", "Noto Sans Arabic", "Roboto"])
+	sf.allow_system_fallback = true
+	_theme = Theme.new()
+	_theme.default_font = sf
+	return _theme

@@ -34,6 +34,8 @@ var dodge_anim: float = 0.0
 var chill_t: float = 0.0
 var alpha_target: float = 1.0
 var alpha_shown: float = 1.0
+var step_t: float = 0.0
+var ghost_t: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -144,12 +146,18 @@ func _process(delta: float) -> void:
 
 	var mv: Vector2 = main.get_move_input()
 	var dir: Vector3 = Vector3(mv.x, 0.0, mv.y)
+	var dodging_now: bool = dodge_t > 0.0
 	if dodge_t > 0.0:
 		dodge_t -= delta
 		vel = dodge_dir * 22.0
 		var before: Vector3 = global_position
 		global_position += vel * delta
 		moved_total += before.distance_to(global_position)
+		ghost_t -= delta
+		if ghost_t <= 0.0:
+			ghost_t = 0.05
+			if main != null:
+				main.fx_dodge_trail(Vector3(global_position.x, 0.55, global_position.z))
 	else:
 		if dir.length() > 0.15:
 			dir = dir.normalized()
@@ -162,6 +170,13 @@ func _process(delta: float) -> void:
 		global_position += (vel + knock) * delta
 		moved_total += before2.distance_to(global_position)
 	knock = knock.lerp(Vector3.ZERO, clamp(7.0 * delta, 0.0, 1.0))
+	if dodging_now and dodge_t <= 0.0 and main != null:
+		main.fx_dodge_land(Vector3(global_position.x, 0.05, global_position.z))
+	if dodge_t <= 0.0 and vel.length() > speed * 0.45 and main != null:
+		step_t -= delta
+		if step_t <= 0.0:
+			step_t = 0.3
+			main.fx_footstep(global_position)
 	# keep inside the arena
 	var p3: Vector3 = global_position
 	p3.y = 0.0

@@ -3,6 +3,7 @@ extends CanvasLayer
 const BarScript = preload("res://scripts/Bar.gd")
 const HudCanvasScript = preload("res://scripts/HudCanvas.gd")
 const IconScript = preload("res://scripts/Icon.gd")
+const Lang = preload("res://scripts/Lang.gd")
 
 const CYAN: Color = Color(0.35, 0.85, 1.0)
 const GOLD: Color = Color(1.0, 0.84, 0.45)
@@ -117,6 +118,11 @@ var lvl_label: Label = null
 var lvl_sub_label: Label = null
 var lvl_tw: Tween = null
 var menu_shield: float = 0.0
+var ch_daily_btn: Button = null
+var ch_weekly_btn: Button = null
+var ch_label: Label = null
+var squad_evo_btn: Button = null
+var lang_roots: Array = []
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -128,6 +134,12 @@ func setup(main_ref) -> void:
 	_build_menu()
 	_build_overlays()
 	_build_fade()
+	lang_roots = [hud_root, menu_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root]
+	if Lang.is_ar():
+		var th: Theme = Lang.ar_theme()
+		for r in lang_roots:
+			if r != null:
+				(r as Control).theme = th
 	show_menu()
 
 func _build_fade() -> void:
@@ -169,7 +181,7 @@ func show_levelup(level: int) -> void:
 	if lvl_root == null or lvl_panel == null:
 		return
 	if lvl_label != null:
-		lvl_label.text = "LEVEL %d" % level
+		lvl_label.text = Lang.t("LEVEL %d" % level)
 	if lvl_tw != null and lvl_tw.is_valid():
 		lvl_tw.kill()
 	lvl_root.visible = true
@@ -283,14 +295,23 @@ func _mk_panel(parent: Control, pos: Vector2, sz: Vector2, alpha: float = 0.94, 
 
 func _mk_label(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l: Label = Label.new()
-	l.text = txt
+	l.set_meta("en", txt)
+	l.set_meta("al", align)
+	l.text = Lang.t(txt)
 	l.position = pos
 	l.size = sz
 	l.add_theme_font_size_override("font_size", fs)
 	l.add_theme_color_override("font_color", col)
-	l.horizontal_alignment = align
+	if Lang.is_ar() and align == HORIZONTAL_ALIGNMENT_LEFT:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	elif Lang.is_ar() and align == HORIZONTAL_ALIGNMENT_RIGHT:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	else:
+		l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if Lang.is_ar():
+		l.text_direction = Control.TEXT_DIRECTION_RTL
 	parent.add_child(l)
 	return l
 
@@ -323,7 +344,10 @@ func _play_click() -> void:
 
 func _mk_button(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int, cb: Callable, col: Color = Color(0.07, 0.16, 0.26, 0.95), ghost: bool = false) -> Button:
 	var b: Button = Button.new()
-	b.text = txt
+	b.set_meta("en", txt)
+	b.text = Lang.t(txt)
+	if Lang.is_ar():
+		b.text_direction = Control.TEXT_DIRECTION_RTL
 	b.position = pos
 	b.size = sz
 	b.focus_mode = Control.FOCUS_NONE
@@ -458,13 +482,18 @@ func _build_menu() -> void:
 	claim_btn = _mk_button(dp, "CLAIM REWARD", Vector2(296, 190), Vector2(158, 38), 15, Callable(self, "_on_claim"), Color(0.2, 0.16, 0.05, 0.96))
 	claim_btn.add_theme_color_override("font_color", GOLD)
 	claim_btn.visible = false
+	ch_daily_btn = _mk_button(menu_root, "DAILY CHALLENGE", Vector2(520, 452), Vector2(250, 52), 17, Callable(self, "_on_challenge").bind("daily"), Color(0.05, 0.2, 0.26, 0.96))
+	ch_weekly_btn = _mk_button(menu_root, "WEEKLY CHALLENGE", Vector2(520, 512), Vector2(250, 52), 17, Callable(self, "_on_challenge").bind("weekly"), Color(0.16, 0.08, 0.24, 0.96))
+	ch_label = _mk_label(menu_root, "", Vector2(520, 566), Vector2(250, 120), 11, Color(0.75, 0.88, 1.0))
+	ch_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	ch_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_mk_button(menu_root, "", Vector2(520, 150), Vector2(240, 92), 10, Callable(self, "_on_portal"), Color(0, 0, 0), true)
 	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(116, 48), 16, Callable(self, "_open_codex"))
 	_mk_button(menu_root, "OPTIONS", Vector2(1124, 194), Vector2(116, 48), 16, Callable(self, "_open_panel").bind("options"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/300", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v2.1", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/316", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v2.2", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -520,7 +549,9 @@ func _build_menu() -> void:
 	_mk_button(p_sh, "UPGRADE SELECTED", Vector2(670, 130), Vector2(270, 48), 17, Callable(self, "_on_squad_upgrade"))
 	_mk_button(p_sh, "ACTIVE / REST", Vector2(670, 186), Vector2(270, 48), 17, Callable(self, "_on_squad_toggle"))
 	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(670, 242), Vector2(270, 48), 17, Callable(self, "_on_squad_up"))
-	var sh_help: Label = _mk_label(p_sh, "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nSquad Command gives +8% shadow ATK per level.", Vector2(664, 304), Vector2(284, 160), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_evo_btn = _mk_button(p_sh, "EVOLVE SELECTED", Vector2(670, 298), Vector2(270, 48), 17, Callable(self, "_on_squad_evolve"), Color(0.18, 0.13, 0.04, 0.95))
+	squad_evo_btn.add_theme_color_override("font_color", GOLD)
+	var sh_help: Label = _mk_label(p_sh, "@squad", Vector2(664, 356), Vector2(284, 180), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	sh_help.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	sh_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -594,7 +625,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/300", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/316", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -630,7 +661,7 @@ func _build_menu() -> void:
 	opt_btns["fps_cap"] = _mk_button(p_op, "FPS CAP: 60", Vector2(324, 164), Vector2(310, 52), 17, Callable(self, "_on_toggle").bind("fps_cap"))
 	_mk_label(p_op, "Auto quality drops to LOW when the frame rate stays under 23 FPS.", Vector2(32, 228), Vector2(900, 24), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(p_op, "CONTROLS", Vector2(32, 276), Vector2(600, 26), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	var ctl_txt: String = "Touch: left stick moves, ATK attacks, DODGE rolls, and the seven buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed."
+	var ctl_txt: String = "@ctl"
 	var ctl_lbl: Label = _mk_label(p_op, ctl_txt, Vector2(32, 306), Vector2(900, 150), 16, Color(0.86, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	ctl_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	ctl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -640,7 +671,7 @@ func _build_menu() -> void:
 	panels["credits"] = p_cr
 	_mk_label(p_cr, "CREDITS", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_cr, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_close_panels"))
-	var crt: Label = _mk_label(p_cr, "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects, UI art, sound and music are original and generated at runtime from Godot 4 primitives, shaders and synthesized sound waves.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace.", Vector2(50, 84), Vector2(880, 460), 19, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var crt: Label = _mk_label(p_cr, "@credits", Vector2(50, 84), Vector2(880, 460), 19, Color(0.88, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	crt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	crt.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
@@ -668,6 +699,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 		reset_btn = _mk_button(p_parent, "RESET SAVE", Vector2(700, top + 206), Vector2(240, 46), 16, Callable(self, "_on_reset"))
 		backup_btn = _mk_button(p_parent, "BACKUP SAVE", Vector2(700, top + 304), Vector2(240, 46), 16, Callable(self, "_on_backup"))
 		restore_btn = _mk_button(p_parent, "RESTORE BACKUP", Vector2(700, top + 358), Vector2(240, 46), 16, Callable(self, "_on_restore"))
+	w["lang_btn"] = _mk_button(p_parent, "LANGUAGE: ENGLISH", Vector2(700, top + 254), Vector2(240, 46), 16, Callable(self, "_on_lang"))
 	_mk_label(p_parent, "CAMERA", Vector2(40, top + 240), Vector2(250, 44), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["cam_btn"] = _mk_button(p_parent, "THIRD PERSON", Vector2(300, top + 236), Vector2(264, 44), 17, Callable(self, "_on_toggle").bind("camera"))
 	w["fp_btn"] = _mk_button(p_parent, "FP VIEW: BLADE", Vector2(574, top + 236), Vector2(230, 44), 16, Callable(self, "_on_toggle").bind("fp_view"))
@@ -682,7 +714,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v2.1   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v2.2   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -791,7 +823,7 @@ func _build_overlays() -> void:
 	_mk_label(ending_root, "[ SYSTEM ]", Vector2(120, 42), Vector2(1040, 26), 17, Color(0.55, 0.85, 1.0, 0.9))
 	_mk_label(ending_root, "THE SYSTEM ACKNOWLEDGES ITS MONARCH", Vector2(120, 70), Vector2(1040, 44), 30, GOLD)
 	_mk_label(ending_root, "FINAL CHAPTER  -  ECLIPSE THRONE CLEARED", Vector2(120, 112), Vector2(1040, 24), 15, Color(0.7, 0.9, 1.0))
-	var ebody_txt: String = "The goblin chief fell first. Then the frost, the flame, the shadow's echo and the storm. At the end, the Eclipse itself.\n\nYou were rank E when the first blue window opened. You stand now at the top of the dark, and every shadow you raised is still standing behind you.\n\nNEW GAME+ IS UNLOCKED - run any gate again at a higher level: every NG+ raises enemy health and attack, and every reward rises with it.\n\nThe first story ends here. The next gate is already forming.\n\n[ CREDITS ]\nGATES - designed, coded and built for Ace.\nEngine: Godot 4.8, GL Compatibility renderer.\nCharacters, arena, effects, UI art, sound and music are original and generated at runtime from Godot primitives, shaders and synthesised sound. No third-party art or audio is bundled."
+	var ebody_txt: String = "@ending"
 	var ebody: Label = _mk_label(ending_root, ebody_txt, Vector2(160, 146), Vector2(960, 440), 17, Color(0.9, 0.97, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	ebody.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	ebody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -876,10 +908,10 @@ func refresh_menu() -> void:
 	if main == null:
 		return
 	var s: Dictionary = main.save
-	rank_btn.text = "RANK %s" % main.rank_letter()
-	level_menu_label.text = "LV %d  GOLD %d" % [int(s["level"]), int(s["gold"])]
+	rank_btn.text = Lang.t("RANK %s" % main.rank_letter())
+	level_menu_label.text = Lang.t("LV %d  GOLD %d" % [int(s["level"]), int(s["gold"])])
 	if diff_btn != null:
-		diff_btn.text = "DIFFICULTY: %s" % main.difficulty_name()
+		diff_btn.text = Lang.t("DIFFICULTY: %s" % main.difficulty_name())
 		var di: int = main.difficulty_index()
 		var dc: Color = Color(0.86, 0.97, 1.0)
 		if di == 1:
@@ -890,27 +922,33 @@ func refresh_menu() -> void:
 		diff_btn.add_theme_color_override("font_pressed_color", dc)
 	if endless_btn != null:
 		var eon: bool = bool(s.get("endless", false))
-		endless_btn.text = "ENDLESS: %s" % ("ON" if eon else "OFF")
+		endless_btn.text = Lang.t("ENDLESS: %s" % ("ON" if eon else "OFF"))
 		var ec: Color = GOLD if eon else Color(0.82, 0.94, 1.0)
 		endless_btn.add_theme_color_override("font_color", ec)
 		endless_btn.add_theme_color_override("font_pressed_color", ec)
 	if rush_btn != null:
 		var ron: bool = bool(s.get("boss_rush", false))
-		rush_btn.text = "BOSS RUSH: %s" % ("ON" if ron else "OFF")
+		rush_btn.text = Lang.t("BOSS RUSH: %s" % ("ON" if ron else "OFF"))
 		var rc: Color = Color(1.0, 0.7, 0.45) if ron else Color(0.82, 0.94, 1.0)
 		rush_btn.add_theme_color_override("font_color", rc)
 		rush_btn.add_theme_color_override("font_pressed_color", rc)
 	if ng_btn != null:
 		if not main.ng_plus_unlocked():
-			ng_btn.text = "NEW GAME+: LOCKED"
+			ng_btn.text = Lang.t("NEW GAME+: LOCKED")
 			ng_btn.add_theme_color_override("font_color", Color(0.5, 0.58, 0.66))
 			ng_btn.add_theme_color_override("font_pressed_color", Color(0.5, 0.58, 0.66))
 		else:
 			var ngn: int = main.ng_plus()
-			ng_btn.text = ("NEW GAME+ %d" % ngn) if ngn > 0 else "NEW GAME+: OFF"
+			ng_btn.text = Lang.t("NEW GAME+ %d" % ngn) if ngn > 0 else Lang.t("NEW GAME+: OFF")
 			var nc: Color = Color(1.0, 0.55, 0.78) if ngn > 0 else Color(0.82, 0.94, 1.0)
 			ng_btn.add_theme_color_override("font_color", nc)
 			ng_btn.add_theme_color_override("font_pressed_color", nc)
+	if ch_daily_btn != null:
+		ch_daily_btn.text = Lang.t(main.challenge_btn_text("daily"))
+	if ch_weekly_btn != null:
+		ch_weekly_btn.text = Lang.t(main.challenge_btn_text("weekly"))
+	if ch_label != null:
+		ch_label.text = Lang.t(main.challenge_line("daily")) + "\n" + Lang.t(main.challenge_line("weekly"))
 	for i in range(gate_btns.size()):
 		var b: Button = gate_btns[i]
 		if i >= main.GATES.size():
@@ -921,7 +959,7 @@ func refresh_menu() -> void:
 		var sel: bool = i == main.selected_gate
 		var unlocked: bool = main.gate_unlocked(i)
 		if i == 6:
-			b.text = "S+ TRIAL" if unlocked else "S+ LOCKED"
+			b.text = Lang.t("S+ TRIAL" if unlocked else "S+ LOCKED")
 		if not unlocked:
 			_style_btn(b, Color(0.04, 0.05, 0.07, 0.94), Color(0.35, 0.38, 0.42, 0.5), 2)
 			b.add_theme_color_override("font_color", Color(0.45, 0.5, 0.55))
@@ -934,23 +972,65 @@ func refresh_menu() -> void:
 		b.add_theme_color_override("font_pressed_color", Color(1.0, 0.9, 0.55))
 	var g: Dictionary = main.GATES[main.selected_gate]
 	var clears: Array = s["clears"]
-	var gtxt: String = "%s  |  boss: %s  |  cleared %d times" % [str(g["name"]), str(g["boss"]), int(clears[main.selected_gate])]
+	var gtxt: String = Lang.t("%s  |  boss: %s  |  cleared %d times" % [str(g["name"]), str(g["boss"]), int(clears[main.selected_gate])])
 	if int(s.get("endless_best", 0)) > 0:
-		gtxt += "  |  endless best F%d" % int(s.get("endless_best", 0))
+		gtxt += Lang.t("  |  endless best F%d" % int(s.get("endless_best", 0)))
 	if not main.gate_unlocked(main.selected_gate):
-		gtxt = "THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE"
+		gtxt = Lang.t("THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE")
 	gate_info_label.text = gtxt
 	daily_line.text = main.daily_quest_text()
-	streak_line.text = "STREAK: %d day(s)" % int(s["streak"])
-	hint_line.text = "Daily hint: " + main.daily_hint()
+	streak_line.text = Lang.t("STREAK: %d day(s)" % int(s["streak"]))
+	hint_line.text = Lang.t("Daily hint:") + " " + main.daily_hint()
 	var found: int = main.egg_count()
-	egg_btn.text = "EGGS %d/%d" % [found, main.eggs_all.size()]
+	egg_btn.text = Lang.t("EGGS %d/%d" % [found, main.eggs_all.size()])
 	if claim_btn != null:
 		claim_btn.visible = main.quests_all_done() and not main.quests_claimed()
 	refresh_settings()
 
+func apply_language() -> void:
+	if main == null:
+		return
+	var ar: bool = Lang.is_ar()
+	var th: Theme = Lang.ar_theme() if ar else null
+	for r in lang_roots:
+		if r == null:
+			continue
+		_walk_lang(r, ar)
+		(r as Control).theme = th
+	refresh_menu()
+	refresh_settings()
+	refresh_panels()
+	if main.tutorial_active:
+		set_tutorial(main.tutorial_text(main.tutorial_step))
+
+func _walk_lang(n: Node, ar: bool) -> void:
+	if n is Control:
+		var c: Control = n
+		c.text_direction = Control.TEXT_DIRECTION_RTL if ar else Control.TEXT_DIRECTION_INHERITED
+		if n is Label:
+			var l: Label = n
+			if l.has_meta("en"):
+				var en: String = str(l.get_meta("en"))
+				l.text = Lang.t(en) if ar else Lang.raw(en)
+			if l.has_meta("al"):
+				var al: int = int(l.get_meta("al"))
+				if ar and al == HORIZONTAL_ALIGNMENT_LEFT:
+					l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				elif ar and al == HORIZONTAL_ALIGNMENT_RIGHT:
+					l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				else:
+					l.horizontal_alignment = al
+		elif n is Button:
+			var b: Button = n
+			if b.has_meta("en"):
+				var en2: String = str(b.get_meta("en"))
+				b.text = Lang.t(en2) if ar else Lang.raw(en2)
+	for ch in n.get_children():
+		_walk_lang(ch, ar)
+
+
 func _fmt_toggle(b: Button, label: String, on: bool) -> void:
-	b.text = "%s: %s" % [label, "ON" if on else "OFF"]
+	b.text = Lang.t(label) + ": " + Lang.t("ON" if on else "OFF")
 	var col: Color = Color(1.0, 0.88, 0.5) if on else Color(0.62, 0.72, 0.82)
 	b.add_theme_color_override("font_color", col)
 	b.add_theme_color_override("font_pressed_color", col)
@@ -981,12 +1061,12 @@ func refresh_settings() -> void:
 		_fmt_toggle(wd["particles"], "PARTICLES", bool(st.get("particles", true)) and not low)
 		(wd["res_label"] as Label).text = "%d%%" % int(st.get("res_scale", 85))
 		var first: bool = str(st.get("camera", "third")) == "first"
-		(wd["cam_btn"] as Button).text = "FIRST PERSON" if first else "THIRD PERSON"
+		(wd["cam_btn"] as Button).text = Lang.t("FIRST PERSON" if first else "THIRD PERSON")
 		(wd["cam_btn"] as Button).add_theme_color_override("font_color", GOLD if first else Color(0.86, 0.97, 1.0))
 		(wd["fov_label"] as Label).text = "%d" % int(st.get("fov", 62))
 		var blade: bool = bool(st.get("fp_view", true))
 		var fpb: Button = wd["fp_btn"]
-		fpb.text = "FP VIEW: BLADE" if blade else "FP VIEW: CLEAN"
+		fpb.text = Lang.t("FP VIEW: BLADE" if blade else "FP VIEW: CLEAN")
 		fpb.add_theme_color_override("font_color", GOLD if blade else Color(0.8, 0.86, 0.9))
 		var sv: int = int(st.get("sfx_vol", 80))
 		var mv: int = int(st.get("music_vol", 45))
@@ -1000,14 +1080,19 @@ func refresh_settings() -> void:
 		_fmt_toggle(opt_btns["auto_quality"], "AUTO QUALITY", bool(st.get("auto_quality", true)))
 		_fmt_toggle(opt_btns["haptics"], "VIBRATION", bool(st.get("haptics", true)))
 		var fcb: Button = opt_btns["fps_cap"]
-		fcb.text = "FPS CAP: %d" % int(st.get("fps_cap", 60))
+		fcb.text = Lang.t("FPS CAP: %d" % int(st.get("fps_cap", 60)))
+	for w2 in settings_views:
+		var lb: Button = (w2 as Dictionary).get("lang_btn", null)
+		if lb != null:
+			lb.text = Lang.t("LANGUAGE: ARABIC") if Lang.is_ar() else Lang.t("LANGUAGE: ENGLISH")
 	settings_refreshing = false
 
 func refresh_panels() -> void:
 	if main == null:
 		return
 	var s: Dictionary = main.save
-	stat_pts_label.text = "STAT POINTS: %d" % int(s["stat_points"])
+	var ar: bool = Lang.is_ar()
+	stat_pts_label.text = Lang.t("STAT POINTS: %d" % int(s["stat_points"]))
 	stat_label.text = main.character_text()
 	gear_label.text = main.gear_text()
 	gear_sum_label.text = main.gear_text()
@@ -1019,31 +1104,35 @@ func refresh_panels() -> void:
 	if squad_sel >= arr.size():
 		squad_sel = max(0, arr.size() - 1)
 	shadows_label.text = main.shadows_text(squad_sel if arr.size() > 0 else -1)
+	if squad_evo_btn != null:
+		var ssel: int = squad_sel if (arr.size() > 0 and squad_sel < arr.size()) else -1
+		squad_evo_btn.text = Lang.t(main.evolve_btn_text(ssel))
+		squad_evo_btn.disabled = ssel < 0 or not main.can_evolve(ssel)
 	for k in skill_btns.keys():
 		var sid: String = str(k)
 		var b: Button = skill_btns[sid]
 		var lv: int = main.skill_level(sid)
 		if lv >= main.SKILL_LV_MAX:
-			b.text = "%s  MAX" % main.skill_short(sid)
+			b.text = Lang.t("%s  MAX" % main.skill_short(sid))
 			b.disabled = true
 		else:
 			var cost: int = main.skill_upgrade_cost(sid)
-			b.text = "UPGRADE %s  (%dg)" % [main.skill_short(sid), cost]
+			b.text = Lang.t("UPGRADE %s  (%dg)" % [main.skill_short(sid), cost])
 			b.disabled = int(s["gold"]) < cost
 		if skill_row_name.has(sid):
-			(skill_row_name[sid] as Label).text = str(main.SKILL_INFO[sid]["name"])
+			(skill_row_name[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["name"]))
 			var lvlbl: Label = skill_row_lv[sid]
-			lvlbl.text = "Lv %d / %d" % [lv, main.SKILL_LV_MAX]
+			lvlbl.text = Lang.t("Lv %d / %d" % [lv, main.SKILL_LV_MAX])
 			lvlbl.add_theme_color_override("font_color", Color(0.7, 0.95, 0.8) if lv >= main.SKILL_LV_MAX else GOLD)
-			(skill_row_cd[sid] as Label).text = "CD %.1fs" % main.effective_skill_cd(sid)
-			(skill_row_desc[sid] as Label).text = str(main.SKILL_INFO[sid]["desc"])
+			(skill_row_cd[sid] as Label).text = Lang.t("CD %.1fs" % main.effective_skill_cd(sid))
+			(skill_row_desc[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["desc"]))
 			var sbar = skill_row_bar[sid]
 			sbar.set_values(float(lv), float(main.SKILL_LV_MAX), "")
 	if codex_story != null:
 		codex_story.text = main.story_text()
 	if codex_stats != null:
 		codex_stats.text = main.stats_text()
-	ach_header.text = "%d / %d unlocked" % [main.achievement_count(), main.ACHIEVEMENTS.size()]
+	ach_header.text = Lang.t("%d / %d unlocked" % [main.achievement_count(), main.ACHIEVEMENTS.size()])
 	for ai in range(ach_rows.size()):
 		if ai >= main.ACHIEVEMENTS.size():
 			break
@@ -1052,21 +1141,23 @@ func refresh_panels() -> void:
 		var cur: int = main.achievement_progress(a)
 		var need: int = int(a["n"])
 		var al: Label = ach_rows[ai]
-		al.text = "%s %s - %s   (%d/%d)   +%dg" % ["[X]" if on else "[ ]", str(a["name"]), str(a["desc"]), cur, need, int(a.get("gold", 25))]
+		var aname: String = Lang.t(str(a["name"]))
+		var adesc: String = Lang.t(str(a["desc"]))
+		al.text = "%s %s - %s   (%d/%d)   +%dg" % ["[✔]" if on else "[ ]", aname, adesc, cur, need, int(a.get("gold", 25))]
 		al.add_theme_color_override("font_color", GOLD if on else Color(0.82, 0.92, 1.0))
 	var qitems: Array = main.quest_items()
 	for qi in range(quest_rows.size()):
 		var row: Dictionary = quest_rows[qi]
 		if qi < qitems.size():
 			var qd: Dictionary = qitems[qi]
-			(row["name"] as Label).text = ("[x] " if bool(qd.get("done", false)) else "[ ] ") + str(qd.get("text", ""))
+			(row["name"] as Label).text = ("[✔] " if bool(qd.get("done", false)) else "[ ] ") + Lang.t(str(qd.get("text", "")))
 			var qbar = row["bar"]
 			qbar.set_values(float(int(qd.get("prog", 0))), float(int(qd.get("need", 1))), "")
 			(row["prog"] as Label).text = "%d / %d" % [int(qd.get("prog", 0)), int(qd.get("need", 1))]
 		else:
 			(row["name"] as Label).text = "..."
 	if quest_info_label != null:
-		quest_info_label.text = "Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d\n%s" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0)), main.daily_quest_text()]
+		quest_info_label.text = Lang.t("Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0))]) + "\n" + main.daily_quest_text()
 	if quest_claim_btn != null:
 		quest_claim_btn.disabled = not (main.quests_all_done() and not main.quests_claimed())
 	if gear_icons.size() == 3:
@@ -1092,29 +1183,38 @@ func refresh_panels() -> void:
 			var fit: Dictionary = inv[gear_sel]
 			var fc: int = main.forge_cost(fit)
 			if fc <= 0:
-				gear_forge_btn.text = "FORGED +5 (MAX)"
+				gear_forge_btn.text = Lang.t("FORGED +5 (MAX)")
 				gear_forge_btn.disabled = true
 			else:
-				gear_forge_btn.text = "FORGE TO +%d  (%dg)" % [int(fit.get("plus", 0)) + 1, fc]
+				gear_forge_btn.text = Lang.t("FORGE TO +%d  (%dg)" % [int(fit.get("plus", 0)) + 1, fc])
 				gear_forge_btn.disabled = int(s["gold"]) < fc
 		else:
-			gear_forge_btn.text = "FORGE SELECTED"
+			gear_forge_btn.text = Lang.t("FORGE SELECTED")
 			gear_forge_btn.disabled = true
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
-	eggs_count_label.text = "EGG LOG %d/%d" % [main.egg_count(), main.eggs_all.size()]
+	eggs_count_label.text = Lang.t("EGG LOG %d/%d" % [main.egg_count(), main.eggs_all.size()])
 	var lines: Array = []
 	for e in main.eggs_all:
 		var key: String = "e%d" % int(e["id"])
+		var ename: String = str(e.get("name_ar", e["name"])) if ar else str(e["name"])
+		var ehint: String = str(e.get("hint_ar", e["hint"])) if ar else str(e["hint"])
 		if s["eggs"].has(key):
-			lines.append("[FOUND] %s - %s" % [str(e["name"]), str(e["hint"])])
+			if ar:
+				lines.append("[موجود] %s - %s" % [ename, ehint])
+			else:
+				lines.append("[FOUND] %s - %s" % [ename, ehint])
 		else:
-			lines.append("[ ??? ] %s" % str(e["hint"]))
+			if ar:
+				lines.append("[ ؟؟؟ ] %s" % ehint)
+			else:
+				lines.append("[ ??? ] %s" % ehint)
 	eggs_label.text = "\n".join(lines)
 	eggs_label.custom_minimum_size = Vector2(880, 30 * lines.size() + 40)
 	eggs_label.size = Vector2(880, 30 * lines.size() + 40)
 	refresh_settings()
+
 
 func _open_panel(name_key: String) -> void:
 	if main == null:
@@ -1178,6 +1278,7 @@ func _on_gate_select(i: int) -> void:
 	if menu_shield > 0.0:
 		return
 	if main != null and main.has_method("gate_unlocked") and not main.gate_unlocked(i):
+		print("[GATES] GATE_LOCKED %d" % i)
 		toast("THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE", Color(1.0, 0.72, 0.45))
 		return
 	main.selected_gate = i
@@ -1240,6 +1341,8 @@ func _on_gear_forge() -> void:
 	if gear_sel >= inv.size():
 		gear_sel = 0
 	main.forge_item(inv[gear_sel])
+	refresh_panels()
+	refresh_menu()
 
 func _on_squad_next() -> void:
 	if main == null:
@@ -1280,6 +1383,30 @@ func _on_squad_up() -> void:
 	if main.upgrade_squad():
 		refresh_panels()
 		refresh_menu()
+
+func _on_squad_evolve() -> void:
+	if main == null:
+		return
+	var arr: Array = main.save["shadows"]
+	if arr.is_empty():
+		return
+	if squad_sel >= arr.size():
+		squad_sel = 0
+	if main.evolve_shadow_idx(squad_sel):
+		refresh_panels()
+		refresh_menu()
+
+func _on_challenge(kind: String) -> void:
+	if menu_shield > 0.0:
+		return
+	if main == null:
+		return
+	main.start_challenge(kind)
+
+func _on_lang() -> void:
+	if main == null:
+		return
+	main.toggle_language()
 
 func _on_skill_up(id: String) -> void:
 	if main == null:
@@ -1384,11 +1511,11 @@ func _on_restore() -> void:
 	if not restore_armed:
 		restore_armed = true
 		if restore_btn != null:
-			restore_btn.text = "TAP AGAIN TO RESTORE"
+			restore_btn.text = Lang.t("TAP AGAIN TO RESTORE")
 		return
 	restore_armed = false
 	if restore_btn != null:
-		restore_btn.text = "RESTORE BACKUP"
+		restore_btn.text = Lang.t("RESTORE BACKUP")
 	if main.restore_backup():
 		refresh_menu()
 		refresh_panels()
@@ -1416,10 +1543,10 @@ func _on_fov(d: int) -> void:
 func _on_reset() -> void:
 	if not reset_armed:
 		reset_armed = true
-		reset_btn.text = "TAP AGAIN TO RESET"
+		reset_btn.text = Lang.t("TAP AGAIN TO RESET")
 	else:
 		reset_armed = false
-		reset_btn.text = "RESET SAVE"
+		reset_btn.text = Lang.t("RESET SAVE")
 		main.reset_save()
 		refresh_panels()
 		refresh_menu()
@@ -1495,7 +1622,7 @@ func handle_back() -> bool:
 	return false
 
 func show_result(txt: String) -> void:
-	result_body.text = txt
+	result_body.text = Lang.t(txt)
 	result_root.visible = true
 	pause_root.visible = false
 	pause_panel.visible = true
@@ -1516,11 +1643,11 @@ func flash_damage() -> void:
 func set_tutorial(txt: String) -> void:
 	if tut_label == null:
 		return
-	tut_label.text = txt
+	tut_label.text = Lang.t(txt)
 	tut_label.visible = txt != ""
 
 func banner(txt: String, col: Color = Color(0.6, 0.95, 1.0), dur: float = 1.6) -> void:
-	wave_label.text = txt
+	wave_label.text = Lang.t(txt)
 	wave_label.add_theme_color_override("font_color", col)
 	wave_label.modulate.a = 1.0
 	wave_label.pivot_offset = Vector2(400, 45)
@@ -1561,25 +1688,26 @@ func _process(delta: float) -> void:
 			vig_mat.set_shader_parameter("damage", vig_damage)
 	if hud_root.visible and main.player != null:
 		var p = main.player
-		hp_bar.set_values(p.hp, p.max_hp, "HP %d / %d" % [int(ceil(p.hp)), int(ceil(p.max_hp))])
+		hp_bar.set_values(p.hp, p.max_hp, Lang.t("HP %d / %d" % [int(ceil(p.hp)), int(ceil(p.max_hp))]))
 		var lv: int = int(main.save["level"])
 		xp_bar.set_values(float(main.save["xp"]), float(main.xp_needed(lv)), "")
-		level_label.text = "LV %d  RANK %s  STR %d AGI %d VIT %d INT %d  SP %d" % [lv, main.rank_letter(), int(main.save["str"]), int(main.save["agi"]), int(main.save["vit"]), int(main.save["int"]), int(main.save["stat_points"])]
-		gold_label.text = "GOLD %d" % int(main.save["gold"])
-		var gname: String = str(main.gate.get("name", ""))
+		level_label.text = Lang.t("LV %d  RANK %s  STR %d AGI %d VIT %d INT %d  SP %d" % [lv, main.rank_letter(), int(main.save["str"]), int(main.save["agi"]), int(main.save["vit"]), int(main.save["int"]), int(main.save["stat_points"])])
+		gold_label.text = Lang.t("GOLD %d" % int(main.save["gold"]))
+		var gname: String = Lang.t(str(main.gate.get("name", "")))
 		if main.ng_plus() > 0:
-			gname = "NG+%d  %s" % [main.ng_plus(), gname]
-		var efl: String = ("  FLOOR %d" % int(main.endless_floor)) if main.endless else ""
+			gname = Lang.t("NG+%d  %s" % [main.ng_plus(), gname])
+		var efl: String = Lang.t("  FLOOR %d" % int(main.endless_floor)) if main.endless else ""
 		if main.boss != null and is_instance_valid(main.boss) and main.boss.alive:
-			gate_label.text = "%s%s  BOSS" % [gname, efl]
+			gate_label.text = Lang.t("%s%s  BOSS" % [gname, efl])
 			boss_bar.visible = true
 			boss_label.visible = true
 			boss_bar.set_values(main.boss.hp, main.boss.max_hp, "")
-			boss_label.text = str(main.boss.name_str).to_upper() + ("  -  ENRAGED" if bool(main.boss.enraged) else "")
+			var bname: String = Lang.t(str(main.boss.name_str)) if Lang.is_ar() else str(main.boss.name_str).to_upper()
+			boss_label.text = bname + (Lang.t("  -  ENRAGED") if bool(main.boss.enraged) else "")
 		else:
 			boss_bar.visible = false
 			boss_label.visible = false
-			gate_label.text = "%s%s  WAVE %d/%d" % [gname, efl, min(main.wave_idx + 1, main.wave_total()), main.wave_total()]
+			gate_label.text = Lang.t("%s%s  WAVE %d/%d" % [gname, efl, min(main.wave_idx + 1, main.wave_total()), main.wave_total()])
 		hud_canvas.queue_redraw()
 
 func _logical(pos: Vector2) -> Vector2:

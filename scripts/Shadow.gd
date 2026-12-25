@@ -39,13 +39,16 @@ var leap_from: Vector3 = Vector3.ZERO
 var leap_to: Vector3 = Vector3.ZERO
 var leap_target = null
 var bank: float = 0.0
+var evo: int = 0
+var aura_t: float = 1.0
 
-func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0) -> void:
+func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0) -> void:
 	main = main_ref
 	tier = tier_v
 	atk = atk_v
 	name_str = nm
 	kind = kind_str
+	evo = evo_v
 	var gl: Color = Color(0.35, 0.9, 1.0)
 	if main != null and main.gate.has("accent"):
 		gl = main.gate["accent"]
@@ -63,11 +66,30 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	max_hp = 55.0 + float(tier) * 25.0
 	if is_temp:
 		max_hp = 38.0 + float(tier) * 12.0
+	if evo > 0:
+		max_hp *= 1.0 + 0.35 * float(evo)
 	hp = max_hp
 	# subtle blue rim: add a small glow orb above to mark it as a shadow
 	var gm: StandardMaterial3D = Models.mat(gl, gl, 1.6, 0.3, 0.0, 1.0, true)
 	mark_node = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
 	mark_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if evo >= 1 and model.has("head"):
+		var m_gold: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.6, 0.3, 0.0, 1.0, true)
+		var head_n: Node3D = model["head"]
+		var halo: MeshInstance3D = Models.add_torus(head_n, 0.24, 0.3, m_gold, Vector3(0, 0.38, -0.04))
+		halo.rotation_degrees = Vector3(90, 0, 0)
+		var rs: Vector3 = (model["root"] as Node3D).scale
+		if evo >= 2:
+			Models.add_cone(head_n, 0.1, 0.42, m_gold, Vector3(0, 0.56, 0))
+			for k in range(2):
+				var sx: float = -0.17 if k == 0 else 0.17
+				var ck: MeshInstance3D = Models.add_cone(head_n, 0.06, 0.3, m_gold, Vector3(sx, 0.4, 0))
+				ck.rotation_degrees = Vector3(0, 0, 24.0 if k == 0 else -24.0)
+			(model["root"] as Node3D).scale = rs * 1.3
+		else:
+			(model["root"] as Node3D).scale = rs * 1.16
+		if mark_node != null:
+			mark_node.material_override = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.8, 0.3, 0.0, 1.0, true)
 
 func facing_vec() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
@@ -153,6 +175,12 @@ func _process(delta: float) -> void:
 	if command_t <= 0.0:
 		atk_mult = 1.0
 	glow_t = max(0.0, glow_t - delta)
+	if evo > 0:
+		aura_t -= delta
+		if aura_t <= 0.0:
+			aura_t = 1.7 if evo == 1 else 1.15
+			if main != null and main.world != null and not main.test_mode:
+				Fx.ring_pulse(main.world, global_position, Color(1.0, 0.84, 0.45), 1.5 + 0.5 * float(evo), 0.5)
 	leap_cd = max(0.0, leap_cd - delta)
 	attack_cd = max(0.0, attack_cd - delta)
 	if hit_flash > 0.0:
@@ -278,5 +306,8 @@ func _animate(delta: float) -> void:
 	if mark_node != null:
 		var gs: float = 1.0 + (0.45 * sin(anim_t * 11.0) if command_t > 0.0 else 0.0)
 		mark_node.scale = Vector3(gs, gs, gs)
+		if evo > 0 and command_t <= 0.0:
+			var es: float = gs + (0.16 * float(evo)) * sin(anim_t * 3.4)
+			mark_node.scale = Vector3(es, es, es)
 	if glow_t > 0.0 and mark_node != null:
 		mark_node.scale = Vector3.ONE * (1.0 + glow_t * 0.8)

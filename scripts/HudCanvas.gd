@@ -1,5 +1,7 @@
 extends Control
 
+const Lang = preload("res://scripts/Lang.gd")
+
 var main = null
 
 func _draw() -> void:
@@ -118,5 +120,6 @@ func _draw() -> void:
 
 func _draw_ctext(txt: String, c: Vector2, fs: int, col: Color) -> void:
 	var font: Font = get_theme_default_font()
-	var ts: Vector2 = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	draw_string(font, Vector2(c.x - ts.x * 0.5, c.y + fs * 0.34), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	var t2: String = Lang.t(txt)
+	var ts: Vector2 = font.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	draw_string(font, Vector2(c.x - ts.x * 0.5, c.y + fs * 0.34), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

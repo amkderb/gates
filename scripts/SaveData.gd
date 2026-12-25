@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "2.1"
+const VERSION := "2.2"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -21,7 +21,8 @@ static func default_settings() -> Dictionary:
 		"dmg_numbers": true,
 		"auto_quality": true,
 		"haptics": true,
-		"fps_cap": 60
+		"fps_cap": 60,
+		"lang": "en"
 	}
 
 static func default_data() -> Dictionary:
@@ -56,6 +57,7 @@ static func default_data() -> Dictionary:
 		"boss_rush": false,
 		"ng_plus": 0,
 		"ending_seen": false,
+		"challenge": {"daily_key": "", "daily_best": 0, "daily_done": false, "weekly_key": "", "weekly_best": 0, "weekly_done": false},
 		"endless_best": 0,
 		"tut_done": false,
 		"backup_date": "",

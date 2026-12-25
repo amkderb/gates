@@ -1,6 +1,7 @@
 extends Node3D
 
 const SaveData = preload("res://scripts/SaveData.gd")
+const Lang = preload("res://scripts/Lang.gd")
 const Eggs = preload("res://scripts/Eggs.gd")
 const Models = preload("res://scripts/Models.gd")
 const Fx = preload("res://scripts/Fx.gd")
@@ -27,6 +28,21 @@ const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
 const SKILL_LV_MAX: int = 5
 const NG_PLUS_MAX: int = 9
 const ULT_MAX: float = 100.0
+const CH_DAILY_GOLD: int = 120
+const CH_DAILY_XP: int = 90
+const CH_WEEKLY_GOLD: int = 400
+const CH_WEEKLY_XP: int = 300
+const CH_MODS: Array = [
+	{"id": "glass", "name": "GLASS CANNON", "desc": "you have 30% less health", "php": 0.7},
+	{"id": "swarm", "name": "SWARM", "desc": "+1 enemy in every wave", "swarm": 1},
+	{"id": "frenzy", "name": "FRENZY", "desc": "enemies move +18% faster", "espd": 1.18},
+	{"id": "brutal", "name": "BRUTAL", "desc": "enemies hit 25% harder", "eatk": 1.25},
+	{"id": "iron", "name": "IRON HIDE", "desc": "enemies have 30% more health", "ehp": 1.3},
+	{"id": "fury", "name": "HUNTER'S FURY", "desc": "you deal 30% more damage", "patk": 1.3},
+	{"id": "swift", "name": "SWIFT", "desc": "skill cooldowns 25% faster", "cd": 0.75},
+	{"id": "rich", "name": "GOLD RUSH", "desc": "gold rewards +70%", "gold": 1.7},
+	{"id": "tank", "name": "STONE SKIN", "desc": "you take 20% less damage", "def": 0.2}
+]
 const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
 const DAILY_REWARD_GOLD: int = 150
@@ -87,7 +103,11 @@ const ACHIEVEMENTS: Array = [
 	{"id": "ending", "name": "The Monarch", "desc": "Reach the ending of the story.", "ev": "ending", "n": 1, "gold": 200},
 	{"id": "trial", "name": "The First Monarch", "desc": "Clear the Monarch's Trial.", "ev": "clear_g6", "n": 1, "gold": 250},
 	{"id": "ult", "name": "Wrath Unbound", "desc": "Unleash Monarch's Wrath 3 times.", "ev": "ult_use", "n": 3, "gold": 100},
-	{"id": "forge", "name": "Master Smith", "desc": "Forge gear 3 times.", "ev": "forge", "n": 3, "gold": 80}
+	{"id": "forge", "name": "Master Smith", "desc": "Forge gear 3 times.", "ev": "forge", "n": 3, "gold": 80},
+	{"id": "daily_ch", "name": "Challenger", "desc": "Clear the daily challenge.", "ev": "daily_clear", "n": 1, "gold": 100},
+	{"id": "weekly_ch", "name": "Weekly Legend", "desc": "Clear the weekly challenge.", "ev": "weekly_clear", "n": 1, "gold": 150},
+	{"id": "evolve", "name": "Shadow Ascendant", "desc": "Evolve a shadow.", "ev": "evolve", "n": 1, "gold": 100},
+	{"id": "evo_max", "name": "Perfected Shadow", "desc": "Raise a shadow to its final form.", "ev": "evo_max", "n": 1, "gold": 150}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -207,10 +227,39 @@ var hazard_t: float = 0.0
 var hazard_marked: bool = false
 var ending_pending: bool = false
 var ult_charge: float = 0.0
+var ult_ready_marked: bool = false
+var challenge_mode: String = ""
+var challenge_mods: Array = []
+var run_kills: int = 0
+var run_start_ms: int = 0
+var run_best_combo: int = 0
+
+const STORY_AR: Array = [
+	{"title": "الصحوة", "hint": "",
+		"text": "انشق العالم في ليلة عادية. نافذة زرقاء معلقة في الهواء، صوت النظام، والبوابات تفيض بمسوخ لا ينبغي لأي نصل أن يقطعها. اخترت أنت - لا لتختبئ منها، بل لتقف أمامها. كل صياد يبدأ رتبة E. وكل ملك يبدأ صياداً."},
+	{"title": "بوابة الغوبلن", "hint": "نظّف بوابة رتبة E.",
+		"text": "سقط الغوبلن قبل أن ينتهي وميض أول إشعار من النظام. وفي غبار زعيمهم أراك النظام كلمة لم ترها قبلاً: انهض. نهض ظل من حيث سقط الغوبلن، ونظر إليك ينتظر أمراً."},
+	{"title": "الصقيع والحديد", "hint": "نظّف بوابة رتبة D.",
+		"text": "بوابات الجليد لا تسامح الأقدام البطيئة. تحطم حارس الصقيع، وخلفه وقفت حقيقة النظام: جنود الظلال يحتفظون بهيئة البوابة التي جاؤوا منها، وهم ليسوا أدوات. هم جيشك."},
+	{"title": "الأعماق المحترقة", "hint": "نظّف بوابة رتبة C.",
+		"text": "النار تتذكر كل شيء. سقط الوحش ودار الرماد ساعات. سجّل النظام لقباً آخر: سيادة الملك، حقل من قانونك أنت تبطؤ فيه الأعداء حتى الزحف. البوابات لم تعد مجرد بوابات - صارت أرضاً لك."},
+	{"title": "صدى الملك", "hint": "نظّف بوابة رتبة B.",
+		"text": "كان صدى ملك الظلال ينتظر في العتمة ويحمل وجهك في كل لحظة تتباطأ. سمّاها اختباراً؛ وسمّاها النظام تحذيراً. شيء أقدم من البوابات يعرف اسمك."},
+	{"title": "سيّد العاصفة", "hint": "نظّف بوابة رتبة A.",
+		"text": "الرعد أجاب كل خطوة. قال السيّد جملة واحدة قبل أن يسقط: الكسوف ليس بوابة، بل باب. وعلى الجانب الآخر كان النظام ينتظر ملكه القادم."},
+	{"title": "عرش الكسوف", "hint": "نظّف بوابة رتبة S.",
+		"text": "يسقط ملك الكسوف، ولأول مرة تصمت النوافذ الزرقاء. ثم رسالة أخيرة: النظام يعترف بملكه. البوابات ما زالت تفتح، والظلال ما زالت تجيب، واسمك مكتوب في العتمة. هنا تنتهي القصة الأولى - يُفتح نيو جيم+، والبوابة التالية تتشكل بالفعل."},
+	{"title": "الملك الأول", "hint": "أكمل محاكمة الملك.",
+		"text": "خلف الكسوف كان العرش الأول ينتظر. سقط الملك الأول في عاصفة من ذهب وظل، وكتب النظام سطراً أخيراً: العرش لم يكن فارغاً، كان ينتظر فقط. جيشك واقف في العتمة، واسمك على رأس الطاولة، والبوابات تجيب حين تنادي. والقصة تستمر ما دمت أنت مستمراً."}
+]
 
 func _ready() -> void:
 	rng.randomize()
 	save = SaveData.load_data()
+	if typeof(save.get("settings")) == TYPE_DICTIONARY:
+		Lang.set_lang(str((save["settings"] as Dictionary).get("lang", "en")))
+	if typeof(save.get("challenge")) != TYPE_DICTIONARY:
+		save["challenge"] = {}
 	selected_gate = int(clamp(int(save.get("selected_gate", 0)), 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
 	if typeof(save["counters"]) != TYPE_DICTIONARY:
@@ -643,6 +692,9 @@ func start_gate(idx: int) -> void:
 	save["selected_gate"] = selected_gate
 	endless = bool(save.get("endless", false))
 	boss_rush = bool(save.get("boss_rush", false)) and not endless
+	if challenge_mode != "":
+		endless = false
+		boss_rush = false
 	endless_curse = {}
 	if endless:
 		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
@@ -657,6 +709,9 @@ func start_gate(idx: int) -> void:
 		endless_floor = 0
 	else:
 		gate = GATES[selected_gate]
+		if challenge_mode != "":
+			gate = (GATES[selected_gate] as Dictionary).duplicate(true)
+			gate["waves"] = challenge_waves(gate)
 		endless_floor = 0
 	get_tree().paused = false
 	_clear_world()
@@ -695,6 +750,10 @@ func start_gate(idx: int) -> void:
 	combo_timer = 0.0
 	boss_intro_t = 0.0
 	ult_charge = 0.0
+	ult_ready_marked = false
+	run_kills = 0
+	run_best_combo = 0
+	run_start_ms = Time.get_ticks_msec()
 	apply_player_stats(true)
 	_spawn_active_shadows_at_start()
 	apply_camera_mode()
@@ -703,6 +762,8 @@ func start_gate(idx: int) -> void:
 	SaveData.save_data(save)
 	if selected_gate == 6:
 		bump_event("trial_enter")
+	if challenge_mode != "":
+		print("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 	if endless:
 		print("[GATES] ENDLESS %d" % endless_floor)
@@ -770,12 +831,18 @@ func derived_stats() -> Dictionary:
 	var agi: float = float(save["agi"])
 	var def_raw: float = vit * 1.2 + gdef
 	var set_mult: float = 1.12 if active_set() != "" else 1.0
+	var hp_v: float = (100.0 + vit * 12.0 + ghp) * set_mult * challenge_php()
+	var atk_v: float = (14.0 + strv * 3.0 + gatk) * set_mult * challenge_patk()
+	var def_v: float = def_raw / (def_raw + 60.0)
+	var cdef: float = challenge_dr()
+	if cdef > 0.0:
+		def_v = 1.0 - (1.0 - def_v) * (1.0 - cdef)
 	return {
-		"max_hp": (100.0 + vit * 12.0 + ghp) * set_mult,
-		"atk": (14.0 + strv * 3.0 + gatk) * set_mult,
+		"max_hp": hp_v,
+		"atk": atk_v,
 		"crit": 0.08 + agi * 0.004 + gcrit,
 		"speed": 6.3 + agi * 0.05,
-		"defense": def_raw / (def_raw + 60.0),
+		"defense": def_v,
 		"power": 1.0 + float(save["int"]) * 0.03
 	}
 
@@ -885,6 +952,270 @@ func cycle_ng_plus() -> void:
 		else:
 			ui.toast("NEW GAME+ OFF", Color(0.72, 0.96, 1.0))
 	print("[GATES] NG_PLUS %d" % ng_plus())
+
+func _ch_key(kind: String) -> String:
+	if kind == "daily":
+		return Time.get_date_string_from_system()
+	var d: Dictionary = Time.get_date_dict_from_system()
+	var doy: int = Time.get_day_of_year()
+	return "%d-W%02d" % [int(d.get("year", 2026)), int((doy - 1) / 7) + 1]
+
+func challenge_def(kind: String) -> Dictionary:
+	var key: String = _ch_key(kind)
+	var r: RandomNumberGenerator = RandomNumberGenerator.new()
+	r.seed = int(hash("%s:%s" % [kind, key]))
+	var max_gate: int = GATES.size() - 1
+	var gi: int = r.randi_range(0, max_gate - 1)
+	var nmods: int = 2 if kind == "daily" else 3
+	var pool: Array = CH_MODS.duplicate()
+	var mods: Array = []
+	for i in range(nmods):
+		var k: int = r.randi_range(0, pool.size() - 1)
+		mods.append(pool[k])
+		pool.remove_at(k)
+	return {"kind": kind, "key": key, "gate": gi, "mods": mods}
+
+func challenge_best(kind: String) -> int:
+	var c: Variant = save.get("challenge", {})
+	if typeof(c) != TYPE_DICTIONARY:
+		return 0
+	if str((c as Dictionary).get(kind + "_key", "")) != _ch_key(kind):
+		return 0
+	return int((c as Dictionary).get(kind + "_best", 0))
+
+func challenge_done(kind: String) -> bool:
+	var c: Variant = save.get("challenge", {})
+	if typeof(c) != TYPE_DICTIONARY:
+		return false
+	return str((c as Dictionary).get(kind + "_key", "")) == _ch_key(kind) and bool((c as Dictionary).get(kind + "_done", false))
+
+func challenge_mod_val(key: String, base: float) -> float:
+	var out: float = base
+	for m in challenge_mods:
+		if (m as Dictionary).has(key):
+			out *= float(m[key])
+	return out
+
+func challenge_php() -> float:
+	return challenge_mod_val("php", 1.0)
+
+func challenge_patk() -> float:
+	return challenge_mod_val("patk", 1.0)
+
+func challenge_dr() -> float:
+	return 1.0 - challenge_mod_val("def", 1.0)
+
+func challenge_ehp() -> float:
+	return challenge_mod_val("ehp", 1.0)
+
+func challenge_eatk() -> float:
+	return challenge_mod_val("eatk", 1.0)
+
+func challenge_espd() -> float:
+	return challenge_mod_val("espd", 1.0)
+
+func challenge_cd() -> float:
+	return challenge_mod_val("cd", 1.0)
+
+func challenge_gold() -> float:
+	return challenge_mod_val("gold", 1.0)
+
+func challenge_waves(g: Dictionary) -> Array:
+	var swarm: int = 0
+	for m in challenge_mods:
+		if (m as Dictionary).has("swarm"):
+			swarm += int(m["swarm"])
+	var out: Array = []
+	for w in (g["waves"] as Array):
+		var row: Array = [int(w[0]) + swarm]
+		for i in range(1, w.size()):
+			row.append(int(w[i]))
+		out.append(row)
+	return out
+
+func challenge_btn_text(kind: String) -> String:
+	var base: String = "DAILY CHALLENGE" if kind == "daily" else "WEEKLY CHALLENGE"
+	if challenge_done(kind):
+		return base + " - CLEARED"
+	return base
+
+func challenge_line(kind: String) -> String:
+	var d: Dictionary = challenge_def(kind)
+	var mods: Array = []
+	for m in d["mods"]:
+		mods.append(Lang.t(str((m as Dictionary)["name"])))
+	var head: String = "DAILY" if kind == "daily" else "WEEKLY"
+	return "%s: %s  |  %s  |  best %d%s" % [head, Lang.t(str(GATES[int(d["gate"])]["name"])), ", ".join(mods), challenge_best(kind), "  [CLEARED]" if challenge_done(kind) else ""]
+
+func start_challenge(kind: String) -> void:
+	if state != "menu":
+		return
+	var d: Dictionary = challenge_def(kind)
+	challenge_mode = kind
+	challenge_mods = (d["mods"] as Array).duplicate(true)
+	var names: Array = []
+	for m in challenge_mods:
+		names.append(Lang.t(str((m as Dictionary)["name"])))
+	bump_event(kind + "_challenge")
+	start_gate(int(d["gate"]))
+	if ui != null:
+		ui.toast("%s CHALLENGE: %s - %s" % [kind.to_upper(), str(GATES[selected_gate]["name"]), ", ".join(names)], Color(1.0, 0.85, 0.45))
+
+func _challenge_complete() -> String:
+	var kind: String = challenge_mode
+	if kind == "":
+		return ""
+	var c: Variant = save.get("challenge", {})
+	if typeof(c) != TYPE_DICTIONARY:
+		c = {}
+	var cd: Dictionary = c
+	var key: String = _ch_key(kind)
+	if str(cd.get(kind + "_key", "")) != key:
+		cd[kind + "_key"] = key
+		cd[kind + "_best"] = 0
+		cd[kind + "_done"] = false
+	var secs: int = int(max(0, (Time.get_ticks_msec() - run_start_ms) / 1000))
+	var score: int = run_kills * 10 + run_best_combo * 8 + max(0, 420 - secs)
+	var first: bool = not bool(cd.get(kind + "_done", false))
+	if score > int(cd.get(kind + "_best", 0)):
+		cd[kind + "_best"] = score
+	cd[kind + "_done"] = true
+	save["challenge"] = cd
+	var line: String = "%s CHALLENGE CLEARED  score %d  best %d" % [kind.to_upper(), score, int(cd.get(kind + "_best", 0))]
+	if first:
+		var bg: int = CH_DAILY_GOLD if kind == "daily" else CH_WEEKLY_GOLD
+		var bx: int = CH_DAILY_XP if kind == "daily" else CH_WEEKLY_XP
+		save["gold"] = int(save["gold"]) + bg
+		save["total_gold_earned"] = int(save["total_gold_earned"]) + bg
+		add_xp(bx)
+		bump_event(kind + "_clear")
+		line += "\n+%d gold  +%d EXP" % [bg, bx]
+	SaveData.save_data(save)
+	print("[GATES] CHALLENGE_DONE %s score=%d best=%d first=%s" % [kind, score, int(cd.get(kind + "_best", 0)), str(first)])
+	return line
+
+func _challenge_fail() -> void:
+	var kind: String = challenge_mode
+	if kind == "":
+		return
+	var c: Variant = save.get("challenge", {})
+	if typeof(c) != TYPE_DICTIONARY:
+		c = {}
+	var cd: Dictionary = c
+	var key: String = _ch_key(kind)
+	if str(cd.get(kind + "_key", "")) != key:
+		cd[kind + "_key"] = key
+		cd[kind + "_best"] = 0
+		cd[kind + "_done"] = false
+	var secs: int = int(max(0, (Time.get_ticks_msec() - run_start_ms) / 1000))
+	var score: int = run_kills * 10 + run_best_combo * 8 + max(0, 420 - secs)
+	if score > int(cd.get(kind + "_best", 0)):
+		cd[kind + "_best"] = score
+	save["challenge"] = cd
+	SaveData.save_data(save)
+	print("[GATES] CHALLENGE_FAIL %s score=%d" % [kind, score])
+
+func shadow_evo(rec: Dictionary) -> int:
+	return int(clamp(int(rec.get("evo", 0)), 0, 2))
+
+func evolve_req_tier(rec: Dictionary) -> int:
+	return 4 if shadow_evo(rec) == 0 else 7
+
+func evolve_cost(rec: Dictionary) -> int:
+	var e: int = shadow_evo(rec)
+	if e >= 2:
+		return 0
+	return 300 if e == 0 else 700
+
+func can_evolve(idx: int) -> bool:
+	var arr: Array = save["shadows"]
+	if idx < 0 or idx >= arr.size():
+		return false
+	var rec: Dictionary = arr[idx]
+	if shadow_evo(rec) >= 2:
+		return false
+	if int(rec.get("tier", 1)) < evolve_req_tier(rec):
+		return false
+	return int(save["gold"]) >= evolve_cost(rec)
+
+func evolve_btn_text(idx: int) -> String:
+	var arr: Array = save["shadows"]
+	if idx < 0 or idx >= arr.size():
+		return "EVOLVE SELECTED"
+	var rec: Dictionary = arr[idx]
+	if shadow_evo(rec) >= 2:
+		return "EVOLVED TO MAX"
+	if int(rec.get("tier", 1)) < evolve_req_tier(rec):
+		return "EVOLVE: TIER %d REQUIRED" % evolve_req_tier(rec)
+	return "EVOLVE  (%dg)" % evolve_cost(rec)
+
+func evolve_shadow_idx(idx: int) -> bool:
+	var arr: Array = save["shadows"]
+	if idx < 0 or idx >= arr.size():
+		return false
+	var rec: Dictionary = arr[idx]
+	var e: int = shadow_evo(rec)
+	if e >= 2:
+		if ui != null:
+			ui.toast("Fully evolved", Color(1.0, 0.85, 0.45))
+		return false
+	var req: int = evolve_req_tier(rec)
+	if int(rec.get("tier", 1)) < req:
+		if ui != null:
+			ui.toast("Need tier %d to evolve" % req, Color(1.0, 0.7, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	var cost: int = evolve_cost(rec)
+	if int(save["gold"]) < cost:
+		if ui != null:
+			ui.toast("Need %d gold to evolve" % cost, Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["gold"] = int(save["gold"]) - cost
+	rec["evo"] = e + 1
+	rec["atk"] = roundf(float(rec.get("atk", 10.0)) * 1.5)
+	bump_event("evolve")
+	if e + 1 >= 2:
+		bump_event("evo_max")
+	SaveData.save_data(save)
+	if world != null:
+		for s in shadows:
+			if is_instance_valid(s) and not s.is_temp and int(s.sid) == int(rec.get("sid", -1)):
+				Fx.ring_pulse(world, s.global_position, Color(1.0, 0.84, 0.45), 3.2, 0.55)
+				Fx.pillar_burst(world, s.global_position, Color(1.0, 0.84, 0.45), 1.2, 5.5, 0.8)
+	if ui != null:
+		ui.toast("%s evolved to %s" % [str(rec.get("name", "Shadow")), "ASCENDANT" if e + 1 >= 2 else "ELITE"], Color(1.0, 0.86, 0.45))
+		ui.refresh_menu()
+		ui.refresh_panels()
+	if audio != null:
+		audio.play("levelup", 0.85, 0.85)
+	print("[GATES] SHADOW_EVO %d %d" % [idx, e + 1])
+	return true
+
+func evolved_count() -> int:
+	var n: int = 0
+	for rec in save["shadows"]:
+		if shadow_evo(rec) > 0:
+			n += 1
+	return n
+
+func toggle_language() -> void:
+	var cur: String = str(settings().get("lang", "en"))
+	set_language("en" if cur == "ar" else "ar")
+
+func set_language(l: String) -> void:
+	var st: Dictionary = settings()
+	var v: String = "ar" if str(l) == "ar" else "en"
+	st["lang"] = v
+	Lang.set_lang(v)
+	if v == "ar":
+		bump_event("lang_ar")
+	SaveData.save_data(save)
+	print("[GATES] LANG %s" % v)
+	if ui != null:
+		ui.apply_language()
 
 func cycle_difficulty() -> void:
 	var n: int = DIFFICULTIES.size()
@@ -1109,9 +1440,10 @@ func equip_inventory(i: int) -> bool:
 
 func item_name(it: Dictionary) -> String:
 	var plus: int = int(it.get("plus", 0))
+	var base: String = Lang.t(str(it.get("name", "?")))
 	if plus > 0:
-		return "%s +%d" % [str(it.get("name", "?")), plus]
-	return str(it.get("name", "?"))
+		return "%s +%d" % [base, plus]
+	return base
 
 func forge_cost(it: Dictionary) -> int:
 	var plus: int = int(it.get("plus", 0))
@@ -1244,7 +1576,7 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool) -> Node3D:
 		boss = e
 		boss_intro_t = 0.45 if test_mode else 1.7
 		bump_event("boss_intro")
-		ui.banner("BOSS - %s" % str(gate["boss"]).to_upper(), Color(1.0, 0.45, 0.35), 2.2)
+		ui.banner("BOSS - %s" % (Lang.t(str(gate["boss"])) if Lang.is_ar() else str(gate["boss"]).to_upper()), Color(1.0, 0.45, 0.35), 2.2)
 		Fx.ring_pulse(world, pos, gate["accent"], 9.0, 0.9)
 		if not test_mode:
 			Fx.ring_pulse(world, pos, Color(1.0, 0.62, 0.35), 5.5, 0.55)
@@ -1311,8 +1643,16 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 	if bonus and e.fear_t > 0.0:
 		final_dmg *= 1.25 + 0.05 * float(skill_level("bloodlust") - 1)
 	if source == "player" or source == "skill":
-		ult_charge = min(ULT_MAX, ult_charge + (1.5 if crit else 0.8))
+		_add_ult(1.5 if crit else 0.8)
 	e.take_damage(final_dmg, crit, from_pos, source)
+
+func _add_ult(amount: float) -> void:
+	if state != "gate":
+		return
+	ult_charge = min(ULT_MAX, ult_charge + amount)
+	if ult_charge >= ULT_MAX and not ult_ready_marked:
+		ult_ready_marked = true
+		print("[GATES] ULT_READY")
 
 func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 	if e == null or not is_instance_valid(e) or not e.model.has("height"):
@@ -1338,6 +1678,8 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 		combo_timer = 2.4
 		if combo_hits > int(save.get("best_combo", 0)):
 			save["best_combo"] = combo_hits
+		if combo_hits > run_best_combo:
+			run_best_combo = combo_hits
 		set_event_value("combo_best", combo_hits)
 		_quest_max("combo_best", combo_hits)
 		for th in [5, 10, 25, 50, 100]:
@@ -1354,6 +1696,7 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 func on_enemy_died(e, source: String) -> void:
 	if state != "gate":
 		return
+	run_kills += 1
 	save["total_kills"] = int(save["total_kills"]) + 1
 	bump_event("kills")
 	if source == "shadow":
@@ -1380,7 +1723,7 @@ func on_enemy_died(e, source: String) -> void:
 			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
 		else:
 			temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
-		ult_charge = min(ULT_MAX, ult_charge + 3.0)
+		_add_ult(3.0)
 		if temp_queue.size() > 6:
 			temp_queue.pop_front()
 		if not temp_ready_marked:
@@ -1391,7 +1734,7 @@ func on_enemy_died(e, source: String) -> void:
 		bump_event("boss_kill")
 		if str(e.boss_kind) == "emperor":
 			bump_event("boss_trial")
-		ult_charge = min(ULT_MAX, ult_charge + 15.0)
+		_add_ult(15.0)
 		last_boss_name = str(e.name_str) + " Shadow"
 		last_boss_gate = selected_gate
 		var bpos: Vector3 = e.global_position
@@ -1414,6 +1757,22 @@ func on_enemy_died(e, source: String) -> void:
 
 func combo_mult() -> float:
 	return 1.0 + min(0.25, float(combo_hits) * 0.005)
+
+func fx_footstep(pos: Vector3) -> void:
+	if test_mode or world == null:
+		return
+	Fx.smoke_rise(world, Vector3(pos.x, 0.05, pos.z), 3)
+
+func fx_dodge_trail(pos: Vector3) -> void:
+	if test_mode or world == null:
+		return
+	Fx.ring_pulse(world, Vector3(pos.x, 0.55, pos.z), Color(0.45, 0.85, 1.0, 0.55), 1.15, 0.22)
+
+func fx_dodge_land(pos: Vector3) -> void:
+	if test_mode or world == null:
+		return
+	Fx.ring_pulse(world, pos, Color(0.5, 0.88, 1.0, 0.6), 1.7, 0.22)
+	Fx.smoke_rise(world, pos, 5)
 
 func on_player_attack(p) -> void:
 	bump_event("attack")
@@ -1463,6 +1822,8 @@ func on_player_attack(p) -> void:
 		arc_rad = 3.1
 		arc_deg = 215.0
 	Fx.slash_arc(world, p.global_position + p.facing() * 0.5, p.facing(), arc_col, arc_rad, arc_deg, 0.24, arc_tilt)
+	if not test_mode:
+		Fx.slash_arc(world, p.global_position + p.facing() * 0.9, p.facing(), Color(arc_col.r, arc_col.g, arc_col.b, 0.5), arc_rad * 1.16, arc_deg * 0.85, 0.3, arc_tilt * 0.6)
 	if hit_any:
 		cam_shake = max(cam_shake, 0.35)
 		hitstop(0.035)
@@ -1477,6 +1838,9 @@ func on_player_attack(p) -> void:
 func on_player_dodge(p) -> void:
 	bump_event("dodge")
 	Fx.ring_pulse(world, p.global_position, Color(0.5, 0.9, 1.0), 1.8, 0.25)
+	if not test_mode:
+		Fx.smoke_rise(world, p.global_position, 8)
+		Fx.slash_arc(world, p.global_position + Vector3(0, 0.9, 0), -p.dodge_dir, Color(0.55, 0.9, 1.0, 0.8), 2.0, 90.0, 0.22, 0.0)
 	if audio != null:
 		audio.play("dodge", 1.0, 0.7)
 	print("[GATES] DODGE")
@@ -1503,6 +1867,7 @@ func on_player_dead() -> void:
 	combo_hits = 0
 	combo_timer = 0.0
 	_finish_endless()
+	_challenge_fail()
 	if audio != null:
 		audio.play("defeat", 1.0, 0.9)
 	print("[GATES] DEFEAT")
@@ -1524,7 +1889,7 @@ func skill_upgrade_cost(id: String) -> int:
 func effective_skill_cd(id: String) -> float:
 	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
 	var lv: int = skill_level(id)
-	return float(SKILL_INFO[id]["cd"]) * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1))
+	return float(SKILL_INFO[id]["cd"]) * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * challenge_cd()
 
 func upgrade_skill(id: String) -> bool:
 	if not SKILL_INFO.has(id):
@@ -1564,6 +1929,7 @@ func use_ultimate() -> bool:
 			ui.toast("MONARCH'S WRATH: %d%%" % int(ult_charge), Color(0.82, 0.9, 1.0))
 		return false
 	ult_charge = 0.0
+	ult_ready_marked = false
 	var power: float = float(derived_stats()["power"])
 	var dmg: float = player.atk * 3.2 * power
 	var rad: float = 12.5
@@ -1759,7 +2125,7 @@ func squad_bonus() -> float:
 func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 	var sh = ShadowScript.new()
 	world.add_child(sh)
-	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus(), str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)))
+	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus(), str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec))
 	sh.sid = int(rec.get("sid", 0))
 	sh.global_position = Vector3(pos.x, 0.0, pos.z)
 	if not rising:
@@ -1818,7 +2184,18 @@ func on_shadow_died(s) -> void:
 func shadow_hit(s, e, atk_v: float) -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
-	damage_enemy(e, atk_v * (1.0 + float(save["int"]) * 0.02), false, s.global_position, "shadow", true)
+	var evo: int = int(s.evo) if s != null else 0
+	var mult: float = (1.0 + 0.4 * float(evo)) * (1.0 + float(save["int"]) * 0.02)
+	damage_enemy(e, atk_v * mult, false, s.global_position, "shadow", true)
+	if evo >= 2:
+		var epos: Vector3 = e.global_position
+		var near: Array = []
+		for o in enemies:
+			if is_instance_valid(o) and o.alive and o != e:
+				if o.global_position.distance_to(epos) <= 2.9:
+					near.append(o)
+		for o in near:
+			damage_enemy(o, atk_v * 0.45 * (1.0 + float(save["int"]) * 0.02), false, s.global_position, "shadow", true)
 
 func shadow_leap_fx(s) -> void:
 	if s == null or not is_instance_valid(s):
@@ -2143,6 +2520,8 @@ func _complete_gate(with_shadow: bool) -> void:
 		_finish_endless()
 	var g: Dictionary = gate
 	var dr: float = difficulty_reward_mult()
+	if challenge_mode != "":
+		dr *= challenge_gold()
 	if boss_rush:
 		dr *= 1.25
 		bump_event("boss_rush_clear")
@@ -2168,6 +2547,9 @@ func _complete_gate(with_shadow: bool) -> void:
 	if with_shadow:
 		shadow_msg = "Shadow extracted: %s" % last_boss_name
 	var txt: String = "Rewards\n+%d gold\n+%d EXP\n%d level up(s)\n%s\n\nGold: %d   Level: %d" % [gold_gain, xp_gain, lvls, shadow_msg, int(save["gold"]), int(save["level"])]
+	var chal_line: String = _challenge_complete()
+	if chal_line != "":
+		txt += "\n\n" + chal_line
 	apply_player_stats(false)
 	SaveData.save_data(save)
 	SaveData.write_backup(save)
@@ -2186,10 +2568,14 @@ func return_to_hub() -> void:
 func abandon_gate() -> void:
 	if state != "gate":
 		return
+	_challenge_fail()
 	_to_hub_common()
 
 func _to_hub_common() -> void:
 	_finish_endless()
+	challenge_mode = ""
+	challenge_mods = []
+	ult_ready_marked = false
 	state = "menu"
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -2250,17 +2636,29 @@ func story_unlocked(ch: Dictionary) -> bool:
 func story_text() -> String:
 	var lines: Array = []
 	var unlocked: int = 0
-	for ch in STORY_CHAPTERS:
-		var d: Dictionary = ch
+	var ar: bool = Lang.is_ar()
+	for ci in range(STORY_CHAPTERS.size()):
+		var d: Dictionary = STORY_CHAPTERS[ci]
+		var da: Dictionary = STORY_AR[ci] if ci < STORY_AR.size() else {}
 		if story_unlocked(d):
 			unlocked += 1
-			lines.append("CHAPTER %d - %s" % [int(d["n"]), str(d["title"])])
-			lines.append(str(d["text"]))
+			if ar:
+				lines.append("الفصل %d - %s" % [int(d["n"]), str(da.get("title", d["title"]))])
+				lines.append(str(da.get("text", d["text"])))
+			else:
+				lines.append("CHAPTER %d - %s" % [int(d["n"]), str(d["title"])])
+				lines.append(str(d["text"]))
 			lines.append("")
 		else:
-			lines.append("CHAPTER %d - ???  (%s)" % [int(d["n"]), str(d["hint"])])
+			if ar:
+				lines.append("الفصل %d - ؟؟؟  (%s)" % [int(d["n"]), str(da.get("hint", d["hint"]))])
+			else:
+				lines.append("CHAPTER %d - ???  (%s)" % [int(d["n"]), str(d["hint"])])
 			lines.append("")
-	lines.insert(0, "Codex chapters unlocked: %d / %d" % [unlocked, STORY_CHAPTERS.size()])
+	if ar:
+		lines.insert(0, "فصول القصة المفتوحة: %d / %d" % [unlocked, STORY_CHAPTERS.size()])
+	else:
+		lines.insert(0, "Codex chapters unlocked: %d / %d" % [unlocked, STORY_CHAPTERS.size()])
 	lines.insert(1, "")
 	return "\n".join(lines)
 
@@ -2281,6 +2679,27 @@ func stats_text() -> String:
 		clears += int(c)
 	var c2: Dictionary = save.get("counters", {})
 	var lines: Array = []
+	if Lang.is_ar():
+		lines.append("سجل الملف")
+		lines.append("الصياد: مستوى %d  رتبة %s" % [int(save["level"]), rank_letter()])
+		lines.append("بوابات منظفة: %d" % clears)
+		lines.append("أعداء مهزومون: %d" % int(save.get("total_kills", 0)))
+		lines.append("زعماء سقطوا: %d" % int(save.get("bosses", 0)))
+		lines.append("مرات السقوط: %d" % int(save.get("deaths", 0)))
+		lines.append("ذهب مكتسب: %d" % int(save.get("total_gold_earned", 0)))
+		lines.append("ظلال مستخرجة: %d" % int(c2.get("arise", 0)))
+		lines.append("ظلال متطورة: %d" % evolved_count())
+		lines.append("قتلات الظلال: %d" % int(c2.get("shadow_kill", 0)))
+		lines.append("مهارات مستخدمة: %d" % int(c2.get("skill_use", 0)))
+		lines.append("قدرات نهائية: %d" % int(c2.get("ult_use", 0)))
+		lines.append("أفضل كومبو: %d" % int(save.get("best_combo", 0)))
+		lines.append("أفضل اللانهائي: الطابق %d" % int(save.get("endless_best", 0)))
+		lines.append("نيو جيم+: NG+ %d" % ng_plus())
+		lines.append("مرات NG+: %d" % int(c2.get("ng_clear", 0)))
+		lines.append("الإنجازات: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
+		lines.append("بيض موجود: %d / %d" % [egg_count(), eggs_all.size()])
+		lines.append("الوقت في البوابات: %s" % fmt_time(float(save.get("play_sec", 0.0))))
+		return "\n".join(lines)
 	lines.append("PROFILE RECORD")
 	lines.append("Hunter: level %d  rank %s" % [int(save["level"]), rank_letter()])
 	lines.append("Gates cleared: %d" % clears)
@@ -2289,6 +2708,7 @@ func stats_text() -> String:
 	lines.append("Deaths: %d" % int(save.get("deaths", 0)))
 	lines.append("Gold earned: %d" % int(save.get("total_gold_earned", 0)))
 	lines.append("Shadows extracted: %d" % int(c2.get("arise", 0)))
+	lines.append("Evolved shadows: %d" % evolved_count())
 	lines.append("Shadow kills: %d" % int(c2.get("shadow_kill", 0)))
 	lines.append("Skills used: %d" % int(c2.get("skill_use", 0)))
 	lines.append("Ultimates unleashed: %d" % int(c2.get("ult_use", 0)))
@@ -2442,30 +2862,32 @@ func claim_daily() -> bool:
 
 func daily_quest_text() -> String:
 	var items: Array = quest_items()
+	var ar: bool = Lang.is_ar()
 	if items.is_empty():
-		return "Daily quests load on the next hub visit."
+		return "تُحمَّل مهام اليوم في الزيارة القادمة للقاعدة." if ar else "Daily quests load on the next hub visit."
 	var lines: Array = []
 	for it in items:
 		var d: Dictionary = it
 		var done: bool = bool(d.get("done", false))
 		var mark: String = "[x]" if done else "[ ]"
-		lines.append("%s %s  (%d/%d)" % [mark, str(d.get("text", "")), int(d.get("prog", 0)), int(d.get("need", 1))])
+		lines.append("%s %s  (%d/%d)" % [mark, Lang.t(str(d.get("text", ""))), int(d.get("prog", 0)), int(d.get("need", 1))])
 	if bool(save.get("quest_claimed", false)):
-		lines.append("Reward claimed today. Come back tomorrow.")
+		lines.append("استلمت مكافأة اليوم. عُد غداً." if ar else "Reward claimed today. Come back tomorrow.")
 	elif quests_all_done():
-		lines.append("All done - tap CLAIM REWARD.")
+		lines.append("انتهى الكل - اضغط استلم المكافأة." if ar else "All done - tap CLAIM REWARD.")
 	return "\n".join(lines)
 
 func daily_reward_text() -> String:
 	var lines: Array = []
 	var items: Array = quest_items()
+	var ar: bool = Lang.is_ar()
 	for it in items:
 		var d: Dictionary = it
-		lines.append("DONE  %s" % str(d.get("text", "")))
+		lines.append(("%s  %s" if ar else "DONE  %s") % (Lang.t(str(d.get("text", ""))) if ar else str(d.get("text", ""))))
 	lines.append("")
-	lines.append("+%d GOLD" % DAILY_REWARD_GOLD)
-	lines.append("+%d EXP" % DAILY_REWARD_XP)
-	lines.append("STREAK: %d day(s)" % int(save["streak"]))
+	lines.append(("+%d ذهب" if ar else "+%d GOLD") % DAILY_REWARD_GOLD)
+	lines.append(("+%d خبرة" if ar else "+%d EXP") % DAILY_REWARD_XP)
+	lines.append(("سلسلة: %d يوم" if ar else "STREAK: %d day(s)") % int(save["streak"]))
 	return "\n".join(lines)
 
 func daily_hint() -> String:
@@ -2474,10 +2896,10 @@ func daily_hint() -> String:
 		if not save["eggs"].has("e%d" % int(e["id"])):
 			unfound.append(e)
 	if unfound.is_empty():
-		return "All eggs found."
+		return "تم إيجاد كل البيض." if Lang.is_ar() else "All eggs found."
 	var day: int = int(Time.get_unix_time_from_system() / 86400.0)
 	var e2: Dictionary = unfound[day % unfound.size()]
-	return str(e2["hint"])
+	return str(e2["hint_ar"]) if Lang.is_ar() and e2.has("hint_ar") else str(e2["hint"])
 
 func egg_count() -> int:
 	var c: int = 0
@@ -2642,6 +3064,8 @@ func reset_save() -> void:
 func character_text() -> String:
 	var st: Dictionary = derived_stats()
 	var s: Dictionary = save
+	if Lang.is_ar():
+		return "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_letter(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
 	return "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_letter(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
 
 func _item_stat_line(it: Dictionary) -> String:
@@ -2661,32 +3085,57 @@ func gear_text() -> String:
 	for slot in ["weapon", "armor", "accessory"]:
 		var it: Dictionary = save["gear"].get(slot, {})
 		if it == null or it.is_empty():
-			lines.append("%s: (empty)" % slot.to_upper())
+			lines.append("%s: (empty)" % Lang.t(slot.to_upper()) if not Lang.is_ar() else "%s: (فارغ)" % Lang.t(slot.to_upper()))
 		else:
 			var rar: int = int(it.get("rarity", 0))
-			lines.append("%s: %s  [%s set]  %s" % [slot.to_upper(), item_name(it), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
+			if Lang.is_ar():
+				lines.append("%s: %s  [طقم %s]  %s" % [Lang.t(slot.to_upper()), item_name(it), Lang.t(str(RARITY_NAMES[clamp(rar, 0, 4)])), item_stat_line_ar(it)])
+			else:
+				lines.append("%s: %s  [%s set]  %s" % [slot.to_upper(), item_name(it), str(RARITY_NAMES[clamp(rar, 0, 4)]), _item_stat_line(it)])
 	var aset: String = active_set()
 	if aset != "":
 		lines.append("")
-		lines.append("%s SET ACTIVE: +12%% ATK and HP" % aset)
+		if Lang.is_ar():
+			lines.append("طقم %s مفعّل: +12%% هجوم وصحة" % Lang.t(aset))
+		else:
+			lines.append("%s SET ACTIVE: +12%% ATK and HP" % aset)
 	else:
 		lines.append("")
-		lines.append("SET BONUS: equip 3 pieces of the same rarity set (+12% ATK and HP)")
+		if Lang.is_ar():
+			lines.append("مكافأة الطقم: جهّز 3 قطع من نفس الطقم (+12% هجوم وصحة)")
+		else:
+			lines.append("SET BONUS: equip 3 pieces of the same rarity set (+12% ATK and HP)")
 	return "\n".join(lines)
+
+func item_stat_line_ar(it: Dictionary) -> String:
+	var parts: Array = []
+	if float(it.get("atk", 0.0)) > 0.0:
+		parts.append("هجوم +%d" % int(round(float(it["atk"]))))
+	if float(it.get("def", 0.0)) > 0.0:
+		parts.append("دفاع +%d" % int(round(float(it["def"]))))
+	if float(it.get("hp", 0.0)) > 0.0:
+		parts.append("صحة +%d" % int(round(float(it["hp"]))))
+	if float(it.get("crit", 0.0)) > 0.0:
+		parts.append("حاسم +%d%%" % int(round(float(it["crit"]) * 100.0)))
+	return " ".join(parts)
 
 func inventory_lines(sel: int = -1) -> String:
 	var inv: Array = save["inventory"]
+	var ar: bool = Lang.is_ar()
 	if inv.is_empty():
-		return "No spare gear. Drops you do not equip land here."
+		return "لا يوجد عتاد احتياطي. الغنائم التي لا تجهزها تصل هنا." if ar else "No spare gear. Drops you do not equip land here."
 	var lines: Array = []
 	var lim: int = min(inv.size(), 12)
 	for i in range(lim):
 		var it: Dictionary = inv[i]
 		var rar: int = int(it.get("rarity", 0))
 		var mark: String = ">" if i == sel else " "
-		lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), item_name(it), _item_stat_line(it)])
+		if ar:
+			lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, Lang.t(str(it.get("slot", "?")).to_upper()), Lang.t(str(RARITY_NAMES[clamp(rar, 0, 4)])), item_name(it), item_stat_line_ar(it)])
+		else:
+			lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), item_name(it), _item_stat_line(it)])
 	if inv.size() > lim:
-		lines.append("... and %d more" % (inv.size() - lim))
+		lines.append("... و%d أخرى" % (inv.size() - lim) if ar else "... and %d more" % (inv.size() - lim))
 	if sel >= 0 and sel < inv.size():
 		var sel_it: Dictionary = inv[sel]
 		var slot_s: String = str(sel_it.get("slot", "weapon"))
@@ -2699,21 +3148,23 @@ func inventory_lines(sel: int = -1) -> String:
 		var d_crit: float = float(sel_it.get("crit", 0.0)) - float(cur_it.get("crit", 0.0))
 		var parts: Array = []
 		if absf(d_atk) >= 0.5:
-			parts.append("%+d ATK" % int(round(d_atk)))
+			parts.append(("%+d هجوم" if ar else "%+d ATK") % int(round(d_atk)))
 		if absf(d_def) >= 0.5:
-			parts.append("%+d DEF" % int(round(d_def)))
+			parts.append(("%+d دفاع" if ar else "%+d DEF") % int(round(d_def)))
 		if absf(d_hp) >= 0.5:
-			parts.append("%+d HP" % int(round(d_hp)))
+			parts.append(("%+d صحة" if ar else "%+d HP") % int(round(d_hp)))
 		if absf(d_crit) >= 0.001:
-			parts.append("%+d%% CRIT" % int(round(d_crit * 100.0)))
-		var cmp: String = "SELECTED vs EQUIPPED (%s): %s" % [slot_s.to_upper(), "  ".join(parts) if not parts.is_empty() else "no change"]
+			parts.append(("%+d%% حاسم" if ar else "%+d%% CRIT") % int(round(d_crit * 100.0)))
+		var none_txt: String = ("بدون تغيير" if ar else "no change")
+		var cmp: String = ("المحدد مقابل المجهّز (%s): %s" if ar else "SELECTED vs EQUIPPED (%s): %s") % [Lang.t(slot_s.to_upper()), "  ".join(parts) if not parts.is_empty() else none_txt]
 		lines.append(cmp)
 	return "\n".join(lines)
 
 func shadows_text(sel: int = -1) -> String:
 	var arr: Array = save["shadows"]
+	var ar: bool = Lang.is_ar()
 	if arr.is_empty():
-		return "No shadows yet.\nFell a gate boss, then tap ARISE to extract its shadow."
+		return "لا توجد ظلال بعد.\nأسقط زعيم بوابة ثم اضغط انهض لتستخرج ظله." if ar else "No shadows yet.\nFell a gate boss, then tap ARISE to extract its shadow."
 	var lines: Array = []
 	var lim: int = min(arr.size(), 8)
 	for i in range(lim):
@@ -2722,14 +3173,30 @@ func shadows_text(sel: int = -1) -> String:
 		var gidx: int = clamp(int(rec.get("gate", 0)), 0, GATES.size() - 1)
 		var mark: String = ">" if i == sel else " "
 		var tier: int = int(rec.get("tier", 1))
+		var evo: int = shadow_evo(rec)
 		var atk_now: int = int(round(float(rec.get("atk", 0.0)) * squad_bonus()))
-		lines.append("%s %d. %s" % [mark, i + 1, str(rec.get("name", "Shadow"))])
-		lines.append("      %s  rank %s  tier %d  ATK %d  (next upgrade %dg)" % ["[ACTIVE]" if on else "[RESTING]", str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
+		if ar:
+			var evo_txt: String = ["", "  ارتقاء I", "  ارتقاء II"][evo]
+			lines.append("%s %d. %s%s" % [mark, i + 1, Lang.t(str(rec.get("name", "Shadow"))), evo_txt])
+			lines.append("      %s  رتبة %s  مستوى %d  هجوم %d  (الترقية التالية %d ذهب)" % ["[نشط]" if on else "[راحة]", str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
+		else:
+			var evo_txt_en: String = ["", "  EVO I", "  EVO II"][evo]
+			lines.append("%s %d. %s%s" % [mark, i + 1, str(rec.get("name", "Shadow")), evo_txt_en])
+			lines.append("      %s  rank %s  tier %d  ATK %d  (next upgrade %dg)" % ["[ACTIVE]" if on else "[RESTING]", str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
+		if i == sel:
+			if ar:
+				lines.append("      التطور: %s" % (Lang.t(evolve_btn_text(i))))
+			else:
+				lines.append("      evolve: %s" % evolve_btn_text(i))
 	if arr.size() > lim:
-		lines.append("... and %d more" % (arr.size() - lim))
+		lines.append("... و%d أخرى" % (arr.size() - lim) if ar else "... and %d more" % (arr.size() - lim))
 	lines.append("")
-	lines.append("SQUAD COMMAND  Lv %d / 10  (+%d%% shadow ATK)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
-	lines.append("Next squad upgrade: %dg" % (150 * (int(save.get("squad_lv", 0)) + 1)))
+	if ar:
+		lines.append("قيادة الفرقة  مستوى %d / 10  (+%d%% هجوم الظلال)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
+		lines.append("ترقية الفرقة التالية: %d ذهب" % (150 * (int(save.get("squad_lv", 0)) + 1)))
+	else:
+		lines.append("SQUAD COMMAND  Lv %d / 10  (+%d%% shadow ATK)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
+		lines.append("Next squad upgrade: %dg" % (150 * (int(save.get("squad_lv", 0)) + 1)))
 	return "\n".join(lines)
 
 func skills_text() -> String:
@@ -2738,11 +3205,13 @@ func skills_text() -> String:
 		var info: Dictionary = SKILL_INFO[id]
 		var lv: int = skill_level(id)
 		var cost_txt: String = "MAX" if lv >= SKILL_LV_MAX else "%dg" % skill_upgrade_cost(id)
-		lines.append("%s  [%s]  Lv %d/%d  CD %.1fs  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
-		lines.append(str(info["desc"]))
+		if Lang.is_ar():
+			lines.append("%s  [%s]  مستوى %d/%d  تبريد %.1fث  التالي %s" % [Lang.t(str(info["name"])), Lang.t(str(info["short"])), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
+			lines.append(Lang.t(str(info["desc"])))
+		else:
+			lines.append("%s  [%s]  Lv %d/%d  CD %.1fs  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
+			lines.append(str(info["desc"]))
 	return "\n".join(lines)
-
-# ---------------- Pause / settings / camera ----------------
 
 func pause_game() -> void:
 	if state != "gate" or get_tree().paused:

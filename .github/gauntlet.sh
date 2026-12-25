@@ -186,6 +186,12 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
       echo "tapped TEMP ARISE"
     fi
   fi
+  if mark "GATES] ULT_READY" && [ -z "${SHOT[ult]:-}" ]; then
+    SHOT[ult]=1
+    tap_d 1120 330
+    echo "tapped ULT"
+    sleep 0.4
+  fi
   if mark "GATES] TEMP_ARISE" && [ -z "${SHOT[temparise]:-}" ]; then
     SHOT[temparise]=1
     sleep 1
@@ -275,6 +281,38 @@ if mark "GATES] GATE_CLEAR"; then
   tap_d 1090 83
   sleep 1
   shot 09d-hub-clean 0
+  # gear panel and forge button
+  tap_d 1120 306
+  sleep 2
+  tap_d 965 134
+  sleep 1
+  tap_d 965 308
+  sleep 1
+  shot 09b1-gear 0
+  tap_d 1090 83
+  sleep 1
+  # trial gate is locked on a fresh save
+  tap_d 921 286
+  sleep 1
+  # settings: switch to Arabic, screenshot, switch back
+  tap_d 1120 554
+  sleep 2
+  tap_d 970 411
+  sleep 2
+  shot 09e-arabic 0
+  tap_d 970 411
+  sleep 1
+  tap_d 1090 83
+  sleep 1
+  # start the daily challenge from the menu
+  tap_d 645 478
+  for i in $(seq 1 15); do
+    sleep 1
+    dump_log
+    if mark "GATES] CHALLENGE daily"; then break; fi
+  done
+  sleep 1
+  shot 10-challenge 0
 fi
 
 dump_log
@@ -314,6 +352,13 @@ check panel_codex "GATES] PANEL codex"
 check panel_options "GATES] PANEL options"
 check tutorial "GATES] TUTORIAL"
 check boss_intro "GATES] BOSS_INTRO"
+check ult "GATES] ULT "
+check panel_gear "GATES] PANEL gear"
+check forge "GATES] FORGE"
+check gate_locked "GATES] GATE_LOCKED 6"
+check lang_ar "GATES] LANG ar"
+check lang_en "GATES] LANG en"
+check challenge "GATES] CHALLENGE daily"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then

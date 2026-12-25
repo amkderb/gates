@@ -132,6 +132,10 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 			da = float(main.difficulty_atk_mult())
 		max_hp *= dh
 		atk *= da
+		if main.has_method("challenge_ehp"):
+			max_hp *= float(main.challenge_ehp())
+			atk *= float(main.challenge_eatk())
+			speed *= float(main.challenge_espd())
 		if main.endless:
 			var em: float = float(main.endless_scale())
 			max_hp *= em
