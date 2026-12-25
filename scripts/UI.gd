@@ -120,6 +120,8 @@ var lvl_tw: Tween = null
 var menu_shield: float = 0.0
 var ch_daily_btn: Button = null
 var ch_weekly_btn: Button = null
+var ch_blitz_btn: Button = null
+var ch_nohit_btn: Button = null
 var ch_label: Label = null
 var squad_evo_btn: Button = null
 var lang_roots: Array = []
@@ -482,9 +484,11 @@ func _build_menu() -> void:
 	claim_btn = _mk_button(dp, "CLAIM REWARD", Vector2(296, 190), Vector2(158, 38), 15, Callable(self, "_on_claim"), Color(0.2, 0.16, 0.05, 0.96))
 	claim_btn.add_theme_color_override("font_color", GOLD)
 	claim_btn.visible = false
-	ch_daily_btn = _mk_button(menu_root, "DAILY CHALLENGE", Vector2(520, 452), Vector2(250, 52), 17, Callable(self, "_on_challenge").bind("daily"), Color(0.05, 0.2, 0.26, 0.96))
-	ch_weekly_btn = _mk_button(menu_root, "WEEKLY CHALLENGE", Vector2(520, 512), Vector2(250, 52), 17, Callable(self, "_on_challenge").bind("weekly"), Color(0.16, 0.08, 0.24, 0.96))
-	ch_label = _mk_label(menu_root, "", Vector2(520, 566), Vector2(250, 120), 11, Color(0.75, 0.88, 1.0))
+	ch_daily_btn = _mk_button(menu_root, "DAILY CHALLENGE", Vector2(520, 452), Vector2(250, 40), 15, Callable(self, "_on_challenge").bind("daily"), Color(0.05, 0.2, 0.26, 0.96))
+	ch_weekly_btn = _mk_button(menu_root, "WEEKLY CHALLENGE", Vector2(520, 494), Vector2(250, 40), 15, Callable(self, "_on_challenge").bind("weekly"), Color(0.16, 0.08, 0.24, 0.96))
+	ch_blitz_btn = _mk_button(menu_root, "BLITZ CHALLENGE", Vector2(520, 536), Vector2(122, 38), 11, Callable(self, "_on_challenge").bind("blitz"), Color(0.05, 0.2, 0.26, 0.96))
+	ch_nohit_btn = _mk_button(menu_root, "NO-HIT CHALLENGE", Vector2(648, 536), Vector2(122, 38), 11, Callable(self, "_on_challenge").bind("nohit"), Color(0.16, 0.08, 0.24, 0.96))
+	ch_label = _mk_label(menu_root, "", Vector2(520, 578), Vector2(250, 108), 11, Color(0.75, 0.88, 1.0))
 	ch_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	ch_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -492,8 +496,8 @@ func _build_menu() -> void:
 	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(116, 48), 16, Callable(self, "_open_codex"))
 	_mk_button(menu_root, "OPTIONS", Vector2(1124, 194), Vector2(116, 48), 16, Callable(self, "_open_panel").bind("options"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/338", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v2.4", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/347", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v2.5", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -626,7 +630,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/338", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/347", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -715,7 +719,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v2.4   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v2.5   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -948,6 +952,10 @@ func refresh_menu() -> void:
 		ch_daily_btn.text = Lang.t(main.challenge_btn_text("daily"))
 	if ch_weekly_btn != null:
 		ch_weekly_btn.text = Lang.t(main.challenge_btn_text("weekly"))
+	if ch_blitz_btn != null:
+		ch_blitz_btn.text = Lang.t(main.challenge_btn_text("blitz"))
+	if ch_nohit_btn != null:
+		ch_nohit_btn.text = Lang.t(main.challenge_btn_text("nohit"))
 	if ch_label != null:
 		ch_label.text = Lang.t(main.challenge_line("daily")) + "\n" + Lang.t(main.challenge_line("weekly"))
 	for i in range(gate_btns.size()):

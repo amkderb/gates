@@ -2,6 +2,8 @@
 
 Gates was designed, coded and built for Ace.
 
+Version 2.5 (Storm Wraiths): pale hovering storm wraiths in the A and S gates, the S+ trial, Endless from floor 6 and challenges; two new challenge modes (BLITZ, two minutes on a random gate, and NO-HIT, one hit fails) with their own menu buttons; 3 new achievements (45 total), an eleventh story chapter and 9 new hidden eggs (347 total).
+
 Version 2.4 (Shadow Assassins): fast shadow-veiled assassins in later gates, Endless and challenges; a SELL COMMONS button in the gear panel; 4 new achievements (42 total), a tenth story chapter and 9 new hidden eggs (338 total).
 
 Version 2.3 (Elite Hunt): a daily login streak reward shown on the menu; gold-crowned elite enemies with more health, attack, size, a spinning halo and bonus drops; 4 new achievements (38 total), a ninth story chapter and 13 new hidden eggs (329 total).

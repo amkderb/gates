@@ -93,6 +93,9 @@ static func build() -> Array:
 		["assassin_kill", [1, 5, 15], "Silent Blade", "Slay {n} shadow assassins.", "النصل الصامت", "اقتل {n} من قتلة الظلال."],
 		["nightmare_clear", [1, 3, 5], "Night Terror", "Clear a gate on Nightmare difficulty {n} times.", "كابوس", "نظّف بوابة على صعوبة الكابوس {n} مرة."],
 		["upgrade_any", [1, 5, 15], "Refined", "Upgrade a skill, shadow or squad {n} times.", "المصقول", "طوّر مهارة أو ظلاً أو فرقة {n} مرة."],
+		["wraith_kill", [1, 5, 15], "Storm Chaser", "Defeat {n} storm wraiths.", "مطارد العاصفة", "اهزم {n} من أشباح العاصفة."],
+		["blitz_clear", [1, 3, 5], "Against the Clock", "Clear the Blitz challenge {n} times.", "ضد الساعة", "أكمل تحدي البرق {n} مرة."],
+		["nohit_clear", [1, 3, 5], "Untouched", "Clear the No-Hit challenge {n} times.", "بلا خدش", "أكمل تحدي بلا لمس {n} مرة."],
 	]
 	var id: int = 0
 	for g in groups:

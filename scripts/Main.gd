@@ -32,6 +32,7 @@ const CH_DAILY_GOLD: int = 120
 const CH_DAILY_XP: int = 90
 const CH_WEEKLY_GOLD: int = 400
 const CH_WEEKLY_XP: int = 300
+const BLITZ_LIMIT: int = 120
 const CH_MODS: Array = [
 	{"id": "glass", "name": "GLASS CANNON", "desc": "you have 30% less health", "php": 0.7},
 	{"id": "swarm", "name": "SWARM", "desc": "+1 enemy in every wave", "swarm": 1},
@@ -117,7 +118,10 @@ const ACHIEVEMENTS: Array = [
 	{"id": "phantom", "name": "Shadow Stalker", "desc": "Defeat 10 shadow assassins.", "ev": "assassin_kill", "n": 10, "gold": 120},
 	{"id": "endless5", "name": "Abyss Walker", "desc": "Reach endless floor 5.", "ev": "endless_floor", "n": 5, "gold": 100},
 	{"id": "level20", "name": "Master Hunter", "desc": "Reach level 20.", "ev": "level", "n": 20, "gold": 250},
-	{"id": "kills500", "name": "Monster Slayer", "desc": "Defeat 500 enemies.", "ev": "kills", "n": 500, "gold": 200}
+	{"id": "kills500", "name": "Monster Slayer", "desc": "Defeat 500 enemies.", "ev": "kills", "n": 500, "gold": 200},
+	{"id": "blitz", "name": "Blitz Runner", "desc": "Clear the Blitz challenge.", "ev": "blitz_clear", "n": 1, "gold": 120},
+	{"id": "nohit", "name": "Untouchable", "desc": "Clear the No-Hit challenge.", "ev": "nohit_clear", "n": 1, "gold": 150},
+	{"id": "wraith_hunter", "name": "Storm Breaker", "desc": "Defeat 10 storm wraiths.", "ev": "wraith_kill", "n": 10, "gold": 120}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -140,7 +144,9 @@ const STORY_CHAPTERS: Array = [
 	{"n": 9, "title": "The Shadow Legion", "ev": "elite_kill", "req": 5, "hint": "Bring down 5 elite enemies.",
 		"text": "The gates learned to send more than goblins. Gold-crowned elites walk the waves now, stronger and crueler than their kin, and each one falls only to a hunter who has learned to read the fight. The System logs a new title: the Shadow Legion grows behind you, one risen soul at a time. No gate is a training ground anymore. Every one of them is a war you are winning."},
 	{"n": 10, "title": "The Endless Descent", "ev": "endless_floor", "req": 5, "hint": "Reach floor 5 of Endless Mode.",
-		"text": "The gates stopped ending. Past the last floor of the Endless mode a stair opened that only goes down, each floor colder and crueler than the one before, with no boss waiting at the bottom and no dawn to reach. You climbed five floors and the blue windows counted every step. The System logs one quiet line: the abyss has started counting you back."}
+		"text": "The gates stopped ending. Past the last floor of the Endless mode a stair opened that only goes down, each floor colder and crueler than the one before, with no boss waiting at the bottom and no dawn to reach. You climbed five floors and the blue windows counted every step. The System logs one quiet line: the abyss has started counting you back."},
+	{"n": 11, "title": "Eye of the Storm", "ev": "wraith_kill", "req": 5, "hint": "Defeat 5 storm wraiths.",
+		"text": "The deeper gates started sending something new: storm wraiths, thin and pale as torn lightning, that hover out of reach and hurl bolts before a hunter can close the gap. Five of them broke apart on your blade, and each one left the same crackling whisper in the air: the storm has noticed you, and it is coming down to meet you."}
 ]
 
 var GATES: Array = [
@@ -244,6 +250,8 @@ var ult_charge: float = 0.0
 var ult_ready_marked: bool = false
 var challenge_mode: String = ""
 var challenge_mods: Array = []
+var challenge_failed_done: bool = false
+var nohit_broken: bool = false
 var run_kills: int = 0
 var run_start_ms: int = 0
 var run_best_combo: int = 0
@@ -270,6 +278,9 @@ const STORY_AR: Array = [
 
 	{"title": "الهبوط اللانهائي", "hint": "اصل إلى الطابق 5 في الوضع اللانهائي.",
 		"text": "توقفت البوابات عن الانتهاء. بعد آخر طابق في الوضع اللانهائي انفتح درج لا ينزل إلا للأسفل، كل طابق أبرد وأقسى من الذي قبله، ولا زعيم ينتظر في القاع ولا فجر يُبلغ. صعدت خمسة طوابق والنوافذ الزرقاء عدّت كل خطوة. يسجّل النظام سطراً هادئاً واحداً: الهاوية بدأت تعدّك أنت أيضاً."}
+
+	{"title": "عين العاصفة", "hint": "اهزم 5 من أشباح العاصفة.",
+		"text": "بدأت البوابات الأعمق ترسل شيئاً جديداً: أشباح العاصفة، نحيلة وشاحبة كبرق ممزق، تحوم بعيداً عن متناول اليد وتقذف الصواعق قبل أن يلحق بها الصياد. خمسة منها تحطمت على نصلك، وكل واحد ترك نفس الهمسة المتشنجة في الهواء: العاصفة لاحظتك، وهي نازلة لتلتقي بك."}
 ]
 
 func _ready() -> void:
@@ -984,6 +995,10 @@ func challenge_def(kind: String) -> Dictionary:
 	r.seed = int(hash("%s:%s" % [kind, key]))
 	var max_gate: int = GATES.size() - 1
 	var gi: int = r.randi_range(0, max_gate - 1)
+	if kind == "blitz":
+		return {"kind": kind, "key": key, "gate": gi, "mods": [{"name": "2 MINUTE LIMIT"}]}
+	if kind == "nohit":
+		return {"kind": kind, "key": key, "gate": gi, "mods": [{"name": "ONE HIT FAILS"}]}
 	var nmods: int = 2 if kind == "daily" else 3
 	var pool: Array = CH_MODS.duplicate()
 	var mods: Array = []
@@ -1052,7 +1067,7 @@ func challenge_waves(g: Dictionary) -> Array:
 	return out
 
 func challenge_btn_text(kind: String) -> String:
-	var base: String = "DAILY CHALLENGE" if kind == "daily" else "WEEKLY CHALLENGE"
+	var base: String = "DAILY CHALLENGE" if kind == "daily" else ("WEEKLY CHALLENGE" if kind == "weekly" else ("BLITZ CHALLENGE" if kind == "blitz" else "NO-HIT CHALLENGE"))
 	if challenge_done(kind):
 		return base + " - CLEARED"
 	return base
@@ -1062,7 +1077,7 @@ func challenge_line(kind: String) -> String:
 	var mods: Array = []
 	for m in d["mods"]:
 		mods.append(Lang.t(str((m as Dictionary)["name"])))
-	var head: String = "DAILY" if kind == "daily" else "WEEKLY"
+	var head: String = "DAILY" if kind == "daily" else ("WEEKLY" if kind == "weekly" else ("BLITZ" if kind == "blitz" else "NO-HIT"))
 	return "%s: %s  |  %s  |  best %d%s" % [head, Lang.t(str(GATES[int(d["gate"])]["name"])), ", ".join(mods), challenge_best(kind), "  [CLEARED]" if challenge_done(kind) else ""]
 
 func start_challenge(kind: String) -> void:
@@ -1071,6 +1086,8 @@ func start_challenge(kind: String) -> void:
 	var d: Dictionary = challenge_def(kind)
 	challenge_mode = kind
 	challenge_mods = (d["mods"] as Array).duplicate(true)
+	challenge_failed_done = false
+	nohit_broken = false
 	var names: Array = []
 	for m in challenge_mods:
 		names.append(Lang.t(str((m as Dictionary)["name"])))
@@ -1083,6 +1100,9 @@ func _challenge_complete() -> String:
 	var kind: String = challenge_mode
 	if kind == "":
 		return ""
+	if kind == "nohit" and nohit_broken:
+		_challenge_fail()
+		return "NO-HIT FAILED - the hunter was hit"
 	var c: Variant = save.get("challenge", {})
 	if typeof(c) != TYPE_DICTIONARY:
 		c = {}
@@ -1116,6 +1136,9 @@ func _challenge_fail() -> void:
 	var kind: String = challenge_mode
 	if kind == "":
 		return
+	if challenge_failed_done:
+		return
+	challenge_failed_done = true
 	var c: Variant = save.get("challenge", {})
 	if typeof(c) != TYPE_DICTIONARY:
 		c = {}
@@ -1602,7 +1625,19 @@ func _spawn_wave() -> void:
 	if assassin_n > 0:
 		assassin_n = min(assassin_n, max(0, melee_n - 1))
 		melee_n -= assassin_n
-	var count: int = melee_n + ranged_n + brute_n + caster_n + assassin_n
+	var wraith_n: int = 0
+	if test_mode:
+		wraith_n = 1
+	elif not boss_rush and not endless:
+		if selected_gate >= 4:
+			wraith_n = 1
+		if selected_gate >= 6:
+			wraith_n = 2
+	if endless and endless_floor >= 6:
+		wraith_n += 1
+	if challenge_mode != "":
+		wraith_n += 1
+	var count: int = melee_n + ranged_n + brute_n + caster_n + assassin_n + wraith_n
 	var offset: float = rng.randf() * TAU
 	for i in range(count):
 		var kind: String = "melee"
@@ -1614,8 +1649,10 @@ func _spawn_wave() -> void:
 			kind = "melee"
 		elif i < brute_n + assassin_n + melee_n + caster_n:
 			kind = "caster"
-		else:
+		elif i < brute_n + assassin_n + melee_n + caster_n + ranged_n:
 			kind = "ranged"
+		else:
+			kind = "wraith"
 		var ang: float = offset + float(i) / float(max(count, 1)) * TAU
 		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
 		var elite_p: float = 0.14 + float(selected_gate) * 0.015
@@ -1630,6 +1667,8 @@ func _spawn_wave() -> void:
 			is_elite = true
 		if kind == "assassin":
 			print("[GATES] ASSASSIN")
+		if kind == "wraith":
+			print("[GATES] WRAITH")
 		if is_elite:
 			print("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
@@ -1808,6 +1847,9 @@ func on_enemy_died(e, source: String) -> void:
 			bump_event("assassin_kill")
 			_spawn_pickup("gold", 10 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
 			temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "wraith":
+			bump_event("wraith_kill")
+			_spawn_pickup("gold", 14 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
 		else:
 			temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
 		_add_ult(3.0)
@@ -1933,6 +1975,11 @@ func on_player_dodge(p) -> void:
 	print("[GATES] DODGE")
 
 func on_player_hit(p, dmg: float) -> void:
+	if challenge_mode == "nohit" and not nohit_broken and not gate_cleared:
+		nohit_broken = true
+		print("[GATES] NOHIT_BROKEN")
+		if ui != null:
+			ui.toast("NO-HIT FAILED", Color(1.0, 0.5, 0.4))
 	if not test_mode and bool(settings().get("haptics", true)):
 		Input.vibrate_handheld(40)
 	ui.damage_vignette()
@@ -2662,6 +2709,8 @@ func _to_hub_common() -> void:
 	_finish_endless()
 	challenge_mode = ""
 	challenge_mods = []
+	challenge_failed_done = false
+	nohit_broken = false
 	ult_ready_marked = false
 	state = "menu"
 	get_tree().paused = false
@@ -2786,6 +2835,7 @@ func stats_text() -> String:
 		lines.append("سلسلة الدخول: %d يوم" % int(save.get("login_streak", 0)))
 		lines.append("قتلات النخبة: %d" % int(c2.get("elite_kill", 0)))
 		lines.append("قتلى الظلال: %d" % int(c2.get("assassin_kill", 0)))
+		lines.append("أشباح العاصفة المقتولة: %d" % int(c2.get("wraith_kill", 0)))
 		lines.append("الإنجازات: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 		lines.append("بيض موجود: %d / %d" % [egg_count(), eggs_all.size()])
 		lines.append("الوقت في البوابات: %s" % fmt_time(float(save.get("play_sec", 0.0))))
@@ -2809,6 +2859,7 @@ func stats_text() -> String:
 	lines.append("Login streak: %d day(s)" % int(save.get("login_streak", 0)))
 	lines.append("Elite kills: %d" % int(c2.get("elite_kill", 0)))
 	lines.append("Shadow assassins felled: %d" % int(c2.get("assassin_kill", 0)))
+	lines.append("Storm wraiths felled: %d" % int(c2.get("wraith_kill", 0)))
 	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 	lines.append("Eggs found: %d / %d" % [egg_count(), eggs_all.size()])
 	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))
@@ -3570,6 +3621,16 @@ func _process(delta: float) -> void:
 		print("[GATES] MOVE")
 	if not player.alive:
 		return
+	if challenge_mode == "blitz" and not gate_cleared and player.alive:
+		var blitz_secs: float = float(Time.get_ticks_msec() - run_start_ms) / 1000.0
+		if blitz_secs >= float(BLITZ_LIMIT):
+			print("[GATES] BLITZ_TIMEOUT")
+			if ui != null:
+				ui.toast("TIME UP", Color(1.0, 0.5, 0.4))
+			player.hp = 0.0
+			player.alive = false
+			on_player_dead()
+			return
 	_update_hazards(delta)
 	prune_t -= delta
 	if prune_t <= 0.0:

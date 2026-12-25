@@ -80,6 +80,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		name_str = "Shadow Assassin"
 		model["root"].scale = Vector3(0.86, 0.86, 0.86)
 		model["height"] = float(model.get("height", 1.3)) * 0.86
+	elif kind == "wraith":
+		var robe_w: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).lightened(0.55)
+		model = Models.build_shaman(robe_w, Color(0.75, 0.95, 1.0))
+		name_str = "Storm Wraith"
+		model["root"].scale = Vector3(1.08, 1.08, 1.08)
+		model["height"] = float(model.get("height", 1.3)) * 1.08
 	else:
 		var skin: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
 		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
@@ -132,6 +138,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		atk = 14.0 * gm
 		speed = 4.5 + float(gate_idx) * 0.08
 		reach = 1.8
+	elif kind == "wraith":
+		max_hp = 38.0 * gm
+		atk = 10.0 * gm
+		speed = 3.4 + float(gate_idx) * 0.06
+		reach = 7.5
+		shoot_cd = 1.5
 	else:
 		max_hp = 55.0 * gm
 		atk = 8.0 * gm
@@ -164,7 +176,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		max_hp *= 0.45
 		atk *= 0.32
 		speed *= 0.75
-		if (kind == "ranged" or kind == "caster") and not boss:
+		if (kind == "ranged" or kind == "caster" or kind == "wraith") and not boss:
 			reach = 2.0
 	hp = max_hp
 
@@ -337,6 +349,23 @@ func _process(delta: float) -> void:
 					var ca: float = (float(kc) - 1.0) * 0.22
 					var cdir: Vector3 = dir.rotated(Vector3.UP, ca)
 					main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + cdir * 0.7, cdir * cspeed, atk * 0.8, self)
+		elif kind == "wraith" and not boss:
+			if dist > reach + 0.5:
+				vel_dir = dir * spd
+			elif dist < reach - 2.5:
+				vel_dir = -dir * spd
+			else:
+				vel_dir = Vector3(-dir.z, 0.0, dir.x) * spd * 0.75
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
+			if shoot_cd <= 0.0 and dist < 13.5:
+				shoot_cd = 1.5
+				cast_style = "nova"
+				attack_anim = 0.3
+				var wspeed: float = 13.0
+				if main.test_mode:
+					wspeed = 7.0
+				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, dir * wspeed, atk, self)
 		elif boss and charge_t > 0.0:
 			charge_t -= delta
 			vel_dir = charge_dir * 16.0

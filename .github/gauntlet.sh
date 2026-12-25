@@ -363,6 +363,7 @@ check login_streak "GATES] LOGIN_STREAK"
 check elite "GATES] ELITE"
 check elite_kill "GATES] ELITE_KILL"
 check assassin "GATES] ASSASSIN"
+check wraith "GATES] WRAITH"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then
