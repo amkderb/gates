@@ -326,6 +326,33 @@ static func make_label(parent: Node3D, txt: String, pos: Vector3, size: float = 
 	parent.add_child(l)
 	return l
 
+# Compact billboard name plate with a dark pill backing (hub NPC names, gate rank badges).
+static func make_pill(parent: Node3D, txt: String, pos: Vector3, size: float = 0.0052, col: Color = Color(0.9, 0.97, 1.0)) -> Dictionary:
+	var root: Node3D = Node3D.new()
+	root.position = pos
+	parent.add_child(root)
+	var tw: float = float(txt.length()) * 48.0 * 0.62 * size + 0.26
+	var pm: StandardMaterial3D = StandardMaterial3D.new()
+	pm.albedo_color = Color(0.02, 0.03, 0.06, 0.78)
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	pm.no_depth_test = true
+	pm.render_priority = 2
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(tw, 48.0 * size * 1.55 + 0.05)
+	var quad: MeshInstance3D = MeshInstance3D.new()
+	quad.mesh = qm
+	quad.material_override = pm
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(quad)
+	var l: Label3D = make_label(root, txt, Vector3.ZERO, size, col)
+	l.no_depth_test = true
+	l.render_priority = 3
+	l.outline_size = 4
+	l.outline_modulate = Color(0.0, 0.0, 0.0, 0.55)
+	return {"root": root, "label": l, "quad": quad, "mat": pm}
+
 static func build_shadow(glow_col: Color = Color(0.3, 0.85, 1.0), variant: int = 0, tier: int = 1) -> Dictionary:
 	var d: Dictionary = _humanoid(Color(0.06, 0.05, 0.1), Color(0.09, 0.07, 0.14), glow_col, Color(0.02, 0.02, 0.04), 2.6, true)
 	var root: Node3D = d["root"]

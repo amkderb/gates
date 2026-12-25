@@ -277,6 +277,22 @@ var arise_cine_nodes: Array = []
 var arise_cine_soldier = null
 var arise_cine_step: int = 0
 var ult_cut_dur: float = 1.25
+# 3.2: 3D ultimate sequence + skill wind-up state
+var ult_seq_active: bool = false
+var ult_seq_step: int = 0
+var ult_seq_timer: float = 0.0
+var ult_seq_center: Vector3 = Vector3.ZERO
+var ult_seq_points: Array = []
+var ult_seq_target = null
+var ult_phase: int = 0
+var ult_fin_timer: float = 0.0
+var ult_strike_done: bool = false
+var ult_dmg_slash: float = 0.0
+var ult_dmg_final: float = 0.0
+var pending_skill_id: String = ""
+var pending_skill_t: float = 0.0
+var hub_sel_label: Label3D = null
+const ULT_SLASH_GAP: float = 0.145
 const IDLE_CAP_SEC: float = 259200.0
 const IDLE_GOLD_HR: float = 20.0
 const IDLE_XP_HR: float = 10.0
@@ -446,8 +462,24 @@ func _clear_world() -> void:
 	hazards.clear()
 	hazard_t = 0.0
 	hazard_marked = false
+	ult_seq_active = false
+	ult_seq_step = 0
+	ult_seq_timer = 0.0
+	ult_phase = 0
+	ult_strike_done = false
+	ult_seq_target = null
+	ult_seq_points = []
+	pending_skill_id = ""
+	pending_skill_t = 0.0
+	hub_sel_label = null
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
+	if env_node != null and env_node.environment != null:
+		env_node.environment.ambient_light_energy = 0.6
+		env_node.environment.fog_density = 0.012
+	if dir_light != null:
+		dir_light.light_energy = 0.85
+		dir_light.rotation_degrees = Vector3(-52, -35, 0)
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
 	var cyl: CylinderMesh = CylinderMesh.new()
 	cyl.top_radius = 15.0
@@ -694,8 +726,29 @@ func toggle_boss_rush() -> void:
 func _build_hub_world() -> void:
 	_clear_world()
 	_build_arena(Color(0.34, 0.86, 1.0), Color(0.035, 0.048, 0.075), Color(0.015, 0.03, 0.055))
-	var stone: StandardMaterial3D = Models.mat(Color(0.075, 0.09, 0.125), Color(0, 0, 0), 0.0, 0.55, 0.25)
-	var stone_d: StandardMaterial3D = Models.mat(Color(0.045, 0.055, 0.08), Color(0, 0, 0), 0.0, 0.6, 0.25)
+	# cleaner hub lighting: brighter even fill, softer fog, the two lamps pulled over the plaza
+	if env_node != null and env_node.environment != null:
+		env_node.environment.ambient_light_energy = 0.78
+		env_node.environment.fog_density = 0.007
+	if dir_light != null:
+		dir_light.light_energy = 1.05
+		dir_light.rotation_degrees = Vector3(-56, -30, 0)
+	var ols: Array = []
+	for c in world.get_children():
+		if c is OmniLight3D:
+			ols.append(c)
+	if ols.size() >= 1:
+		(ols[0] as OmniLight3D).position = Vector3(0.0, 5.4, -2.8)
+		(ols[0] as OmniLight3D).light_color = Color(0.55, 0.84, 1.0)
+		(ols[0] as OmniLight3D).light_energy = 1.45
+		(ols[0] as OmniLight3D).omni_range = 21.0
+	if ols.size() >= 2:
+		(ols[1] as OmniLight3D).position = Vector3(0.0, 4.4, 4.6)
+		(ols[1] as OmniLight3D).light_color = Color(0.78, 0.86, 1.0)
+		(ols[1] as OmniLight3D).light_energy = 0.75
+		(ols[1] as OmniLight3D).omni_range = 15.0
+	var stone: StandardMaterial3D = Models.mat(Color(0.1, 0.12, 0.165), Color(0, 0, 0), 0.0, 0.55, 0.25)
+	var stone_d: StandardMaterial3D = Models.mat(Color(0.06, 0.075, 0.105), Color(0, 0, 0), 0.0, 0.6, 0.25)
 	var cyan_glow: StandardMaterial3D = Models.mat(Color(0.42, 0.9, 1.0), Color(0.42, 0.9, 1.0), 1.8, 0.3, 0.0, 0.95, true)
 	var gold_m: StandardMaterial3D = Models.mat(Color(1.0, 0.82, 0.42), Color(1.0, 0.82, 0.42), 1.2, 0.3, 0.6)
 	# stone plaza disc over the arena floor
@@ -754,14 +807,27 @@ func _build_hub_world() -> void:
 		var gd: MeshInstance3D = Models.add_cyl(world, 0.84, 0.84, 0.06, gm2, ppos)
 		gd.rotation_degrees = Vector3(90, 0, 0)
 		gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd})
-		var rank_txt: String = str(GATES[gi]["rank"]) + "  ·  " + str(GATES[gi]["name"])
-		var lbl: Label3D = Models.make_label(world, rank_txt, Vector3(px, 4.25, -5.55), 0.0065, gc.lerp(Color(1, 1, 1), 0.4))
-		lbl.name = "PortalLabel%d" % gi
-	# banners behind the plaza
-	for bi in range(4):
-		var bx: float = -6.4 + float(bi) * 4.26
-		var bz: float = -3.5
+		# one compact rank badge centered over each arch (fits inside the 1.67 m spacing)
+		var badge: Dictionary = Models.make_pill(world, str(GATES[gi]["rank"]) + " RANK", Vector3(px, 4.06, -5.58), 0.0046, gc.lerp(Color(1, 1, 1), 0.35))
+		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd, "badge": badge})
+	# single selected-gate title above its arch (one label at a time, so nothing overlaps)
+	hub_sel_label = Label3D.new()
+	hub_sel_label.text = ""
+	hub_sel_label.pixel_size = 0.0050
+	hub_sel_label.font_size = 48
+	hub_sel_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hub_sel_label.no_depth_test = true
+	hub_sel_label.outline_size = 10
+	hub_sel_label.outline_modulate = Color(0.01, 0.02, 0.04, 0.95)
+	hub_sel_label.render_priority = 4
+	hub_sel_label.position = Vector3(0, 4.66, -5.5)
+	world.add_child(hub_sel_label)
+	# banners out at the plaza corners so they frame the view instead of covering the arches
+	var banner_pos: Array = [Vector3(-7.0, 0.0, -4.2), Vector3(7.0, 0.0, -4.2), Vector3(-7.0, 0.0, 2.6), Vector3(7.0, 0.0, 2.6)]
+	for bi in range(banner_pos.size()):
+		var bp: Vector3 = banner_pos[bi]
+		var bx: float = bp.x
+		var bz: float = bp.z
 		Models.add_cyl(world, 0.07, 0.09, 5.6, stone_d, Vector3(bx, 2.8, bz))
 		Models.add_box(world, Vector3(0.06, 0.06, 1.1), stone_d, Vector3(bx, 5.4, bz + 0.5))
 		var ban: StandardMaterial3D = Models.mat(Color(0.06, 0.1, 0.24), Color(0.2, 0.42, 0.75), 0.35, 0.9)
@@ -785,18 +851,19 @@ func _build_hub_world() -> void:
 func _spawn_hub_npcs() -> void:
 	hub_npcs = []
 	hub_near_npc = -1
+	# each NPC has their own spot at the plaza edge / by a pillar, well apart from the rest
 	var defs: Array = [
-		{"id": "keeper", "name": "BAEK", "role": "Gate Keeper", "kind": "keeper", "pos": Vector3(1.9, 0.0, -3.7), "ry": 0.35,
+		{"id": "keeper", "name": "BAEK", "role": "Gate Keeper", "kind": "keeper", "pos": Vector3(-6.2, 0.0, -2.6), "ry": 1.0,
 			"lines": ["The gates are stable tonight, Hunter.", "Walk to a portal and it will answer you.", "Clear the waves, fell the boss, then ARISE.", "Harder gates open as your level rises."]},
-		{"id": "staff", "name": "HANA", "role": "Guild Staff", "kind": "staff", "pos": Vector3(-4.4, 0.0, -1.4), "ry": 0.9,
+		{"id": "staff", "name": "HANA", "role": "Guild Staff", "kind": "staff", "pos": Vector3(6.2, 0.0, -2.4), "ry": -1.0,
 			"lines": ["Your gear is logged. Sell what you outgrow.", "The forge makes a blade stronger for gold.", "Gold, EXP and shadows are all in your Codex."]},
-		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(4.5, 0.0, -1.0), "ry": -0.8,
+		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(3.2, 0.0, -3.5), "ry": -0.5,
 			"lines": ["Three objectives a day. Clear them all.", "The Activity Hub pays you for time away.", "Quests wait in the QUESTS panel."]},
-		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-2.6, 0.0, 2.4), "ry": -0.2,
+		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-5.5, 0.0, 2.8), "ry": 0.6,
 			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]},
-		{"id": "hunter_b", "name": "CHAE", "role": "B-Rank Hunter", "kind": "hunter_b", "pos": Vector3(-1.9, 0.0, 2.9), "ry": 2.4,
+		{"id": "hunter_b", "name": "CHAE", "role": "B-Rank Hunter", "kind": "hunter_b", "pos": Vector3(5.5, 0.0, 2.8), "ry": -0.6,
 			"lines": ["The boss hits harder at half health. Watch for it.", "Dodge is the only thing that saves you.", "Buy a skill level before the next raid."]},
-		{"id": "hunter_c", "name": "MIN", "role": "D-Rank Hunter", "kind": "hunter_c", "pos": Vector3(2.8, 0.0, 2.2), "ry": -1.9,
+		{"id": "hunter_c", "name": "MIN", "role": "D-Rank Hunter", "kind": "hunter_c", "pos": Vector3(-3.2, 0.0, -3.5), "ry": 0.5,
 			"lines": ["First gate's the goblins. Good luck out there.", "I keep dying at the boss. Any tips?", "The plaza looks better with the banners up."]}
 	]
 	for d0 in defs:
@@ -805,16 +872,17 @@ func _spawn_hub_npcs() -> void:
 		world.add_child(root)
 		root.position = Vector3(d0["pos"])
 		root.rotation.y = float(d0["ry"])
-		Models.make_label(root, str(d0["name"]), Vector3(0, 2.2, 0), 0.006, Color(0.86, 0.96, 1.0))
-		Models.make_label(root, str(d0["role"]), Vector3(0, 2.04, 0), 0.0038, Color(0.55, 0.8, 0.95))
-		var bubble: Label3D = Models.make_label(root, "", Vector3(0, 2.66, 0), 0.0048, Color(1.0, 0.9, 0.6))
+		# name pill: hidden until the hunter is within 3 m (see _animate_hub)
+		var pill: Dictionary = Models.make_pill(root, str(d0["name"]), Vector3(0, 2.16, 0), 0.0052, Color(0.9, 0.97, 1.0))
+		(pill["root"] as Node3D).visible = false
+		var bubble: Label3D = Models.make_label(root, "", Vector3(0, 2.62, 0), 0.0048, Color(1.0, 0.9, 0.6))
 		bubble.visible = false
 		var mark: MeshInstance3D = null
 		if str(d0["id"]) == "envoy":
 			var gm: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.4, 0.3, 0.0, 1.0, true)
 			mark = Models.add_box(root, Vector3(0.16, 0.16, 0.16), gm, Vector3(0, 2.4, 0))
 			mark.rotation_degrees = Vector3(0, 45, 45)
-		hub_npcs.append({"id": str(d0["id"]), "name": str(d0["name"]), "role": str(d0["role"]), "root": root, "model": m, "lines": d0["lines"], "pos": root.position, "ry": float(d0["ry"]), "bubble": bubble, "mark": mark, "phase": float(hub_npcs.size()) * 1.7})
+		hub_npcs.append({"id": str(d0["id"]), "name": str(d0["name"]), "role": str(d0["role"]), "root": root, "model": m, "lines": d0["lines"], "pos": root.position, "ry": float(d0["ry"]), "bubble": bubble, "bubble_t": 0.0, "pill": pill, "mark": mark, "phase": float(hub_npcs.size()) * 1.7})
 
 func _say_npc(i: int) -> void:
 	if i < 0 or i >= hub_npcs.size():
@@ -834,6 +902,7 @@ func _say_npc(i: int) -> void:
 	if bubble != null:
 		bubble.text = line
 		bubble.visible = true
+	np["bubble_t"] = 4.5
 	if ui != null and ui.has_method("hub_say"):
 		ui.hub_say(str(np["name"]), str(np["role"]), line)
 	print("[GATES] NPC_TALK %s" % key)
@@ -899,6 +968,9 @@ func show_menu() -> void:
 	hub_move = Vector2.ZERO
 	hub_locked_marked = -1
 	ult_cut_t = 0.0
+	ult_seq_active = false
+	pending_skill_id = ""
+	pending_skill_t = 0.0
 	arise_cine_t = 0.0
 	arise_cine_active = false
 	_cleanup_arise_cine()
@@ -2324,69 +2396,258 @@ func upgrade_skill(id: String) -> bool:
 func use_ultimate() -> bool:
 	if state != "gate" or player == null or not player.alive:
 		return false
+	if ult_seq_active:
+		return false
 	if ult_charge < ULT_MAX:
 		if ui != null:
 			ui.toast("MONARCH'S WRATH: %d%%" % int(ult_charge), Color(0.82, 0.9, 1.0))
 		return false
 	ult_charge = 0.0
 	ult_ready_marked = false
-	ult_cut_t = ult_cut_dur
-	if not test_mode:
-		slow_motion(0.42, 0.62)
-	if player != null and is_instance_valid(player):
-		player.ult_pose_t = ult_cut_dur
+	ult_cut_t = 0.0
+	ult_cut_dur = 0.0
+	pending_skill_id = ""
+	pending_skill_t = 0.0
+	if player.cast_t > 0.0:
+		player.cast_t = 0.0
+	# primary target: the boss if it is up, else the nearest enemy in reach
+	var tgt = null
+	if boss != null and is_instance_valid(boss) and boss.alive:
+		tgt = boss
+	else:
+		var best_d: float = 12.5
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				var dd: float = e.global_position.distance_to(player.global_position)
+				if dd <= best_d:
+					best_d = dd
+					tgt = e
+	ult_seq_target = tgt
+	if tgt != null and is_instance_valid(tgt):
+		ult_seq_center = Vector3(tgt.global_position.x, 0.0, tgt.global_position.z)
+	else:
+		ult_seq_center = player.global_position + player.facing() * 2.6
+		ult_seq_center.y = 0.0
+	var srad: float = 2.8
+	if tgt != null and is_instance_valid(tgt) and tgt.model.has("height"):
+		srad = 2.5 + float(tgt.model["height"]) * 0.32
+	# star / pentagram path around the target: 0-2-4-1-3, then one close pass
+	var star: Array = [0, 2, 4, 1, 3]
+	ult_seq_points = []
+	for k in range(5):
+		var ang: float = -PI * 0.5 + float(star[k]) * TAU / 5.0 - 0.3
+		ult_seq_points.append(ult_seq_center + Vector3(cos(ang), 0.0, sin(ang)) * srad)
+	var ang6: float = -PI * 0.5 + 0.5 * TAU / 5.0 - 0.3
+	ult_seq_points.append(ult_seq_center + Vector3(cos(ang6), 0.0, sin(ang6)) * (srad * 0.7))
+	ult_seq_step = 0
+	ult_seq_timer = 0.0
+	ult_phase = 0
+	ult_fin_timer = 0.0
+	ult_strike_done = false
+	ult_seq_active = true
+	# damage split: 6 shadow slashes + one finisher, 4.2x ATK in total
 	var power: float = float(derived_stats()["power"])
-	var dmg: float = player.atk * 3.2 * power
-	var rad: float = 12.5
-	Fx.ring_pulse(world, player.global_position, Color(1.0, 0.85, 0.45), rad, 0.85)
-	Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), rad * 0.7, 0.6)
-	Fx.ring_pulse(world, player.global_position, Color(0.8, 0.97, 1.0), rad * 0.4, 0.45)
-	Fx.ring_pulse(world, player.global_position, Color(0.6, 0.28, 1.0), rad * 1.55, 1.05)
-	Fx.ring_pulse(world, player.global_position, Color(0.9, 0.72, 1.0), rad * 1.1, 0.75)
-	Fx.ground_crack(world, player.global_position, Color(0.6, 0.3, 1.0), rad * 0.85, 1.15)
-	Fx.pillar_burst(world, player.global_position, Color(0.68, 0.42, 1.0), rad * 0.5, 12.0, 1.15)
-	Fx.burst(world, player.global_position + Vector3(0.0, 1.0, 0.0), Color(0.6, 0.3, 1.0, 1.0), 46, 3.0, 9.0, 2.6, 0.95, 2.0)
-	Fx.burst(world, player.global_position + Vector3(0.0, 0.6, 0.0), Color(0.98, 0.82, 0.38, 1.0), 28, 2.0, 6.5, 2.2, 0.85, 3.5)
+	var total_dmg: float = player.atk * 4.2 * power
+	ult_dmg_slash = total_dmg * 0.09
+	ult_dmg_final = total_dmg * 0.46
+	if player.hp < player.max_hp:
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.06)
+	player.ult_lock = true
+	player.ult_finish_t = 0.0
+	player.ult_pose_t = 0.0
+	player.invuln = max(player.invuln, 2.6)
+	player.vel = Vector3.ZERO
+	# opening: pentagram glyph on the floor + shadow burst
+	Fx.star_glyph(world, ult_seq_center, srad * 1.08, Color(0.62, 0.3, 1.0), 1.35)
+	Fx.ring_pulse(world, player.global_position, Color(0.6, 0.32, 1.0), 3.4, 0.45)
+	Fx.ring_pulse(world, player.global_position, Color(0.98, 0.82, 0.4), 2.0, 0.35)
+	Fx.burst(world, player.global_position + Vector3(0.0, 1.0, 0.0), Color(0.6, 0.3, 1.0, 1.0), 26, 2.0, 6.0, 2.2, 0.7, 1.5)
 	if not test_mode:
-		Fx.smoke_rise(world, player.global_position, 26)
-		Fx.smoke_rise(world, player.global_position + Vector3(1.5, 0.0, 0.0), 18)
-		Fx.smoke_rise(world, player.global_position + Vector3(-1.5, 0.0, 0.0), 18)
-	punch_fov(3.0)
-	cam_shake = max(cam_shake, 1.0)
-	hitstop(0.06)
+		Fx.smoke_rise(world, player.global_position, 16)
+	punch_fov(2.2)
+	cam_shake = max(cam_shake, 0.55)
 	if audio != null:
 		audio.play("domain", 0.9, 1.0)
 		audio.play("ruler", 0.8, 0.9)
 	if ui != null:
 		ui.banner("MONARCH'S WRATH", Color(1.0, 0.86, 0.45), 1.5)
-	if player.hp < player.max_hp:
-		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.06)
+	_ult_blink(0)
+	ult_seq_step = 1
+	bump_event("ult_use")
+	print("[GATES] ULT_SEQ %d" % ult_seq_points.size())
+	return true
+
+func _ult_blink(idx: int) -> void:
+	if player == null or not is_instance_valid(player) or idx < 0 or idx >= ult_seq_points.size():
+		return
+	var pt: Vector3 = ult_seq_points[idx]
+	var prev: Vector3 = player.global_position
+	var prev_ry: float = player.rotation.y
+	var tgt = ult_seq_target
+	var look_p: Vector3 = ult_seq_center
+	if tgt != null and is_instance_valid(tgt) and tgt.alive:
+		look_p = tgt.global_position
+	# shadow afterimage left where the hunter just stood
+	if not test_mode:
+		Fx.afterimage(world, prev, prev_ry, Color(0.62, 0.34, 1.0), 0.5)
+	player.global_position = Vector3(pt.x, 0.0, pt.z)
+	var dir: Vector3 = look_p - player.global_position
+	dir.y = 0.0
+	if dir.length() < 0.05:
+		dir = Vector3(sin(prev_ry), 0.0, cos(prev_ry))
+	dir = dir.normalized()
+	player.rotation.y = atan2(dir.x, dir.z)
+	# swing pose
+	player.attack_cd = 0.12
+	player.attack_anim = 0.17
+	player.attack_dur = 0.17
+	player.attack_style = idx % 3
+	player.combo_t = 0.5
+	if not test_mode:
+		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.66, 0.38, 1.0), 0.62)
+	var arc_col: Color = Color(0.74, 0.45, 1.0)
+	if idx % 3 == 1:
+		arc_col = Color(0.95, 0.82, 0.55)
+	elif idx % 3 == 2:
+		arc_col = Color(0.85, 0.7, 1.0)
+	Fx.slash_arc(world, player.global_position + dir * 0.5, dir, arc_col, 2.6, 175.0, 0.2, -0.4 + 0.4 * float(idx % 2))
+	if not test_mode:
+		Fx.ring_pulse(world, player.global_position, Color(0.6, 0.32, 1.0), 1.9, 0.22)
+		Fx.spark_burst(world, look_p + Vector3(0.0, 1.1, 0.0), arc_col, dir, 10, 1.0)
+		Fx.burst(world, look_p + Vector3(0.0, 1.1, 0.0), Color(0.66, 0.36, 1.0, 1.0), 8, 1.5, 5.0, 1.8, 0.4, -2.0)
+	cam_shake = max(cam_shake, 0.22)
+	punch_fov(0.6)
+	if audio != null:
+		audio.play("swing", 0.95 + 0.04 * float(idx), 0.7)
+	# damage on every swing; the popup number comes from on_enemy_hit
+	if tgt != null and is_instance_valid(tgt) and tgt.alive:
+		damage_enemy(tgt, ult_dmg_slash, false, player.global_position, "ult", false)
+	print("[GATES] ULT_SLASH %d" % (idx + 1))
+
+func _ult_seq_tick(delta: float) -> void:
+	if player == null or not is_instance_valid(player) or not player.alive or state != "gate":
+		_end_ult_seq()
+		return
+	var tgt = ult_seq_target
+	if tgt != null and is_instance_valid(tgt) and tgt.alive:
+		ult_seq_center = Vector3(tgt.global_position.x, 0.0, tgt.global_position.z)
+	ult_seq_timer += delta
+	if ult_phase == 0:
+		var slash_n: int = ult_seq_points.size()
+		if ult_seq_step < slash_n:
+			if ult_seq_timer >= float(ult_seq_step) * ULT_SLASH_GAP:
+				_ult_blink(ult_seq_step)
+				ult_seq_step += 1
+		else:
+			ult_phase = 1
+			ult_fin_timer = 0.0
+			ult_strike_done = false
+			var fdir: Vector3 = ult_seq_center - player.global_position
+			fdir.y = 0.0
+			if fdir.length() < 0.05:
+				fdir = player.facing()
+			fdir = fdir.normalized()
+			var fpos: Vector3 = ult_seq_center - fdir * 1.7
+			if not test_mode:
+				Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.62, 0.34, 1.0), 0.55)
+			player.global_position = Vector3(fpos.x, 0.0, fpos.z)
+			player.rotation.y = atan2(fdir.x, fdir.z)
+			player.attack_anim = 0.0
+			player.attack_cd = 0.6
+			player.ult_finish_t = player.ult_finish_dur
+			Fx.ring_pulse(world, ult_seq_center, Color(0.62, 0.3, 1.0), 5.2, 0.5)
+			if audio != null:
+				audio.play("ruler", 0.7, 0.8)
+			print("[GATES] ULT_FINISHER")
+		return
+	if ult_phase == 1:
+		ult_fin_timer += delta
+		var strike_at: float = player.ult_finish_dur * 0.42
+		if not ult_strike_done and ult_fin_timer >= strike_at:
+			ult_strike_done = true
+			_ult_finisher_hit()
+		if ult_fin_timer >= player.ult_finish_dur + 0.18:
+			_end_ult_seq()
+
+func _ult_finisher_hit() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var c: Vector3 = ult_seq_center
+	var fdir: Vector3 = player.facing()
+	if not test_mode:
+		slow_motion(0.32, 0.42)
+	hitstop(0.07)
+	punch_fov(3.2)
+	cam_shake = max(cam_shake, 1.15)
+	Fx.ground_crack(world, c, Color(0.62, 0.3, 1.0), 6.4, 1.05)
+	Fx.ring_pulse(world, c, Color(0.62, 0.3, 1.0), 8.6, 0.8)
+	Fx.ring_pulse(world, c, Color(0.9, 0.78, 1.0), 5.6, 0.55)
+	Fx.ring_pulse(world, c, Color(1.0, 0.84, 0.42), 3.4, 0.45)
+	Fx.pillar_burst(world, c, Color(0.66, 0.36, 1.0), 2.4, 12.5, 1.0)
+	Fx.burst(world, c + Vector3(0.0, 1.0, 0.0), Color(0.62, 0.3, 1.0, 1.0), 44, 3.0, 9.0, 2.6, 0.95, 1.5)
+	Fx.burst(world, c + Vector3(0.0, 0.7, 0.0), Color(1.0, 0.84, 0.42, 1.0), 24, 2.2, 6.5, 2.2, 0.85, 3.0)
+	Fx.slash_arc(world, c, fdir, Color(0.92, 0.8, 1.0), 4.4, 230.0, 0.35, -0.2)
+	if not test_mode:
+		Fx.smoke_rise(world, c, 26)
+		Fx.smoke_rise(world, c + Vector3(1.6, 0.0, 0.0), 16)
+		Fx.smoke_rise(world, c + Vector3(-1.6, 0.0, 0.0), 16)
+	if audio != null:
+		audio.play("slam", 0.95, 1.0)
+		audio.play("domain", 0.8, 0.9)
+	var tgt = ult_seq_target
 	var hit_n: int = 0
 	for e in enemies:
 		if is_instance_valid(e) and e.alive:
-			if e.global_position.distance_to(player.global_position) <= rad:
-				e.apply_slow(2.6)
-				damage_enemy(e, dmg, true, player.global_position, "ult", false)
+			var dd: float = Vector2(e.global_position.x - c.x, e.global_position.z - c.z).length()
+			if e == tgt:
+				e.apply_slow(2.4)
+				damage_enemy(e, ult_dmg_final, true, c, "ult", false)
+				hit_n += 1
+			elif dd <= 6.0:
+				e.apply_slow(1.6)
+				damage_enemy(e, ult_dmg_final * 0.5, false, c, "ult", false)
 				hit_n += 1
 	for s in shadows:
 		if is_instance_valid(s) and s.alive and not s.rising:
 			s.issue_command(get_shadow_target(s), 6.0, 1.5)
-	bump_event("ult_use")
 	print("[GATES] ULT %d" % hit_n)
-	return true
+
+func _end_ult_seq() -> void:
+	ult_seq_active = false
+	ult_phase = 2
+	if player != null and is_instance_valid(player):
+		player.ult_lock = false
 
 func use_skill(id: String) -> void:
 	if state != "gate" or player == null or not player.alive:
 		return
 	if not SKILL_INFO.has(id):
 		return
+	if ult_seq_active or pending_skill_id != "":
+		return
 	if float(skill_cds.get(id, 0.0)) > 0.0:
 		return
-	var lv: int = skill_level(id)
 	skill_cds[id] = effective_skill_cd(id)
+	bump_event("skill_use")
+	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
+	player.cast_t = 0.26
+	player.cast_dur = 0.26
+	player.cast_style = id
+	pending_skill_id = id
+	pending_skill_t = 0.26
+	Fx.cast_windup(world, player.global_position, acc, 2.4, 0.24)
+	if audio != null:
+		audio.play("dash", 1.3, 0.3)
+	print("[GATES] SKILL_CAST %s" % id)
+
+func _apply_skill(id: String) -> void:
+	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive:
+		return
+	if not SKILL_INFO.has(id):
+		return
+	var lv: int = skill_level(id)
 	var power: float = float(derived_stats()["power"])
 	var ip: float = float(save["int"])
-	bump_event("skill_use")
 	if id == "ruler":
 		cam_shake = 0.4
 		punch_fov(1.6)
@@ -3971,6 +4232,16 @@ func _process(delta: float) -> void:
 	for id in SKILL_IDS:
 		if float(skill_cds.get(id, 0.0)) > 0.0:
 			skill_cds[id] = max(0.0, float(skill_cds[id]) - delta)
+	if pending_skill_id != "":
+		pending_skill_t -= delta
+		if pending_skill_t <= 0.0:
+			var pid: String = pending_skill_id
+			pending_skill_id = ""
+			pending_skill_t = 0.0
+			if player != null and is_instance_valid(player) and player.alive and state == "gate":
+				_apply_skill(pid)
+	if ult_seq_active:
+		_ult_seq_tick(delta)
 	if combo_timer > 0.0:
 		combo_timer -= delta
 		if combo_timer <= 0.0:
@@ -4110,13 +4381,13 @@ func _update_camera(delta: float) -> void:
 		var root_pos: Vector3 = Vector3(0.0, 0.0, 1.2)
 		if not hub_model.is_empty() and hub_model.has("root") and is_instance_valid(hub_model["root"]):
 			root_pos = (hub_model["root"] as Node3D).position
-		var hcx: float = root_pos.x * 0.35
-		var hcz: float = root_pos.z * 0.35
-		var hyaw: float = hub_cam_yaw + sin(clock_t * 0.28) * 0.13
-		var hr: float = 6.4
-		var cpos: Vector3 = Vector3(hcx + sin(hyaw) * hr, 2.72, hcz + 1.0 + cos(hyaw) * hr)
-		camera.position = camera.position.lerp(cpos, clamp(delta * 3.0, 0.0, 1.0))
-		camera.look_at(Vector3(hcx, 1.55, hcz - 1.7), Vector3.UP)
+		var hcx: float = root_pos.x * 0.42
+		var hcz: float = root_pos.z * 0.42
+		var hyaw: float = hub_cam_yaw + sin(clock_t * 0.28) * 0.10
+		var hr: float = 4.9
+		var cpos: Vector3 = Vector3(hcx + sin(hyaw) * hr, 2.35, hcz + 0.55 + cos(hyaw) * hr)
+		camera.position = camera.position.lerp(cpos, clamp(delta * 3.2, 0.0, 1.0))
+		camera.look_at(Vector3(hcx, 1.48, hcz - 1.15), Vector3.UP)
 		return
 	if arise_cine_active and arise_cine_t > 0.0:
 		var cdur: float = max(arise_cine_dur, 0.1)
@@ -4178,6 +4449,7 @@ func _animate_fp(delta: float) -> void:
 
 func _animate_hub() -> void:
 	var t: float = clock_t
+	var dt: float = get_process_delta_time()
 	if not hub_model.is_empty() and hub_model.has("hips"):
 		var moving: float = clamp(hub_move.length(), 0.0, 1.0)
 		var hips: Node3D = hub_model["hips"]
@@ -4201,21 +4473,54 @@ func _animate_hub() -> void:
 			continue
 		var m: Dictionary = np["model"]
 		var ph: float = float(np["phase"])
+		var npos: Vector3 = np["pos"] as Vector3
+		var hdist: float = Vector2(hpos.x - npos.x, hpos.z - npos.z).length()
+		# name plate only when the hunter is close (about 3 m)
+		if np.has("pill"):
+			var pill: Dictionary = np["pill"]
+			var proot: Node3D = pill["root"]
+			proot.visible = hdist <= 3.0
+			if proot.visible:
+				proot.position.y = 2.16 + sin(t * 2.0 + ph) * 0.025
+		# speech bubble: bobs, fades out after a few seconds or when the hunter walks off
+		if np.has("bubble"):
+			var bub: Label3D = np["bubble"]
+			if bub.visible:
+				np["bubble_t"] = float(np.get("bubble_t", 0.0)) - dt
+				bub.position.y = 2.62 + sin(t * 3.0) * 0.03
+				if float(np["bubble_t"]) <= 0.0 or hdist > 6.5:
+					bub.visible = false
+		# idle animation: breathing, weight shift, small gestures, looking around
 		if m.has("hips"):
 			var h: Node3D = m["hips"]
 			var hy: float = 0.92 + sin(t * 1.6 + ph) * 0.02
 			if str(np["id"]) == "envoy":
 				hy += 0.06 + sin(t * 1.2 + ph) * 0.05
 			h.position = Vector3(0, hy, 0)
+			var near_now: bool = hdist < 3.4
+			h.rotation = Vector3(0.0, 0.0, sin(t * 0.45 + ph) * (0.015 if near_now else 0.035))
 		if m.has("arm_l") and m.has("arm_r"):
-			if str(np["id"]) != "keeper":
-				(m["arm_l"] as Node3D).rotation = Vector3(sin(t * 1.3 + ph) * 0.14, 0.0, 0.1)
-				(m["arm_r"] as Node3D).rotation = Vector3(-0.25 + sin(t * 1.3 + ph + 0.8) * 0.16, 0.0, -0.1)
+			var al: Node3D = m["arm_l"]
+			var ar: Node3D = m["arm_r"]
+			var g: float = sin(t * 1.25 + ph)
+			var g2: float = sin(t * 1.25 + ph + 0.8)
+			var nid: String = str(np["id"])
+			if nid == "keeper":
+				al.rotation = Vector3(0.06 * g, 0.0, 0.12)
+				ar.rotation = Vector3(-0.08 * g2 - 0.1, 0.0, -0.08)
+			elif nid == "staff":
+				# one arm folded across the chest, the other resting
+				al.rotation = Vector3(-0.85 + 0.05 * g, 0.0, 0.35)
+				ar.rotation = Vector3(-0.25 + 0.12 * g2, 0.0, -0.12)
+			elif nid == "envoy":
+				al.rotation = Vector3(-0.3 + 0.3 * g, 0.0, 0.35 + 0.25 * g2)
+				ar.rotation = Vector3(-0.3 - 0.3 * g2, 0.0, -0.35 - 0.25 * g)
 			else:
-				(m["arm_l"] as Node3D).rotation = Vector3(sin(t * 1.1 + ph) * 0.06, 0.0, 0.12)
+				al.rotation = Vector3(sin(t * 1.3 + ph) * 0.14, 0.0, 0.1)
+				ar.rotation = Vector3(-0.25 + sin(t * 1.3 + ph + 0.8) * 0.16, 0.0, -0.1)
 		if m.has("head"):
-			var to_h: Vector3 = hpos - (np["pos"] as Vector3)
-			var near: bool = Vector2(to_h.x, to_h.z).length() < 3.4
+			var to_h: Vector3 = hpos - npos
+			var near: bool = Vector2(to_h.x, to_h.z).length() < 3.0
 			var want_ry: float = float(np["ry"])
 			if near:
 				want_ry = atan2(to_h.x, to_h.z)
@@ -4233,3 +4538,10 @@ func _animate_hub() -> void:
 			var sel: bool = int(rec["idx"]) == selected_gate
 			var sc: float = 1.0 + (0.07 * (0.5 + 0.5 * sin(t * 3.2)) if sel else 0.0)
 			ring.scale = Vector3(sc, sc, sc)
+	# one full gate title over the selected arch (never more than one, so nothing collides)
+	if hub_sel_label != null and is_instance_valid(hub_sel_label) and selected_gate >= 0 and selected_gate < GATES.size() and selected_gate < hub_portals.size():
+		var gg: Dictionary = GATES[selected_gate]
+		var gc: Color = gg["accent"]
+		hub_sel_label.text = str(gg["name"])
+		hub_sel_label.position = Vector3(hub_portals[selected_gate].x, 4.66, -5.45)
+		hub_sel_label.modulate = gc.lerp(Color(1.0, 1.0, 1.0), 0.45)

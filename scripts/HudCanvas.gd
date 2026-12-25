@@ -123,70 +123,11 @@ func _draw() -> void:
 		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 362), 13, Color(0.82, 0.93, 1.0, 0.85))
 		_draw_ctext("tap", Vector2(640, 386), 11, Color(0.55, 0.7, 0.85, 0.8))
 
-	# ultimate cut-in
-	if main.ult_cut_t > 0.0:
-		_draw_ult_cut()
+	# ultimate sequence is now fully 3D (no 2D cut-in art)
 
 	# ARISE cinematic (boss shadow rises)
 	if main.arise_cine_t > 0.0:
 		_draw_arise_cine()
-
-func _draw_ult_cut() -> void:
-	var dur: float = max(float(main.ult_cut_dur), 0.1)
-	var t: float = clamp(1.0 - main.ult_cut_t / dur, 0.0, 1.0)
-	var fade: float = clamp(main.ult_cut_t / 0.22, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(0.05, 0.02, 0.1, 0.38 * fade))
-	for i in range(4):
-		var p: float = clamp((t - 0.08 * float(i)) / 0.75, 0.0, 1.0)
-		if p <= 0.0:
-			continue
-		var rr: float = 60.0 + p * (420.0 + 90.0 * float(i))
-		draw_arc(Vector2(640, 360), rr, 0.0, TAU, 64, Color(0.62, 0.3, 1.0, (1.0 - p) * 0.55 * fade), 6.0 - 1.0 * float(i))
-	var slide: float = ease(clamp(t / 0.28, 0.0, 1.0), 0.35)
-	var bx: float = lerpf(1310.0, 640.0, slide)
-	draw_colored_polygon(PackedVector2Array([Vector2(bx - 560, 190), Vector2(bx + 620, 130), Vector2(bx + 620, 590), Vector2(bx - 560, 530)]), Color(0.055, 0.025, 0.12, 0.9 * fade))
-	draw_line(Vector2(bx - 560, 190), Vector2(bx + 620, 130), Color(1.0, 0.84, 0.45, 0.95 * fade), 4.0)
-	draw_line(Vector2(bx - 560, 530), Vector2(bx + 620, 590), Color(1.0, 0.84, 0.45, 0.95 * fade), 4.0)
-	_draw_ult_hunter(Vector2(bx - 210, 372), 1.0 + 0.08 * (1.0 - slide), fade, t)
-	for i in range(22):
-		var f: float = float(i) / 22.0
-		var yy: float = 214.0 + f * 290.0
-		var lenx: float = 160.0 + 220.0 * sin(f * 17.0 + t * 6.0)
-		var xx: float = 690.0 + 380.0 * cos(f * 11.0 + t * 3.0)
-		draw_line(Vector2(xx, yy), Vector2(xx + lenx, yy), Color(0.85, 0.72, 1.0, 0.22 * fade), 2.0)
-	var ta: float = clamp((t - 0.12) / 0.2, 0.0, 1.0) * fade
-	if ta > 0.0:
-		var fs: int = int(lerpf(84.0, 58.0, clamp((t - 0.12) / 0.22, 0.0, 1.0)))
-		_glow_text("MONARCH'S WRATH", Vector2(716, 344), fs, Color(1.0, 0.86, 0.45, ta), Color(0.62, 0.3, 1.0, 0.6 * ta))
-		_draw_ctext("ULTIMATE SKILL", Vector2(716, 412), 18, Color(0.86, 0.92, 1.0, 0.9 * ta))
-		_draw_ctext("SHADOW MONARCH", Vector2(716, 252), 13, Color(0.72, 0.6, 0.95, 0.85 * ta))
-	for i in range(18):
-		var f2: float = float(i) / 18.0
-		var ph: float = fposmod(f2 * 3.7 + t * 1.4, 1.0)
-		var ex: float = 260.0 + f2 * 760.0 + sin(t * 9.0 + float(i)) * 14.0
-		var ey: float = 360.0 + (0.5 - ph) * 420.0
-		draw_circle(Vector2(ex, ey), 3.0 + 2.0 * sin(float(i)), Color(0.68, 0.4, 1.0, (1.0 - ph) * 0.7 * fade))
-
-func _draw_ult_hunter(c: Vector2, sc: float, a: float, t: float) -> void:
-	var dark: Color = Color(0.035, 0.02, 0.07, 0.98 * a)
-	var glow: Color = Color(0.85, 0.7, 1.0, 0.95 * a)
-	var gold: Color = Color(1.0, 0.84, 0.45, 0.95 * a)
-	draw_circle(c + Vector2(0, -20) * sc, 150.0 * sc, Color(0.4, 0.2, 0.75, 0.35 * a))
-	draw_circle(c + Vector2(0, -20) * sc, 100.0 * sc, Color(0.55, 0.3, 0.95, 0.4 * a))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-96, 190) * sc, c + Vector2(-70, 40) * sc, c + Vector2(-30, -6) * sc, c + Vector2(30, -6) * sc, c + Vector2(70, 40) * sc, c + Vector2(102, 190) * sc]), dark)
-	draw_circle(c + Vector2(0, -56) * sc, 46.0 * sc, dark)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-46, -76) * sc, c + Vector2(-12, -118) * sc, c + Vector2(4, -84) * sc, c + Vector2(30, -114) * sc, c + Vector2(46, -70) * sc]), dark)
-	draw_rect(Rect2(c + Vector2(-30, -62) * sc, Vector2(22, 7) * sc), glow)
-	draw_rect(Rect2(c + Vector2(8, -62) * sc, Vector2(22, 7) * sc), glow)
-	draw_line(c + Vector2(52, 34) * sc, c + Vector2(126, -96) * sc, dark, 30.0 * sc)
-	var tip: Vector2 = c + Vector2(176, -258) * sc
-	draw_line(c + Vector2(126, -96) * sc, tip, gold, 9.0 * sc)
-	draw_line(c + Vector2(126, -96) * sc, tip, Color(0.95, 0.9, 1.0, 0.9 * a), 3.0 * sc)
-	draw_line(c + Vector2(104, -104) * sc, c + Vector2(150, -84) * sc, gold, 8.0 * sc)
-	draw_circle(c + Vector2(0, 60) * sc, 15.0 * sc, glow)
-	for i in range(3):
-		var rr: float = (34.0 + float(i) * 24.0 + sin(t * 7.0 + float(i)) * 4.0) * sc
-		draw_arc(c + Vector2(0, 60) * sc, rr, 0.0, TAU, 28, Color(0.7, 0.45, 1.0, 0.35 * a), 2.0)
 
 func _draw_arise_cine() -> void:
 	var dur: float = max(float(main.arise_cine_dur), 0.1)

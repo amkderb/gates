@@ -45,6 +45,9 @@ var cast_style: String = ""
 var is_elite: bool = false
 var phase: int = 1
 var elite_ring: MeshInstance3D = null
+var slam_t: float = 0.0
+var slam_radius: float = 0.0
+var slam_dmg: float = 0.0
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -292,6 +295,12 @@ func _process(delta: float) -> void:
 					charge_dir = td.normalized() if td.length() > 0.01 else Vector3(0, 0, -1)
 				else:
 					charge_dir = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+		if slam_t > 0.0:
+			slam_t = max(0.0, slam_t - delta)
+			if slam_t <= 0.0 and alive and main != null:
+				main.do_boss_slam(self, slam_radius, slam_dmg)
+				if main.audio != null:
+					main.audio.play("slam", 0.95, 0.95)
 		add_cd = max(0.0, add_cd - delta)
 	if slow_t > 0.0:
 		slow_t -= delta
@@ -314,7 +323,11 @@ func _process(delta: float) -> void:
 		if windup_t > 0.0:
 			windup_t -= delta
 			if windup_t <= 0.0 and alive:
-				main.enemy_melee_hit(self, reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9)), atk)
+				var hit_r: float = reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9))
+				main.enemy_melee_hit(self, hit_r, atk)
+				if main != null and main.world != null:
+					var swdir: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+					Fx.slash_arc(main.world, global_position + swdir * 0.5, swdir, Color(1.0, 0.55, 0.32) if boss else Color(1.0, 0.42, 0.3), hit_r + 0.2, 135.0, 0.22, -0.25)
 				if kind == "brute" and main != null and main.world != null:
 					Fx.ground_crack(main.world, global_position, Color(1.0, 0.5, 0.25), reach + 0.8, 0.5)
 		elif fear_t > 0.0:
@@ -386,8 +399,12 @@ func _process(delta: float) -> void:
 				rotation.y = lerp_angle(rotation.y, atan2(charge_dir.x, charge_dir.z), clamp(14.0 * delta, 0.0, 1.0))
 		elif boss and charge_wind > 0.0:
 			vel_dir = Vector3.ZERO
+		elif boss and slam_t > 0.0:
+			vel_dir = Vector3.ZERO
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(9.0 * delta, 0.0, 1.0))
 		else:
-			if boss and boss_skill_cd <= 0.0 and dist < 12.5 and windup_t <= 0.0:
+			if boss and boss_skill_cd <= 0.0 and dist < 12.5 and windup_t <= 0.0 and slam_t <= 0.0:
 				_boss_cast(dist, dir)
 				if dist > reach - 0.35 and charge_wind <= 0.0 and charge_t <= 0.0:
 					vel_dir = dir * spd * 0.55
@@ -398,10 +415,15 @@ func _process(delta: float) -> void:
 				if attack_cd <= 0.0 and windup_t <= 0.0:
 					attack_cd = 1.5 if boss else (1.7 if kind == "brute" else (0.85 if kind == "assassin" else 1.35))
 					windup_t = 0.52 if kind == "brute" else (0.24 if kind == "assassin" else 0.42)
+					if boss:
+						windup_t = 0.62
 					attack_anim = 0.5
 					cast_style = "melee"
 					if main != null and main.world != null:
-						Fx.telegraph(main.world, global_position, reach + 0.9, Color(1.0, 0.45, 0.3), 0.38)
+						var teg_r: float = reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9))
+						Fx.telegraph(main.world, global_position, teg_r, Color(1.0, 0.45, 0.3) if boss else Color(1.0, 0.52, 0.34), windup_t + 0.06)
+						if boss:
+							Fx.telegraph(main.world, global_position, teg_r * 0.6, Color(1.0, 0.6, 0.35), windup_t + 0.02)
 			if dist > 0.01:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
 
@@ -463,6 +485,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 7.0
 		attack_anim = 0.7
 		cast_style = "nova"
+		Fx.telegraph(main.world, global_position, 5.6, accent, 0.45)
 		_ring_cast(14, 9.0 * spd_mult, atk * 0.75, accent)
 		main.audio.play("skill", 0.85)
 		main.bump_event("boss_nova")
@@ -480,10 +503,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			main.audio.play("skill", 0.6)
 		else:
 			boss_skill_cd = 6.0
-			attack_anim = 0.85
-			cast_style = "slam"
-			main.do_boss_slam(self, 5.0, atk * 1.35)
-			main.audio.play("slam")
+			_start_slam(5.0, atk * 1.35)
 	elif boss_kind == "echo":
 		if add_cd <= 0.0:
 			add_cd = 10.0
@@ -519,8 +539,9 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 6.0
 		attack_anim = 0.75
 		cast_style = "nova"
+		Fx.telegraph(main.world, global_position, 7.8, Color(1.0, 0.85, 0.45), 0.5)
 		_ring_cast(9, 11.0 * spd_mult, atk * 0.8, accent)
-		main.do_boss_slam(self, 3.4, atk * 1.1)
+		_start_slam(3.4, atk * 1.1)
 		main.audio.play("skill", 1.3)
 		main.bump_event("boss_nova")
 		print("[GATES] BOSS_NOVA")
@@ -528,9 +549,9 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 5.5
 		attack_anim = 0.8
 		cast_style = "nova"
+		Fx.telegraph(main.world, global_position, 7.2, accent, 0.5)
 		_ring_cast(12, 8.5 * spd_mult, atk * 0.8, accent)
-		main.do_boss_slam(self, 4.8, atk * 1.25)
-		main.audio.play("slam")
+		_start_slam(4.8, atk * 1.25)
 		main.bump_event("boss_nova")
 		print("[GATES] BOSS_NOVA")
 	elif boss_kind == "emperor":
@@ -551,17 +572,25 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			boss_skill_cd = 6.0
 			attack_anim = 0.8
 			cast_style = "nova"
+			Fx.telegraph(main.world, global_position, 7.0, accent, 0.5)
 			_ring_cast(10, 9.0 * spd_mult, atk * 0.75, accent)
-			main.do_boss_slam(self, 4.6, atk * 1.15)
-			main.audio.play("slam")
+			_start_slam(4.6, atk * 1.15)
 			main.bump_event("boss_nova")
 			print("[GATES] BOSS_NOVA")
 	else:
 		boss_skill_cd = 6.5
-		attack_anim = 0.85
-		cast_style = "slam"
-		main.do_boss_slam(self, 4.3, atk * 1.3)
-		main.audio.play("slam")
+		_start_slam(4.3, atk * 1.3)
+
+func _start_slam(radius: float, dmg: float) -> void:
+	slam_t = 0.66
+	slam_radius = radius
+	slam_dmg = dmg
+	cast_style = "slam"
+	attack_anim = 0.7
+	if main != null and main.world != null:
+		Fx.telegraph(main.world, global_position, radius, Color(1.0, 0.45, 0.3), 0.62)
+		Fx.telegraph(main.world, global_position, radius * 0.62, Color(0.9, 0.42, 0.3), 0.52)
+		Fx.ring_pulse(main.world, global_position, Color(0.62, 0.3, 0.95), 2.2, 0.3)
 
 func _animate(delta: float) -> void:
 	var arm_r: Node3D = model["arm_r"]
@@ -580,6 +609,8 @@ func _animate(delta: float) -> void:
 		if can_lean:
 			hips.rotation = Vector3(0.13 * wu + 0.22 * recoil, 0.0, 0.0)
 		hips.position = Vector3(hips_base.x, hips_base.y - 0.05 * wu + bob, hips_base.z)
+		if model.has("head"):
+			(model["head"] as Node3D).rotation = Vector3(0.24 * wu - 0.34 * recoil, 0.0, 0.0)
 		return
 	if attack_anim > 0.0:
 		attack_anim -= delta
@@ -604,6 +635,8 @@ func _animate(delta: float) -> void:
 		if leg_l != hips:
 			leg_l.rotation = Vector3(0.3 * hitp, 0.0, 0.0)
 			leg_r.rotation = Vector3(-0.3 * hitp, 0.0, 0.0)
+		if model.has("head"):
+			(model["head"] as Node3D).rotation = Vector3(-0.16 * arc + 0.12 * hitp - 0.3 * recoil, 0.0, 0.0)
 		return
 	var sw2: float = sin(anim_t * 9.0) * 0.58 * moving
 	if leg_l != hips:
@@ -613,5 +646,7 @@ func _animate(delta: float) -> void:
 	arm_l.rotation = Vector3(-sw2 * 0.7 + breathe * 0.03, 0.0, 0.05 + breathe * 0.015)
 	arm_r.rotation = Vector3(sw2 * 0.5 - 0.15 + breathe * 0.03, 0.0, -0.05)
 	if can_lean:
-		hips.rotation = Vector3(-0.08 * moving + 0.26 * recoil, 0.0, 0.0)
+		hips.rotation = Vector3(-0.08 * moving + 0.26 * recoil, 0.0, 0.1 * recoil)
 	hips.position = Vector3(hips_base.x, hips_base.y + bob - 0.05 * recoil, hips_base.z)
+	if model.has("head"):
+		(model["head"] as Node3D).rotation = Vector3(0.32 * recoil, 0.0, 0.22 * recoil)
