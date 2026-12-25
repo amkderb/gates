@@ -1,6 +1,7 @@
 extends Node3D
 
 const Models = preload("res://scripts/Models.gd")
+const Anim = preload("res://scripts/Anim.gd")
 
 var main = null
 var model: Dictionary = {}
@@ -320,65 +321,13 @@ func _animate(delta: float) -> void:
 	if attack_anim > 0.0:
 		attack_anim -= delta
 		var p: float = 1.0 - clamp(attack_anim / max(attack_dur, 0.01), 0.0, 1.0)
-		# phases: anticipation (0..0.2), strike (0.2..0.55), follow-through (0.55..1.0)
-		var ant: float = 0.0
-		var hitp: float = 0.0
-		var follow: float = 0.0
-		if p < 0.2:
-			ant = _ease_out(p / 0.2)
-		elif p < 0.55:
-			hitp = _ease_out((p - 0.2) / 0.35)
-		else:
-			hitp = 1.0
-			follow = _smooth((p - 0.55) / 0.45)
-		var hit_arc: float = sin(clamp(hitp, 0.0, 1.0) * PI)
-		if attack_style == 1:
-			# horizontal right-to-left sweep
-			var sweep: float = lerpf(-0.55, 1.25, ant) if p < 0.2 else lerpf(1.25, -1.5, hitp)
-			arm_r.rotation = Vector3(0.3 - 0.95 * hit_arc, sweep * 0.44, -1.15 + 0.35 * hit_arc)
-			arm_l.rotation = Vector3(0.25, 0.0, 0.6 - 0.2 * hit_arc)
-			hips.rotation = Vector3(-0.1 * hit_arc + 0.04 * follow, (0.42 * ant - 0.9 * hitp) * (1.0 - 0.45 * follow), 0.0)
-			hips.position = Vector3(0, 0.92 + 0.02 * hit_arc - 0.05 * follow, 0)
-			leg_l.rotation = Vector3(0.36 * hitp, 0.0, 0.0)
-			leg_r.rotation = Vector3(-0.36 * hitp, 0.0, 0.0)
-		elif attack_style == 2:
-			# rising diagonal slash with a light hop
-			var sw2: float = lerpf(0.45, -2.45, ant) if p < 0.2 else lerpf(-2.45, 1.2, hitp)
-			arm_r.rotation = Vector3(sw2, 0.0, -0.35 - 0.3 * hit_arc)
-			arm_l.rotation = Vector3(0.45 - 0.75 * hitp, 0.0, 0.35 + 0.25 * hit_arc)
-			hips.rotation = Vector3(-0.22 * hit_arc + 0.1 * hitp * (1.0 - follow), (0.32 * ant - 0.8 * hitp) * (1.0 - 0.5 * follow), 0.0)
-			hips.position = Vector3(0, 0.92 + 0.24 * hit_arc * (1.0 - follow * 0.7) - 0.04 * follow, 0)
-			leg_l.rotation = Vector3(0.48 * hit_arc, 0.0, 0.0)
-			leg_r.rotation = Vector3(0.48 * hit_arc, 0.0, 0.0)
-		else:
-			# overhead chop: wind up high, slam down
-			var sw3: float = lerpf(0.35, -2.3, ant) if p < 0.2 else lerpf(-2.3, 1.3, hitp)
-			arm_r.rotation = Vector3(sw3, 0.0, -0.2 - 0.12 * hit_arc)
-			arm_l.rotation = Vector3(0.55 - 0.5 * hitp, 0.0, 0.32)
-			hips.rotation = Vector3(-0.24 * ant + 0.32 * hitp * (1.0 - follow * 0.65), -0.16 * ant + 0.2 * hitp, 0.0)
-			hips.position = Vector3(0, 0.92 - 0.09 * hitp + 0.06 * ant + 0.03 * follow, 0)
-			leg_l.rotation = Vector3(0.36 * hitp, 0.0, 0.0)
-			leg_r.rotation = Vector3(-0.48 * hitp, 0.0, 0.0)
-		if head != null:
-			head.rotation = Vector3(-0.1 + 0.18 * hitp - 0.05 * follow, 0.0, 0.0)
+		# 3.7: the same strike arcs the story stage uses
+		Anim.strike(model, p, attack_style)
 		return
-	# locomotion + idle breathing
+	# locomotion + idle breathing (shared rig with the story stage)
 	var stride: float = anim_t * (7.5 + 4.2 * run)
-	var sw: float = sin(stride) * 0.74 * run
-	if leg_l != hips:
-		leg_l.rotation = Vector3(sw, 0.0, 0.0)
-		leg_r.rotation = Vector3(-sw, 0.0, 0.0)
-	var breathe: float = sin(anim_t * 1.9)
-	var arm_sw: float = cos(stride) * 0.55 * run
-	arm_l.rotation = Vector3(arm_sw + breathe * 0.035, 0.0, 0.09 + breathe * 0.02)
-	arm_r.rotation = Vector3(-arm_sw * 0.7 - 0.28 + breathe * 0.035, 0.0, -0.1 - breathe * 0.02)
-	var bob: float = absf(sin(stride)) * 0.075 * run + breathe * 0.014
-	var lean: float = -0.15 * run - 0.02 * breathe
 	var bank: float = 0.0
 	if run > 0.2:
 		var side: Vector3 = Vector3(facing().z, 0.0, -facing().x)
 		bank = clamp(vel.dot(side) / max(speed, 0.1), -1.0, 1.0) * 0.13
-	hips.rotation = Vector3(lean, sin(stride) * 0.07 * run, bank + sin(anim_t * 0.7) * 0.015 * (1.0 - run))
-	hips.position = Vector3(0, 0.92 + bob, 0)
-	if head != null:
-		head.rotation = Vector3(0.05 * run - 0.025 * breathe, sin(anim_t * 0.45) * 0.12 * (1.0 - run), -bank * 0.55)
+	Anim.locomotion(model, anim_t, run, bank)

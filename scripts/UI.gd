@@ -191,6 +191,14 @@ var sysmsg_panel: Panel = null
 var sysmsg_label: Label = null
 var sysmsg_root: Control = null
 var ov_chapter_n: int = 0
+# 3.7: story overlay polish - header, line bar, speaker accent, auto play
+var ov_head: Label = null
+var ov_line_fill: ColorRect = null
+var ov_speak_bar: ColorRect = null
+var ov_auto_btn: Button = null
+var ov_auto: bool = false
+var ov_auto_t: float = 1.8
+var story_hint_label: Label = null
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -496,7 +504,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.6", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.7", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -753,7 +761,7 @@ func _build_modal() -> void:
 
 	# STORY CAMPAIGN (manhwa chapters: mission -> scene -> reward)
 	var p_story: Panel = _panel_shell("story", "STORY CAMPAIGN")
-	_mk_label(p_story, "Solo Leveling, the manhwa route: chapter by chapter, in order, gated by your hunter rank.", Vector2(28, 62), Vector2(560, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	story_hint_label = _mk_label(p_story, "Solo Leveling, the manhwa route: chapter by chapter, in order, gated by your hunter rank.", Vector2(28, 62), Vector2(560, 16), 10, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
 	story_prog_label = _mk_label(p_story, "", Vector2(600, 62), Vector2(360, 18), 10, CYAN, HORIZONTAL_ALIGNMENT_RIGHT)
 	var ssc: ScrollContainer = ScrollContainer.new()
 	ssc.position = Vector2(22, 86)
@@ -867,7 +875,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v3.6 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v3.7 - changes save the moment you tap them.")
 	return w
 
 # ---------------- OVERLAYS ----------------
@@ -1575,13 +1583,15 @@ func _refresh_story() -> void:
 	if unlocked2:
 		story_detail_mission.text = "%s  -  READY TO PLAY" % str(ch2.get("arc", ""))
 		story_detail_sys.text = str(ch2.get("sys", ""))
-		story_detail_reward.text = "Reward on first read: +%d gold  +%d EXP%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
+		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
 	else:
 		story_detail_mission.text = "%s\nMISSION: %s   (%d / %d)" % [str(ch2.get("arc", "")), str(ch2.get("mission", "")), main.story_mission_progress(ch2), main.story_mission_need(ch2)]
-		story_detail_sys.text = "[ SYSTEM ]  Chapter locked. Complete the mission to unlock this scene."
-		story_detail_reward.text = "Reward on unlock: +%d gold  +%d EXP" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
+		story_detail_sys.text = "[ SYSTEM ]  Chapter locked. Complete the mission to unlock this scene.\n%s" % main.rank_next_text()
+		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
 	story_play_btn.disabled = not unlocked2
 	story_play_btn.text = "READ SCENE" if read2 else ("PLAY SCENE" if unlocked2 else "LOCKED")
+	if story_hint_label != null and main != null:
+		story_hint_label.text = "%s  |  %s" % [main.rank_display(), main.rank_next_text()]
 	if story_prog_label != null:
 		var rd_n: int = main.story_read_count()
 		story_prog_label.text = Lang.t("READ %d / %d" % [rd_n, total_n])
@@ -1683,6 +1693,25 @@ func _build_story_overlay() -> void:
 	ov_prog = _mk_label(story_root, "", Vector2(930, 72), Vector2(300, 24), 12, Color(0.82, 0.94, 1.0, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
 	ov_next_btn = _mk_button(story_root, "CONTINUE", Vector2(890, 578), Vector2(280, 84), 22, Callable(self, "_on_overlay_next"), Color(0.05, 0.24, 0.36, 0.96))
 	ov_close_btn = _mk_button(story_root, "END SCENE", Vector2(1040, 16), Vector2(210, 40), 12, Callable(self, "_on_overlay_close"))
+	ov_auto_btn = _mk_button(story_root, "AUTO: OFF", Vector2(884, 16), Vector2(140, 40), 12, Callable(self, "_on_overlay_auto"))
+	ov_head = _mk_label(story_root, "", Vector2(28, 18), Vector2(820, 28), 14, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	ov_speak_bar = ColorRect.new()
+	ov_speak_bar.position = Vector2(12, 14)
+	ov_speak_bar.size = Vector2(4, 24)
+	ov_speak_bar.color = GOLD
+	ov_panel.add_child(ov_speak_bar)
+	var line_bg: ColorRect = ColorRect.new()
+	line_bg.position = Vector2(80, 510)
+	line_bg.size = Vector2(1120, 4)
+	line_bg.color = Color(0.08, 0.12, 0.16, 0.9)
+	line_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_root.add_child(line_bg)
+	ov_line_fill = ColorRect.new()
+	ov_line_fill.position = Vector2(80, 510)
+	ov_line_fill.size = Vector2(0, 4)
+	ov_line_fill.color = Color(0.45, 0.85, 1.0, 0.95)
+	ov_line_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_root.add_child(ov_line_fill)
 	ov_sys_panel = _mk_panel(story_root, Vector2(340, 116), Vector2(600, 150), 0.8, Color(0.45, 0.85, 1.0, 0.85))
 	ov_sys_label = _mk_label(ov_sys_panel, "", Vector2(20, 14), Vector2(560, 122), 15, Color(0.72, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	(ov_sys_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -1752,6 +1781,11 @@ func show_story_overlay(ch_idx: int) -> void:
 		hud_root.visible = false
 	ov_sys_panel.visible = false
 	ov_next_btn.visible = true
+	if ov_head != null:
+		ov_head.text = "CH %d  ·  %s" % [ov_chapter_n, str(ch.get("arc", ""))]
+	if ov_line_fill != null:
+		ov_line_fill.size.x = 0.0
+	ov_auto_t = 1.8
 	var tw: Tween = story_root.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(ov_bar_top, "size:y", 64.0, 0.35).set_ease(Tween.EASE_OUT)
@@ -1788,6 +1822,11 @@ func _refresh_story_line() -> void:
 	story_reveal = 0.0
 	ov_speaker.text = who
 	ov_speaker.add_theme_color_override("font_color", _story_speaker_color(who))
+	if ov_speak_bar != null:
+		ov_speak_bar.color = _story_speaker_color(who)
+	if ov_line_fill != null and story_lines.size() > 0:
+		ov_line_fill.size.x = 1120.0 * float(story_line_idx + 1) / float(story_lines.size())
+	ov_auto_t = 1.8
 	ov_text.text = ""
 	ov_prog.text = "CH %d  -  %d / %d" % [story_scene_chapter, story_line_idx + 1, story_lines.size()]
 	ov_next_btn.text = "CONTINUE" if story_line_idx < story_lines.size() - 1 else "FINISH"
@@ -1800,6 +1839,14 @@ func _refresh_story_line() -> void:
 		stw.tween_property(ov_sys_panel, "modulate:a", 1.0, 0.2)
 	if main != null:
 		main.story_stage_line(who, story_line_idx, story_lines.size())
+
+func _on_overlay_auto() -> void:
+	ov_auto = not ov_auto
+	if ov_auto_btn != null:
+		ov_auto_btn.text = "AUTO: ON" if ov_auto else "AUTO: OFF"
+		_style_btn(ov_auto_btn, Color(0.06, 0.26, 0.38, 0.96) if ov_auto else Color(0.05, 0.1, 0.16, 0.96), Color(0.45, 0.85, 1.0, 0.95), 1)
+	ov_auto_t = 1.2
+	toast("AUTO PLAY ON" if ov_auto else "AUTO PLAY OFF", Color(0.6, 0.9, 1.0))
 
 func _on_overlay_next() -> void:
 	if menu_shield > 0.0 or not story_scene_active:
@@ -2325,6 +2372,14 @@ func _process(delta: float) -> void:
 					ov_sys_label.text = "[ SYSTEM ]\n" + part
 			elif ov_text != null:
 				ov_text.text = part
+	if story_scene_active and not story_scene_done and ov_auto and story_root != null and story_root.visible:
+		if story_reveal >= float(story_scene_full.length()) - 0.5:
+			ov_auto_t -= delta
+			if ov_auto_t <= 0.0:
+				ov_auto_t = 1.8
+				_on_overlay_next()
+		else:
+			ov_auto_t = 1.2
 	if say_t > 0.0:
 		say_t -= delta
 		if hub_say_label != null and menu_root != null and menu_root.visible:

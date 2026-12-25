@@ -13,6 +13,7 @@ const ProjectileScript = preload("res://scripts/Projectile.gd")
 const PickupScript = preload("res://scripts/Pickup.gd")
 const AudioScript = preload("res://scripts/Audio.gd")
 const Story = preload("res://scripts/Story.gd")
+const Anim = preload("res://scripts/Anim.gd")
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command"]
 const SKILL_INFO: Dictionary = {
@@ -58,7 +59,7 @@ const CH_MODS: Array = [
 ]
 const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S", "SS", "SSS", "NATIONAL", "SEALED", "MONARCH"]
-const RANK_THRESHOLDS: Array = [0, 10, 26, 50, 80, 115, 160, 220, 300, 390]
+const RANK_THRESHOLDS: Array = [0, 60, 150, 300, 520, 860, 1400, 2200, 3400, 5200, 7200]
 const RANK_LABELS: Dictionary = {"E": "E", "D": "D", "C": "C", "B": "B", "A": "A", "S": "S", "SS": "SS", "SSS": "SSS", "NATIONAL": "NATIONAL LEVEL", "SEALED": "THE SEALED", "MONARCH": "SHADOW MONARCH"}
 const WEAPON_NAMES: Array = ["Worn Dagger", "Kasaka's Venom Fang", "Knight Killer", "Baruka's Dagger", "Kamish's Wrath"]
 const WEAPON_STORY_REQ: Array = [0, 9, 20, 25, 50]
@@ -2013,11 +2014,14 @@ func _tutorial_update() -> void:
 		_show_tutorial()
 
 func rank_points() -> int:
+	# 3.7: levels, gate clears, tower floors and NG+ carry the ladder; story is a token
+	# (capped at 20 pts, below the first 60-pt step), so watching story never ranks you up.
 	var lv: int = int(save["level"])
 	var clears: int = 0
 	for c in save["clears"]:
 		clears += int(c)
-	var pts: int = lv * 3 + clears * 4 + story_read_count() * 8 + int(save.get("tower_best", 0)) * 2 + ng_plus() * 30
+	var story_pts: int = mini(story_read_count(), 20)
+	var pts: int = lv * 4 + clears * 8 + story_pts + int(save.get("tower_best", 0)) * 3 + ng_plus() * 60
 	return pts
 
 func rank_points_needed(r: String) -> int:
@@ -2027,15 +2031,18 @@ func rank_points_needed(r: String) -> int:
 	return int(RANK_THRESHOLDS[i])
 
 func rank_letter() -> String:
-	# 3.5: manhwa ladder E -> D -> C -> B -> A -> S -> SS -> SSS -> National Level Hunter
-	# -> The Sealed (the capsule) -> Shadow Monarch
-	if story_read_count() >= STORY_CAMPAIGN.size():
-		return "MONARCH"
+	# 3.7: steep manhwa ladder E -> D -> C -> B -> A -> S -> SS -> SSS -> National Level Hunter
+	# -> The Sealed (the capsule) -> Shadow Monarch. Each rank needs far more than the last;
+	# Shadow Monarch needs the whole story AND the full SEALED score, never story alone.
 	var pts: int = rank_points()
 	var out: String = "E"
 	for i in range(RANK_THRESHOLDS.size()):
+		if i >= RANKS.size() - 1:
+			break
 		if pts >= int(RANK_THRESHOLDS[i]):
 			out = str(RANKS[i])
+	if pts >= int(RANK_THRESHOLDS[RANKS.size() - 1]) and story_read_count() >= STORY_CAMPAIGN.size():
+		out = "MONARCH"
 	return out
 
 func rank_display(r: String = "") -> String:
@@ -2048,11 +2055,12 @@ func rank_next_text() -> String:
 	if i >= RANKS.size() - 1:
 		return "Shadow Monarch - max rank"
 	var nxt: String = str(RANKS[i + 1])
+	var pts: int = rank_points()
 	if nxt == "MONARCH":
-		return "Shadow Monarch: finish the whole story"
+		return "Shadow Monarch: finish all %d chapters AND reach %d pts (%d / %d)" % [STORY_CAMPAIGN.size(), rank_points_needed(nxt), pts, rank_points_needed(nxt)]
 	if nxt == "SEALED":
-		return "Next: The Sealed  (%d / %d pts)" % [rank_points(), rank_points_needed(nxt)]
-	return "Next: %s rank  (%d / %d pts)" % [rank_display(nxt), rank_points(), rank_points_needed(nxt)]
+		return "Next: The Sealed  (%d / %d pts)" % [pts, rank_points_needed(nxt)]
+	return "Next: %s rank  (%d / %d pts)" % [rank_display(nxt), pts, rank_points_needed(nxt)]
 
 func skill_short(id: String) -> String:
 	if SKILL_INFO.has(id):
@@ -5021,6 +5029,7 @@ var story_sword_from: Vector3 = Vector3.ZERO
 var story_sword_to: Vector3 = Vector3.ZERO
 var story_sword_on: bool = false
 var story_beat_done: Dictionary = {}
+var story_fov_target: float = 56.0
 var finisher_active: bool = false
 var finisher_until_ms: int = 0
 var finisher_started_ms: int = 0
@@ -5097,7 +5106,8 @@ func story_stage_open(ch_idx: int) -> void:
 	story_cam_look = Vector3(0.0, 1.35, 0.0)
 	story_cam_tpos = story_cam_pos
 	story_cam_tlook = story_cam_look
-	camera.fov = 58.0
+	camera.fov = 52.0
+	story_fov_target = 52.0
 	if story_active:
 		story_stage_line("NARRATOR", 0, 0)
 	print("[GATES] STORY_STAGE %d %s" % [story_chapter, story_scene_kind])
@@ -5309,7 +5319,145 @@ func _build_story_stage(scene_kind: String) -> void:
 	if scene_kind == "blizzard":
 		_weather_spawn("snow")
 
-func _story_build_model(who: String) -> Dictionary:
+# 3.7: environment dressing for every story set - props, emissive panels and
+# depth layers that make each location read as a place, not an empty stage.
+func _story_dress(scene_kind: String, back_mat: StandardMaterial3D, glow_mat: StandardMaterial3D, pal: Dictionary) -> void:
+	var accent: Color = pal["accent"]
+	var m_metal: StandardMaterial3D = Models.mat(Color(0.18, 0.2, 0.24), Color(0, 0, 0), 0.0, 0.35, 0.7)
+	var m_dark: StandardMaterial3D = Models.mat(Color(0.05, 0.06, 0.08), Color(0, 0, 0), 0.0, 0.85)
+	var m_wood: StandardMaterial3D = Models.mat(Color(0.3, 0.2, 0.12), Color(0, 0, 0), 0.0, 0.85)
+	var m_white: StandardMaterial3D = Models.mat(Color(0.86, 0.9, 0.94), Color(0, 0, 0), 0.0, 0.6)
+	var m_soft: StandardMaterial3D = Models.mat(accent, accent, 1.5, 0.3, 0.0, 0.9, true)
+	var m_warm: StandardMaterial3D = Models.mat(Color(1.0, 0.72, 0.36), Color(1.0, 0.66, 0.3), 1.8, 0.3, 0.0, 0.95, true)
+	# universal set frame: two tall light posts give depth at the edges of the stage
+	for sx in [-1.0, 1.0]:
+		_stage_box(Vector3(0.34, 5.2, 0.34), m_metal, Vector3(6.4 * sx, 2.6, -5.4))
+		Models.add_sphere(world, 0.15, m_soft, Vector3(6.4 * sx, 5.3, -5.4))
+		_stage_box(Vector3(0.5, 0.16, 0.5), m_dark, Vector3(6.4 * sx, 0.08, -5.4))
+	if scene_kind == "hospital":
+		# bed with rail, pillow, blanket
+		_stage_box(Vector3(2.5, 0.16, 1.25), m_white, Vector3(-4.2, 0.92, -2.2))
+		_stage_box(Vector3(0.7, 0.18, 0.9), m_white, Vector3(-5.05, 1.08, -2.2))
+		_stage_box(Vector3(1.5, 0.1, 1.1), Models.mat(Color(0.4, 0.62, 0.82), Color(0, 0, 0), 0.0, 0.9), Vector3(-3.9, 1.02, -2.2))
+		for rz in [-2.7, -1.7]:
+			_stage_box(Vector3(1.5, 0.05, 0.05), m_metal, Vector3(-4.2, 1.2, rz))
+			_stage_box(Vector3(0.06, 0.5, 0.06), m_metal, Vector3(-3.5, 1.0, rz))
+		# IV stand with a glowing drip bag
+		_stage_box(Vector3(0.05, 1.8, 0.05), m_metal, Vector3(-5.5, 0.9, -1.2))
+		Models.add_box(world, Vector3(0.24, 0.34, 0.12), Models.mat(Color(0.72, 0.92, 1.0), Color(0.5, 0.85, 1.0), 1.4, 0.3, 0.0, 0.9, true), Vector3(-5.24, 1.62, -1.2))
+		_stage_box(Vector3(0.6, 0.05, 0.6), m_metal, Vector3(-5.5, 0.04, -1.2))
+		# heart monitor on a stand, glowing screen
+		_stage_box(Vector3(0.5, 0.3, 0.3), m_dark, Vector3(-2.9, 1.5, -2.9))
+		_stage_box(Vector3(0.42, 0.24, 0.02), Models.mat(Color(0.1, 0.5, 0.42), Color(0.3, 1.0, 0.7), 2.0, 0.3, 0.0, 0.95, true), Vector3(-2.9, 1.5, -2.74))
+		_stage_box(Vector3(0.06, 1.2, 0.06), m_metal, Vector3(-2.9, 0.6, -2.9))
+		# privacy curtains, nightstand, wall notice
+		for ci in range(3):
+			_stage_box(Vector3(0.1, 2.8, 0.9), Models.mat(Color(0.5, 0.62, 0.72), Color(0, 0, 0), 0.0, 0.95), Vector3(-6.0 + float(ci) * 0.5, 1.7, -4.2))
+		_stage_box(Vector3(2.4, 0.06, 0.06), m_metal, Vector3(-5.4, 3.1, -4.2))
+		_stage_box(Vector3(0.6, 0.7, 0.5), m_wood, Vector3(-1.9, 0.35, -2.4))
+		_stage_box(Vector3(0.3, 0.06, 0.2), m_white, Vector3(-1.9, 0.73, -2.4))
+		# ceiling light panels and a doorway frame
+		for li in range(3):
+			_stage_box(Vector3(2.0, 0.08, 0.7), Models.mat(Color(0.9, 0.96, 1.0), Color(0.75, 0.9, 1.0), 1.3, 0.3, 0.0, 0.95, true), Vector3(-4.0 + float(li) * 4.0, 5.2, -2.0))
+		_stage_box(Vector3(1.5, 3.0, 0.2), m_white, Vector3(4.6, 1.5, -4.6))
+		_stage_box(Vector3(1.1, 2.5, 0.24), Models.mat(Color(0.2, 0.36, 0.46), Color(0.4, 0.7, 1.0), 0.7, 0.3), Vector3(4.6, 1.25, -4.58))
+	elif scene_kind == "classroom":
+		_stage_box(Vector3(3.2, 0.12, 0.9), m_wood, Vector3(0.0, 0.78, -3.4))
+		_stage_box(Vector3(0.3, 0.78, 0.7), m_wood, Vector3(-1.2, 0.39, -3.4))
+		_stage_box(Vector3(0.3, 0.78, 0.7), m_wood, Vector3(1.2, 0.39, -3.4))
+		for bi in range(4):
+			_stage_box(Vector3(0.34, 0.06, 0.26), Models.mat(Color(0.7, 0.24, 0.2 + 0.08 * float(bi)), Color(0, 0, 0), 0.0, 0.8), Vector3(-1.0 + float(bi) * 0.6, 0.9, -3.35))
+		var clock: MeshInstance3D = Models.add_torus(world, 0.34, 0.42, m_white, Vector3(3.4, 4.0, -6.3))
+		clock.rotation_degrees = Vector3(90, 0, 0)
+		for wi in range(2):
+			_stage_box(Vector3(1.8, 1.6, 0.12), Models.mat(Color(0.3, 0.5, 0.7), Color(0.4, 0.65, 0.9), 0.6, 0.3), Vector3(-4.6 + float(wi) * 3.2, 2.4, -6.3))
+			_stage_box(Vector3(2.0, 0.08, 0.16), m_wood, Vector3(-4.6 + float(wi) * 3.2, 1.56, -6.28))
+		_stage_box(Vector3(4.6, 0.1, 0.2), m_wood, Vector3(2.4, 1.55, -6.36))
+	elif scene_kind == "park":
+		for li2 in range(2):
+			var lx: float = -5.0 + float(li2) * 10.0
+			_stage_box(Vector3(0.14, 3.4, 0.14), m_metal, Vector3(lx, 1.7, -3.4))
+			Models.add_sphere(world, 0.24, m_warm, Vector3(lx, 3.5, -3.4))
+		for bi2 in range(3):
+			_stage_box(Vector3(1.8, 0.1, 0.3), m_wood, Vector3(4.6, 0.55 + float(bi2) * 0.18, -1.8 - float(bi2) * 0.1))
+		_stage_box(Vector3(0.14, 0.55, 1.1), m_metal, Vector3(3.8, 0.28, -2.0))
+		_stage_box(Vector3(0.14, 0.55, 1.1), m_metal, Vector3(5.4, 0.28, -2.0))
+		for bi3 in range(3):
+			var bush: MeshInstance3D = Models.add_sphere(world, 0.7, Models.mat(Color(0.1, 0.26, 0.14), Color(0, 0, 0), 0.0, 0.9), Vector3(-6.5 + float(bi3) * 1.3, 0.5, -4.6))
+			bush.scale = Vector3(1.2, 0.8, 1.0)
+	elif scene_kind == "city" or scene_kind == "office" or scene_kind == "guild":
+		for li3 in range(2):
+			var cx: float = -5.4 + float(li3) * 10.8
+			_stage_box(Vector3(0.12, 4.2, 0.12), m_metal, Vector3(cx, 2.1, -2.6))
+			Models.add_sphere(world, 0.2, m_soft, Vector3(cx + 0.4, 4.2, -2.6))
+			_stage_box(Vector3(0.9, 0.08, 0.08), m_metal, Vector3(cx + 0.4, 4.25, -2.6))
+		for ni in range(4):
+			var nx: float = -6.0 + float(ni) * 4.0
+			_stage_box(Vector3(0.5, 1.8 + float(ni % 2) * 0.6, 0.12), Models.mat(Color(0.9, 0.3 + 0.12 * float(ni), 0.4), Color(1.0, 0.35, 0.45), 1.6, 0.3, 0.0, 0.9, true), Vector3(nx, 3.4, -7.4))
+		_stage_box(Vector3(12.0, 0.03, 0.3), m_soft, Vector3(0, 0.02, 2.8))
+	elif scene_kind == "temple" or scene_kind == "job":
+		for bx in [-3.4, 3.4]:
+			_stage_box(Vector3(0.5, 0.9, 0.5), m_dark, Vector3(bx, 0.45, -3.2))
+			Models.add_sphere(world, 0.28, m_warm, Vector3(bx, 1.12, -3.2))
+		_stage_box(Vector3(8.0, 0.18, 0.8), m_dark, Vector3(0, 0.09, -3.2))
+		for si in range(3):
+			_stage_box(Vector3(7.0 - float(si) * 1.4, 0.16, 0.6), m_dark, Vector3(0, 0.08, -4.4 - float(si) * 0.7))
+	elif scene_kind == "subway":
+		_stage_box(Vector3(12.0, 0.05, 0.22), Models.mat(Color(0.95, 0.8, 0.2), Color(0.8, 0.66, 0.16), 1.0, 0.4), Vector3(0, 0.03, 0.0))
+		for ti in range(5):
+			_stage_box(Vector3(1.4, 0.06, 0.3), Models.mat(Color(0.8, 0.95, 1.0), Color(0.65, 0.88, 1.0), 1.4, 0.3), Vector3(-4.4 + float(ti) * 2.2, 4.2, -6.4))
+		_stage_box(Vector3(2.6, 0.12, 0.4), m_metal, Vector3(3.6, 0.55, -2.4))
+		_stage_box(Vector3(0.1, 0.55, 0.4), m_metal, Vector3(2.4, 0.28, -2.4))
+		_stage_box(Vector3(0.1, 0.55, 0.4), m_metal, Vector3(4.8, 0.28, -2.4))
+	elif scene_kind == "cave":
+		for ci2 in range(5):
+			var stx: float = -6.0 + float(ci2) * 3.0
+			Models.add_cone(world, 0.45, 1.8 + float(ci2 % 2) * 0.8, back_mat, Vector3(stx, 0.9, -4.4))
+		for mi in range(4):
+			Models.add_sphere(world, 0.14, Models.mat(Color(0.4, 0.95, 0.6), Color(0.4, 0.95, 0.6), 1.8, 0.3, 0.0, 0.9, true), Vector3(-4.6 + float(mi) * 3.0, 0.15, -2.6 - float(mi % 2) * 1.2))
+	elif scene_kind == "tower" or scene_kind == "colossus":
+		for ti2 in range(3):
+			_stage_box(Vector3(5.4 - float(ti2) * 1.4, 0.14, 0.5), m_metal, Vector3(0, 0.07, -2.4 - float(ti2) * 0.6))
+		for ti3 in range(2):
+			Models.add_sphere(world, 0.2, m_warm, Vector3(-4.2 + float(ti3) * 8.4, 2.4, -4.8))
+	elif scene_kind == "dungeon" or scene_kind == "castle":
+		for bx2 in [-3.0, 3.0]:
+			_stage_box(Vector3(0.45, 0.8, 0.45), m_dark, Vector3(bx2, 0.4, -3.6))
+			Models.add_sphere(world, 0.24, m_warm, Vector3(bx2, 1.0, -3.6))
+		_stage_box(Vector3(2.0, 0.04, 6.0), Models.mat(Color(0.42, 0.08, 0.08), Color(0, 0, 0), 0.0, 0.95), Vector3(0, 0.02, -0.6))
+		var chan: MeshInstance3D = Models.add_torus(world, 0.9, 1.05, m_metal, Vector3(0, 4.8, -2.0))
+		chan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Models.add_sphere(world, 0.2, m_warm, Vector3(0, 4.5, -2.0))
+	elif scene_kind == "blizzard":
+		for ii in range(5):
+			var ix: float = -5.0 + float(ii) * 2.5
+			Models.add_cone(world, 0.4, 2.0 + float(ii % 2) * 1.2, Models.mat(Color(0.6, 0.78, 0.9), Color(0.3, 0.5, 0.7), 0.4, 0.2, 0.1), Vector3(ix, 1.0, -3.8 - float(ii % 2) * 1.0))
+	elif scene_kind == "jeju" or scene_kind == "war" or scene_kind == "sky" or scene_kind == "throne":
+		for fi in range(4):
+			var fx: float = -7.0 + float(fi) * 4.6
+			_stage_box(Vector3(1.4, 0.7, 1.2), back_mat, Vector3(fx, 0.35, -2.8 - float(fi % 2) * 1.2))
+		var rng_j: MeshInstance3D = Models.add_torus(world, 2.2, 2.45, m_soft, Vector3(0, 0.04, 1.0))
+		rng_j.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif scene_kind == "desert":
+		for ri in range(4):
+			Models.add_sphere(world, 0.6, Models.mat(Color(0.36, 0.2, 0.12), Color(0, 0, 0), 0.0, 0.95), Vector3(-6.0 + float(ri) * 4.0, 0.3, -3.6 - float(ri % 2) * 1.2))
+		for bi4 in range(3):
+			_stage_box(Vector3(0.9, 0.08, 0.12), m_white, Vector3(-3.0 + float(bi4) * 3.0, 0.06, -0.8))
+	elif scene_kind == "insects" or scene_kind == "goblin":
+		for ei in range(4):
+			Models.add_sphere(world, 0.36, Models.mat(Color(0.44, 0.4, 0.28), Color(0.2, 0.18, 0.1), 0.3, 0.7), Vector3(-5.4 + float(ei) * 3.6, 0.5, -3.0 - float(ei % 2) * 1.4))
+			_stage_box(Vector3(0.8, 0.6, 0.8), m_wood, Vector3(-4.2 + float(ei) * 2.8, 0.3, 2.6))
+		Models.add_sphere(world, 0.2, m_warm, Vector3(0, 0.3, 2.4))
+	elif scene_kind == "tokyo" or scene_kind == "dawn":
+		for fi2 in range(4):
+			var fx2: float = -5.4 + float(fi2) * 3.6
+			_stage_box(Vector3(0.4, 2.2 + float(fi2 % 2) * 0.8, 0.1), Models.mat(Color(0.9, 0.42, 0.3), Color(1.0, 0.4, 0.28), 1.5, 0.3, 0.0, 0.9, true), Vector3(fx2, 2.2, -7.6))
+	elif scene_kind == "crack":
+		for fi3 in range(3):
+			var cr: MeshInstance3D = Models.add_cone(world, 0.4, 2.4, Models.mat(Color(0.2, 0.14, 0.34), Color(0.5, 0.3, 1.0), 0.8, 0.4), Vector3(-4.0 + float(fi3) * 4.0, 1.4 + float(fi3 % 2) * 1.2, -4.6))
+			cr.rotation_degrees = Vector3(0, 0, 18.0 * float(fi3 - 1))
+
+func _story_build_model(who: String, variant: String = "") -> Dictionary:
 	var w: String = who.to_upper()
 	if w == "STATUE OF GOD":
 		return Models.build_boss_variant("absolute", Color(1.0, 0.78, 0.36))
@@ -5332,32 +5480,47 @@ func _story_build_model(who: String) -> Dictionary:
 	if w == "KAMISH":
 		return Cast.build_beast("KAMISH", Color(0.1, 0.08, 0.12))
 	if w == "ABSOLUTE BEING":
-		return Models.build_boss_variant("absolute", Color(1.0, 0.72, 0.3))
-	return Cast.build_character(who)
+		return Models.build_boss_variant("absolute", Color(1.0, 0.7, 0.3))
+	return Cast.build_character(who, variant)
 
 func _spawn_story_cast(ch: Dictionary) -> void:
-	story_hero = _story_build_model("JINWOO")
+	var hero_var: String = "gown" if story_scene_kind == "hospital" else ""
+	story_hero = _story_build_model("JINWOO", hero_var)
 	world.add_child(story_hero["root"])
-	(story_hero["root"] as Node3D).position = Vector3(-1.5, 0.0, 0.8)
-	(story_hero["root"] as Node3D).rotation.y = PI * 0.5
+	var hroot: Node3D = story_hero["root"]
+	hroot.position = Vector3(-1.5, 0.0, 0.9)
+	var hyaw: float = 1.55
+	hroot.rotation.y = hyaw
+	story_hero["st"] = {"kind": "idle", "t": 0.0, "dur": 1.0, "sd": 0.0, "yaw": hyaw}
 	story_actor_b = null
 	story_actor_b_who = ""
 	story_actor_b_temp = false
 	story_comp_nodes.clear()
 	story_cast_nodes.clear()
 	var cast_arr: Array = ch.get("cast", [])
-	var spots: Array = [Vector3(-3.6, 0.0, -0.7), Vector3(-3.2, 0.0, 2.0), Vector3(-4.8, 0.0, -2.5), Vector3(-4.6, 0.0, 3.4), Vector3(-5.8, 0.0, 0.6)]
-	var si: int = 0
+	var spots: Array = [Vector3(2.0, 0.0, 0.4), Vector3(2.9, 0.0, 1.5), Vector3(2.6, 0.0, -0.9), Vector3(3.9, 0.0, 0.3), Vector3(1.4, 0.0, 1.9), Vector3(3.4, 0.0, 2.5)]
+	var others: Array = []
 	for i in range(cast_arr.size()):
+		var key: String = str(cast_arr[i])
+		if key.to_upper() == "JINWOO":
+			continue
+		others.append(key)
+	var si: int = 0
+	for i in range(others.size()):
 		if si >= spots.size():
 			break
-		var key: String = str(cast_arr[i])
-		if key == "JINWOO":
-			continue
-		var md: Dictionary = _story_build_model(key)
+		var key: String = str(others[i])
+		var variant: String = ""
+		if story_scene_kind == "hospital" and key.to_upper() == "JINAH":
+			variant = "uniform_school"
+		var md: Dictionary = _story_build_model(key, variant)
 		world.add_child(md["root"])
-		(md["root"] as Node3D).position = spots[si]
-		(md["root"] as Node3D).rotation.y = PI * 0.5
+		var pos_v: Vector3 = spots[si]
+		(md["root"] as Node3D).position = pos_v
+		var yaw: float = atan2(-1.5 - pos_v.x, 0.9 - pos_v.z)
+		(md["root"] as Node3D).rotation.y = yaw
+		md["st"] = {"kind": "idle", "t": 0.0, "dur": 1.0, "sd": 1.3 + float(si) * 1.7, "yaw": yaw}
+		md["home"] = pos_v
 		story_comp_nodes.append(md)
 		story_cast_nodes[key.to_upper()] = md
 		si += 1
@@ -5377,10 +5540,12 @@ func _story_set_actor_b(who: String) -> void:
 	story_actor_b_temp = true
 	world.add_child(story_actor_b["root"])
 	var root_b: Node3D = story_actor_b["root"]
-	root_b.position = Vector3(4.8, 0.0, 0.6)
-	root_b.rotation.y = -PI * 0.5
-	var tw: Tween = root_b.create_tween()
-	tw.tween_property(root_b, "position", Vector3(1.9, 0.0, 0.6), 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	var from_v: Vector3 = Vector3(4.2, 0.0, 0.2)
+	var to_v: Vector3 = Vector3(2.2, 0.0, 0.5)
+	root_b.position = from_v
+	var yaw_b: float = atan2(-1.5 - to_v.x, 0.9 - to_v.z)
+	root_b.rotation.y = yaw_b
+	story_actor_b["st"] = {"kind": "walk", "t": 0.0, "dur": 0.85, "sd": 2.1, "yaw": yaw_b, "from": from_v, "to": to_v, "hop": 0.0}
 
 func _story_pose(md: Dictionary, arm_deg: float, dur: float = 0.35) -> void:
 	if md == null or not md.has("arm_r"):
@@ -5391,6 +5556,347 @@ func _story_pose(md: Dictionary, arm_deg: float, dur: float = 0.35) -> void:
 	var tw: Tween = arm.create_tween()
 	tw.tween_property(arm, "rotation_degrees", Vector3(arm_deg, 0.0, 0.0), dur).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
+# ---------------- 3.7: story stage animation director ----------------
+func _story_actor_md(who: String) -> Variant:
+	var w: String = who.to_upper()
+	if w == "JINWOO":
+		return story_hero
+	if w == "NARRATOR" or w == "SYSTEM":
+		return null
+	if story_actor_b != null and story_actor_b_who == w:
+		return story_actor_b
+	if story_cast_nodes.has(w):
+		return story_cast_nodes[w]
+	if story_actor_b != null and story_actor_b.has("root") and is_instance_valid(story_actor_b["root"]):
+		return story_actor_b
+	return null
+
+func _story_state(md: Variant, kind: String, dur: float, extra: Dictionary = {}) -> void:
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	var m: Dictionary = md
+	if not m.has("root") or not m.has("hips"):
+		return
+	var root: Node3D = m["root"]
+	if root == null or not is_instance_valid(root):
+		return
+	var old_kind: String = ""
+	var sd_v: float = 0.0
+	var yaw_v: float = root.rotation.y
+	if m.has("st"):
+		var ost: Dictionary = m["st"]
+		old_kind = str(ost.get("kind", ""))
+		sd_v = float(ost.get("sd", 0.0))
+		yaw_v = float(ost.get("yaw", root.rotation.y))
+	if (old_kind == "react" or old_kind == "hold") and kind != "react" and kind != "hold":
+		root.rotation.x = 0.0
+		root.position.y = 0.0
+	var st: Dictionary = {"kind": kind, "t": 0.0, "dur": max(dur, 0.05), "sd": sd_v, "yaw": yaw_v}
+	for k in extra.keys():
+		st[k] = extra[k]
+	m["st"] = st
+
+func _story_tick_actor(md: Variant, dt: float) -> void:
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	var m: Dictionary = md
+	if not m.has("root") or not m.has("hips"):
+		return
+	var root: Node3D = m["root"]
+	if root == null or not is_instance_valid(root):
+		return
+	if not m.has("st"):
+		m["st"] = {"kind": "idle", "t": 0.0, "dur": 1.0, "sd": 0.0, "yaw": root.rotation.y}
+	var st: Dictionary = m["st"]
+	st["t"] = float(st["t"]) + dt
+	var kind: String = str(st.get("kind", "idle"))
+	var dur: float = max(float(st.get("dur", 1.0)), 0.05)
+	var p: float = clamp(float(st["t"]) / dur, 0.0, 1.0)
+	var sd: float = float(st.get("sd", 0.0))
+	if kind == "walk" or kind == "run":
+		var r: float = 0.62
+		if kind == "run":
+			r = 1.0
+		Anim.locomotion(m, story_stage_t * (10.0 if r > 0.9 else 6.6) + sd, r)
+		var from_v: Vector3 = st.get("from", root.position)
+		var to_v: Vector3 = st.get("to", root.position)
+		root.position = from_v.lerp(to_v, Anim.smooth(p))
+		if p >= 1.0:
+			root.position = Vector3(to_v.x, 0.0, to_v.z)
+			st["kind"] = "idle"
+			st["t"] = 0.0
+	elif kind == "leap":
+		Anim.locomotion(m, story_stage_t * 1.3 + sd, 0.0)
+		Anim.react(m, "jump_back", p)
+		var f2: Vector3 = st.get("from", root.position)
+		var t2: Vector3 = st.get("to", root.position)
+		var q: Vector3 = f2.lerp(t2, Anim.smooth(p))
+		q.y = sin(p * PI) * float(st.get("hop", 0.5))
+		root.position = q
+		if p >= 1.0:
+			root.position = Vector3(t2.x, 0.0, t2.z)
+			st["kind"] = "idle"
+			st["t"] = 0.0
+	elif kind == "gesture":
+		Anim.locomotion(m, story_stage_t * 1.3 + sd, 0.0)
+		Anim.gesture(m, str(st.get("g", "talk")), float(st["t"]))
+		if p >= 1.0:
+			st["kind"] = "idle"
+			st["t"] = 0.0
+	elif kind == "strike":
+		Anim.strike(m, p, int(st.get("style", 0)))
+		if p >= 1.0:
+			st["kind"] = "idle"
+			st["t"] = 0.0
+	elif kind == "lunge":
+		var f3: Vector3 = st.get("from", root.position)
+		var t3: Vector3 = st.get("to", root.position)
+		root.position = f3.lerp(t3, Anim.ease_out(min(p * 1.5, 1.0)))
+		Anim.strike(m, clamp((p - 0.22) / 0.5, 0.0, 1.0), int(st.get("style", 0)))
+		if p >= 1.0:
+			root.position = Vector3(t3.x, 0.0, t3.z)
+			st["kind"] = "idle"
+			st["t"] = 0.0
+	elif kind == "roll":
+		Anim.roll(m, p)
+		var f4: Vector3 = st.get("from", root.position)
+		var t4: Vector3 = st.get("to", root.position)
+		root.position = f4.lerp(t4, Anim.smooth(p))
+		root.position.y = sin(p * PI) * 0.12
+		if p >= 1.0:
+			root.position = Vector3(t4.x, 0.0, t4.z)
+			st["kind"] = "idle"
+			st["t"] = 0.0
+	elif kind == "react":
+		Anim.react(m, str(st.get("r", "recoil")), p)
+		if p >= 1.0:
+			var rn: String = str(st.get("r", "recoil"))
+			if rn == "fall" or rn == "kneel":
+				st["kind"] = "hold"
+				st["t"] = 0.0
+			else:
+				st["kind"] = "idle"
+				st["t"] = 0.0
+	elif kind == "hold":
+		Anim.react(m, str(st.get("r", "kneel")), 1.0)
+	else:
+		Anim.locomotion(m, story_stage_t * 1.45 + sd, 0.0)
+	if st.has("yaw"):
+		root.rotation.y = lerp_angle(root.rotation.y, float(st["yaw"]), clamp(dt * 5.5, 0.0, 1.0))
+
+func _story_shot(w: String, line_idx: int, speaker_md: Variant) -> void:
+	var hero_pos: Vector3 = Vector3(-1.5, 0.0, 0.9)
+	if story_hero != null and story_hero.has("root") and is_instance_valid(story_hero["root"]):
+		hero_pos = (story_hero["root"] as Node3D).position
+	var sp_pos: Vector3 = hero_pos
+	var has_sp: bool = false
+	if typeof(speaker_md) == TYPE_DICTIONARY and (speaker_md as Dictionary).has("root") and is_instance_valid((speaker_md as Dictionary)["root"]):
+		sp_pos = ((speaker_md as Dictionary)["root"] as Node3D).position
+		has_sp = true
+	if not has_sp and story_actor_b != null and story_actor_b.has("root") and is_instance_valid(story_actor_b["root"]):
+		sp_pos = (story_actor_b["root"] as Node3D).position
+		has_sp = true
+	if not has_sp:
+		sp_pos = hero_pos + Vector3(3.0, 0.0, -0.4)
+	var mid: Vector3 = (hero_pos + sp_pos) * 0.5
+	var shot: int = int(abs(line_idx + story_chapter)) % 5
+	var tpos: Vector3 = Vector3(mid.x, 2.0, 6.4)
+	var tlook: Vector3 = Vector3(mid.x, 1.3, mid.z)
+	var fov: float = 56.0
+	if w == "SYSTEM":
+		tpos = Vector3(0.0, 2.5, 6.0)
+		tlook = Vector3(0.0, 2.1, -0.6)
+		fov = 54.0
+	elif w == "STATUE OF GOD":
+		tpos = Vector3(mid.x * 0.4, 1.3, 5.2)
+		tlook = Vector3(mid.x * 0.4, 2.6, mid.z)
+		fov = 58.0
+	elif shot == 0:
+		tpos = Vector3(mid.x + 0.2, 2.0, 6.4)
+		tlook = Vector3(mid.x, 1.28, mid.z)
+		fov = 58.0
+	elif shot == 1:
+		# hero over-the-shoulder toward the speaker
+		var dir_hs: Vector3 = (sp_pos - hero_pos)
+		dir_hs.y = 0.0
+		if dir_hs.length() < 0.1:
+			dir_hs = Vector3(1.0, 0.0, -0.4)
+		dir_hs = dir_hs.normalized()
+		tpos = hero_pos - dir_hs * 1.35 + Vector3(0.0, 1.72, 1.35)
+		tlook = sp_pos + Vector3(0.0, 1.32, 0.0)
+		fov = 50.0
+	elif shot == 2:
+		# close on the speaker, from the hero's side
+		var dir_sh: Vector3 = (hero_pos - sp_pos)
+		dir_sh.y = 0.0
+		if dir_sh.length() < 0.1:
+			dir_sh = Vector3(-1.0, 0.0, 0.3)
+		dir_sh = dir_sh.normalized()
+		tpos = sp_pos + dir_sh * 0.9 + Vector3(0.25, 1.45, 1.95)
+		tlook = sp_pos + Vector3(0.0, 1.3, 0.0)
+		fov = 43.0
+	elif shot == 3:
+		# low angle on the hero
+		var dir_hs2: Vector3 = (sp_pos - hero_pos)
+		dir_hs2.y = 0.0
+		if dir_hs2.length() < 0.1:
+			dir_hs2 = Vector3(1.0, 0.0, -0.4)
+		dir_hs2 = dir_hs2.normalized()
+		tpos = hero_pos - dir_hs2 * 1.25 + Vector3(0.5, 0.72, 2.05)
+		tlook = hero_pos + Vector3(0.0, 1.42, 0.0)
+		fov = 51.0
+	else:
+		# side profile two-shot, flipping sides line by line
+		var side_x: float = 0.85 if line_idx % 2 == 0 else -0.85
+		tpos = mid + Vector3(side_x, 1.65, 5.1)
+		tlook = mid + Vector3(0.0, 1.25, 0.0)
+		fov = 54.0
+	story_cam_pos = tpos
+	story_cam_look = tlook
+	story_cam_tpos = tpos
+	story_cam_tlook = tlook
+	story_fov_target = fov
+
+func _story_step(md: Variant, line_idx: int) -> void:
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	var m: Dictionary = md
+	if not m.has("root") or not is_instance_valid(m["root"]):
+		return
+	var root: Node3D = m["root"]
+	var from_v: Vector3 = root.position
+	var to_v: Vector3 = from_v
+	if m == story_hero:
+		var marks: Array = [Vector3(-2.3, 0.0, 0.7), Vector3(-1.1, 0.0, 0.5), Vector3(-1.8, 0.0, 1.25)]
+		to_v = marks[abs(line_idx) % marks.size()]
+	else:
+		if m.has("home"):
+			var home: Vector3 = m["home"]
+			to_v = home + Vector3(0.42 * (1.0 if line_idx % 2 == 0 else -1.0), 0.0, 0.3)
+		else:
+			to_v = from_v + Vector3(-0.45, 0.0, 0.35)
+	var dv: Vector3 = to_v - from_v
+	if dv.length() < 0.15:
+		return
+	var yw: float = atan2(dv.x, dv.z)
+	_story_state(m, "walk", 1.05, {"from": from_v, "to": to_v})
+	if m.has("st"):
+		(m["st"] as Dictionary)["yaw"] = yw
+
+func _story_lunge(md: Variant, target: Variant, style: int = 0) -> void:
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	var m: Dictionary = md
+	if not m.has("root") or not is_instance_valid(m["root"]):
+		return
+	var root: Node3D = m["root"]
+	var from_v: Vector3 = root.position
+	var to_v: Vector3 = from_v
+	var yw: float = root.rotation.y
+	if typeof(target) == TYPE_DICTIONARY and (target as Dictionary).has("root") and is_instance_valid((target as Dictionary)["root"]):
+		var tp: Vector3 = ((target as Dictionary)["root"] as Node3D).position
+		var dv: Vector3 = tp - from_v
+		dv.y = 0.0
+		if dv.length() > 0.1:
+			yw = atan2(dv.x, dv.z)
+			if dv.length() > 1.7:
+				to_v = from_v + dv.normalized() * (dv.length() - 1.35)
+			else:
+				to_v = from_v + dv.normalized() * 0.35
+	_story_state(m, "lunge", 0.78, {"from": from_v, "to": to_v, "style": style})
+	if m.has("st"):
+		(m["st"] as Dictionary)["yaw"] = yw
+	slow_motion(0.55, 0.25)
+	if typeof(target) == TYPE_DICTIONARY and (target as Dictionary).has("root") and is_instance_valid((target as Dictionary)["root"]):
+		var hit_p: Vector3 = ((target as Dictionary)["root"] as Node3D).position + Vector3(0, 1.1, 0)
+		Fx.spark_burst(world, hit_p, Color(0.85, 0.95, 1.0), Vector3(0.1, 0.4, -0.4), 14, 1.4)
+		Fx.ring_pulse(world, Vector3(hit_p.x, 0.08, hit_p.z), Color(0.7, 0.9, 1.0), 2.6, 0.4)
+
+func _story_leap(md: Variant, dx: float, dz: float = 0.0) -> void:
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	var m: Dictionary = md
+	if not m.has("root") or not is_instance_valid(m["root"]):
+		return
+	var root: Node3D = m["root"]
+	var from_v: Vector3 = root.position
+	var to_v: Vector3 = from_v + Vector3(dx, 0.0, dz)
+	_story_state(m, "leap", 0.55, {"from": from_v, "to": to_v, "hop": 0.55})
+
+func _story_react(md: Variant, kind: String, dur: float) -> void:
+	if typeof(md) != TYPE_DICTIONARY:
+		return
+	_story_state(md, "react", dur, {"r": kind})
+
+func _story_auto_action(w: String, low: String, line_idx: int, speaker_md: Variant) -> void:
+	var hero: Variant = story_hero
+	var target: Variant = story_actor_b if story_actor_b != null else speaker_md
+	if w == "NARRATOR" or w == "SYSTEM":
+		if low.find("walked") >= 0 or low.find("stepped") >= 0 or low.find("came out") >= 0 or low.find("went down") >= 0 or low.find("came down") >= 0:
+			_story_step(hero, line_idx)
+		if low.find("ran ") >= 0 or low.find("charged") >= 0 or low.find("rushed") >= 0 or low.find("he went up") >= 0:
+			_story_lunge(hero, target, 1)
+		if low.find("struck") >= 0 or low.find("slashed") >= 0 or low.find("cut through") >= 0 or low.find("blade came down") >= 0:
+			if speaker_md != null and speaker_md != hero:
+				_story_lunge(speaker_md, hero, 0)
+			else:
+				_story_lunge(hero, target, 0)
+		if low.find("fell") >= 0 or low.find("collapsed") >= 0 or low.find("did not get up") >= 0 or low.find("died") >= 0 or low.find("came apart") >= 0 or low.find("in pieces") >= 0:
+			if target != null:
+				_story_react(target, "fall", 0.7)
+		if low.find("knelt") >= 0 or low.find("kneel") >= 0 or low.find("kneeling") >= 0:
+			_story_react(hero, "kneel", 0.6)
+		if low.find("jumped") >= 0 or low.find("leapt") >= 0 or low.find("backed away") >= 0 or low.find("stumbled back") >= 0:
+			_story_leap(hero, -0.8, 0.2)
+		if low.find("stood") >= 0 or low.find("rose") >= 0 or low.find("got up") >= 0 or low.find("woke") >= 0:
+			_story_react(hero, "rise", 0.65)
+		if low.find("shouted") >= 0 or low.find("yelled") >= 0 or low.find("screamed") >= 0 or low.find("roared") >= 0:
+			if speaker_md != null:
+				_story_state(speaker_md, "gesture", 1.6, {"g": "point"})
+	else:
+		if speaker_md != null:
+			if low.find("...") >= 0:
+				_story_state(speaker_md, "gesture", 1.5, {"g": "cross"})
+			elif low.find("!") >= 0 or low.find("shout") >= 0:
+				_story_state(speaker_md, "gesture", 1.4, {"g": "point"})
+		# characters physically reposition through the scene
+		if line_idx % 4 == 1:
+			if w == "JINWOO":
+				_story_step(target, line_idx)
+			else:
+				_story_step(hero, line_idx)
+		elif line_idx % 4 == 3:
+			if w == "JINWOO":
+				_story_step(hero, line_idx)
+			else:
+				_story_step(speaker_md, line_idx)
+
+func _story_cut_anim(cut: String, speaker_md: Variant) -> void:
+	var hero: Variant = story_hero
+	var target: Variant = story_actor_b if story_actor_b != null else speaker_md
+	if cut == "statue":
+		_story_leap(hero, -0.7, 0.3)
+		if story_comp_nodes.size() > 0:
+			_story_react(story_comp_nodes[0], "recoil", 0.5)
+	elif cut == "finish" or cut == "smash":
+		_story_lunge(hero, target, 1)
+		if target != null and target != hero:
+			_story_react(target, "fall", 0.75)
+	elif cut == "lightning":
+		_story_lunge(hero, target, 0)
+	elif cut == "dagger":
+		_story_state(hero, "strike", 0.62, {"style": 2})
+	elif cut == "qualify" or cut == "wake" or cut == "cup" or cut == "arise":
+		_story_state(hero, "gesture", 2.1, {"g": "raise"})
+	elif cut == "heal":
+		_story_state(hero, "gesture", 1.7, {"g": "reach"})
+	elif cut == "arise_try":
+		_story_state(hero, "gesture", 1.6, {"g": "reach"})
+	elif cut == "summon":
+		_story_state(hero, "gesture", 1.8, {"g": "point"})
+	elif cut == "domain":
+		_story_state(hero, "gesture", 1.8, {"g": "guard"})
+
 func story_stage_line(who: String, line_idx: int, total: int) -> void:
 	if not story_active:
 		return
@@ -5400,10 +5906,11 @@ func story_stage_line(who: String, line_idx: int, total: int) -> void:
 	if line_idx >= 0 and line_idx < lines_arr.size():
 		txt = str((lines_arr[line_idx] as Array)[1])
 	var w: String = who.to_upper()
-	var wide: Vector3 = Vector3(0.0, 2.2, 7.4)
-	var widelook: Vector3 = Vector3(0.0, 1.35, 0.0)
+	var low: String = txt.to_lower()
+	var speaker_md: Variant = _story_actor_md(w)
+	# 3.7: a new camera shot and a speaker animation on every line
+	_story_shot(w, line_idx, speaker_md)
 	if w == "SYSTEM":
-		# in-world System window floating over the stage
 		if story_sys_node != null and is_instance_valid(story_sys_node):
 			story_sys_node.queue_free()
 		var pill: Dictionary = Models.make_pill(world, "[ SYSTEM ]", Vector3(0.0, 3.2, -1.2), 0.012, Color(0.62, 0.92, 1.0))
@@ -5412,29 +5919,27 @@ func story_stage_line(who: String, line_idx: int, total: int) -> void:
 			story_sys_node.scale = Vector3(0.6, 0.6, 0.6)
 			var tw: Tween = story_sys_node.create_tween()
 			tw.tween_property(story_sys_node, "scale", Vector3(1.0, 1.0, 1.0), 0.28).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-		story_cam_tpos = Vector3(0.0, 2.5, 6.6)
-		story_cam_tlook = Vector3(0.0, 2.1, -0.8)
-		_story_pose(story_hero, -10.0)
+		_story_state(story_hero, "gesture", 1.6, {"g": "reach"})
 	elif w == "NARRATOR":
-		story_cam_tpos = wide
-		story_cam_tlook = widelook
-		_story_pose(story_hero, 0.0)
+		pass
 	elif w == "JINWOO":
-		story_cam_tpos = Vector3(-0.3, 1.8, 4.0)
-		story_cam_tlook = Vector3(-1.15, 1.5, 0.6)
-		_story_pose(story_hero, -78.0)
-		if story_actor_b != null and is_instance_valid(story_actor_b.get("root")):
-			_story_pose(story_actor_b, -20.0)
+		_story_state(story_hero, "gesture", 1.8, {"g": "point" if low.find("!") >= 0 else "talk"})
+		if story_actor_b != null and story_actor_b != story_hero and is_instance_valid(story_actor_b.get("root")):
+			_story_state(story_actor_b, "idle", 1.0)
 	else:
-		_story_set_actor_b(w)
-		_story_pose(story_actor_b, -64.0)
-		_story_pose(story_hero, -20.0)
-		story_cam_tpos = Vector3(0.0, 2.05, 5.6)
-		story_cam_tlook = Vector3(0.2, 1.45, 0.4)
-	if w == "STATUE OF GOD":
-		story_cam_tpos = Vector3(0.0, 1.3, 5.2)
-		story_cam_tlook = Vector3(0.4, 2.6, 0.6)
-		story_cam_tpos = Vector3(-0.2, 1.4, 5.4)
+		if speaker_md == null:
+			_story_set_actor_b(w)
+			speaker_md = _story_actor_md(w)
+		if speaker_md != null and speaker_md != story_hero:
+			var gk: String = "talk"
+			if low.find("...") >= 0:
+				gk = "cross"
+			elif low.find("!") >= 0:
+				gk = "point"
+			_story_state(speaker_md, "gesture", 1.9, {"g": gk})
+		if story_actor_b == null or story_actor_b != speaker_md:
+			_story_state(story_hero, "idle", 1.0)
+	_story_auto_action(w, low, line_idx, speaker_md)
 	var cut: String = ""
 	if line_idx >= 0 and line_idx < lines_arr.size():
 		var ln_arr: Array = lines_arr[line_idx]
@@ -5443,6 +5948,7 @@ func story_stage_line(who: String, line_idx: int, total: int) -> void:
 	if cut != "" and not bool(story_beat_done.get("cut_%d" % line_idx, false)):
 		story_beat_done["cut_%d" % line_idx] = true
 		_story_cut(cut, line_idx, w, total)
+		_story_cut_anim(cut, speaker_md)
 
 func _story_target_pos() -> Vector3:
 	if story_actor_b != null and is_instance_valid(story_actor_b.get("root")):
@@ -5613,17 +6119,11 @@ func _story_start_sword_throw() -> void:
 
 func _update_story(delta: float) -> void:
 	story_stage_t += delta
-	if story_hero != null and is_instance_valid(story_hero.get("root")):
-		if story_hero.has("hips") and story_hero["hips"] != null and is_instance_valid(story_hero["hips"]):
-			var hips: Node3D = story_hero["hips"]
-			if not hips.has_meta("base_y"):
-				hips.set_meta("base_y", hips.position.y)
-			hips.position.y = float(hips.get_meta("base_y")) + sin(story_stage_t * 1.7) * 0.015
-	if story_actor_b != null and is_instance_valid(story_actor_b.get("root")) and story_actor_b.has("hips") and story_actor_b["hips"] != null and is_instance_valid(story_actor_b["hips"]):
-		var hb: Node3D = story_actor_b["hips"]
-		if not hb.has_meta("base_y"):
-			hb.set_meta("base_y", hb.position.y)
-		hb.position.y = float(hb.get_meta("base_y")) + sin(story_stage_t * 1.4 + 1.0) * 0.015
+	_story_tick_actor(story_hero, delta)
+	_story_tick_actor(story_actor_b, delta)
+	for md in story_comp_nodes:
+		if md != story_actor_b:
+			_story_tick_actor(md, delta)
 	if story_sys_node != null and is_instance_valid(story_sys_node):
 		story_sys_node.rotation.y = sin(story_stage_t * 0.7) * 0.12
 	if story_sword_on and story_sword_node != null and is_instance_valid(story_sword_node):
@@ -5648,10 +6148,10 @@ func _update_story(delta: float) -> void:
 func _update_story_camera(delta: float) -> void:
 	story_cam_pos = story_cam_pos.lerp(story_cam_tpos, clamp(delta * 2.6, 0.0, 1.0))
 	story_cam_look = story_cam_look.lerp(story_cam_tlook, clamp(delta * 2.8, 0.0, 1.0))
-	var sway: Vector3 = Vector3(sin(story_stage_t * 0.5) * 0.12, sin(story_stage_t * 0.7) * 0.06, 0.0)
+	var sway: Vector3 = Vector3(sin(story_stage_t * 0.5) * 0.1, sin(story_stage_t * 0.7) * 0.05, 0.0)
 	camera.position = story_cam_pos + sway
-	camera.look_at(story_cam_look, Vector3.UP)
-	camera.fov = lerpf(camera.fov, 56.0, clamp(delta * 3.0, 0.0, 1.0))
+	camera.look_at(story_cam_look + Vector3(0, sin(story_stage_t * 0.9) * 0.018, 0), Vector3.UP)
+	camera.fov = lerpf(camera.fov, story_fov_target, clamp(delta * 3.5, 0.0, 1.0))
 
 func story_stage_close() -> void:
 	if not story_active:
