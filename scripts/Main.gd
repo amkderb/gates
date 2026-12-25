@@ -956,9 +956,7 @@ func cycle_ng_plus() -> void:
 func _ch_key(kind: String) -> String:
 	if kind == "daily":
 		return Time.get_date_string_from_system()
-	var d: Dictionary = Time.get_date_dict_from_system()
-	var doy: int = Time.get_day_of_year()
-	return "%d-W%02d" % [int(d.get("year", 2026)), int((doy - 1) / 7) + 1]
+	return "w%d" % int(Time.get_unix_time_from_system() / 604800.0)
 
 func challenge_def(kind: String) -> Dictionary:
 	var key: String = _ch_key(kind)
