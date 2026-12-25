@@ -478,7 +478,7 @@ func _build_menu() -> void:
 	hint_line = _mk_label(dp, "", Vector2(18, 148), Vector2(434, 42), 13, Color(0.75, 0.85, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
 	hint_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	streak_line = _mk_label(dp, "", Vector2(18, 196), Vector2(240, 26), 14, Color(0.7, 0.95, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	streak_line = _mk_label(dp, "", Vector2(18, 196), Vector2(270, 26), 14, Color(0.7, 0.95, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
 	claim_btn = _mk_button(dp, "CLAIM REWARD", Vector2(296, 190), Vector2(158, 38), 15, Callable(self, "_on_claim"), Color(0.2, 0.16, 0.05, 0.96))
 	claim_btn.add_theme_color_override("font_color", GOLD)
 	claim_btn.visible = false
@@ -492,8 +492,8 @@ func _build_menu() -> void:
 	_mk_button(menu_root, "CODEX", Vector2(1000, 194), Vector2(116, 48), 16, Callable(self, "_open_codex"))
 	_mk_button(menu_root, "OPTIONS", Vector2(1124, 194), Vector2(116, 48), 16, Callable(self, "_open_panel").bind("options"))
 	_mk_button(menu_root, "CREDITS", Vector2(1000, 600), Vector2(240, 40), 16, Callable(self, "_open_credits"))
-	egg_btn = _mk_button(menu_root, "EGGS 0/316", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
-	_mk_label(menu_root, "v2.2", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	egg_btn = _mk_button(menu_root, "EGGS 0/329", Vector2(1000, 646), Vector2(240, 40), 16, Callable(self, "_open_eggs"))
+	_mk_label(menu_root, "v2.3", Vector2(540, 692), Vector2(200, 20), 14, Color(0.5, 0.7, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
 
 	# --- panels ---
 	var p_char: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
@@ -625,7 +625,7 @@ func _build_menu() -> void:
 	var p_eg: Panel = _mk_panel(menu_root, Vector2(150, 40), Vector2(980, 640), 0.98)
 	p_eg.visible = false
 	panels["egglog"] = p_eg
-	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/316", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	eggs_count_label = _mk_label(p_eg, "EGG LOG 0/329", Vector2(30, 12), Vector2(500, 44), 30, Color(0.62, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(p_eg, "X", Vector2(918, 12), Vector2(44, 42), 20, Callable(self, "_open_panel").bind("settings"))
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.position = Vector2(30, 66)
@@ -714,7 +714,7 @@ func _build_settings_view(p_parent: Control, top: float, extras: bool) -> Dictio
 	_mk_label(p_parent, "MUSIC VOLUME", Vector2(40, top + 446), Vector2(250, 40), 17, Color(0.78, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 	w["music_slider"] = _mk_slider(p_parent, Vector2(300, top + 448), Vector2(300, 36), "music")
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(612, top + 446), Vector2(80, 40), 18, Color(0.92, 0.98, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
-	w["info"] = _mk_label(p_parent, "GATES v2.2   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	w["info"] = _mk_label(p_parent, "GATES v2.3   Changes save to your phone the moment you tap them.", Vector2(40, top + 496), Vector2(880, 28), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	return w
 
 func _build_overlays() -> void:
@@ -979,7 +979,7 @@ func refresh_menu() -> void:
 		gtxt = Lang.t("THE TRIAL OPENS AFTER THE ENDING - CLEAR THE S-RANK GATE")
 	gate_info_label.text = gtxt
 	daily_line.text = main.daily_quest_text()
-	streak_line.text = Lang.t("STREAK: %d day(s)" % int(s["streak"]))
+	streak_line.text = Lang.t("STREAK: %d day(s)  |  LOGIN DAY %d" % [int(s["streak"]), int(s.get("login_streak", 0))])
 	hint_line.text = Lang.t("Daily hint:") + " " + main.daily_hint()
 	var found: int = main.egg_count()
 	egg_btn.text = Lang.t("EGGS %d/%d" % [found, main.eggs_all.size()])

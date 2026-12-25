@@ -115,8 +115,8 @@ const D: Dictionary = {
 	"[ SYSTEM ]  Skill ledger - upgrade with gold": "[ النظام ]  سجل المهارات - طوّرها بالذهب",
 	"[ SYSTEM ]  Three objectives each day - clear them for the daily reward": "[ النظام ]  ثلاثة أهداف كل يوم - أكملها لتحصل على مكافأة اليوم",
 	"EGG LOG": "سجل البيض",
-	"EGGS 0/316": "البيض 0/316",
-	"EGG LOG 0/316": "سجل البيض 0/316",
+	"EGGS 0/329": "البيض 0/329",
+	"EGG LOG 0/329": "سجل البيض 0/329",
 	"STORY": "القصة",
 	"PROFILE": "الملف",
 	"FEEL & PERFORMANCE": "الإحساس والأداء",
@@ -147,7 +147,7 @@ const D: Dictionary = {
 	"MUSIC VOLUME": "الموسيقى",
 	"LANGUAGE: ARABIC": "اللغة: العربية",
 	"LANGUAGE: ENGLISH": "اللغة: الإنجليزية",
-	"GATES v2.2   Changes save to your phone the moment you tap them.": "GATES v2.2   التغييرات تُحفظ على هاتفك لحظة الضغط.",
+	"GATES v2.3   Changes save to your phone the moment you tap them.": "GATES v2.3   التغييرات تُحفظ على هاتفك لحظة الضغط.",
 	# ----- overlays -----
 	"PAUSED": "إيقاف مؤقت",
 	"The gate waits for you.": "البوابة تنتظرك.",
@@ -449,7 +449,9 @@ const R: Array = [
 	["^Reward: \\+(\\d+) gold  \\+(\\d+) EXP   \\|   Streak: (\\d+) day\\(s\\)   \\|   Endless best: floor (\\d+)$", "المكافأة: +%s ذهب  +%s خبرة  |  سلسلة: %s يوم  |  أفضل اللانهائي: الطابق %s"],
 	["^CHAPTER (\\d+) - \\?\\?\\?  \\((.+)\\)$", "الفصل %s - ؟؟؟  (%s)"],
 	["^CHAPTER (\\d+) - (.+)$", "الفصل %s - %s"],
-	["^Codex chapters unlocked: (\\d+) / (\\d+)$", "فصول القصة المفتوحة: %s / %s"]
+	["^Codex chapters unlocked: (\\d+) / (\\d+)$", "فصول القصة المفتوحة: %s / %s"],
+	["^STREAK: (\\d+) day\\(s\\)  \\|  LOGIN DAY (\\d+)$", "سلسلة: %s يوم  |  يوم الدخول %s"],
+	["^ELITE ENEMY$", "عدو نخبة"]
 ]
 
 const RAW: Dictionary = {

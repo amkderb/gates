@@ -359,6 +359,9 @@ check gate_locked "GATES] GATE_LOCKED 6"
 check lang_ar "GATES] LANG ar"
 check lang_en "GATES] LANG en"
 check challenge "GATES] CHALLENGE daily"
+check login_streak "GATES] LOGIN_STREAK"
+check elite "GATES] ELITE"
+check elite_kill "GATES] ELITE_KILL"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then

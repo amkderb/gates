@@ -42,6 +42,8 @@ var add_cd: float = 8.0
 var enraged: bool = false
 var recoil_t: float = 0.0
 var cast_style: String = ""
+var is_elite: bool = false
+var elite_ring: MeshInstance3D = null
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -167,6 +169,30 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		hp_fill = Models.add_quad(hp_bar, Vector2(0.92, 0.08), fgm, Vector3(0, 0, 0.01))
 		hp_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+func make_elite() -> void:
+	if boss or is_elite:
+		return
+	is_elite = true
+	max_hp *= 1.6
+	atk *= 1.3
+	hp = max_hp
+	speed *= 1.05
+	var r: Node3D = model["root"]
+	r.scale = Vector3(r.scale.x * 1.15, r.scale.y * 1.15, r.scale.z * 1.15)
+	var tm: TorusMesh = TorusMesh.new()
+	tm.inner_radius = 0.32
+	tm.outer_radius = 0.5
+	tm.rings = 18
+	tm.ring_segments = 8
+	elite_ring = MeshInstance3D.new()
+	elite_ring.mesh = tm
+	elite_ring.material_override = Models.mat(Color(1.0, 0.82, 0.32, 1.0), Color(1.0, 0.76, 0.26), 2.2, 0.35, 0.5, 1.0, true)
+	elite_ring.position = Vector3(0, float(model["height"]) * 1.15 + 0.55, 0)
+	elite_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(elite_ring)
+	if hp_bar != null:
+		hp_bar.position = Vector3(0, float(model["height"]) * 1.15 + 0.35, 0)
+
 func _update_hp_bar() -> void:
 	if hp_fill == null or not is_instance_valid(hp_fill):
 		return
@@ -205,6 +231,8 @@ func apply_fear(t: float) -> void:
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	if elite_ring != null and is_instance_valid(elite_ring):
+		elite_ring.rotation.y += delta * 2.4
 	if boss and main != null and float(main.boss_intro_t) > 0.0 and alive:
 		_animate(delta)
 		return

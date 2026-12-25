@@ -87,6 +87,9 @@ static func build() -> Array:
 		["evolve", [1, 3, 6], "Ascended", "Evolve a shadow {n} times.", "الصاعد", "ارتقِ بظل {n} مرة."],
 		["evo_max", [1, 2], "True Monarch", "Raise {n} shadows to their final form.", "الملك الحق", "ارفع {n} ظل إلى شكله الأخير."],
 		["lang_ar", [1, 3], "Mother Tongue", "Switch the language to Arabic {n} times.", "اللغة الأم", "بدّل اللغة إلى العربية {n} مرة."],
+		["login_day", [1, 2, 3, 5, 7, 14], "Visitor", "Open the game on {n} different days.", "الزائر", "افتح اللعبة في {n} يوم مختلف."],
+		["login_streak", [2, 4, 7], "Faithful", "Keep a {n}-day login streak.", "الوفي", "حافظ على سلسلة دخول {n} يوم."],
+		["elite_kill", [1, 5, 15, 30], "Elite Hunter", "Bring down {n} elite enemies.", "صائد النخبة", "أسقط {n} من أعداء النخبة."],
 	]
 	var id: int = 0
 	for g in groups:

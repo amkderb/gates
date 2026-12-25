@@ -47,6 +47,8 @@ const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
 const DAILY_REWARD_GOLD: int = 150
 const DAILY_REWARD_XP: int = 80
+const LOGIN_GOLD_BASE: int = 40
+const LOGIN_XP_BASE: int = 20
 const ENDLESS_CURSES: Array = [
 	{"id": "fragile", "name": "FRAGILE", "desc": "you take +20% damage"},
 	{"id": "swarm", "name": "SWARM", "desc": "+1 enemy in every wave"},
@@ -107,7 +109,11 @@ const ACHIEVEMENTS: Array = [
 	{"id": "daily_ch", "name": "Challenger", "desc": "Clear the daily challenge.", "ev": "daily_clear", "n": 1, "gold": 100},
 	{"id": "weekly_ch", "name": "Weekly Legend", "desc": "Clear the weekly challenge.", "ev": "weekly_clear", "n": 1, "gold": 150},
 	{"id": "evolve", "name": "Shadow Ascendant", "desc": "Evolve a shadow.", "ev": "evolve", "n": 1, "gold": 100},
-	{"id": "evo_max", "name": "Perfected Shadow", "desc": "Raise a shadow to its final form.", "ev": "evo_max", "n": 1, "gold": 150}
+	{"id": "evo_max", "name": "Perfected Shadow", "desc": "Raise a shadow to its final form.", "ev": "evo_max", "n": 1, "gold": 150},
+	{"id": "evo3", "name": "Legion of Ascendants", "desc": "Evolve shadows 3 times.", "ev": "evolve", "n": 3, "gold": 180},
+	{"id": "elite_hunter", "name": "Giant Slayer", "desc": "Defeat 25 elite enemies.", "ev": "elite_kill", "n": 25, "gold": 120},
+	{"id": "login7", "name": "Seven Days", "desc": "Keep a 7-day login streak.", "ev": "login_streak", "n": 7, "gold": 150},
+	{"id": "login30", "name": "Unbroken Month", "desc": "Keep a 30-day login streak.", "ev": "login_streak", "n": 30, "gold": 400}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -126,7 +132,9 @@ const STORY_CHAPTERS: Array = [
 	{"n": 7, "title": "The Eclipse Throne", "ev": "clear_g5", "req": 1, "hint": "Clear the S-rank gate.",
 		"text": "The Eclipse Monarch falls, and for the first time the blue windows go quiet. Then one last message: THE SYSTEM ACKNOWLEDGES ITS MONARCH. The Gates still open, the shadows still answer, and your name is written in the dark. This is where the first story ends - New Game+ is unlocked, and the next Gate is already forming."},
 	{"n": 8, "title": "The First Monarch", "ev": "clear_g6", "req": 1, "hint": "Clear the Monarch's Trial.",
-		"text": "Beyond the Eclipse, the first throne waited. The First Monarch fell in a storm of gold and shadow, and the System wrote one last line: the throne was never empty, only waiting. Your army stands in the dark, your name sits at the head of the table, and the Gates answer when you call. The story goes on as long as you do."}
+		"text": "Beyond the Eclipse, the first throne waited. The First Monarch fell in a storm of gold and shadow, and the System wrote one last line: the throne was never empty, only waiting. Your army stands in the dark, your name sits at the head of the table, and the Gates answer when you call. The story goes on as long as you do."},
+	{"n": 9, "title": "The Shadow Legion", "ev": "elite_kill", "req": 5, "hint": "Bring down 5 elite enemies.",
+		"text": "The gates learned to send more than goblins. Gold-crowned elites walk the waves now, stronger and crueler than their kin, and each one falls only to a hunter who has learned to read the fight. The System logs a new title: the Shadow Legion grows behind you, one risen soul at a time. No gate is a training ground anymore. Every one of them is a war you are winning."}
 ]
 
 var GATES: Array = [
@@ -250,7 +258,9 @@ const STORY_AR: Array = [
 	{"title": "عرش الكسوف", "hint": "نظّف بوابة رتبة S.",
 		"text": "يسقط ملك الكسوف، ولأول مرة تصمت النوافذ الزرقاء. ثم رسالة أخيرة: النظام يعترف بملكه. البوابات ما زالت تفتح، والظلال ما زالت تجيب، واسمك مكتوب في العتمة. هنا تنتهي القصة الأولى - يُفتح نيو جيم+، والبوابة التالية تتشكل بالفعل."},
 	{"title": "الملك الأول", "hint": "أكمل محاكمة الملك.",
-		"text": "خلف الكسوف كان العرش الأول ينتظر. سقط الملك الأول في عاصفة من ذهب وظل، وكتب النظام سطراً أخيراً: العرش لم يكن فارغاً، كان ينتظر فقط. جيشك واقف في العتمة، واسمك على رأس الطاولة، والبوابات تجيب حين تنادي. والقصة تستمر ما دمت أنت مستمراً."}
+		"text": "خلف الكسوف كان العرش الأول ينتظر. سقط الملك الأول في عاصفة من ذهب وظل، وكتب النظام سطراً أخيراً: العرش لم يكن فارغاً، كان ينتظر فقط. جيشك واقف في العتمة، واسمك على رأس الطاولة، والبوابات تجيب حين تنادي. والقصة تستمر ما دمت أنت مستمراً."},
+	{"title": "فيلق الظلال", "hint": "أسقط 5 من أعداء النخبة.",
+		"text": "تعلّمت البوابات أن ترسل أكثر من الغوبلن. أعداء نخبة بتاج ذهبي يمشون في الموجات الآن، أقوى وأقسى من بني جنسهم، ولا يسقطون إلا على صياد تعلّم قراءة القتال. يسجّل النظام لقباً جديداً: فيلق الظلال يكبر خلفك، روحاً تلو الأخرى. لم تعد بوابة تدريباً. كل بوابة حرب تكسبها."}
 ]
 
 func _ready() -> void:
@@ -676,6 +686,7 @@ func show_menu() -> void:
 	base_time_scale = 1.0
 	_build_hub_world()
 	ensure_daily()
+	ensure_login_streak()
 	ui.show_menu()
 	SaveData.save_data(save)
 	print("[GATES] MENU")
@@ -1557,16 +1568,32 @@ func _spawn_wave() -> void:
 			kind = "ranged"
 		var ang: float = offset + float(i) / float(max(count, 1)) * TAU
 		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
-		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false)
+		var elite_p: float = 0.14 + float(selected_gate) * 0.015
+		if endless:
+			elite_p += 0.03 * float(endless_floor - 1)
+		if challenge_mode != "":
+			elite_p += 0.04
+		var is_elite: bool = false
+		if i > 0 or wave_idx > 0:
+			is_elite = rng.randf() < min(0.32, elite_p)
+		if test_mode and wave_idx == 1 and i == count - 1:
+			is_elite = true
+		if is_elite:
+			print("[GATES] ELITE")
+		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
 	ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
 	print("[GATES] WAVE %d" % (wave_idx + 1))
 
-func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool) -> Node3D:
+func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false) -> Node3D:
 	if is_boss:
 		kind = "boss"
+		elite = false
 	var e = EnemyScript.new()
 	world.add_child(e)
 	e.setup(self, kind, selected_gate, is_boss)
+	if elite and e.has_method("make_elite"):
+		e.make_elite()
+		Fx.ring_pulse(world, pos, Color(1.0, 0.82, 0.32), 2.4, 0.4)
 	e.global_position = Vector3(pos.x, 0.0, pos.z)
 	e.rotation.y = rng.randf() * TAU
 	enemies.append(e)
@@ -1708,6 +1735,12 @@ func on_enemy_died(e, source: String) -> void:
 			kill_marked = true
 			print("[GATES] KILL")
 		var pos: Vector3 = e.global_position
+		if bool(e.get("is_elite")):
+			bump_event("elite_kill")
+			_spawn_pickup("gold", 18 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
+			_spawn_pickup("xp", 20 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			Fx.burst(world, pos + Vector3(0, 1.2, 0), Color(1.0, 0.82, 0.32, 1.0), 20, 2.2, 6.0, 2.6, 0.6, -3.0)
+			print("[GATES] ELITE_KILL")
 		_spawn_pickup("xp", 10 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
 		if rng.randf() < 0.85:
 			_spawn_pickup("gold", 4 + selected_gate * 3 + rng.randi_range(0, 4), {}, pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
@@ -2694,6 +2727,8 @@ func stats_text() -> String:
 		lines.append("أفضل اللانهائي: الطابق %d" % int(save.get("endless_best", 0)))
 		lines.append("نيو جيم+: NG+ %d" % ng_plus())
 		lines.append("مرات NG+: %d" % int(c2.get("ng_clear", 0)))
+		lines.append("سلسلة الدخول: %d يوم" % int(save.get("login_streak", 0)))
+		lines.append("قتلات النخبة: %d" % int(c2.get("elite_kill", 0)))
 		lines.append("الإنجازات: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 		lines.append("بيض موجود: %d / %d" % [egg_count(), eggs_all.size()])
 		lines.append("الوقت في البوابات: %s" % fmt_time(float(save.get("play_sec", 0.0))))
@@ -2714,6 +2749,8 @@ func stats_text() -> String:
 	lines.append("Endless best: floor %d" % int(save.get("endless_best", 0)))
 	lines.append("New Game+: NG+ %d" % ng_plus())
 	lines.append("NG+ clears: %d" % int(c2.get("ng_clear", 0)))
+	lines.append("Login streak: %d day(s)" % int(save.get("login_streak", 0)))
+	lines.append("Elite kills: %d" % int(c2.get("elite_kill", 0)))
 	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 	lines.append("Eggs found: %d / %d" % [egg_count(), eggs_all.size()])
 	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))
@@ -2735,6 +2772,36 @@ func ensure_daily() -> void:
 		save["quest_claimed"] = false
 	if typeof(save["quests"]) != TYPE_DICTIONARY or not (save["quests"] as Dictionary).has("items"):
 		save["quests"] = _roll_daily(today)
+
+func ensure_login_streak() -> void:
+	var today: String = Time.get_date_string_from_system()
+	var last: String = str(save.get("login_last", ""))
+	if last == today:
+		return
+	var yday: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	var cur: int = int(save.get("login_streak", 0))
+	if last == yday:
+		cur += 1
+	else:
+		cur = 1
+	save["login_streak"] = cur
+	save["login_last"] = today
+	var step: int = min(cur - 1, 6)
+	var gold: int = LOGIN_GOLD_BASE + step * 30
+	var xp: int = LOGIN_XP_BASE + step * 15
+	save["gold"] = int(save["gold"]) + gold
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold
+	save["xp"] = int(save["xp"]) + xp
+	while int(save["xp"]) >= xp_needed(int(save["level"])):
+		save["xp"] = int(save["xp"]) - xp_needed(int(save["level"]))
+		save["level"] = int(save["level"]) + 1
+		save["stat_points"] = int(save["stat_points"]) + 1
+		print("[GATES] LEVELUP %d" % int(save["level"]))
+		set_event_value("level_up", int(save["level"]))
+	bump_event("login_day")
+	set_event_value("login_streak", cur)
+	SaveData.save_data(save)
+	print("[GATES] LOGIN_STREAK %d %d %d" % [cur, gold, xp])
 
 func _roll_daily(today: String) -> Dictionary:
 	var r: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -2954,6 +3021,8 @@ func _ach_value(ev: String) -> int:
 		return egg_count()
 	if ev == "streak":
 		return int(save.get("streak", 0))
+	if ev == "login_streak":
+		return int(save.get("login_streak", 0))
 	return int(save["counters"].get(ev, 0))
 
 func _check_achievements() -> void:
