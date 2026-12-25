@@ -1,0 +1,26 @@
+name: Apply Gates 3.7b
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Gates 3.7b and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download latest --pattern gates37b-upload.tar.gz --dir /tmp/up --clobber
+          tar xzf /tmp/up/gates37b-upload.tar.gz -C .
+          git rm -f --ignore-unmatch scripts/_cast_section.gd
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/apply37b.yml
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Gates 3.7b: drop stray scratch script from the 3.7 upload"
+          git push origin HEAD:main
+          gh release delete-asset latest gates37b-upload.tar.gz -y || true
+          gh release delete-asset latest gates37-upload.tar.gz -y || true
