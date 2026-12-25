@@ -761,6 +761,123 @@ static func build_boss_variant(variant: String, glow_col: Color = Color(1.0, 0.2
 		d6["weapon"].scale = Vector3(1.9, 1.9, 1.9)
 		d6["height"] = 1.85 * 1.85
 		return d6
+	if variant == "cardinal":
+		var d7: Dictionary = _humanoid(Color(0.12, 0.3, 0.36), Color(0.08, 0.24, 0.32), glow_col, Color(0.04, 0.16, 0.22), 3.0, true)
+		var root7: Node3D = d7["root"]
+		var head7: Node3D = d7["head"]
+		var hips7: Node3D = d7["hips"]
+		var m_water: StandardMaterial3D = mat(glow_col, glow_col, 2.8, 0.2, 0.0, 1.0, true)
+		(d7["mats"] as Array).append(m_water)
+		add_cone(head7, 0.12, 0.62, m_water, Vector3(0, 0.5, 0))
+		for i7 in range(3):
+			var oa7: float = float(i7) / 3.0 * TAU
+			add_sphere(hips7, 0.12, m_water, Vector3(cos(oa7) * 0.78, 0.58 + float(i7) * 0.12, sin(oa7) * 0.78))
+		var h7: MeshInstance3D = add_torus(head7, 0.26, 0.34, m_water, Vector3(0, 0.36, -0.12))
+		h7.rotation_degrees = Vector3(90, 0, 0)
+		root7.scale = Vector3(1.7, 1.7, 1.7)
+		d7["weapon"].scale = Vector3(1.6, 1.6, 1.6)
+		d7["height"] = 1.85 * 1.7
+		return d7
+	if variant == "colossus":
+		var d8: Dictionary = _humanoid(Color(0.28, 0.14, 0.1), Color(0.2, 0.08, 0.05), glow_col, Color(0.16, 0.04, 0.02), 3.2, true)
+		var root8: Node3D = d8["root"]
+		var hips8: Node3D = d8["hips"]
+		var m_lava: StandardMaterial3D = mat(glow_col, glow_col, 3.4, 0.2, 0.0, 1.0, true)
+		(d8["mats"] as Array).append(m_lava)
+		var m_rock8: StandardMaterial3D = mat(Color(0.14, 0.09, 0.07), Color(0, 0, 0), 0.0, 0.6, 0.4)
+		(d8["mats"] as Array).append(m_rock8)
+		add_box(hips8, Vector3(0.92, 0.2, 0.48), m_rock8, Vector3(0, 0.64, 0))
+		add_box(hips8, Vector3(0.36, 0.36, 0.36), m_rock8, Vector3(-0.56, 0.56, 0))
+		add_box(hips8, Vector3(0.36, 0.36, 0.36), m_rock8, Vector3(0.56, 0.56, 0))
+		add_sphere(hips8, 0.22, m_lava, Vector3(0, 0.38, 0.22))
+		add_sphere(hips8, 0.12, m_lava, Vector3(0, 0.68, 0.2))
+		for i8 in range(4):
+			var ia8: float = float(i8) / 4.0 * TAU
+			var cr8: MeshInstance3D = add_cone(hips8, 0.1, 0.46, m_lava, Vector3(cos(ia8) * 0.42, 0.82, sin(ia8) * 0.28))
+			cr8.rotation_degrees = Vector3(-20, 0, 0)
+		root8.scale = Vector3(2.0, 1.95, 2.0)
+		d8["weapon"].scale = Vector3(2.0, 2.0, 2.0)
+		d8["height"] = 1.85 * 1.95
+		return d8
+	if variant == "tyrant":
+		var d9: Dictionary = _humanoid(Color(0.36, 0.48, 0.58), Color(0.24, 0.38, 0.52), glow_col, Color(0.06, 0.14, 0.24), 3.0, true)
+		var root9: Node3D = d9["root"]
+		var head9: Node3D = d9["head"]
+		var shoulders9: Node3D = d9["hips"]
+		var m_frost: StandardMaterial3D = mat(Color(0.7, 0.9, 1.0), glow_col, 2.2, 0.2, 0.1, 1.0, true)
+		(d9["mats"] as Array).append(m_frost)
+		for i9 in range(5):
+			var fa9: float = (float(i9) - 2.0) * 0.36
+			var sp9: MeshInstance3D = add_cone(head9, 0.09, 0.62 - absf(fa9) * 0.2, m_frost, Vector3(sin(fa9) * 0.3, 0.44, -0.04 + cos(fa9) * 0.06))
+			sp9.rotation_degrees = Vector3(-10, 0, -sin(fa9) * 30)
+		add_cone(shoulders9, 0.14, 0.5, m_frost, Vector3(-0.6, 0.72, 0))
+		add_cone(shoulders9, 0.14, 0.5, m_frost, Vector3(0.6, 0.72, 0))
+		add_box(d9["weapon"], Vector3(0.06, 0.06, 1.7), m_frost, Vector3(0, 0, 1.45))
+		root9.scale = Vector3(1.8, 1.8, 1.8)
+		d9["weapon"].scale = Vector3(1.8, 1.8, 1.8)
+		d9["height"] = 1.85 * 1.8
+		return d9
+	if variant == "seraph":
+		var d10: Dictionary = _humanoid(Color(0.14, 0.08, 0.24), Color(0.2, 0.12, 0.36), glow_col, Color(0.06, 0.03, 0.12), 3.4, true)
+		var root10: Node3D = d10["root"]
+		var hips10: Node3D = d10["hips"]
+		var head10: Node3D = d10["head"]
+		var m_void: StandardMaterial3D = mat(glow_col, glow_col, 3.2, 0.2, 0.0, 1.0, true)
+		(d10["mats"] as Array).append(m_void)
+		for i10 in range(6):
+			var wa: float = -0.9 + float(i10) * 0.36
+			var wing: MeshInstance3D = add_box(hips10, Vector3(0.06, 0.66, 0.24), m_void, Vector3(sin(wa) * 0.86, 0.86 + cos(wa) * 0.1, -0.3))
+			wing.rotation_degrees = Vector3(0, 0, rad_to_deg(wa) * 0.7)
+		var halo10: MeshInstance3D = add_torus(head10, 0.32, 0.4, m_void, Vector3(0, 0.42, -0.1))
+		halo10.rotation_degrees = Vector3(90, 0, 0)
+		add_sphere(hips10, 0.16, m_void, Vector3(0, 0.42, 0.24))
+		root10.scale = Vector3(1.72, 1.72, 1.72)
+		d10["weapon"].scale = Vector3(1.6, 1.6, 1.6)
+		d10["height"] = 1.85 * 1.72
+		return d10
+	if variant == "architect":
+		var d11: Dictionary = _humanoid(Color(0.44, 0.44, 0.52), Color(0.3, 0.3, 0.38), glow_col, Color(0.16, 0.16, 0.22), 3.0, true)
+		var root11: Node3D = d11["root"]
+		var hips11: Node3D = d11["hips"]
+		var head11: Node3D = d11["head"]
+		var m_geo: StandardMaterial3D = mat(glow_col, glow_col, 3.0, 0.2, 0.2, 1.0, true)
+		(d11["mats"] as Array).append(m_geo)
+		for i11 in range(4):
+			var ga: float = float(i11) / 4.0 * TAU
+			var cb: MeshInstance3D = add_box(root11, Vector3(0.26, 0.26, 0.26), m_geo, Vector3(cos(ga) * 1.0, 1.5 + sin(ga) * 0.3, sin(ga) * 0.7))
+			cb.rotation_degrees = Vector3(35, rad_to_deg(ga) * 2.0, 20)
+		var frame: MeshInstance3D = add_torus(head11, 0.34, 0.42, m_geo, Vector3(0, 0.36, 0))
+		frame.rotation_degrees = Vector3(90, 0, 0)
+		var frame2: MeshInstance3D = add_torus(head11, 0.34, 0.42, m_geo, Vector3(0, 0.36, 0))
+		frame2.rotation_degrees = Vector3(0, 0, 0)
+		root11.scale = Vector3(1.78, 1.78, 1.78)
+		d11["weapon"].scale = Vector3(1.7, 1.7, 1.7)
+		d11["height"] = 1.85 * 1.78
+		return d11
+	if variant == "absolute":
+		var d12: Dictionary = _humanoid(Color(0.3, 0.22, 0.1), Color(0.46, 0.34, 0.14), glow_col, Color(0.28, 0.16, 0.04), 3.6, true)
+		var root12: Node3D = d12["root"]
+		var hips12: Node3D = d12["hips"]
+		var head12: Node3D = d12["head"]
+		var m_abs: StandardMaterial3D = mat(glow_col, glow_col, 3.8, 0.2, 0.0, 1.0, true)
+		(d12["mats"] as Array).append(m_abs)
+		var m_gold12: StandardMaterial3D = mat(Color(0.85, 0.66, 0.24), glow_col, 2.0, 0.3, 0.8)
+		(d12["mats"] as Array).append(m_gold12)
+		for i12 in range(7):
+			var ca12: float = float(i12) / 7.0 * TAU
+			var spike: MeshInstance3D = add_cone(head12, 0.07, 0.58, m_gold12, Vector3(cos(ca12) * 0.24, 0.44, sin(ca12) * 0.24))
+			spike.rotation_degrees = Vector3(sin(ca12) * 26, 0, -cos(ca12) * 26)
+		var halo12: MeshInstance3D = add_torus(hips12, 0.52, 0.6, m_abs, Vector3(0, 0.52, -0.2))
+		halo12.rotation_degrees = Vector3(90, 0, 0)
+		for i13 in range(4):
+			var ka13: float = float(i13) / 4.0 * TAU
+			var blade: MeshInstance3D = add_box(hips12, Vector3(0.08, 0.8, 0.26), m_abs, Vector3(cos(ka13) * 0.86, 0.78, sin(ka13) * 0.4 - 0.12))
+			blade.rotation_degrees = Vector3(0, rad_to_deg(ka13), 0)
+		add_sphere(hips12, 0.26, m_abs, Vector3(0, 0.44, 0.24))
+		root12.scale = Vector3(2.05, 2.05, 2.05)
+		d12["weapon"].scale = Vector3(2.1, 2.1, 2.1)
+		d12["height"] = 1.85 * 2.05
+		return d12
 	return build_boss(glow_col)
 
 static func build_fp_blade(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionary:

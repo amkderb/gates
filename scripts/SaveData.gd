@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "3.3"
+const VERSION := "3.4"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -62,6 +62,11 @@ static func default_data() -> Dictionary:
 		"ending_seen": false,
 		"challenge": {"daily_key": "", "daily_best": 0, "daily_done": false, "weekly_key": "", "weekly_best": 0, "weekly_done": false},
 		"endless_best": 0,
+		"tower_floor": 1,
+		"tower_best": 0,
+		"tower_claimed": 0,
+		"story_read": {},
+		"story_claimed": {},
 		"tut_done": false,
 		"backup_date": "",
 		"best_combo": 0,

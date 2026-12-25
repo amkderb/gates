@@ -67,6 +67,9 @@ const ENDLESS_CURSES: Array = [
 	{"id": "onslaught", "name": "ONSLAUGHT", "desc": "boss skills cool down 20% faster"},
 	{"id": "leech", "name": "LEECH", "desc": "floor-clear healing is halved"}
 ]
+const TOWER_MAX: int = 50
+const TOWER_STEP: int = 5
+const GATE_LEVEL_REQS: Array = [0, 3, 7, 12, 16, 21, 26, 30, 34, 38, 43, 48, 54]
 const DIFFICULTIES: Array = [
 	{"name": "NORMAL", "hp": 1.35, "atk": 1.35, "reward": 1.0},
 	{"name": "HARD", "hp": 2.0, "atk": 1.8, "reward": 1.4},
@@ -129,7 +132,15 @@ const ACHIEVEMENTS: Array = [
 	{"id": "kills500", "name": "Monster Slayer", "desc": "Defeat 500 enemies.", "ev": "kills", "n": 500, "gold": 200},
 	{"id": "blitz", "name": "Blitz Runner", "desc": "Clear the Blitz challenge.", "ev": "blitz_clear", "n": 1, "gold": 120},
 	{"id": "nohit", "name": "Untouchable", "desc": "Clear the No-Hit challenge.", "ev": "nohit_clear", "n": 1, "gold": 150},
-	{"id": "wraith_hunter", "name": "Storm Breaker", "desc": "Defeat 10 storm wraiths.", "ev": "wraith_kill", "n": 10, "gold": 120}
+	{"id": "wraith_hunter", "name": "Storm Breaker", "desc": "Defeat 10 storm wraiths.", "ev": "wraith_kill", "n": 10, "gold": 120},
+	{"id": "clear_ss", "name": "Cathedral Breaker", "desc": "Clear the Sunken Cathedral.", "ev": "clear_g7", "n": 1, "gold": 200},
+	{"id": "clear_ex", "name": "Throne Claimed", "desc": "Clear the Monarch's Throne.", "ev": "clear_g12", "n": 1, "gold": 500},
+	{"id": "tower10", "name": "Tower Climber", "desc": "Clear Trial Tower floor 10.", "ev": "tower_floor", "n": 10, "gold": 150},
+	{"id": "tower25", "name": "Spire Ascendant", "desc": "Clear Trial Tower floor 25.", "ev": "tower_floor", "n": 25, "gold": 300},
+	{"id": "tower50", "name": "Tower Conqueror", "desc": "Clear Trial Tower floor 50.", "ev": "tower_floor", "n": 50, "gold": 600},
+	{"id": "knight10", "name": "Armor Breaker", "desc": "Defeat 10 gate knights.", "ev": "knight_kill", "n": 10, "gold": 120},
+	{"id": "story10", "name": "Reader of the System", "desc": "Read 10 story chapters.", "ev": "story_read", "n": 10, "gold": 150},
+	{"id": "story20", "name": "The Whole Story", "desc": "Read all 20 story chapters.", "ev": "story_read", "n": 20, "gold": 400}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -154,38 +165,76 @@ const STORY_CHAPTERS: Array = [
 	{"n": 10, "title": "The Endless Descent", "ev": "endless_floor", "req": 5, "hint": "Reach floor 5 of Endless Mode.",
 		"text": "The gates stopped ending. Past the last floor of the Endless mode a stair opened that only goes down, each floor colder and crueler than the one before, with no boss waiting at the bottom and no dawn to reach. You climbed five floors and the blue windows counted every step. The System logs one quiet line: the abyss has started counting you back."},
 	{"n": 11, "title": "Eye of the Storm", "ev": "wraith_kill", "req": 5, "hint": "Defeat 5 storm wraiths.",
-		"text": "The deeper gates started sending something new: storm wraiths, thin and pale as torn lightning, that hover out of reach and hurl bolts before a hunter can close the gap. Five of them broke apart on your blade, and each one left the same crackling whisper in the air: the storm has noticed you, and it is coming down to meet you."}
+		"text": "The deeper gates started sending something new: storm wraiths, thin and pale as torn lightning, that hover out of reach and hurl bolts before a hunter can close the gap. Five of them broke apart on your blade, and each one left the same crackling whisper in the air: the storm has noticed you, and it is coming down to meet you."},
+	{"n": 12, "title": "The Sunken Cathedral", "ev": "clear_g7", "req": 1, "hint": "Clear the Sunken Cathedral.",
+		"text": "Below the tide line a cathedral had grown out of the dark, columns of coral and a bell that never rang. The Drowned Cardinal sang its last verse and the water went still. The gates are not only on land now. They are everywhere the dark can reach, and they are getting louder."},
+	{"n": 13, "title": "The Volcanic Forge", "ev": "clear_g8", "req": 1, "hint": "Clear the Volcanic Forge.",
+		"text": "The forge had been lit for a thousand years and nobody had ever put the fire out. The Molten Colossus fell into its own furnace, and the shadows behind you walked out glowing. Every gate you clear adds a rank to the army, and the army is starting to look like a kingdom."},
+	{"n": 14, "title": "The Frozen Abyss", "ev": "clear_g9", "req": 1, "hint": "Clear the Frozen Abyss.",
+		"text": "Cold that bites through armor, a tyrant on a throne of ice, and the whole abyss holding its breath while you climb. When the Winter's Tyrant shattered, the System printed one line in gold: the Monarchs have started to watch your name."},
+	{"n": 15, "title": "The Void Spire", "ev": "clear_g10", "req": 1, "hint": "Clear the Void Spire.",
+		"text": "The spire had no top and no bottom. The Void Seraph came down through seven rings of light and kept coming. You cut it out of the air, and in the silence the blue windows flickered, like something very old had just turned its head toward you."},
+	{"n": 16, "title": "The Architect's Labyrinth", "ev": "clear_g11", "req": 1, "hint": "Clear the Architect's Labyrinth.",
+		"text": "The Architect built this System, brick by brick, to find a successor. It measured your shadow, your patience and your hunger, then it conceded. The labyrinth opens its doors by itself now, and the rulers above the gates are running out of walls to hide behind."},
+	{"n": 17, "title": "The Throne of the Absolute", "ev": "clear_g12", "req": 1, "hint": "Clear the Monarch's Throne.",
+		"text": "The last throne in the last room was never empty, only waiting. The Absolute Being falls, the System goes quiet for a heartbeat, then speaks one last time: the gates answer to you now. Every shadow you raised stands behind your chair, and the story goes on as long as you do."},
+	{"n": 18, "title": "The Trial Tower", "ev": "tower_floor", "req": 10, "hint": "Clear 10 floors of the Trial Tower.",
+		"text": "The Tower has fifty floors and no map. Each floor is a test and each fifth floor is a warden. You have cleared ten of them. The Tower does not applaud. It only opens the next door and waits to see how far you can really go."}
 ]
 
 var GATES: Array = [
 	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief", "boss_kind": "chief",
 		"accent": Color(0.3, 0.9, 0.7), "floor": Color(0.07, 0.11, 0.09),
 		"enemy_skin": Color(0.28, 0.55, 0.3), "enemy_robe": Color(0.3, 0.25, 0.5), "fog": Color(0.04, 0.1, 0.08),
-		"waves": [[3, 0], [2, 1], [3, 1], [2, 2], [3, 1]], "reward_gold": 40, "reward_xp": 50},
+		"waves": [[3, 0], [2, 1], [3, 1], [2, 2], [3, 1], [4, 2], [3, 2]], "reward_gold": 40, "reward_xp": 50},
 	{"name": "D-RANK ICE GATE", "rank": "D", "boss": "Frost Warden", "boss_kind": "warden",
 		"accent": Color(0.45, 0.8, 1.0), "floor": Color(0.08, 0.1, 0.14),
 		"enemy_skin": Color(0.35, 0.5, 0.6), "enemy_robe": Color(0.25, 0.4, 0.65), "fog": Color(0.04, 0.07, 0.11),
-		"waves": [[4, 1], [3, 1], [3, 2], [2, 2], [4, 2], [3, 2]], "reward_gold": 60, "reward_xp": 80},
+		"waves": [[4, 1], [3, 1], [3, 2], [2, 2], [4, 2], [3, 2], [4, 2], [3, 3]], "reward_gold": 60, "reward_xp": 80},
 	{"name": "C-RANK FIRE GATE", "rank": "C", "boss": "Flame Behemoth", "boss_kind": "behemoth",
 		"accent": Color(1.0, 0.55, 0.25), "floor": Color(0.12, 0.08, 0.07),
 		"enemy_skin": Color(0.55, 0.32, 0.2), "enemy_robe": Color(0.6, 0.25, 0.15), "fog": Color(0.12, 0.05, 0.03),
-		"waves": [[4, 1], [3, 2], [3, 2], [2, 3], [4, 2], [3, 2]], "reward_gold": 85, "reward_xp": 110},
+		"waves": [[4, 1], [3, 2], [3, 2], [2, 3], [4, 2], [3, 2], [4, 3], [3, 3]], "reward_gold": 85, "reward_xp": 110},
 	{"name": "B-RANK SHADOW GATE", "rank": "B", "boss": "Shadow Monarch's Echo", "boss_kind": "echo",
 		"accent": Color(0.75, 0.45, 1.0), "floor": Color(0.08, 0.06, 0.12),
 		"enemy_skin": Color(0.3, 0.25, 0.45), "enemy_robe": Color(0.35, 0.2, 0.5), "fog": Color(0.06, 0.03, 0.1),
-		"waves": [[4, 2], [3, 2], [3, 3], [3, 2], [4, 3], [3, 3]], "reward_gold": 120, "reward_xp": 150},
+		"waves": [[4, 2], [3, 2], [3, 3], [3, 2], [4, 3], [3, 3], [4, 3], [4, 3, 1]], "reward_gold": 120, "reward_xp": 150},
 	{"name": "A-RANK STORM GATE", "rank": "A", "boss": "Storm Sovereign", "boss_kind": "sovereign",
 		"accent": Color(1.0, 0.92, 0.5), "floor": Color(0.09, 0.09, 0.12),
 		"enemy_skin": Color(0.42, 0.45, 0.56), "enemy_robe": Color(0.55, 0.48, 0.22), "fog": Color(0.07, 0.07, 0.09),
-		"waves": [[5, 2], [4, 2], [3, 3], [4, 3], [5, 2], [4, 3]], "reward_gold": 160, "reward_xp": 200},
+		"waves": [[5, 2], [4, 2], [3, 3], [4, 3], [5, 2], [4, 3], [5, 3], [4, 3, 1]], "reward_gold": 160, "reward_xp": 200},
 	{"name": "S-RANK ECLIPSE GATE", "rank": "S", "boss": "Eclipse Monarch", "boss_kind": "monarch",
 		"accent": Color(1.0, 0.35, 0.5), "floor": Color(0.1, 0.05, 0.08),
 		"enemy_skin": Color(0.4, 0.22, 0.3), "enemy_robe": Color(0.42, 0.14, 0.24), "fog": Color(0.09, 0.03, 0.06),
-		"waves": [[5, 3], [4, 3], [4, 4], [5, 3], [5, 4], [5, 3]], "reward_gold": 220, "reward_xp": 280},
+		"waves": [[5, 3], [4, 3], [4, 4], [5, 3], [5, 4], [5, 3], [5, 4], [5, 3, 1, 1]], "reward_gold": 220, "reward_xp": 280},
 	{"name": "S+ MONARCH'S TRIAL", "rank": "S+", "boss": "The First Monarch", "boss_kind": "emperor",
 		"accent": Color(1.0, 0.82, 0.35), "floor": Color(0.11, 0.09, 0.05),
 		"enemy_skin": Color(0.6, 0.48, 0.26), "enemy_robe": Color(0.52, 0.34, 0.12), "fog": Color(0.09, 0.06, 0.02),
-		"waves": [[5, 2, 2, 0], [4, 3, 2, 0], [4, 2, 2, 2], [3, 3, 2, 2], [5, 3, 2, 0], [4, 3, 2, 2]], "reward_gold": 300, "reward_xp": 380}
+		"waves": [[5, 2, 2, 0], [4, 3, 2, 0], [4, 2, 2, 2], [3, 3, 2, 2], [5, 3, 2, 0], [4, 3, 2, 2], [5, 3, 2, 2], [5, 4, 2, 2], [5, 3, 3, 2]], "reward_gold": 300, "reward_xp": 380},
+	{"name": "SS-RANK SUNKEN CATHEDRAL", "rank": "SS", "boss": "Drowned Cardinal", "boss_kind": "cardinal",
+		"accent": Color(0.2, 0.78, 0.85), "floor": Color(0.04, 0.07, 0.09),
+		"enemy_skin": Color(0.24, 0.44, 0.5), "enemy_robe": Color(0.14, 0.34, 0.42), "fog": Color(0.02, 0.05, 0.07),
+		"waves": [[5, 2, 1], [4, 3, 1], [4, 2, 2, 1], [5, 3, 1], [4, 3, 2], [5, 2, 2, 2], [4, 4, 2], [5, 3, 2, 2]], "reward_gold": 420, "reward_xp": 520},
+	{"name": "SS-RANK VOLCANIC FORGE", "rank": "SS", "boss": "Molten Colossus", "boss_kind": "colossus",
+		"accent": Color(1.0, 0.42, 0.16), "floor": Color(0.12, 0.05, 0.03),
+		"enemy_skin": Color(0.55, 0.26, 0.14), "enemy_robe": Color(0.62, 0.2, 0.08), "fog": Color(0.1, 0.03, 0.01),
+		"waves": [[5, 2, 1], [4, 3, 1], [5, 2, 2, 1], [4, 3, 2], [5, 3, 1], [4, 4, 2], [5, 3, 2, 1], [5, 3, 2, 2], [4, 4, 2, 2]], "reward_gold": 480, "reward_xp": 600},
+	{"name": "SS+ FROZEN ABYSS", "rank": "SS+", "boss": "Winter's Tyrant", "boss_kind": "tyrant",
+		"accent": Color(0.55, 0.85, 1.0), "floor": Color(0.05, 0.07, 0.1),
+		"enemy_skin": Color(0.4, 0.52, 0.62), "enemy_robe": Color(0.3, 0.45, 0.68), "fog": Color(0.03, 0.05, 0.08),
+		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [4, 4, 1], [5, 3, 2, 1], [5, 4, 2], [4, 4, 2, 1], [5, 4, 2, 2]], "reward_gold": 540, "reward_xp": 690},
+	{"name": "SSS-RANK VOID SPIRE", "rank": "SSS", "boss": "Void Seraph", "boss_kind": "seraph",
+		"accent": Color(0.72, 0.4, 1.0), "floor": Color(0.07, 0.04, 0.11),
+		"enemy_skin": Color(0.36, 0.28, 0.52), "enemy_robe": Color(0.3, 0.16, 0.52), "fog": Color(0.05, 0.02, 0.09),
+		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [5, 4, 1], [4, 4, 2, 1], [5, 3, 2, 2], [5, 4, 2], [5, 4, 2, 2], [4, 5, 2, 2]], "reward_gold": 620, "reward_xp": 800},
+	{"name": "SSS+ ARCHITECT'S LABYRINTH", "rank": "SSS+", "boss": "The Architect", "boss_kind": "architect",
+		"accent": Color(0.85, 0.85, 0.95), "floor": Color(0.08, 0.08, 0.1),
+		"enemy_skin": Color(0.5, 0.5, 0.56), "enemy_robe": Color(0.38, 0.38, 0.46), "fog": Color(0.05, 0.05, 0.07),
+		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [5, 4, 1], [5, 4, 2, 1], [4, 4, 2, 2], [5, 4, 2], [5, 4, 2, 2], [5, 5, 2, 2]], "reward_gold": 720, "reward_xp": 930},
+	{"name": "EX-RANK MONARCH'S THRONE", "rank": "EX", "boss": "The Absolute Being", "boss_kind": "absolute",
+		"accent": Color(1.0, 0.7, 0.3), "floor": Color(0.1, 0.07, 0.03),
+		"enemy_skin": Color(0.56, 0.46, 0.3), "enemy_robe": Color(0.5, 0.34, 0.16), "fog": Color(0.08, 0.05, 0.02),
+		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [5, 4, 1], [5, 4, 2, 1], [4, 4, 2, 2], [5, 4, 2], [5, 4, 2, 2], [5, 5, 2, 2], [5, 4, 3, 2], [5, 5, 3, 2]], "reward_gold": 900, "reward_xp": 1200}
 ]
 
 var save: Dictionary = {}
@@ -315,6 +364,9 @@ var shadow_focus = null
 var shadow_focus_t: float = 0.0
 var hitstop_until: int = 0
 var portal_shader: Shader = null
+# 3.4: trial tower + story campaign
+var tower: bool = false
+var tower_cur: int = 1
 const ULT_SLASH_GAP: float = 0.145
 const IDLE_CAP_SEC: float = 259200.0
 const IDLE_GOLD_HR: float = 20.0
@@ -346,8 +398,323 @@ const STORY_AR: Array = [
 		"text": "توقفت البوابات عن الانتهاء. بعد آخر طابق في الوضع اللانهائي انفتح درج لا ينزل إلا للأسفل، كل طابق أبرد وأقسى من الذي قبله، ولا زعيم ينتظر في القاع ولا فجر يُبلغ. صعدت خمسة طوابق والنوافذ الزرقاء عدّت كل خطوة. يسجّل النظام سطراً هادئاً واحداً: الهاوية بدأت تعدّك أنت أيضاً."},
 
 	{"title": "عين العاصفة", "hint": "اهزم 5 من أشباح العاصفة.",
-		"text": "بدأت البوابات الأعمق ترسل شيئاً جديداً: أشباح العاصفة، نحيلة وشاحبة كبرق ممزق، تحوم بعيداً عن متناول اليد وتقذف الصواعق قبل أن يلحق بها الصياد. خمسة منها تحطمت على نصلك، وكل واحد ترك نفس الهمسة المتشنجة في الهواء: العاصفة لاحظتك، وهي نازلة لتلتقي بك."}
+		"text": "بدأت البوابات الأعمق ترسل شيئاً جديداً: أشباح العاصفة، نحيلة وشاحبة كبرق ممزق، تحوم بعيداً عن متناول اليد وتقذف الصواعق قبل أن يلحق بها الصياد. خمسة منها تحطمت على نصلك، وكل واحد ترك نفس الهمسة المتشنجة في الهواء: العاصفة لاحظتك، وهي نازلة لتلتقي بك."},
+	{"title": "الكاتدرائية الغارقة", "hint": "نظّف الكاتدرائية الغارقة.",
+		"text": "تحت خط المد نبتت كاتدرائية من العتمة، أعمدة من مرجان وجرس لم يرن قط. غنّى الكاردينال الغريق آخر بيت، وسكن الماء. البوابات لم تعد على البر فقط، صارت في كل مكان يصل إليه الظلام، وصوتها يعلو أكثر."},
+	{"title": "مصنع البركان", "hint": "نظّف مصنع البركان.",
+		"text": "كان المصنع مشتعلاً منذ ألف عام ولم يطفئه أحد. سقط العملاق المنصهر في فرنه، وخرجت الظلال من خلفك متوهجة. كل بوابة تنطفئ تضيف رتبة إلى جيشك، والجيش بدأ يشبه مملكة."},
+	{"title": "الهاوية المتجمدة", "hint": "نظّف الهاوية المتجمدة.",
+		"text": "برد يقطع العتاد، وطاغية على عرش من جليد، والهاوية كلها تحبس أنفاسها وأنت تصعد. حين تحطم طاغية الشتاء كتب النظام سطراً ذهبياً واحداً: الملوك بدؤوا يراقبون اسمك."},
+	{"title": "برج الفراغ", "hint": "نظّف برج الفراغ.",
+		"text": "لم يكن للبرج قمة ولا قاع. نزل السيراف الفراغي عبر سبع حلقات من النور ولم يتوقف. قطعته في الهواء، وفي الصمت رمشت النوافذ الزرقاء، كأن شيئاً قديماً جداً أدار رأسه نحوك."},
+	{"title": "متاهة المعماري", "hint": "نظّف متاهة المعماري.",
+		"text": "بنى المعماري هذا النظام، طوبة طوبة، ليجد وريثاً. قاس ظلك وصبرك وجوعك، ثم أقرّ. المتاهة تفتح أبوابها بنفسها الآن، والحكّام فوق البوابات بدؤوا يفقدون الجدران التي يختبئون خلفها."},
+	{"title": "عرش المطلق", "hint": "نظّف عرش الملك.",
+		"text": "آخر عرش في آخر غرفة لم يكن فارغاً قط، كان ينتظر فقط. يسقط الكائن المطلق، ويصمت النظام لدفقة قلب، ثم يقول مرة أخيرة: البوابات تجيبك أنت الآن. كل ظل أقمته واقف خلف كرسيك، والقصة تستمر ما دمت أنت مستمراً."},
+	{"title": "برج المحاكمة", "hint": "أكمل 10 طوابق من برج المحاكمة.",
+		"text": "في البرج خمسون طابقاً ولا خريطة له. كل طابق اختبار وكل خامس طابق حارس. أكملت عشرة منها. البرج لا يصفق، فقط يفتح الباب التالي وينتظر ليرى إلى أين تصل حقاً."}
 ]
+
+const STORY_CAMPAIGN: Array = [
+	{"n": 1, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE WORLD'S WEAKEST HUNTER", "ev": "clear_g0", "need": 1,
+		"mission": "Clear the E-rank goblin gate",
+		"sys": "[ SYSTEM ]  Daily quest will begin. Refusing a quest carries a penalty.",
+		"lines": [
+			["NARRATOR", "Sung Jinwoo, rank E. The weakest hunter alive. What he earns in a week barely covers his mother's hospital room."],
+			["JINWOO", "I'll take the raid. Somebody has to pay the bills."],
+			["JINAH", "You're going to get hurt again. You always come back bleeding."],
+			["JINWOO", "Bleeding is fine. As long as I come back."],
+			["NARRATOR", "He walks into the gate with a broken dagger and no illusions. The monsters are faster, stronger, and there are more of them every year."],
+			["JINWOO", "If I can't be strong, I'll be the one who survives."],
+			["SYSTEM", "Gate clear. The weak do not become strong by wishing. Keep going."]
+		], "gold": 45, "xp": 35},
+	{"n": 2, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE DOUBLE DUNGEON", "ev": "clear_g1", "need": 1,
+		"mission": "Clear the D-rank ice gate",
+		"sys": "[ SYSTEM ]  Warning: an unregistered dungeon has been detected beneath the gate.",
+		"lines": [
+			["NARRATOR", "A D-rank gate hides a second dungeon behind a wall no map showed. The crew finds a temple, a statue of a god, and a stone tablet of commands."],
+			["DONGSHUK", "Worship the god. Kneel. Let the E-rank waste go first - if something comes out, it comes out on him."],
+			["SANGSHIK", "It's moving. Jinwoo, get back!"],
+			["JINWOO", "Everyone stay behind the pillars. Don't move until it stops."],
+			["NARRATOR", "The crew leaves him behind. The statue raises its sword. Jinwoo's heart stops in the dark."],
+			["SYSTEM", "You have met the qualifications for a Player. Do you accept?"],
+			["JINWOO", "If it means I get to stand up again... yes. I accept."]
+		], "gold": 55, "xp": 45},
+	{"n": 3, "arc": "PART I - THE WEAKEST HUNTER", "title": "REAWAKENING", "ev": "level", "need": 3,
+		"mission": "Reach level 3",
+		"sys": "[ SYSTEM ]  Daily quest: Strength Training for the Body. Failure: penalty zone.",
+		"lines": [
+			["NARRATOR", "He wakes in a hospital bed with a blue window floating over his chest and a body that obeys him differently now."],
+			["SYSTEM", "Player Sung Jinwoo. Level 1. Complete the daily quest or enter the penalty zone."],
+			["JINWOO", "Twenty push-ups, twenty sit-ups, twenty squats, a run. Every day. Fine. I can do that."],
+			["NARRATOR", "The penalty zone takes everyone who skips. Four hours in a red desert with giant centipedes. He never skips twice."],
+			["JINWOO", "Every day I get a little stronger. That's the first fair thing this world has given me."],
+			["SYSTEM", "Level up. Stats increased. You are no longer what you were."]
+		], "gold": 60, "xp": 50},
+	{"n": 4, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE E-RANK THAT ISN'T", "ev": "kills", "need": 60,
+		"mission": "Defeat 60 enemies",
+		"sys": "[ SYSTEM ]  Hunter re-evaluation request approved.",
+		"lines": [
+			["NARRATOR", "The Association runs its tests again. The machine reads him, blinks, and reads him again."],
+			["WOO JINCHUL", "An E-rank cleared a C-rank gate alone? Chairman, something is wrong with this man's measurements."],
+			["GO GUNHEE", "Nothing is wrong with the measurements. The machine only reads what he lets it see."],
+			["JINWOO", "I just do what the window says."],
+			["GO GUNHEE", "Then keep doing it, hunter. The gates are opening faster than our S-ranks can close them."],
+			["SYSTEM", "Title earned: the one who returns. The System is watching your growth."]
+		], "gold": 65, "xp": 55},
+	{"n": 5, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE JOB CHANGE QUEST", "ev": "arise", "need": 1,
+		"mission": "Extract a shadow from a fallen boss",
+		"sys": "[ SYSTEM ]  Job change quest started. Failure: death.",
+		"lines": [
+			["NARRATOR", "An instant dungeon with red torches and a knight in blood-red armor waiting at the end of the hall."],
+			["IGIRS", "Kneel before the throne, or be cut down where you stand."],
+			["JINWOO", "I've knelt enough for one lifetime."],
+			["NARRATOR", "The Blood-Red Commander falls. For the first time the blue window offers something no hunter has seen."],
+			["SYSTEM", "ARISE. Extract the fallen as a shadow soldier."],
+			["JINWOO", "Get up. You belong to me now."],
+			["IGIRS", "...I answer the call, my king."],
+			["SYSTEM", "You have inherited the throne of shadows. The class: Necromancer - the Shadow Monarch."]
+		], "gold": 80, "xp": 65},
+	{"n": 6, "arc": "PART I - THE WEAKEST HUNTER", "title": "STRIKE SQUAD", "ev": "arise", "need": 3,
+		"mission": "Extract 3 shadows",
+		"sys": "[ SYSTEM ]  Shadow soldiers grow stronger with every fall you witness.",
+		"lines": [
+			["NARRATOR", "Yoo Jinho, heir of Yoojin Construction, offers Jinwoo a deal: funding for a strike squad of his own."],
+			["JINHO", "I don't want money. I want to build a guild from the ground up. You lead, I handle everything else."],
+			["JINWOO", "Then rule one: your job is to stay alive. Mine is everything else."],
+			["JINHO", "Deal. And I'm calling the shadows 'our staff'."],
+			["NARRATOR", "The shadows walk behind him now - soldiers with red eyes, waiting for an order."],
+			["JINWOO", "Alright. Let's see how many gates it takes before the System runs out of stairs."]
+		], "gold": 85, "xp": 70},
+	{"n": 7, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE RED GATE", "ev": "clear_g2", "need": 1,
+		"mission": "Clear the C-rank fire gate",
+		"sys": "[ SYSTEM ]  Red gate detected. No exit until the boss is defeated.",
+		"lines": [
+			["NARRATOR", "The gate turns red and seals behind them. A blizzard, white trees, and ice elves that have never seen a hunter before."],
+			["JINHO", "The exit is gone! We're stuck inside!"],
+			["JINWOO", "Stay behind the shadows. Keep the group together."],
+			["BARUKA", "Fresh meat walks into the snow and asks for a way out."],
+			["NARRATOR", "The Ice Elf Lord moves faster than anything Jinwoo has fought. It takes every shadow, every skill, and one last blade."],
+			["BARUKA", "Who... are you?"],
+			["JINWOO", "ARISE. You'll answer that question yourself."],
+			["SYSTEM", "Gate clear. Three shadows now command your vanguard."]
+		], "gold": 95, "xp": 80},
+	{"n": 8, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE HUNTER'S GUILD", "ev": "clear_g3", "need": 1,
+		"mission": "Clear the B-rank shadow gate",
+		"sys": "[ SYSTEM ]  S-rank re-evaluation complete.",
+		"lines": [
+			["NARRATOR", "The Hunters Guild sends an invitation. Choi Jong-In, master of the guild, meets him in a glass tower."],
+			["CHOI JONG-IN", "S-rank, measured. I don't care how it happened - I care about what you do with it."],
+			["CHA HAE-IN", "Something about his smell. Wait - his mana. It's cold, like standing in a shadow."],
+			["JINWOO", "I'm not looking for a guild. I'm looking for gates."],
+			["CHOI JONG-IN", "Then come to Jeju Island when the call goes out. The ants there have killed S-ranks before."],
+			["SYSTEM", "Reminder: every shadow you raise is an S-rank that cannot die twice."]
+		], "gold": 105, "xp": 90},
+	{"n": 9, "arc": "PART I - THE WEAKEST HUNTER", "title": "THE SHADOW MONARCH", "ev": "shadow_evo", "need": 1,
+		"mission": "Evolve a shadow soldier",
+		"sys": "[ SYSTEM ]  The title 'Shadow Monarch' has been recorded in the System.",
+		"lines": [
+			["NARRATOR", "The shadows begin to change. Igris lays down his red blade and lifts it again, crowned in gold."],
+			["IGIRS", "I will be your sword and your shield, my king."],
+			["JINWOO", "You already are. All of you have been, since the first gate."],
+			["NARRATOR", "The System draws a throne somewhere deep in the dark, and for the first time it does not look empty."],
+			["SYSTEM", "Your shadows can ascend. Every fall becomes a soldier; every soldier becomes a legend."],
+			["JINWOO", "Then we hold the gates, and we go deeper."]
+		], "gold": 110, "xp": 95},
+	{"n": 10, "arc": "PART II - JEJU ISLAND", "title": "JEJU ISLAND", "ev": "clear_g4", "need": 1,
+		"mission": "Clear the A-rank storm gate",
+		"sys": "[ SYSTEM ]  Emergency raid: fourth Jeju Island operation authorised.",
+		"lines": [
+			["NARRATOR", "The fourth Jeju raid. Korea's S-ranks and Japan's S-ranks land together on an island that ants have owned for years."],
+			["BAEK YOONHO", "They hit harder than the brief said. Everyone watch your spacing!"],
+			["GOTO RYUJI", "We kill the queen and leave. No sentiment."],
+			["MIN BYUNG-GU", "I can heal one at a time. There are too many of them!"],
+			["NARRATOR", "The queen ant falls. The island goes quiet for one breath. Then the ground shakes."],
+			["SYSTEM", "Warning: an S-rank entity has evolved beyond the island's limits."]
+		], "gold": 130, "xp": 115},
+	{"n": 11, "arc": "PART II - JEJU ISLAND", "title": "THE ANT KING", "ev": "clear_g5", "need": 1,
+		"mission": "Clear the S-rank eclipse gate",
+		"sys": "[ SYSTEM ]  ARISE is available. This target is worthy of a general.",
+		"lines": [
+			["NARRATOR", "The Ant King tears through the S-ranks like paper. One shadow soldier runs to meet him and buys the hunters ten seconds."],
+			["BAEK YOONHO", "It's over. Everyone run - that's not an ant any more, that's a king!"],
+			["JINWOO", "No one is running. Shadows, on me."],
+			["BERU", "How... can a human be this strong?"],
+			["JINWOO", "Because I keep standing back up. ARISE."],
+			["BERU", "I answer the monarch of shadows."],
+			["SYSTEM", "Swarm of the ants cleared. Jeju Island is yours."]
+		], "gold": 150, "xp": 130},
+	{"n": 12, "arc": "PART II - JEJU ISLAND", "title": "THE SHADOW ARMY", "ev": "rank", "need": 6,
+		"mission": "Reach S-rank",
+		"sys": "[ SYSTEM ]  Shadow army roster: Igris, Beru, Tusk, Iron, Greed, Kaisel.",
+		"lines": [
+			["NARRATOR", "The world starts to notice. Hunters whisper the same phrase: the monarch of shadows does not need a guild."],
+			["GO GUNHEE", "You saved every hunter on that island. The Association owes you more than a rank."],
+			["JINWOO", "Give me the gates instead. All of them."],
+			["NARRATOR", "An army of shadows stands behind him: a blood-red knight, an ant king, a bear, a high orc shaman, a wyvern, an ice elf."],
+			["JINWOO", "Every gate I close, you get another soldier. Let's see what happens when the gates fight back."]
+		], "gold": 170, "xp": 140},
+	{"n": 13, "arc": "PART III - THE MONARCHS' WAR", "title": "THE ARCHITECT", "ev": "clear_g6", "need": 1,
+		"mission": "Clear the Monarch's Trial",
+		"sys": "[ SYSTEM ]  The Architect is not a monster. It is a builder, and it built you.",
+		"lines": [
+			["ARCHITECT", "The System was never a gift. It was a door built to find the next Shadow Monarch."],
+			["JINWOO", "You built all of this? The quests, the penalty zone, the throne?"],
+			["ARCHITECT", "The Absolute Being made the Monarchs and the Rulers. The Rulers killed him. The war never ended. It only moved to Earth."],
+			["JINWOO", "Then I'm not a hunter in your game. I'm the piece you built to end it."],
+			["ARCHITECT", "You are the only piece that can. The throne is waiting."],
+			["SYSTEM", "Hidden quest unlocked: the Monarchs are coming to Earth."]
+		], "gold": 200, "xp": 170},
+	{"n": 14, "arc": "PART III - THE MONARCHS' WAR", "title": "THE FROST MONARCH", "ev": "clear_g7", "need": 1,
+		"mission": "Clear the Sunken Cathedral",
+		"sys": "[ SYSTEM ]  Warning: Frost Monarch has entered the world.",
+		"lines": [
+			["NARRATOR", "The sky over Seoul freezes in the middle of the afternoon. Frost covers the glass of every tower at once."],
+			["LEGIA", "Where is the Shadow Monarch? I have come to put a lid on that coffin."],
+			["BAEK YOONHO", "He'll bury you where you stand. White Tiger, don't fall back!"],
+			["JINWOO", "You came for me. Leave the hunters out of it."],
+			["LEGIA", "You wear a borrowed throne. Ashborn's power does not belong to a human."],
+			["JINWOO", "It belongs to whoever keeps standing. ARISE."],
+			["SYSTEM", "Frost Monarch driven off. The other Monarchs observed."]
+		], "gold": 230, "xp": 190},
+	{"n": 15, "arc": "PART III - THE MONARCHS' WAR", "title": "THE BEAST AND THE PLAGUE", "ev": "clear_g8", "need": 1,
+		"mission": "Clear the Volcanic Forge",
+		"sys": "[ SYSTEM ]  Multiple Monarchs detected on the surface.",
+		"lines": [
+			["NARRATOR", "The Beast Monarch comes for the hunters, and the Plague Monarch comes for the cities. They arrive on the same night."],
+			["RAKAN", "Where is the one who keeps raising the dead? I want the throne, not the world."],
+			["CHOI JONG-IN", "Hunters Guild on the west line. We hold until the shadows arrive."],
+			["JINWOO", "Beru, take the Hunters Guild. Igris, with me. Every shadow fights tonight."],
+			["QUEREHSHA", "Fight a plague with a sword, little king?"],
+			["JINWOO", "I fight plague with an army. You're outnumbered."],
+			["SYSTEM", "Two Monarchs repelled. The Dragon Emperor has been seen above the clouds."]
+		], "gold": 250, "xp": 210},
+	{"n": 16, "arc": "PART III - THE MONARCHS' WAR", "title": "THE DRAGON EMPEROR", "ev": "clear_g9", "need": 1,
+		"mission": "Clear the Frozen Abyss",
+		"sys": "[ SYSTEM ]  Threat level: Antares, King of Destruction.",
+		"lines": [
+			["NARRATOR", "Antares, the Dragon Emperor, does not descend out of anger. He descends out of duty: to burn the world the Rulers built."],
+			["IL-HWAN", "Jinwoo. I spent years in the gates so I could tell you this: he is not like the others. He is what destroyed everything the first time."],
+			["JINWOO", "Then we do it again, and this time I finish it."],
+			["ANTARES", "You carry the Shadow Monarch's crown and pretend to be human. Kneel and I will make your end quick."],
+			["JINWOO", "I've already died once. It didn't take."],
+			["SYSTEM", "The Dragon Emperor has marked the earth. Prepare for the last battle."]
+		], "gold": 280, "xp": 240},
+	{"n": 17, "arc": "PART III - THE MONARCHS' WAR", "title": "ASHBORN'S THRONE", "ev": "clear_g10", "need": 1,
+		"mission": "Clear the Void Spire",
+		"sys": "[ SYSTEM ]  Successor confirmed. The throne of shadows is yours in full.",
+		"lines": [
+			["ASHBORN", "I am Ashborn, the Shadow Monarch. I waited a long time for someone who would not break."],
+			["JINWOO", "You chose me from the beginning. The System, the quests, all of it."],
+			["ASHBORN", "The Rulers need a king of shadows who still remembers what it is to be weak. Take the throne - all of it, not a shadow of it."],
+			["NARRATOR", "The crown settles. Every shadow in the world bows at once, and Jinwoo feels the whole dark answer his name."],
+			["JINWOO", "I accept. Now watch what I do with it."],
+			["SYSTEM", "Full authority granted: Shadow Monarch."]
+		], "gold": 310, "xp": 270},
+	{"n": 18, "arc": "PART III - THE MONARCHS' WAR", "title": "THE ABSOLUTE BEING", "ev": "clear_g11", "need": 1,
+		"mission": "Clear the Architect's Labyrinth",
+		"sys": "[ SYSTEM ]  Archives opened: the war of Rulers and Monarchs.",
+		"lines": [
+			["NARRATOR", "The Architect's labyrinth opens its last doors. The truth is written on the walls in a dead language."],
+			["ARCHITECT", "The Absolute Being made the Rulers to watch the worlds, and the Monarchs to consume them. Then the Rulers killed him and called it justice."],
+			["JINWOO", "So both sides are liars, and the worlds pay for it."],
+			["ARCHITECT", "That is what a throne is for, Shadow Monarch. Someone has to end it."],
+			["JINWOO", "Then the war ends with me. No more gates in anyone's sky."],
+			["SYSTEM", "The final gate has formed. The Dragon Emperor is waiting."]
+		], "gold": 340, "xp": 300},
+	{"n": 19, "arc": "PART III - THE MONARCHS' WAR", "title": "THE LAST BATTLE", "ev": "clear_g12", "need": 1,
+		"mission": "Clear the Monarch's Throne",
+		"sys": "[ SYSTEM ]  The Cup of Reincarnation can be used once. Choose the price.",
+		"lines": [
+			["NARRATOR", "Seoul burns under a dragon's wings. Jinwoo fights Antares in the sky while every shadow holds the line below."],
+			["ANTARES", "You would throw the whole world away to undo one war?"],
+			["JINWOO", "I would give up everything I have to keep one person from losing someone tonight."],
+			["NARRATOR", "The Dragon Emperor falls. Jinwoo holds the Cup of Reincarnation in both hands."],
+			["ASHBORN", "You know what it costs. The gates, the System, all of your power - gone."],
+			["JINWOO", "I was the weakest hunter alive once. I can be nobody again, if nobody has to die."],
+			["SYSTEM", "Rewriting the world..."],
+			["SYSTEM", "The Gates never existed."]
+		], "gold": 400, "xp": 360},
+	{"n": 20, "arc": "EPILOGUE", "title": "NEW DAWN", "ev": "tower_floor", "need": 10,
+		"mission": "Clear 10 floors of the Trial Tower",
+		"sys": "[ SYSTEM ]  No quests remain. The System is silent.",
+		"lines": [
+			["NARRATOR", "A morning with no blue windows. No gates, no hunters, no monsters. Jinah runs to school. His mother is awake at the kitchen table."],
+			["JINWOO", "I'll walk you to the bus stop."],
+			["JINAH", "You never walk me anywhere. What did you do, hit your head?"],
+			["JINWOO", "Something like that. I had a bad day. It's better now."],
+			["NARRATOR", "Somewhere in the dark, a throne sits empty and every shadow is at rest. At night he checks the sky out of habit. It is only sky."],
+			["SYSTEM", "...Solo Leveling. The story is yours now."]
+		], "gold": 450, "xp": 400}
+]
+
+func story_read_map() -> Dictionary:
+	if typeof(save.get("story_read")) != TYPE_DICTIONARY:
+		save["story_read"] = {}
+	return save["story_read"]
+
+func story_value(ev: String) -> int:
+	if ev == "level":
+		return int(save.get("level", 1))
+	if ev == "rank":
+		return rank_index(rank_letter()) + 1
+	if ev == "shadow_evo":
+		return evolved_count()
+	if ev == "story_read":
+		return (story_read_map() as Dictionary).size()
+	var c2: Dictionary = save.get("counters", {})
+	return int(c2.get(ev, 0))
+
+func story_chapter_unlocked(ch: Dictionary) -> bool:
+	var ev: String = str(ch.get("ev", ""))
+	if ev == "":
+		return true
+	return story_value(ev) >= int(ch.get("need", 1))
+
+func story_mission_progress(ch: Dictionary) -> int:
+	var ev: String = str(ch.get("ev", ""))
+	if ev == "":
+		return 0
+	return mini(story_value(ev), int(ch.get("need", 1)))
+
+func story_chapter_read(n: int) -> bool:
+	return bool((story_read_map() as Dictionary).get(str(n), false))
+
+func story_read_count() -> int:
+	return (story_read_map() as Dictionary).size()
+
+func story_chapter_ready(n: int) -> bool:
+	for ch in STORY_CAMPAIGN:
+		if int(ch["n"]) == n:
+			return story_chapter_unlocked(ch)
+	return false
+
+func finish_story_read(n: int) -> bool:
+	var rd: Dictionary = story_read_map()
+	if bool(rd.get(str(n), false)):
+		return false
+	rd[str(n)] = true
+	var ch: Dictionary = {}
+	for c in STORY_CAMPAIGN:
+		if int(c["n"]) == n:
+			ch = c
+			break
+	if ch.is_empty():
+		return false
+	var g: int = int(ch.get("gold", 0))
+	var xp: int = int(ch.get("xp", 0))
+	save["gold"] = int(save["gold"]) + g
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + g
+	set_event_value("gold", int(save["total_gold_earned"]))
+	var lvls: int = add_xp(xp)
+	set_event_value("story_read", (rd as Dictionary).size())
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("STORY %d READ  +%d GOLD  +%d EXP" % [n, g, xp], Color(1.0, 0.84, 0.45))
+	if audio != null:
+		audio.play("quest", 0.95, 0.7)
+	print("[GATES] STORY_READ %d lvls=%d" % [n, lvls])
+	return true
 
 func _ready() -> void:
 	rng.randomize()
@@ -835,17 +1202,24 @@ func _build_hub_world() -> void:
 	var ring_n: int = GATES.size()
 	for gi in range(ring_n):
 		var gc: Color = GATES[gi]["accent"]
-		var px: float = lerpf(-5.0, 5.0, float(gi) / float(max(ring_n - 1, 1)))
-		var ppos: Vector3 = Vector3(px, 1.75, -5.6)
+		var px: float = 0.0
+		var pz: float = -5.6
+		if gi < 7:
+			px = lerpf(-5.0, 5.0, float(gi) / 6.0)
+			pz = -5.6
+		else:
+			px = lerpf(-4.4, 4.4, float(gi - 7) / float(max(ring_n - 8, 1)))
+			pz = -8.7
+		var ppos: Vector3 = Vector3(px, 1.75, pz)
 		hub_portals.append(ppos)
-		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px - 1.25, 1.7, -5.62))
-		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px + 1.25, 1.7, -5.62))
-		Models.add_box(world, Vector3(2.9, 0.42, 0.6), stone_d, Vector3(px, 3.55, -5.62))
-		Models.add_box(world, Vector3(0.2, 0.2, 0.2), gold_m, Vector3(px, 3.55, -5.28))
+		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px - 1.25, 1.7, pz - 0.02))
+		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px + 1.25, 1.7, pz - 0.02))
+		Models.add_box(world, Vector3(2.9, 0.42, 0.6), stone_d, Vector3(px, 3.55, pz - 0.02))
+		Models.add_box(world, Vector3(0.2, 0.2, 0.2), gold_m, Vector3(px, 3.55, pz + 0.32))
 		# 3.3: portal visuals upgrade - glow strips, frame ring, swirling shader disc, orbiting runes, embers
 		var leg_g: StandardMaterial3D = Models.mat(gc, gc, 1.6, 0.3, 0.0, 0.85, true)
 		for lx in [-1.0, 1.0]:
-			var strip: MeshInstance3D = Models.add_box(world, Vector3(0.05, 2.5, 0.05), leg_g, Vector3(px + 1.06 * float(lx), 1.85, -5.34))
+			var strip: MeshInstance3D = Models.add_box(world, Vector3(0.05, 2.5, 0.05), leg_g, Vector3(px + 1.06 * float(lx), 1.85, pz + 0.26))
 			strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.8, 0.3, 0.0, 0.95, true)
 		var gr: MeshInstance3D = Models.add_torus(world, 0.98, 1.18, gm, ppos)
@@ -883,12 +1257,12 @@ func _build_hub_world() -> void:
 			motes.scale_amount_min = 0.4
 			motes.scale_amount_max = 1.0
 			motes.mesh = Fx._particle_mesh(Color(gc.r, gc.g, gc.b, 0.8), 0.13)
-			motes.position = Vector3(px, 0.45, -5.3)
+			motes.position = Vector3(px, 0.45, pz + 0.3)
 			motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			world.add_child(motes)
 			motes.emitting = true
 		# one compact rank badge centered over each arch (fits inside the 1.67 m spacing)
-		var badge: Dictionary = Models.make_pill(world, str(GATES[gi]["rank"]) + " RANK", Vector3(px, 4.06, -5.58), 0.0046, gc.lerp(Color(1, 1, 1), 0.35))
+		var badge: Dictionary = Models.make_pill(world, str(GATES[gi]["rank"]) + " RANK", Vector3(px, 4.06, pz + 0.02), 0.0046, gc.lerp(Color(1, 1, 1), 0.35))
 		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd, "badge": badge, "mat": sm, "pivot": pivot, "base_col": gc})
 	# single selected-gate title above its arch (one label at a time, so nothing overlaps)
 	hub_sel_label = Label3D.new()
@@ -1000,7 +1374,7 @@ func _update_hub_walk(delta: float) -> void:
 			print("[GATES] HUB_WALK")
 		var spd: float = 3.8
 		root.position.x = clamp(root.position.x + hub_move.x * spd * delta, -4.8, 4.8)
-		root.position.z = clamp(root.position.z + hub_move.y * spd * delta, -4.6, 3.0)
+		root.position.z = clamp(root.position.z + hub_move.y * spd * delta, -7.9, 3.0)
 		root.rotation.y = lerp_angle(root.rotation.y, atan2(hub_move.x, hub_move.y) + PI, clamp(12.0 * delta, 0.0, 1.0))
 	var best: int = -1
 	var best_d: float = 1.9
@@ -1075,7 +1449,7 @@ func start_gate(idx: int) -> void:
 	perf_downgraded = false
 	if state == "gate":
 		return
-	if idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
+	if not tower and idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
 		idx = 0
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	save["selected_gate"] = selected_gate
@@ -1085,7 +1459,18 @@ func start_gate(idx: int) -> void:
 		endless = false
 		boss_rush = false
 	endless_curse = {}
-	if endless:
+	if tower:
+		endless = false
+		boss_rush = false
+		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
+		gate["tower"] = true
+		gate["waves"] = _tower_waves(tower_cur)
+		gate["reward_gold"] = 14 + tower_cur * 6
+		gate["reward_xp"] = 8 + tower_cur * 4
+		if tower_cur % 5 == 0:
+			gate["boss"] = "%s of Floor %d" % [str(gate["boss"]), tower_cur]
+		endless_floor = 0
+	elif endless:
 		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
 		gate["endless"] = true
 		endless_floor = 1
@@ -1157,8 +1542,10 @@ func start_gate(idx: int) -> void:
 	if audio != null:
 		audio.play("skill", 0.7, 0.6)
 	SaveData.save_data(save)
-	if selected_gate == 6:
+	if selected_gate == 6 and not tower:
 		bump_event("trial_enter")
+	if tower:
+		print("[GATES] TOWER_START %d" % tower_cur)
 	if challenge_mode != "":
 		print("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
@@ -1244,7 +1631,12 @@ func derived_stats() -> Dictionary:
 	}
 
 func xp_needed(lv: int) -> int:
-	return 60 + (lv - 1) * 40
+	# 3.4: steeper curve past level 5 so the climb takes many runs
+	var base: int = 60 + (lv - 1) * 40
+	if lv > 5:
+		var d: int = lv - 5
+		base += d * d * 8 + d * 20
+	return base
 
 func add_xp(amount: int) -> int:
 	var ups: int = 0
@@ -1352,27 +1744,31 @@ func ng_plus_unlocked() -> bool:
 	return int(cl[5]) > 0
 
 func gate_level_req(i: int) -> int:
-	var reqs: Array = [0, 3, 7, 12, 16, 21, 26]
-	if i < 0 or i >= reqs.size():
+	if i < 0 or i >= GATE_LEVEL_REQS.size():
 		return 0
-	return int(reqs[i])
+	return int(GATE_LEVEL_REQS[i])
 
 func gate_unlocked(i: int) -> bool:
 	if i <= 0:
 		return true
-	if i >= GATES.size() - 1:
-		return ng_plus_unlocked() or bool(save.get("ending_seen", false))
+	if i >= GATES.size():
+		return false
 	var cl: Array = save.get("clears", [])
-	if i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
+	if i == 6:
+		if cl.size() <= 5 or int(cl[5]) <= 0:
+			return false
+	elif i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
 		return false
 	return int(save["level"]) >= gate_level_req(i)
 
 func gate_lock_reason(i: int) -> String:
 	if i <= 0:
 		return ""
-	if i >= GATES.size() - 1:
-		return "Clear the S-rank gate to unlock the Trial."
+	if i >= GATES.size():
+		return ""
 	var cl: Array = save.get("clears", [])
+	if i == 6 and (cl.size() <= 5 or int(cl[5]) <= 0):
+		return "Clear the S-rank gate to unlock the Trial."
 	if i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
 		return "Clear the previous gate first."
 	if int(save["level"]) < gate_level_req(i):
@@ -1700,9 +2096,125 @@ func toggle_endless() -> void:
 	print("[GATES] ENDLESS_MODE %s" % ("on" if endless else "off"))
 
 func endless_scale() -> float:
+	if tower:
+		return 1.0 + 0.15 * float(max(tower_cur - 1, 0))
 	if not endless:
 		return 1.0
 	return 1.0 + 0.16 * float(max(endless_floor - 1, 0))
+
+func _tower_waves(floor_n: int) -> Array:
+	var f: int = max(floor_n, 1)
+	var m1: int = min(3 + int(f / 4), 8)
+	var r1: int = min(1 + int(f / 8), 4)
+	var m2: int = min(2 + int(f / 3), 7)
+	var b1: int = min(1 + int(f / 12), 3)
+	var waves: Array = [[m1, r1], [m2, r1, b1]]
+	if f >= 12:
+		waves.append([m1, min(r1 + 1, 4), b1, 1])
+	return waves
+
+func tower_next_milestone() -> int:
+	var done: int = int(save.get("tower_claimed", 0))
+	return done + TOWER_STEP
+
+func start_tower() -> void:
+	if state != "menu":
+		return
+	var fl: int = int(clamp(int(save.get("tower_floor", 1)), 1, TOWER_MAX))
+	var tgi: int = int(clamp(int((fl - 1) / 10), 0, 4))
+	if not gate_unlocked(tgi):
+		if ui != null:
+			ui.toast("CLEAR THE E-RANK GATE TO OPEN THE TRIAL TOWER", Color(1.0, 0.72, 0.45))
+		return
+	tower = true
+	tower_cur = fl
+	start_gate(tgi)
+	if ui != null:
+		ui.toast("TRIAL TOWER - FLOOR %d" % fl, Color(0.72, 0.95, 1.0))
+
+func _finish_tower() -> void:
+	if not tower:
+		return
+	tower = false
+	bump_event("tower_run")
+	SaveData.save_data(save)
+	print("[GATES] TOWER_END next=%d best=%d" % [int(save.get("tower_floor", 1)), int(save.get("tower_best", 0))])
+
+func _tower_floor_clear() -> void:
+	if state != "gate" or player == null:
+		return
+	var floor_n: int = max(tower_cur, 1)
+	var dr: float = difficulty_reward_mult()
+	var gold_gain: int = int(round(float(gate["reward_gold"]) * dr))
+	var xp_gain: int = int(round(float(gate["reward_xp"]) * dr))
+	save["gold"] = int(save["gold"]) + gold_gain
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
+	ensure_daily()
+	set_event_value("gold", int(save["total_gold_earned"]))
+	_quest_add("gold_day", gold_gain)
+	_quest_add("gate_clear", 1)
+	if int(save.get("tower_best", 0)) < floor_n:
+		save["tower_best"] = floor_n
+	var next_floor: int = min(floor_n + 1, TOWER_MAX)
+	if int(save.get("tower_floor", 1)) < next_floor:
+		save["tower_floor"] = next_floor
+	set_event_value("tower_floor", floor_n)
+	var milestone_line: String = ""
+	var claimed_m: int = int(save.get("tower_claimed", 0))
+	var stage_m: int = int(floor_n / TOWER_STEP) * TOWER_STEP
+	if stage_m > claimed_m:
+		save["tower_claimed"] = stage_m
+		var bonus_gold: int = 40 + stage_m * 8
+		save["gold"] = int(save["gold"]) + bonus_gold
+		save["total_gold_earned"] = int(save["total_gold_earned"]) + bonus_gold
+		set_event_value("gold", int(save["total_gold_earned"]))
+		milestone_line = "  +%dg MILESTONE" % bonus_gold
+		if stage_m % 10 == 0:
+			save["stat_points"] = int(save["stat_points"]) + 1
+			milestone_line += "  +1 STAT"
+		bump_event("tower_milestone")
+		print("[GATES] TOWER_MILESTONE %d" % stage_m)
+	var lvls: int = add_xp(xp_gain)
+	if audio != null:
+		audio.play("clear", 1.0 + float(floor_n) * 0.01, 0.8)
+	if ui != null:
+		ui.banner("TOWER FLOOR %d CLEARED%s" % [floor_n, milestone_line], Color(1.0, 0.86, 0.45), 2.0)
+	print("[GATES] TOWER_FLOOR %d lvls=%d" % [floor_n, lvls])
+	if floor_n >= TOWER_MAX:
+		save["tower_floor"] = TOWER_MAX
+		SaveData.save_data(save)
+		if ui != null:
+			ui.banner("TOWER CONQUERED", Color(1.0, 0.86, 0.45), 3.0)
+		_to_hub_common()
+		return
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
+	for pr in projectiles:
+		if is_instance_valid(pr):
+			pr.queue_free()
+	projectiles.clear()
+	boss = null
+	boss_spawned = false
+	gate_cleared = false
+	result_pending = false
+	arise_pending = false
+	boss_intro_t = 0.0
+	wave_active = false
+	wave_delay = 1.9
+	wave_idx = 0
+	tower_cur = floor_n + 1
+	gate["waves"] = _tower_waves(tower_cur)
+	gate["reward_gold"] = 14 + tower_cur * 6
+	gate["reward_xp"] = 8 + tower_cur * 4
+	if tower_cur % 5 == 0:
+		gate["boss"] = "%s of Floor %d" % [str(GATES[selected_gate]["boss"]), tower_cur]
+	if player != null and player.alive:
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.12)
+	SaveData.save_data(save)
+	print("[GATES] TOWER_NEXT %d" % tower_cur)
+
 
 func _endless_waves(floor_n: int) -> Array:
 	var f: int = max(floor_n, 1)
@@ -2056,27 +2568,72 @@ func _spawn_wave() -> void:
 		wraith_n += 1
 	if challenge_mode != "":
 		wraith_n += 1
-	var count: int = melee_n + ranged_n + brute_n + caster_n + assassin_n + wraith_n
+	# 3.4: gate knights, specters, seers and summoners join the deeper gates and the tower
+	var knight_n: int = 0
+	var specter_n: int = 0
+	var seer_n: int = 0
+	var summoner_n: int = 0
+	if test_mode:
+		knight_n = 1 if wave_idx == 2 else 0
+	elif not boss_rush and not endless and not tower:
+		if selected_gate >= 7:
+			knight_n = 1
+		if selected_gate >= 8:
+			specter_n = 1
+		if selected_gate >= 9:
+			seer_n = 1
+		if selected_gate >= 10:
+			summoner_n = 1
+		if selected_gate >= 11:
+			knight_n = 2
+		if selected_gate >= 12:
+			specter_n = 2
+	if tower:
+		if tower_cur >= 4:
+			knight_n = 1
+		if tower_cur >= 8:
+			specter_n = 1
+		if tower_cur >= 12:
+			seer_n = 1
+		if tower_cur >= 16:
+			summoner_n = 1
+		if tower_cur >= 24:
+			knight_n = 2
+		if tower_cur >= 30:
+			specter_n = 2
+			seer_n = 2
+	var kinds: Array = []
+	for i in range(brute_n):
+		kinds.append("brute")
+	for i in range(knight_n):
+		kinds.append("knight")
+	for i in range(assassin_n):
+		kinds.append("assassin")
+	for i in range(specter_n):
+		kinds.append("specter")
+	for i in range(melee_n):
+		kinds.append("melee")
+	for i in range(seer_n):
+		kinds.append("seer")
+	for i in range(caster_n):
+		kinds.append("caster")
+	for i in range(ranged_n):
+		kinds.append("ranged")
+	for i in range(summoner_n):
+		kinds.append("summoner")
+	for i in range(wraith_n):
+		kinds.append("wraith")
+	var count: int = kinds.size()
 	var offset: float = rng.randf() * TAU
 	for i in range(count):
-		var kind: String = "melee"
-		if i < brute_n:
-			kind = "brute"
-		elif i < brute_n + assassin_n:
-			kind = "assassin"
-		elif i < brute_n + assassin_n + melee_n:
-			kind = "melee"
-		elif i < brute_n + assassin_n + melee_n + caster_n:
-			kind = "caster"
-		elif i < brute_n + assassin_n + melee_n + caster_n + ranged_n:
-			kind = "ranged"
-		else:
-			kind = "wraith"
+		var kind: String = str(kinds[i])
 		var ang: float = offset + float(i) / float(max(count, 1)) * TAU
 		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
 		var elite_p: float = 0.14 + float(selected_gate) * 0.015
 		if endless:
 			elite_p += 0.03 * float(endless_floor - 1)
+		if tower:
+			elite_p += 0.012 * float(tower_cur - 1)
 		if challenge_mode != "":
 			elite_p += 0.04
 		var is_elite: bool = false
@@ -2088,6 +2645,14 @@ func _spawn_wave() -> void:
 			print("[GATES] ASSASSIN")
 		if kind == "wraith":
 			print("[GATES] WRAITH")
+		if kind == "knight":
+			print("[GATES] KNIGHT")
+		if kind == "specter":
+			print("[GATES] SPECTER")
+		if kind == "seer":
+			print("[GATES] SEER")
+		if kind == "summoner":
+			print("[GATES] SUMMONER")
 		if is_elite:
 			print("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
@@ -2317,6 +2882,20 @@ func on_enemy_died(e, source: String) -> void:
 		elif str(e.kind) == "wraith":
 			bump_event("wraith_kill")
 			_spawn_pickup("gold", 14 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+		elif str(e.kind) == "knight":
+			bump_event("knight_kill")
+			_spawn_pickup("gold", 16 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			temp_queue.append({"kind": "brute", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "specter":
+			bump_event("specter_kill")
+			_spawn_pickup("gold", 12 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "seer":
+			bump_event("seer_kill")
+			temp_queue.append({"kind": "caster", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "summoner":
+			bump_event("summoner_kill")
+			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
 		else:
 			temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
 		_add_ult(3.0)
@@ -2561,6 +3140,7 @@ func on_player_dead() -> void:
 	combo_hits = 0
 	combo_timer = 0.0
 	_finish_endless()
+	_finish_tower()
 	_challenge_fail()
 	if audio != null:
 		audio.play("defeat", 1.0, 0.9)
@@ -3560,6 +4140,9 @@ func _complete_gate(with_shadow: bool) -> void:
 	if endless:
 		_endless_floor_clear(with_shadow)
 		return
+	if tower:
+		_tower_floor_clear()
+		return
 	gate_cleared = true
 	result_pending = true
 	get_tree().paused = false
@@ -3622,6 +4205,7 @@ func abandon_gate() -> void:
 
 func _to_hub_common() -> void:
 	_finish_endless()
+	_finish_tower()
 	challenge_mode = ""
 	challenge_mods = []
 	challenge_failed_done = false
@@ -3764,6 +4348,8 @@ func stats_text() -> String:
 		lines.append("قتلات النخبة: %d" % int(c2.get("elite_kill", 0)))
 		lines.append("قتلى الظلال: %d" % int(c2.get("assassin_kill", 0)))
 		lines.append("أشباح العاصفة المقتولة: %d" % int(c2.get("wraith_kill", 0)))
+		lines.append("أفضل برج المحاكمة: الطابق %d" % int(save.get("tower_best", 0)))
+		lines.append("فصول القصة المقروءة: %d / %d" % [story_read_count(), STORY_CAMPAIGN.size()])
 		lines.append("الإنجازات: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 		lines.append("الوقت في البوابات: %s" % fmt_time(float(save.get("play_sec", 0.0))))
 		return "\n".join(lines)
@@ -3787,6 +4373,8 @@ func stats_text() -> String:
 	lines.append("Elite kills: %d" % int(c2.get("elite_kill", 0)))
 	lines.append("Shadow assassins felled: %d" % int(c2.get("assassin_kill", 0)))
 	lines.append("Storm wraiths felled: %d" % int(c2.get("wraith_kill", 0)))
+	lines.append("Trial Tower best: floor %d" % int(save.get("tower_best", 0)))
+	lines.append("Story chapters read: %d / %d" % [story_read_count(), STORY_CAMPAIGN.size()])
 	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))
 	return "\n".join(lines)
@@ -4627,8 +5215,11 @@ func _process(delta: float) -> void:
 			wave_delay -= delta
 			if wave_delay <= 0.0:
 				if wave_idx >= wave_total():
-					boss_spawned = true
-					_spawn_enemy("boss", Vector3(0, 0, -5.0), true)
+					if tower and (tower_cur % 5) != 0:
+						_tower_floor_clear()
+					else:
+						boss_spawned = true
+						_spawn_enemy("boss", Vector3(0, 0, -5.0), true)
 				else:
 					_spawn_wave()
 	elif boss_spawned and not gate_cleared and not result_pending:
@@ -4888,5 +5479,5 @@ func _animate_hub() -> void:
 		var gg: Dictionary = GATES[selected_gate]
 		var gc: Color = gg["accent"]
 		hub_sel_label.text = str(gg["name"])
-		hub_sel_label.position = Vector3(hub_portals[selected_gate].x, 4.66, -5.45)
+		hub_sel_label.position = Vector3(hub_portals[selected_gate].x, 4.66, float(hub_portals[selected_gate].z) + 0.15)
 		hub_sel_label.modulate = gc.lerp(Color(1.0, 1.0, 1.0), 0.45)

@@ -26,6 +26,7 @@ var fear_t: float = 0.0
 var windup_t: float = 0.0
 var target = null
 var shoot_cd: float = 0.0
+var blink_cd: float = 2.4
 var boss_skill_cd: float = 5.0
 var hp_bar: Node3D = null
 var hp_fill: MeshInstance3D = null
@@ -91,6 +92,28 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		name_str = "Storm Wraith"
 		model["root"].scale = Vector3(1.08, 1.08, 1.08)
 		model["height"] = float(model.get("height", 1.3)) * 1.08
+	elif kind == "knight":
+		var skin_k: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3)).darkened(0.45)
+		model = Models.build_goblin(skin_k, Color(1.0, 0.85, 0.3))
+		name_str = "Gate Knight"
+		model["root"].scale = Vector3(1.28, 1.28, 1.28)
+		model["height"] = float(model.get("height", 1.3)) * 1.28
+	elif kind == "specter":
+		var robe_s: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).darkened(0.4)
+		model = Models.build_shaman(robe_s, Color(0.85, 0.75, 1.0))
+		name_str = "Gate Specter"
+		model["root"].scale = Vector3(0.95, 0.95, 0.95)
+		model["height"] = float(model.get("height", 1.3)) * 0.95
+	elif kind == "seer":
+		var robe_e: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).lightened(0.18)
+		model = Models.build_shaman(robe_e, Color(0.55, 0.95, 1.0))
+		name_str = "Gate Seer"
+	elif kind == "summoner":
+		var robe_u: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).darkened(0.08)
+		model = Models.build_shaman(robe_u, Color(1.0, 0.55, 0.25))
+		name_str = "Gate Summoner"
+		model["root"].scale = Vector3(1.12, 1.12, 1.12)
+		model["height"] = float(model.get("height", 1.3)) * 1.12
 	else:
 		var skin: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
 		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
@@ -121,6 +144,30 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 			max_hp *= 1.5
 			speed = 3.0
 			reach = 3.1
+		elif boss_kind == "cardinal":
+			max_hp *= 1.15
+			speed = 2.8
+			reach = 3.0
+		elif boss_kind == "colossus":
+			max_hp *= 1.35
+			speed = 2.1
+			reach = 3.2
+		elif boss_kind == "tyrant":
+			max_hp *= 1.2
+			speed = 3.1
+			reach = 3.1
+		elif boss_kind == "seraph":
+			max_hp *= 1.1
+			speed = 3.3
+			reach = 2.9
+		elif boss_kind == "architect":
+			max_hp *= 1.3
+			speed = 3.0
+			reach = 3.0
+		elif boss_kind == "absolute":
+			max_hp *= 1.6
+			speed = 3.2
+			reach = 3.1
 	elif kind == "ranged":
 		max_hp = 46.0 * gm
 		atk = 7.0 * gm
@@ -149,6 +196,28 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		speed = 3.4 + float(gate_idx) * 0.06
 		reach = 7.5
 		shoot_cd = 1.5
+	elif kind == "knight":
+		max_hp = 135.0 * gm
+		atk = 15.0 * gm
+		speed = 2.4
+		reach = 2.3
+	elif kind == "specter":
+		max_hp = 42.0 * gm
+		atk = 15.0 * gm
+		speed = 4.7 + float(gate_idx) * 0.07
+		reach = 1.8
+	elif kind == "seer":
+		max_hp = 50.0 * gm
+		atk = 9.0 * gm
+		speed = 2.6
+		reach = 8.0
+		shoot_cd = 1.6
+	elif kind == "summoner":
+		max_hp = 72.0 * gm
+		atk = 8.0 * gm
+		speed = 2.3
+		reach = 7.5
+		shoot_cd = 2.2
 	else:
 		max_hp = 55.0 * gm
 		atk = 8.0 * gm
@@ -169,7 +238,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 			max_hp *= float(main.challenge_ehp())
 			atk *= float(main.challenge_eatk())
 			speed *= float(main.challenge_espd())
-		if main.endless:
+		if main.endless or bool(main.get("tower")):
 			var em: float = float(main.endless_scale())
 			max_hp *= em
 			atk *= lerpf(1.0, em, 0.6)
@@ -184,7 +253,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		max_hp *= 0.45
 		atk *= 0.32
 		speed *= 0.75
-		if (kind == "ranged" or kind == "caster" or kind == "wraith") and not boss:
+		if (kind == "ranged" or kind == "caster" or kind == "wraith" or kind == "seer" or kind == "summoner") and not boss:
 			reach = 2.0
 	hp = max_hp
 
@@ -296,7 +365,10 @@ func _process(delta: float) -> void:
 		return
 	attack_cd = max(0.0, attack_cd - delta)
 	shoot_cd = max(0.0, shoot_cd - delta)
+	blink_cd = max(0.0, blink_cd - delta)
 	boss_skill_cd = max(0.0, boss_skill_cd - delta)
+	if kind == "summoner" and not boss:
+		add_cd = max(0.0, add_cd - delta)
 	if boss:
 		if charge_wind > 0.0:
 			charge_wind = max(0.0, charge_wind - delta)
@@ -345,12 +417,12 @@ func _process(delta: float) -> void:
 		if windup_t > 0.0:
 			windup_t -= delta
 			if windup_t <= 0.0 and alive:
-				var hit_r: float = reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9))
+				var hit_r: float = reach + (1.35 if kind == "brute" else (1.2 if kind == "knight" else (0.55 if kind == "assassin" else 0.9)))
 				main.enemy_melee_hit(self, hit_r, atk)
 				if main != null and main.world != null:
 					var swdir: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 					Fx.slash_arc(main.world, global_position + swdir * 0.5, swdir, Color(1.0, 0.55, 0.32) if boss else Color(1.0, 0.42, 0.3), hit_r + 0.2, 135.0, 0.22, -0.25)
-				if kind == "brute" and main != null and main.world != null:
+				if (kind == "brute" or kind == "knight") and main != null and main.world != null:
 					Fx.ground_crack(main.world, global_position, Color(1.0, 0.5, 0.25), reach + 0.8, 0.5)
 		elif fear_t > 0.0:
 			vel_dir = -dir * spd * 0.85
@@ -410,6 +482,67 @@ func _process(delta: float) -> void:
 				if main.test_mode:
 					wspeed = 7.0
 				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, dir * wspeed, atk, self)
+		elif kind == "specter" and not boss:
+			if dist > reach - 0.3:
+				vel_dir = dir * spd
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
+			if blink_cd <= 0.0 and dist > 3.0 and dist < 13.0:
+				blink_cd = 3.8
+				var sba: float = randf() * TAU
+				var snp: Vector3 = target.global_position + Vector3(cos(sba), 0.0, sin(sba)) * 2.4
+				if Vector2(snp.x, snp.z).length() > 13.5:
+					var snb: Vector3 = Vector3(snp.x, 0.0, snp.z).normalized() * 13.5
+					snp = snb
+				if main.world != null:
+					Fx.smoke_rise(main.world, global_position, 10)
+				global_position = Vector3(snp.x, 0.0, snp.z)
+				if main.world != null:
+					Fx.smoke_rise(main.world, global_position, 10)
+				if main.audio != null:
+					main.audio.play("dash", 0.65)
+		elif kind == "seer" and not boss:
+			if dist > reach + 1.0:
+				vel_dir = dir * spd
+			elif dist < reach - 3.0:
+				vel_dir = -dir * spd
+			else:
+				vel_dir = Vector3(-dir.z, 0.0, dir.x) * spd * 0.7
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
+			if shoot_cd <= 0.0 and dist < 13.0:
+				shoot_cd = 1.7
+				cast_style = "nova"
+				attack_anim = 0.38
+				var espeed: float = 11.5
+				if main.test_mode:
+					espeed = 7.0
+				for ke in range(4):
+					var ea2: float = (float(ke) - 1.5) * 0.2
+					var edir: Vector3 = dir.rotated(Vector3.UP, ea2)
+					main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + edir * 0.7, edir * espeed, atk * 0.62, self)
+		elif kind == "summoner" and not boss:
+			if dist > reach + 1.0:
+				vel_dir = dir * spd
+			elif dist < reach - 3.0:
+				vel_dir = -dir * spd
+			else:
+				vel_dir = Vector3(-dir.z, 0.0, dir.x) * spd * 0.5
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
+			if add_cd <= 0.0 and dist < 14.0:
+				add_cd = 9.5
+				cast_style = "summon"
+				attack_anim = 0.5
+				for ku in range(2):
+					var ua: float = float(ku) * PI + rotation.y
+					var upos: Vector3 = global_position + Vector3(cos(ua) * 1.8, 0.0, sin(ua) * 1.8)
+					main._spawn_enemy("melee", upos, false)
+				if main.world != null:
+					Fx.smoke_rise(main.world, global_position, 10)
+				if main.audio != null:
+					main.audio.play("arise", 1.3, 0.5)
+				main.bump_event("summon")
 		elif boss and charge_t > 0.0:
 			charge_t -= delta
 			vel_dir = charge_dir * 16.0
@@ -435,8 +568,8 @@ func _process(delta: float) -> void:
 			else:
 				vel_dir = Vector3.ZERO
 				if attack_cd <= 0.0 and windup_t <= 0.0:
-					attack_cd = 1.5 if boss else (1.7 if kind == "brute" else (0.85 if kind == "assassin" else 1.35))
-					windup_t = 0.52 if kind == "brute" else (0.24 if kind == "assassin" else 0.42)
+					attack_cd = 1.5 if boss else (1.7 if kind == "brute" else (1.6 if kind == "knight" else (0.85 if kind == "assassin" or kind == "specter" else 1.35)))
+					windup_t = 0.52 if kind == "brute" else (0.5 if kind == "knight" else (0.24 if kind == "assassin" or kind == "specter" else 0.42))
 					if boss:
 						windup_t = 0.62
 					attack_anim = 0.5
@@ -445,10 +578,10 @@ func _process(delta: float) -> void:
 					if main != null and main.has_method("open_counter"):
 						if boss:
 							main.open_counter(self, 0.56, "melee")
-						elif kind == "brute" or is_elite:
+						elif kind == "brute" or kind == "knight" or is_elite:
 							main.open_counter(self, max(windup_t - 0.04, 0.2), "melee")
 					if main != null and main.world != null:
-						var teg_r: float = reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9))
+						var teg_r: float = reach + (1.35 if kind == "brute" else (1.2 if kind == "knight" else (0.55 if kind == "assassin" or kind == "specter" else 0.9)))
 						Fx.telegraph(main.world, global_position, teg_r, Color(1.0, 0.45, 0.3) if boss else Color(1.0, 0.52, 0.34), windup_t + 0.06)
 						if boss:
 							Fx.telegraph(main.world, global_position, teg_r * 0.6, Color(1.0, 0.6, 0.35), windup_t + 0.02)
@@ -605,6 +738,124 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.telegraph(main.world, global_position, 7.0, accent, 0.5)
 			_ring_cast(10, 9.0 * spd_mult, atk * 0.75, accent)
 			_start_slam(4.6, atk * 1.15)
+			main.bump_event("boss_nova")
+			print("[GATES] BOSS_NOVA")
+	elif boss_kind == "cardinal":
+		boss_skill_cd = 6.2
+		attack_anim = 0.75
+		cast_style = "nova"
+		Fx.telegraph(main.world, global_position, 7.4, accent, 0.5)
+		_ring_cast(16, 9.5 * spd_mult, atk * 0.7, accent)
+		if add_cd <= 0.0:
+			add_cd = 12.0
+			main._spawn_enemy("seer", global_position + Vector3(2.4, 0.0, 0.0), false)
+			main._spawn_enemy("seer", global_position + Vector3(-2.4, 0.0, 0.0), false)
+			main.bump_event("boss_adds")
+			print("[GATES] BOSS_ADDS")
+		main.bump_event("boss_nova")
+		print("[GATES] BOSS_NOVA")
+	elif boss_kind == "colossus":
+		if dist > 2.6 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
+			boss_skill_cd = 7.0
+			attack_anim = 0.6
+			charge_wind = 0.55
+			cast_style = "charge"
+			main.open_counter(self, 0.5, "charge")
+			Fx.ring_pulse(main.world, global_position, accent, 3.4, 0.45)
+			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55)
+			main.bump_event("boss_charge")
+			print("[GATES] BOSS_CHARGE")
+		else:
+			boss_skill_cd = 5.6
+			_start_slam(5.4, atk * 1.45)
+	elif boss_kind == "tyrant":
+		boss_skill_cd = 5.2
+		attack_anim = 0.8
+		cast_style = "nova"
+		Fx.telegraph(main.world, global_position, 7.6, accent, 0.48)
+		_ring_cast(14, 10.5 * spd_mult, atk * 0.75, accent)
+		if add_cd <= 0.0:
+			add_cd = 10.0
+			main._spawn_enemy("knight", global_position + Vector3(2.6, 0.0, 0.0), false)
+			main.bump_event("boss_adds")
+			print("[GATES] BOSS_ADDS")
+		_start_slam(4.2, atk * 1.15)
+		main.bump_event("boss_nova")
+		print("[GATES] BOSS_NOVA")
+	elif boss_kind == "seraph":
+		boss_skill_cd = 4.8
+		if randf() < 0.4:
+			cast_style = "blink"
+			attack_anim = 0.55
+			var ppos2: Vector3 = global_position
+			if main != null and main.player != null:
+				ppos2 = main.player.global_position
+			var bba: float = randf() * TAU
+			var bnp: Vector3 = ppos2 + Vector3(cos(bba), 0.0, sin(bba)) * 5.2
+			if Vector2(bnp.x, bnp.z).length() > 13.0:
+				var bnb: Vector3 = Vector3(bnp.x, 0.0, bnp.z).normalized() * 13.0
+				bnp = bnb
+			Fx.smoke_rise(main.world, global_position, 16)
+			global_position = Vector3(bnp.x, 0.0, bnp.z)
+			Fx.smoke_rise(main.world, global_position, 16)
+			main.bump_event("boss_blink")
+			print("[GATES] BOSS_BLINK")
+		else:
+			cast_style = "nova"
+			attack_anim = 0.7
+			Fx.telegraph(main.world, global_position, 6.8, accent, 0.5)
+			_ring_cast(18, 8.8 * spd_mult, atk * 0.72, accent)
+			main.bump_event("boss_nova")
+			print("[GATES] BOSS_NOVA")
+	elif boss_kind == "architect":
+		if add_cd <= 0.0:
+			add_cd = 10.5
+			boss_skill_cd = 6.0
+			attack_anim = 0.7
+			cast_style = "summon"
+			main._spawn_enemy("seer", global_position + Vector3(2.4, 0.0, 0.0), false)
+			main._spawn_enemy("knight", global_position + Vector3(-2.4, 0.0, 0.0), false)
+			main._spawn_enemy("specter", global_position + Vector3(0.0, 0.0, 2.4), false)
+			Fx.smoke_rise(main.world, global_position, 16)
+			main.bump_event("boss_adds")
+			print("[GATES] BOSS_ADDS")
+		else:
+			boss_skill_cd = 5.4
+			attack_anim = 0.8
+			cast_style = "novas"
+			Fx.telegraph(main.world, global_position, 7.2, accent, 0.5)
+			_ring_cast(12, 9.0 * spd_mult, atk * 0.72, accent)
+			_start_slam(4.8, atk * 1.2)
+			main.bump_event("boss_nova")
+			print("[GATES] BOSS_NOVA")
+	elif boss_kind == "absolute":
+		var pick: int = int(randf() * 4.0)
+		if pick == 0:
+			boss_skill_cd = 6.0
+			attack_anim = 0.7
+			cast_style = "summon"
+			main._spawn_enemy("knight", global_position + Vector3(2.4, 0.0, 0.0), false)
+			main._spawn_enemy("summoner", global_position + Vector3(-2.4, 0.0, 0.0), false)
+			main._spawn_enemy("specter", global_position + Vector3(0.0, 0.0, 2.4), false)
+			Fx.smoke_rise(main.world, global_position, 16)
+			main.bump_event("boss_adds")
+			print("[GATES] BOSS_ADDS")
+		elif pick == 1 and dist > 3.0 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
+			boss_skill_cd = 6.5
+			attack_anim = 0.6
+			charge_wind = 0.5
+			cast_style = "charge"
+			main.open_counter(self, 0.48, "charge")
+			Fx.telegraph(main.world, global_position, 6.6, accent, 0.5)
+			main.bump_event("boss_charge")
+			print("[GATES] BOSS_CHARGE")
+		else:
+			boss_skill_cd = 5.0
+			attack_anim = 0.8
+			cast_style = "nova"
+			Fx.telegraph(main.world, global_position, 8.2, accent, 0.48)
+			_ring_cast(20, 10.0 * spd_mult, atk * 0.75, accent)
+			_start_slam(5.2, atk * 1.3)
 			main.bump_event("boss_nova")
 			print("[GATES] BOSS_NOVA")
 	else:

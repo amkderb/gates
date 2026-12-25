@@ -142,6 +142,25 @@ var act_cap_label: Label = null
 var act_claim_btn: Button = null
 var act_info_label: Label = null
 var act_bar = null
+# 3.4: story campaign + trial tower
+var story_ch_btns: Array = []
+var story_detail_title: Label = null
+var story_detail_mission: Label = null
+var story_detail_sys: Label = null
+var story_detail_reward: Label = null
+var story_play_btn: Button = null
+var story_sel: int = 0
+var story_scene_speaker: Label = null
+var story_scene_text: Label = null
+var story_scene_prog: Label = null
+var story_scene_next_btn: Button = null
+var story_lines: Array = []
+var story_line_idx: int = 0
+var story_scene_chapter: int = 0
+var story_scene_active: bool = false
+var tower_label: Label = null
+var tower_info: Label = null
+var tower_enter_btn: Button = null
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -446,7 +465,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.3", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.4", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -463,10 +482,10 @@ func _build_menu() -> void:
 	menu_toast_label.modulate.a = 0.0
 
 	# bottom navigation
-	var nav: Array = [["CHARACTER", "character"], ["GEAR", "gear"], ["SQUAD", "shadows"], ["SKILLS", "skills"], ["CODEX", "codex"], ["ACHIEVEMENTS", "achievements"], ["QUESTS", "quests"], ["SETTINGS", "settings"]]
+	var nav: Array = [["STORY", "story"], ["CHARACTER", "character"], ["GEAR", "gear"], ["SQUAD", "shadows"], ["SKILLS", "skills"], ["CODEX", "codex"], ["ACHIEVEMENTS", "achievements"], ["QUESTS", "quests"], ["SETTINGS", "settings"]]
 	for i in range(nav.size()):
 		var item: Array = nav[i]
-		_mk_button(menu_root, str(item[0]), Vector2(20 + i * 156, 654), Vector2(148, 52), 11, Callable(self, "_open_panel").bind(str(item[1])), Color(0.05, 0.085, 0.13, 0.96))
+		_mk_button(menu_root, str(item[0]), Vector2(10 + i * 140, 654), Vector2(134, 52), 10, Callable(self, "_open_panel").bind(str(item[1])), Color(0.05, 0.085, 0.13, 0.96))
 
 # ---------------- MODAL PANELS ----------------
 
@@ -502,14 +521,16 @@ func _build_modal() -> void:
 
 	# GATES (gate menu overlay: opened by the GATES button, X closes back to the plaza)
 	var p_gates: Panel = _panel_shell("gates", "GATE MENU")
-	var gate_names: Array = ["E  ·  GOBLIN GATE", "D  ·  ICE GATE", "C  ·  FIRE GATE", "B  ·  SHADOW GATE", "A  ·  STORM GATE", "S  ·  ECLIPSE GATE", "S+  ·  MONARCH'S TRIAL"]
-	var gn: int = main.GATES.size() if main != null else 7
+	var gate_names: Array = ["E GOBLIN", "D ICE", "C FIRE", "B SHADOW", "A STORM", "S ECLIPSE", "S+ TRIAL", "SS CATHEDRAL", "SS FORGE", "SS+ ABYSS", "SSS SPIRE", "SSS+ LABYRINTH", "EX THRONE"]
+	var gn: int = main.GATES.size() if main != null else 13
 	for i in range(gn):
 		var nm: String = str(gate_names[i]) if i < gate_names.size() else "GATE %d" % (i + 1)
-		var gb: Button = _mk_button(p_gates, nm, Vector2(24.0, 68.0 + float(i) * 62.0), Vector2(392, 56), 17, Callable(self, "_on_gate_select").bind(i), Color(0.045, 0.07, 0.11, 0.95))
+		var gcol: int = int(i / 7)
+		var grow: int = i % 7
+		var gb: Button = _mk_button(p_gates, nm, Vector2(14.0 + float(gcol) * 198.0, 68.0 + float(grow) * 58.0), Vector2(190, 52), 12, Callable(self, "_on_gate_select").bind(i), Color(0.045, 0.07, 0.11, 0.95))
 		gb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		gate_btns.append(gb)
-	_mk_label(p_gates, "Tap a gate above, or walk your hunter to its portal in the plaza.", Vector2(24, 504), Vector2(392, 44), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_gates, "Tap a gate, or walk your hunter to its portal in the plaza.", Vector2(14, 478), Vector2(392, 44), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	gate_detail_rank = _mk_label(p_gates, "E", Vector2(444, 64), Vector2(110, 100), 76, CYAN, HORIZONTAL_ALIGNMENT_CENTER)
 	gate_detail_name = _mk_label(p_gates, "", Vector2(560, 68), Vector2(412, 50), 18, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(gate_detail_name as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -528,8 +549,9 @@ func _build_modal() -> void:
 	ng_btn = _mk_button(p_gates, "NEW GAME+: LOCKED", Vector2(452, 298), Vector2(520, 40), 12, Callable(self, "_on_ng_plus"))
 	enter_btn = _mk_button(p_gates, "ENTER GATE", Vector2(452, 346), Vector2(520, 86), 27, Callable(self, "_on_enter"), Color(0.05, 0.24, 0.36, 0.96))
 	enter_btn.add_theme_color_override("font_color", Color(0.82, 0.97, 1.0))
-	_mk_button(p_gates, "CHALLENGES", Vector2(452, 440), Vector2(254, 42), 13, Callable(self, "_open_panel").bind("challenges"))
-	_mk_button(p_gates, "CREDITS", Vector2(718, 440), Vector2(254, 42), 13, Callable(self, "_open_panel").bind("credits"))
+	_mk_button(p_gates, "CHALLENGES", Vector2(452, 440), Vector2(168, 42), 12, Callable(self, "_open_panel").bind("challenges"))
+	_mk_button(p_gates, "TOWER", Vector2(628, 440), Vector2(168, 42), 12, Callable(self, "_open_panel").bind("tower"))
+	_mk_button(p_gates, "CREDITS", Vector2(804, 440), Vector2(168, 42), 12, Callable(self, "_open_panel").bind("credits"))
 	gate_detail_note = _mk_label(p_gates, "", Vector2(452, 488), Vector2(520, 60), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(gate_detail_note as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(gate_detail_note as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -696,6 +718,58 @@ func _build_modal() -> void:
 	ctl_label = _mk_label(p_op, "", Vector2(30, 266), Vector2(930, 250), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(ctl_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(ctl_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	# STORY CAMPAIGN (manhwa chapters: mission -> scene -> reward)
+	var p_story: Panel = _panel_shell("story", "STORY CAMPAIGN")
+	_mk_label(p_story, "Solo Leveling, the manhwa route: clear the mission, read the scene, claim the reward.", Vector2(28, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var ssc: ScrollContainer = ScrollContainer.new()
+	ssc.position = Vector2(22, 86)
+	ssc.size = Vector2(366, 452)
+	p_story.add_child(ssc)
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.custom_minimum_size = Vector2(344, 0)
+	svb.add_theme_constant_override("separation", 4)
+	ssc.add_child(svb)
+	var ch_count: int = main.STORY_CAMPAIGN.size() if main != null else 0
+	for si in range(ch_count):
+		var sb: Button = _mk_button(svb, "CH %d" % (si + 1), Vector2.ZERO, Vector2(340, 38), 12, Callable(self, "_on_story_select").bind(si), Color(0.045, 0.07, 0.11, 0.95))
+		sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sb.custom_minimum_size = Vector2(340, 38)
+		story_ch_btns.append(sb)
+	story_detail_title = _mk_label(p_story, "", Vector2(404, 84), Vector2(568, 62), 21, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	(story_detail_title as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(story_detail_title as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story_detail_mission = _mk_label(p_story, "", Vector2(404, 150), Vector2(568, 64), 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	(story_detail_mission as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(story_detail_mission as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var sys_box: Panel = _mk_panel(p_story, Vector2(404, 220), Vector2(568, 152), 0.6, Color(0.4, 0.82, 1.0, 0.5))
+	story_detail_sys = _mk_label(sys_box, "", Vector2(16, 10), Vector2(536, 132), 13, Color(0.72, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	(story_detail_sys as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(story_detail_sys as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story_detail_reward = _mk_label(p_story, "", Vector2(404, 382), Vector2(568, 26), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	story_play_btn = _mk_button(p_story, "PLAY SCENE", Vector2(404, 418), Vector2(568, 70), 20, Callable(self, "_on_story_play"), Color(0.05, 0.24, 0.36, 0.96))
+	_mk_label(p_story, "The manhwa's story, not the anime's: the weakest hunter, the double dungeon, the System, the Job Change, the red gate, Jeju Island and the Ant King, then the Monarchs' war.", Vector2(404, 496), Vector2(568, 46), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+
+	# STORY SCENE READER
+	var p_scene: Panel = _panel_shell("storyscene", "STORY")
+	story_scene_prog = _mk_label(p_scene, "", Vector2(740, 14), Vector2(186, 36), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	var scene_box: Panel = _mk_panel(p_scene, Vector2(40, 84), Vector2(920, 312), 0.6, Color(0.4, 0.82, 1.0, 0.5))
+	story_scene_speaker = _mk_label(scene_box, "", Vector2(24, 14), Vector2(872, 30), 17, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	story_scene_text = _mk_label(scene_box, "", Vector2(24, 54), Vector2(872, 240), 16, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(story_scene_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(story_scene_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story_scene_next_btn = _mk_button(p_scene, "NEXT", Vector2(340, 434), Vector2(320, 76), 23, Callable(self, "_on_story_next"), Color(0.05, 0.24, 0.36, 0.96))
+	_mk_button(p_scene, "CLOSE", Vector2(760, 448), Vector2(200, 48), 14, Callable(self, "_on_story_close_scene"))
+
+	# TRIAL TOWER
+	var p_tw: Panel = _panel_shell("tower", "TRIAL TOWER")
+	_mk_label(p_tw, "50 floors. Climb as far as you can, fall, come back stronger. Every floor is a checkpoint, every 5th a boss.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	tower_label = _mk_label(p_tw, "", Vector2(40, 96), Vector2(920, 116), 25, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	(tower_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	tower_info = _mk_label(p_tw, "", Vector2(40, 228), Vector2(920, 226), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(tower_info as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(tower_info as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tower_enter_btn = _mk_button(p_tw, "ENTER TOWER", Vector2(340, 470), Vector2(320, 72), 22, Callable(self, "_on_tower_enter"), Color(0.05, 0.24, 0.36, 0.96))
 
 	# CREDITS
 	var p_cr: Panel = _panel_shell("credits", "CREDITS")
@@ -1007,7 +1081,7 @@ func refresh_menu() -> void:
 			var nc: Color = Color(1.0, 0.55, 0.78) if ngn > 0 else Color(0.82, 0.94, 1.0)
 			ng_btn.add_theme_color_override("font_color", nc)
 			ng_btn.add_theme_color_override("font_pressed_color", nc)
-	var short_names: Array = ["E  ·  GOBLIN GATE", "D  ·  ICE GATE", "C  ·  FIRE GATE", "B  ·  SHADOW GATE", "A  ·  STORM GATE", "S  ·  ECLIPSE GATE", "S+  ·  MONARCH'S TRIAL"]
+	var short_names: Array = ["E GOBLIN", "D ICE", "C FIRE", "B SHADOW", "A STORM", "S ECLIPSE", "S+ TRIAL", "SS CATHEDRAL", "SS FORGE", "SS+ ABYSS", "SSS SPIRE", "SSS+ LABYRINTH", "EX THRONE"]
 	for i in range(gate_btns.size()):
 		var b: Button = gate_btns[i]
 		if i >= main.GATES.size():
@@ -1316,6 +1390,10 @@ func refresh_panels() -> void:
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
+	if story_detail_title != null:
+		_refresh_story()
+	if tower_label != null:
+		_refresh_tower()
 	_refresh_activity()
 	refresh_settings()
 
@@ -1353,8 +1431,11 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_codex")
 	elif name_key == "options":
 		main.bump_event("panel_options")
+	elif name_key == "story":
+		main.bump_event("panel_story")
 
 func _close_panels() -> void:
+	story_scene_active = false
 	var was_gates: bool = panels.has("gates") and (panels["gates"] as Control).visible
 	for k in panels.keys():
 		(panels[k] as Control).visible = false
@@ -1388,6 +1469,138 @@ func hub_say(who: String, role: String, line: String) -> void:
 	hub_say_label.text = "%s  ·  %s\n\"%s\"" % [who, role, line]
 	say_t = 4.4
 	hub_say_label.modulate.a = 1.0
+
+func _refresh_story() -> void:
+	if main == null or story_detail_title == null:
+		return
+	var arr: Array = main.STORY_CAMPAIGN
+	if story_sel < 0 or story_sel >= arr.size():
+		story_sel = 0
+	for i in range(story_ch_btns.size()):
+		var b: Button = story_ch_btns[i]
+		if i >= arr.size():
+			b.visible = false
+			continue
+		b.visible = true
+		var ch: Dictionary = arr[i]
+		var unlocked: bool = main.story_chapter_unlocked(ch)
+		var read: bool = main.story_chapter_read(int(ch["n"]))
+		if unlocked:
+			b.text = "CH %d  %s%s" % [int(ch["n"]), str(ch["title"]), "  [READ]" if read else ""]
+		else:
+			b.text = "CH %d  [LOCKED]" % int(ch["n"])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var sel: bool = i == story_sel
+		_style_btn(b, Color(0.06, 0.11, 0.18, 0.95) if sel else Color(0.045, 0.07, 0.11, 0.95), Color(0.45, 0.85, 1.0, 0.95) if sel else Color(0.3, 0.7, 0.95, 0.25), 2 if sel else 1)
+		b.add_theme_color_override("font_color", GOLD if sel else (TEXT_MAIN if unlocked else Color(0.42, 0.5, 0.58)))
+		b.add_theme_color_override("font_pressed_color", GOLD)
+	var ch2: Dictionary = arr[story_sel]
+	var unlocked2: bool = main.story_chapter_unlocked(ch2)
+	var read2: bool = main.story_chapter_read(int(ch2["n"]))
+	story_detail_title.text = "CHAPTER %d\n%s" % [int(ch2["n"]), str(ch2["title"])]
+	if unlocked2:
+		story_detail_mission.text = "%s  -  MISSION COMPLETE" % str(ch2.get("arc", ""))
+		story_detail_sys.text = str(ch2.get("sys", ""))
+		story_detail_reward.text = "Reward on first read: +%d gold  +%d EXP%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
+	else:
+		story_detail_mission.text = "%s\nMISSION: %s   (%d / %d)" % [str(ch2.get("arc", "")), str(ch2.get("mission", "")), main.story_mission_progress(ch2), int(ch2.get("need", 1))]
+		story_detail_sys.text = "[ SYSTEM ]  Chapter locked. Complete the mission to unlock this scene."
+		story_detail_reward.text = "Reward on unlock: +%d gold  +%d EXP" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
+	story_play_btn.disabled = not unlocked2
+	story_play_btn.text = "READ SCENE" if read2 else ("PLAY SCENE" if unlocked2 else "LOCKED")
+
+func _refresh_tower() -> void:
+	if main == null or tower_label == null:
+		return
+	var fl: int = int(clamp(int(main.save.get("tower_floor", 1)), 1, main.TOWER_MAX))
+	var best: int = int(main.save.get("tower_best", 0))
+	tower_label.text = "NEXT FLOOR: %d  /  %d\nBEST CLEARED: %d" % [fl, main.TOWER_MAX, best]
+	var nm: int = main.tower_next_milestone()
+	var boss_line: String = "  ·  BOSS FLOOR" if fl % 5 == 0 else ""
+	tower_info.text = "Floor %d%s: %d gold, %d EXP on clear.\nEnemies scale +15%% per floor. Boss every 5th floor.\nNext milestone: floor %d  (+%d gold%s).\nCleared floors are saved - if you fall you restart from floor %d.\nEvery 10th floor pays a bonus stat point." % [fl, boss_line, 14 + fl * 6, 8 + fl * 4, nm, 40 + nm * 8, " and +1 stat point" if nm % 10 == 0 else "", fl]
+	tower_enter_btn.text = "ENTER FLOOR %d" % fl
+
+func _on_story_select(i: int) -> void:
+	if menu_shield > 0.0:
+		return
+	story_sel = i
+	_refresh_story()
+
+func _on_story_play() -> void:
+	if main == null:
+		return
+	var arr: Array = main.STORY_CAMPAIGN
+	if story_sel < 0 or story_sel >= arr.size():
+		return
+	var ch: Dictionary = arr[story_sel]
+	if not main.story_chapter_unlocked(ch):
+		toast("LOCKED - " + str(ch.get("mission", "")), Color(1.0, 0.72, 0.45))
+		return
+	story_lines = (ch.get("lines", []) as Array).duplicate(true)
+	if story_lines.is_empty():
+		return
+	story_line_idx = 0
+	story_scene_chapter = int(ch["n"])
+	story_scene_active = true
+	if panels.has("story"):
+		(panels["story"] as Control).visible = false
+	if panels.has("storyscene"):
+		(panels["storyscene"] as Control).visible = true
+		_anim_panel(panels["storyscene"])
+	_refresh_story_scene()
+
+func _refresh_story_scene() -> void:
+	if story_scene_speaker == null or story_lines.is_empty():
+		return
+	if story_line_idx < 0:
+		story_line_idx = 0
+	if story_line_idx >= story_lines.size():
+		story_line_idx = story_lines.size() - 1
+	var ln: Array = story_lines[story_line_idx]
+	var who: String = str(ln[0])
+	var txt: String = str(ln[1])
+	story_scene_speaker.text = who
+	var who_col: Color = GOLD
+	if who == "SYSTEM":
+		who_col = Color(0.5, 0.88, 1.0)
+	elif who == "NARRATOR":
+		who_col = Color(0.66, 0.74, 0.86)
+	story_scene_speaker.add_theme_color_override("font_color", who_col)
+	story_scene_text.text = txt
+	story_scene_prog.text = "%d / %d" % [story_line_idx + 1, story_lines.size()]
+	story_scene_next_btn.text = "CONTINUE" if story_line_idx < story_lines.size() - 1 else "FINISH"
+
+func _on_story_next() -> void:
+	if menu_shield > 0.0 or not story_scene_active:
+		return
+	story_line_idx += 1
+	if story_line_idx >= story_lines.size():
+		story_scene_active = false
+		if main != null:
+			main.finish_story_read(story_scene_chapter)
+		if panels.has("storyscene"):
+			(panels["storyscene"] as Control).visible = false
+		if panels.has("story"):
+			(panels["story"] as Control).visible = true
+			_anim_panel(panels["story"])
+		_refresh_story()
+		return
+	_refresh_story_scene()
+
+func _on_story_close_scene() -> void:
+	story_scene_active = false
+	if panels.has("storyscene"):
+		(panels["storyscene"] as Control).visible = false
+	if panels.has("story"):
+		(panels["story"] as Control).visible = true
+		_anim_panel(panels["story"])
+	_refresh_story()
+
+func _on_tower_enter() -> void:
+	if menu_shield > 0.0 or main == null:
+		return
+	_close_panels()
+	main.start_tower()
 
 func _on_gate_select(i: int) -> void:
 	if menu_shield > 0.0:
@@ -1751,6 +1964,9 @@ func handle_back() -> bool:
 		_on_pause()
 		return true
 	if modal_root != null and modal_root.visible:
+		if story_scene_active:
+			_on_story_close_scene()
+			return true
 		_close_panels()
 		return true
 	return false
