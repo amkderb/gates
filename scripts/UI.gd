@@ -4,6 +4,8 @@ extends CanvasLayer
 const BarScript = preload("res://scripts/Bar.gd")
 const HudCanvasScript = preload("res://scripts/HudCanvas.gd")
 const IconScript = preload("res://scripts/Icon.gd")
+const StoryArtScript = preload("res://scripts/StoryArt.gd")
+const TowerMapScript = preload("res://scripts/TowerMap.gd")
 const Lang = preload("res://scripts/Lang.gd")
 
 const CYAN: Color = Color(0.45, 0.85, 1.0)
@@ -161,6 +163,34 @@ var story_scene_active: bool = false
 var tower_label: Label = null
 var tower_info: Label = null
 var tower_enter_btn: Button = null
+# 3.5: story art, progress, tower map, shadow training
+var story_art = null
+var story_prog_label: Label = null
+var story_prog_bar = null
+var story_reveal: float = 0.0
+var story_scene_done: bool = false
+var story_scene_full: String = ""
+var tower_map = null
+var squad_train_btn: Button = null
+# 3.5: 3D story overlay (letterbox + dialogue + System window + chapter card)
+var story_root: Control = null
+var ov_bar_top: ColorRect = null
+var ov_bar_bot: ColorRect = null
+var ov_panel: Panel = null
+var ov_speaker: Label = null
+var ov_text: Label = null
+var ov_prog: Label = null
+var ov_next_btn: Button = null
+var ov_close_btn: Button = null
+var ov_sys_panel: Panel = null
+var ov_sys_label: Label = null
+var ov_card: Panel = null
+var ov_card_arc: Label = null
+var ov_card_title: Label = null
+var sysmsg_panel: Panel = null
+var sysmsg_label: Label = null
+var sysmsg_root: Control = null
+var ov_chapter_n: int = 0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -172,8 +202,9 @@ func setup(main_ref) -> void:
 	_build_menu()
 	_build_modal()
 	_build_overlays()
+	_build_story_overlay()
 	_build_fade()
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
 	if Lang.is_ar():
 		var th: Theme = Lang.ar_theme()
 		for r in lang_roots:
@@ -465,7 +496,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.4", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.5", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -521,7 +552,7 @@ func _build_modal() -> void:
 
 	# GATES (gate menu overlay: opened by the GATES button, X closes back to the plaza)
 	var p_gates: Panel = _panel_shell("gates", "GATE MENU")
-	var gate_names: Array = ["E GOBLIN", "D ICE", "C FIRE", "B SHADOW", "A STORM", "S ECLIPSE", "S+ TRIAL", "SS CATHEDRAL", "SS FORGE", "SS+ ABYSS", "SSS SPIRE", "SSS+ LABYRINTH", "EX THRONE"]
+	var gate_names: Array = ["E GOBLIN", "D ICE", "C FIRE", "B SHADOW", "A STORM", "S ECLIPSE", "S TRIAL", "SS CATHEDRAL", "SS FORGE", "SSS ABYSS", "SSS SPIRE", "SSS LABYRINTH", "NATIONAL"]
 	var gn: int = main.GATES.size() if main != null else 13
 	for i in range(gn):
 		var nm: String = str(gate_names[i]) if i < gate_names.size() else "GATE %d" % (i + 1)
@@ -617,7 +648,8 @@ func _build_modal() -> void:
 	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(640, 232), Vector2(330, 46), 13, Callable(self, "_on_squad_up"))
 	squad_evo_btn = _mk_button(p_sh, "EVOLVE", Vector2(640, 284), Vector2(330, 46), 13, Callable(self, "_on_squad_evolve"), Color(0.16, 0.12, 0.04, 0.95))
 	squad_evo_btn.add_theme_color_override("font_color", GOLD)
-	squad_help_label = _mk_label(p_sh, "", Vector2(640, 344), Vector2(330, 180), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_train_btn = _mk_button(p_sh, "TRAIN SHADOWS", Vector2(640, 336), Vector2(330, 46), 13, Callable(self, "_on_squad_train"), Color(0.05, 0.16, 0.22, 0.95))
+	squad_help_label = _mk_label(p_sh, "", Vector2(640, 392), Vector2(330, 150), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(squad_help_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(squad_help_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -721,7 +753,8 @@ func _build_modal() -> void:
 
 	# STORY CAMPAIGN (manhwa chapters: mission -> scene -> reward)
 	var p_story: Panel = _panel_shell("story", "STORY CAMPAIGN")
-	_mk_label(p_story, "Solo Leveling, the manhwa route: clear the mission, read the scene, claim the reward.", Vector2(28, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_story, "Solo Leveling, the manhwa route: clear the mission, read the scene, claim the reward.", Vector2(28, 62), Vector2(560, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	story_prog_label = _mk_label(p_story, "", Vector2(600, 62), Vector2(360, 18), 10, CYAN, HORIZONTAL_ALIGNMENT_RIGHT)
 	var ssc: ScrollContainer = ScrollContainer.new()
 	ssc.position = Vector2(22, 86)
 	ssc.size = Vector2(366, 452)
@@ -747,29 +780,43 @@ func _build_modal() -> void:
 	(story_detail_sys as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(story_detail_sys as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	story_detail_reward = _mk_label(p_story, "", Vector2(404, 382), Vector2(568, 26), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	story_play_btn = _mk_button(p_story, "PLAY SCENE", Vector2(404, 418), Vector2(568, 70), 20, Callable(self, "_on_story_play"), Color(0.05, 0.24, 0.36, 0.96))
-	_mk_label(p_story, "The manhwa's story, not the anime's: the weakest hunter, the double dungeon, the System, the Job Change, the red gate, Jeju Island and the Ant King, then the Monarchs' war.", Vector2(404, 496), Vector2(568, 46), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	story_play_btn = _mk_button(p_story, "PLAY SCENE", Vector2(404, 414), Vector2(568, 66), 20, Callable(self, "_on_story_play"), Color(0.05, 0.24, 0.36, 0.96))
+	story_prog_bar = _mk_bar(p_story, Vector2(404, 490), Vector2(568, 8), Color(0.45, 0.85, 1.0))
+	_mk_label(p_story, "The manhwa's story, not the anime's: the weakest hunter, the double dungeon, the System, the Job Change, the red gate, Jeju Island and the Ant King, then the Monarchs' war.", Vector2(404, 502), Vector2(568, 42), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
-	# STORY SCENE READER
+	# STORY SCENE READER (3.5: scene art panel, typewriter text, chapter complete card)
 	var p_scene: Panel = _panel_shell("storyscene", "STORY")
-	story_scene_prog = _mk_label(p_scene, "", Vector2(740, 14), Vector2(186, 36), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT)
-	var scene_box: Panel = _mk_panel(p_scene, Vector2(40, 84), Vector2(920, 312), 0.6, Color(0.4, 0.82, 1.0, 0.5))
-	story_scene_speaker = _mk_label(scene_box, "", Vector2(24, 14), Vector2(872, 30), 17, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	story_scene_text = _mk_label(scene_box, "", Vector2(24, 54), Vector2(872, 240), 16, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	story_scene_prog = _mk_label(p_scene, "", Vector2(620, 14), Vector2(306, 36), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT)
+	story_art = Control.new()
+	story_art.set_script(StoryArtScript)
+	story_art.position = Vector2(32, 86)
+	story_art.size = Vector2(300, 316)
+	p_scene.add_child(story_art)
+	p_scene.move_child(story_art, 0)
+	var scene_box: Panel = _mk_panel(p_scene, Vector2(350, 86), Vector2(610, 316), 0.55, Color(0.4, 0.82, 1.0, 0.5))
+	story_scene_speaker = _mk_label(scene_box, "", Vector2(22, 12), Vector2(566, 30), 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	story_scene_text = _mk_label(scene_box, "", Vector2(22, 50), Vector2(566, 252), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(story_scene_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(story_scene_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	story_scene_next_btn = _mk_button(p_scene, "NEXT", Vector2(340, 434), Vector2(320, 76), 23, Callable(self, "_on_story_next"), Color(0.05, 0.24, 0.36, 0.96))
-	_mk_button(p_scene, "CLOSE", Vector2(760, 448), Vector2(200, 48), 14, Callable(self, "_on_story_close_scene"))
+	story_scene_next_btn = _mk_button(p_scene, "NEXT", Vector2(340, 434), Vector2(320, 76), 23, Callable(self, "_on_overlay_next"), Color(0.05, 0.24, 0.36, 0.96))
+	_mk_button(p_scene, "CLOSE", Vector2(760, 448), Vector2(200, 48), 14, Callable(self, "_on_overlay_close"))
+	_mk_label(p_scene, "Tap CONTINUE to reveal the line, then again to move on.", Vector2(34, 424), Vector2(290, 88), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
-	# TRIAL TOWER
+	# TRIAL TOWER (3.5: 50-floor map grid)
 	var p_tw: Panel = _panel_shell("tower", "TRIAL TOWER")
 	_mk_label(p_tw, "50 floors. Climb as far as you can, fall, come back stronger. Every floor is a checkpoint, every 5th a boss.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	tower_label = _mk_label(p_tw, "", Vector2(40, 96), Vector2(920, 116), 25, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	tower_label = _mk_label(p_tw, "", Vector2(40, 86), Vector2(920, 66), 21, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
 	(tower_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	tower_info = _mk_label(p_tw, "", Vector2(40, 228), Vector2(920, 226), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	tower_map = Control.new()
+	tower_map.set_script(TowerMapScript)
+	tower_map.position = Vector2(44, 158)
+	tower_map.size = Vector2(912, 182)
+	p_tw.add_child(tower_map)
+	_mk_label(p_tw, "Cyan = cleared   ·   Gold = current floor   ·   Purple + diamond = boss floor (every 5th)   ·   Dark = locked", Vector2(44, 346), Vector2(912, 16), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	tower_info = _mk_label(p_tw, "", Vector2(40, 370), Vector2(920, 98), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(tower_info as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(tower_info as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tower_enter_btn = _mk_button(p_tw, "ENTER TOWER", Vector2(340, 470), Vector2(320, 72), 22, Callable(self, "_on_tower_enter"), Color(0.05, 0.24, 0.36, 0.96))
+	tower_enter_btn = _mk_button(p_tw, "ENTER TOWER", Vector2(340, 478), Vector2(320, 66), 22, Callable(self, "_on_tower_enter"), Color(0.05, 0.24, 0.36, 0.96))
 
 	# CREDITS
 	var p_cr: Panel = _panel_shell("credits", "CREDITS")
@@ -820,7 +867,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v3.0 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v3.5 - changes save the moment you tap them.")
 	return w
 
 # ---------------- OVERLAYS ----------------
@@ -985,6 +1032,12 @@ func _on_ending_continue() -> void:
 # ---------------- SCREEN SWITCHES ----------------
 
 func show_menu() -> void:
+	if story_root != null:
+		story_root.visible = false
+	if sysmsg_panel != null:
+		sysmsg_panel.visible = false
+	story_scene_active = false
+	story_scene_done = false
 	hud_root.visible = false
 	vig_layer.visible = false
 	bg_layer.visible = true
@@ -1044,7 +1097,7 @@ func refresh_menu() -> void:
 	if main == null:
 		return
 	var s: Dictionary = main.save
-	rank_btn.text = Lang.t("RANK %s" % main.rank_letter())
+	rank_btn.text = Lang.t("RANK %s" % main.rank_display())
 	level_menu_label.text = Lang.t("LEVEL %d" % int(s["level"]))
 	menu_xp_bar.set_values(float(s["xp"]), float(main.xp_needed(int(s["level"]))), "")
 	menu_gold_label.text = Lang.t("GOLD %d" % int(s["gold"]))
@@ -1081,7 +1134,7 @@ func refresh_menu() -> void:
 			var nc: Color = Color(1.0, 0.55, 0.78) if ngn > 0 else Color(0.82, 0.94, 1.0)
 			ng_btn.add_theme_color_override("font_color", nc)
 			ng_btn.add_theme_color_override("font_pressed_color", nc)
-	var short_names: Array = ["E GOBLIN", "D ICE", "C FIRE", "B SHADOW", "A STORM", "S ECLIPSE", "S+ TRIAL", "SS CATHEDRAL", "SS FORGE", "SS+ ABYSS", "SSS SPIRE", "SSS+ LABYRINTH", "EX THRONE"]
+	var short_names: Array = ["E GOBLIN", "D ICE", "C FIRE", "B SHADOW", "A STORM", "S ECLIPSE", "S TRIAL", "SS CATHEDRAL", "SS FORGE", "SSS ABYSS", "SSS SPIRE", "SSS LABYRINTH", "NATIONAL"]
 	for i in range(gate_btns.size()):
 		var b: Button = gate_btns[i]
 		if i >= main.GATES.size():
@@ -1110,6 +1163,7 @@ func refresh_menu() -> void:
 	var g: Dictionary = main.GATES[main.selected_gate]
 	var acc2: Color = g["accent"]
 	gate_detail_rank.text = Lang.t(str(g["rank"]))
+	gate_detail_rank.add_theme_font_size_override("font_size", 36 if str(g["rank"]).length() >= 4 else 76)
 	gate_detail_rank.add_theme_color_override("font_color", acc2)
 	gate_detail_name.text = Lang.t(str(g["name"]))
 	gate_detail_boss.text = Lang.t("Boss: %s" % str(g["boss"]))
@@ -1279,6 +1333,9 @@ func refresh_panels() -> void:
 		var ssel: int = squad_sel if (arr.size() > 0 and squad_sel < arr.size()) else -1
 		squad_evo_btn.text = Lang.t(main.evolve_btn_text(ssel))
 		squad_evo_btn.disabled = ssel < 0 or not main.can_evolve(ssel)
+	if squad_train_btn != null:
+		squad_train_btn.text = Lang.t(main.shadow_train_btn_text())
+		squad_train_btn.disabled = main.shadow_train_lv() >= 10 or int(s["gold"]) < main.shadow_train_cost()
 	for k in skill_btns.keys():
 		var sid: String = str(k)
 		var b: Button = skill_btns[sid]
@@ -1470,12 +1527,28 @@ func hub_say(who: String, role: String, line: String) -> void:
 	say_t = 4.4
 	hub_say_label.modulate.a = 1.0
 
+func _story_speaker_color(who: String) -> Color:
+	if who == "SYSTEM":
+		return Color(0.5, 0.88, 1.0)
+	if who == "NARRATOR":
+		return Color(0.66, 0.74, 0.86)
+	if who == "JINWOO":
+		return Color(0.8, 0.62, 1.0)
+	return GOLD
+
 func _refresh_story() -> void:
 	if main == null or story_detail_title == null:
 		return
 	var arr: Array = main.STORY_CAMPAIGN
 	if story_sel < 0 or story_sel >= arr.size():
 		story_sel = 0
+	var total_n: int = arr.size()
+	var next_unread: int = -1
+	for ni in range(total_n):
+		var chn: Dictionary = arr[ni]
+		if main.story_chapter_unlocked(chn) and not main.story_chapter_read(int(chn["n"])):
+			next_unread = ni
+			break
 	for i in range(story_ch_btns.size()):
 		var b: Button = story_ch_btns[i]
 		if i >= arr.size():
@@ -1486,12 +1559,13 @@ func _refresh_story() -> void:
 		var unlocked: bool = main.story_chapter_unlocked(ch)
 		var read: bool = main.story_chapter_read(int(ch["n"]))
 		if unlocked:
-			b.text = "CH %d  %s%s" % [int(ch["n"]), str(ch["title"]), "  [READ]" if read else ""]
+			b.text = "CH %d  %s%s%s" % [int(ch["n"]), str(ch["title"]), "  [READ]" if read else "", "  [NEW]" if i == next_unread else ""]
 		else:
 			b.text = "CH %d  [LOCKED]" % int(ch["n"])
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var sel: bool = i == story_sel
-		_style_btn(b, Color(0.06, 0.11, 0.18, 0.95) if sel else Color(0.045, 0.07, 0.11, 0.95), Color(0.45, 0.85, 1.0, 0.95) if sel else Color(0.3, 0.7, 0.95, 0.25), 2 if sel else 1)
+		var bd: Color = Color(1.0, 0.84, 0.45, 0.95) if sel else (Color(0.45, 0.85, 1.0, 0.7) if i == next_unread else Color(0.3, 0.7, 0.95, 0.25))
+		_style_btn(b, Color(0.06, 0.11, 0.18, 0.95) if sel else Color(0.045, 0.07, 0.11, 0.95), bd, 2 if sel else 1)
 		b.add_theme_color_override("font_color", GOLD if sel else (TEXT_MAIN if unlocked else Color(0.42, 0.5, 0.58)))
 		b.add_theme_color_override("font_pressed_color", GOLD)
 	var ch2: Dictionary = arr[story_sel]
@@ -1503,22 +1577,45 @@ func _refresh_story() -> void:
 		story_detail_sys.text = str(ch2.get("sys", ""))
 		story_detail_reward.text = "Reward on first read: +%d gold  +%d EXP%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
 	else:
-		story_detail_mission.text = "%s\nMISSION: %s   (%d / %d)" % [str(ch2.get("arc", "")), str(ch2.get("mission", "")), main.story_mission_progress(ch2), int(ch2.get("need", 1))]
+		story_detail_mission.text = "%s\nMISSION: %s   (%d / %d)" % [str(ch2.get("arc", "")), str(ch2.get("mission", "")), main.story_mission_progress(ch2), main.story_mission_need(ch2)]
 		story_detail_sys.text = "[ SYSTEM ]  Chapter locked. Complete the mission to unlock this scene."
 		story_detail_reward.text = "Reward on unlock: +%d gold  +%d EXP" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
 	story_play_btn.disabled = not unlocked2
 	story_play_btn.text = "READ SCENE" if read2 else ("PLAY SCENE" if unlocked2 else "LOCKED")
+	if story_prog_label != null:
+		var rd_n: int = main.story_read_count()
+		story_prog_label.text = Lang.t("READ %d / %d" % [rd_n, total_n])
+		if story_prog_bar != null:
+			story_prog_bar.set_values(float(rd_n), float(max(total_n, 1)), "")
 
 func _refresh_tower() -> void:
 	if main == null or tower_label == null:
 		return
 	var fl: int = int(clamp(int(main.save.get("tower_floor", 1)), 1, main.TOWER_MAX))
 	var best: int = int(main.save.get("tower_best", 0))
-	tower_label.text = "NEXT FLOOR: %d  /  %d\nBEST CLEARED: %d" % [fl, main.TOWER_MAX, best]
+	var done: bool = bool(main.save.get("tower_cleared", false))
+	if tower_map != null:
+		tower_map.call("set_state", fl, best, main.TOWER_MAX, done)
+	if done:
+		tower_label.text = "TOWER CONQUERED  -  50 / 50\nBEST CLEARED: %d" % best
+	else:
+		tower_label.text = "NEXT FLOOR: %d  /  %d\nBEST CLEARED: %d" % [fl, main.TOWER_MAX, best]
 	var nm: int = main.tower_next_milestone()
-	var boss_line: String = "  ·  BOSS FLOOR" if fl % 5 == 0 else ""
-	tower_info.text = "Floor %d%s: %d gold, %d EXP on clear.\nEnemies scale +15%% per floor. Boss every 5th floor.\nNext milestone: floor %d  (+%d gold%s).\nCleared floors are saved - if you fall you restart from floor %d.\nEvery 10th floor pays a bonus stat point." % [fl, boss_line, 14 + fl * 6, 8 + fl * 4, nm, 40 + nm * 8, " and +1 stat point" if nm % 10 == 0 else "", fl]
-	tower_enter_btn.text = "ENTER FLOOR %d" % fl
+	var tb: Dictionary = main.tower_boss_for(fl)
+	var boss_txt: String = "none on this floor"
+	if not tb.is_empty():
+		boss_txt = str(tb["name"])
+	var next_boss: int = int((int(fl / 5) + 1) * 5)
+	var nb_line: String = ""
+	if next_boss <= main.TOWER_MAX:
+		var nb: Dictionary = main.tower_boss_for(next_boss)
+		if not nb.is_empty():
+			nb_line = "  Next boss: floor %d - %s." % [next_boss, str(nb["name"])]
+	var ms_line: String = "  All milestones claimed."
+	if nm <= main.TOWER_MAX:
+		ms_line = "  Next milestone: floor %d (+%d gold%s)." % [nm, 80 + nm * 18, " and +1 stat point" if nm % 10 == 0 else ""]
+	tower_info.text = "Floor %d: %d gold, %d EXP on clear.  This floor's boss: %s.%s\nEnemies scale +11%% per floor. Boss every 5th floor - all 10 bosses wait in the tower, and the Absolute Being guards floor 50.%s\nCleared floors are saved - if you fall you restart from floor %d." % [fl, 25 + fl * 10, 12 + fl * 9, boss_txt, nb_line, ms_line, fl]
+	tower_enter_btn.text = "REPLAY FLOOR 50" if done else "ENTER FLOOR %d" % fl
 
 func _on_story_select(i: int) -> void:
 	if menu_shield > 0.0:
@@ -1529,28 +1626,151 @@ func _on_story_select(i: int) -> void:
 func _on_story_play() -> void:
 	if main == null:
 		return
-	var arr: Array = main.STORY_CAMPAIGN
-	if story_sel < 0 or story_sel >= arr.size():
+	_play_story_index(story_sel)
+
+func _play_story_index(i: int) -> void:
+	if main == null:
 		return
-	var ch: Dictionary = arr[story_sel]
+	var arr: Array = main.STORY_CAMPAIGN
+	if i < 0 or i >= arr.size():
+		return
+	var ch: Dictionary = arr[i]
 	if not main.story_chapter_unlocked(ch):
 		toast("LOCKED - " + str(ch.get("mission", "")), Color(1.0, 0.72, 0.45))
 		return
-	story_lines = (ch.get("lines", []) as Array).duplicate(true)
-	if story_lines.is_empty():
-		return
-	story_line_idx = 0
-	story_scene_chapter = int(ch["n"])
-	story_scene_active = true
-	if panels.has("story"):
-		(panels["story"] as Control).visible = false
-	if panels.has("storyscene"):
-		(panels["storyscene"] as Control).visible = true
-		_anim_panel(panels["storyscene"])
-	_refresh_story_scene()
+	story_sel = i
+	_close_panels()
+	_start_story_chapter(i)
 
-func _refresh_story_scene() -> void:
-	if story_scene_speaker == null or story_lines.is_empty():
+func _start_story_chapter(i: int) -> void:
+	if fade_rect != null:
+		var cur: float = fade_rect.color.a
+		var tw: Tween = fade_rect.create_tween()
+		tw.tween_property(fade_rect, "color:a", 1.0, 0.0 if cur > 0.5 else 0.2)
+		tw.tween_callback(Callable(self, "_start_story_chapter_mid").bind(i))
+	else:
+		_start_story_chapter_mid(i)
+
+func _start_story_chapter_mid(i: int) -> void:
+	if main != null:
+		main.story_stage_open(i)
+	show_story_overlay(i)
+	if fade_rect != null:
+		var tw2: Tween = fade_rect.create_tween()
+		tw2.tween_property(fade_rect, "color:a", 0.0, 0.45)
+
+func _build_story_overlay() -> void:
+	story_root = _mk_root(self)
+	story_root.visible = false
+	story_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov_bar_top = ColorRect.new()
+	ov_bar_top.position = Vector2(0, 0)
+	ov_bar_top.size = Vector2(1280, 64)
+	ov_bar_top.color = Color(0.0, 0.0, 0.0, 0.92)
+	ov_bar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_root.add_child(ov_bar_top)
+	ov_bar_bot = ColorRect.new()
+	ov_bar_bot.position = Vector2(0, 720)
+	ov_bar_bot.size = Vector2(1280, 0)
+	ov_bar_bot.color = Color(0.0, 0.0, 0.0, 0.92)
+	ov_bar_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_root.add_child(ov_bar_bot)
+	ov_panel = _mk_panel(story_root, Vector2(80, 516), Vector2(1120, 190), 0.86, Color(0.4, 0.82, 1.0, 0.55))
+	ov_speaker = _mk_label(ov_panel, "", Vector2(24, 10), Vector2(700, 28), 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	ov_text = _mk_label(ov_panel, "", Vector2(24, 44), Vector2(800, 130), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(ov_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(ov_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ov_prog = _mk_label(story_root, "", Vector2(930, 72), Vector2(300, 24), 12, Color(0.82, 0.94, 1.0, 0.9), HORIZONTAL_ALIGNMENT_RIGHT)
+	ov_next_btn = _mk_button(story_root, "CONTINUE", Vector2(890, 578), Vector2(280, 84), 22, Callable(self, "_on_overlay_next"), Color(0.05, 0.24, 0.36, 0.96))
+	ov_close_btn = _mk_button(story_root, "END SCENE", Vector2(1040, 16), Vector2(210, 40), 12, Callable(self, "_on_overlay_close"))
+	ov_sys_panel = _mk_panel(story_root, Vector2(340, 116), Vector2(600, 150), 0.8, Color(0.45, 0.85, 1.0, 0.85))
+	ov_sys_label = _mk_label(ov_sys_panel, "", Vector2(20, 14), Vector2(560, 122), 15, Color(0.72, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	(ov_sys_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(ov_sys_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ov_sys_panel.visible = false
+	ov_card = _mk_panel(story_root, Vector2(220, 200), Vector2(840, 220), 0.84, Color(0.4, 0.82, 1.0, 0.7))
+	ov_card_arc = _mk_label(ov_card, "", Vector2(20, 26), Vector2(800, 30), 15, CYAN, HORIZONTAL_ALIGNMENT_CENTER)
+	ov_card_title = _mk_label(ov_card, "", Vector2(20, 66), Vector2(800, 120), 34, Color(0.86, 0.96, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	(ov_card_title as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ov_card.visible = false
+	# System message banner used by story beats and boss finishers (works in gate and story)
+	sysmsg_root = _mk_root(self)
+	sysmsg_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sysmsg_panel = _mk_panel(sysmsg_root, Vector2(360, 96), Vector2(560, 104), 0.88, Color(0.45, 0.85, 1.0, 0.9))
+	sysmsg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sysmsg_label = _mk_label(sysmsg_panel, "", Vector2(16, 10), Vector2(528, 84), 18, Color(0.8, 0.96, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	(sysmsg_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sysmsg_panel.visible = false
+
+func show_system_message(txt: String, dur: float = 1.8) -> void:
+	if sysmsg_panel == null:
+		return
+	sysmsg_label.text = Lang.t(txt)
+	sysmsg_panel.visible = true
+	sysmsg_panel.modulate.a = 0.0
+	sysmsg_panel.scale = Vector2(0.94, 0.94)
+	sysmsg_panel.pivot_offset = Vector2(280, 52)
+	if sysmsg_panel.has_meta("tw"):
+		var old: Variant = sysmsg_panel.get_meta("tw")
+		if old != null and old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
+	var tw: Tween = sysmsg_panel.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(sysmsg_panel, "modulate:a", 1.0, 0.16)
+	tw.tween_property(sysmsg_panel, "scale", Vector2(1.0, 1.0), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(max(dur - 0.5, 0.2))
+	tw.chain().tween_property(sysmsg_panel, "modulate:a", 0.0, 0.22)
+	tw.chain().tween_callback(Callable(self, "_hide_sysmsg"))
+	sysmsg_panel.set_meta("tw", tw)
+
+func _hide_sysmsg() -> void:
+	if sysmsg_panel != null:
+		sysmsg_panel.visible = false
+
+func show_story_overlay(ch_idx: int) -> void:
+	if main == null:
+		return
+	var arr: Array = main.STORY_CAMPAIGN
+	if ch_idx < 0 or ch_idx >= arr.size():
+		return
+	var ch: Dictionary = arr[ch_idx]
+	story_sel = ch_idx
+	ov_chapter_n = int(ch["n"])
+	story_scene_chapter = ov_chapter_n
+	story_lines = (ch.get("lines", []) as Array).duplicate(true)
+	story_line_idx = 0
+	story_scene_done = false
+	story_scene_active = true
+	story_reveal = 0.0
+	ov_bar_top.size.y = 0.0
+	ov_bar_bot.size.y = 0.0
+	ov_bar_bot.position.y = 720.0
+	story_root.visible = true
+	ov_sys_panel.visible = false
+	ov_next_btn.visible = true
+	var tw: Tween = story_root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ov_bar_top, "size:y", 64.0, 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ov_bar_bot, "size:y", 64.0, 0.35).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ov_bar_bot, "position:y", 656.0, 0.35).set_ease(Tween.EASE_OUT)
+	# animated chapter title card (soft fade in / hold / fade out, no flash)
+	ov_card_arc.text = Lang.t(str(ch.get("arc", "")))
+	ov_card_title.text = "CHAPTER %d\n%s" % [ov_chapter_n, str(ch["title"])]
+	ov_card.visible = true
+	ov_card.modulate.a = 0.0
+	var ctw: Tween = ov_card.create_tween()
+	ctw.tween_property(ov_card, "modulate:a", 1.0, 0.3)
+	ctw.tween_interval(1.1)
+	ctw.tween_property(ov_card, "modulate:a", 0.0, 0.4)
+	ctw.tween_callback(Callable(self, "_hide_ov_card"))
+	_refresh_story_line()
+
+func _hide_ov_card() -> void:
+	if ov_card != null:
+		ov_card.visible = false
+
+func _refresh_story_line() -> void:
+	if story_lines.is_empty():
 		return
 	if story_line_idx < 0:
 		story_line_idx = 0
@@ -1559,42 +1779,86 @@ func _refresh_story_scene() -> void:
 	var ln: Array = story_lines[story_line_idx]
 	var who: String = str(ln[0])
 	var txt: String = str(ln[1])
-	story_scene_speaker.text = who
-	var who_col: Color = GOLD
-	if who == "SYSTEM":
-		who_col = Color(0.5, 0.88, 1.0)
-	elif who == "NARRATOR":
-		who_col = Color(0.66, 0.74, 0.86)
-	story_scene_speaker.add_theme_color_override("font_color", who_col)
-	story_scene_text.text = txt
-	story_scene_prog.text = "%d / %d" % [story_line_idx + 1, story_lines.size()]
-	story_scene_next_btn.text = "CONTINUE" if story_line_idx < story_lines.size() - 1 else "FINISH"
+	story_scene_done = false
+	story_scene_full = txt
+	story_reveal = 0.0
+	ov_speaker.text = who
+	ov_speaker.add_theme_color_override("font_color", _story_speaker_color(who))
+	ov_text.text = ""
+	ov_prog.text = "CH %d  -  %d / %d" % [story_scene_chapter, story_line_idx + 1, story_lines.size()]
+	ov_next_btn.text = "CONTINUE" if story_line_idx < story_lines.size() - 1 else "FINISH"
+	var is_sys: bool = who == "SYSTEM"
+	ov_sys_panel.visible = is_sys
+	if is_sys:
+		ov_sys_label.text = "[ SYSTEM ]"
+		ov_sys_panel.modulate.a = 0.0
+		var stw: Tween = ov_sys_panel.create_tween()
+		stw.tween_property(ov_sys_panel, "modulate:a", 1.0, 0.2)
+	if main != null:
+		main.story_stage_line(who, story_line_idx, story_lines.size())
 
-func _on_story_next() -> void:
+func _on_overlay_next() -> void:
 	if menu_shield > 0.0 or not story_scene_active:
+		return
+	if story_scene_done:
+		var arr: Array = main.STORY_CAMPAIGN if main != null else []
+		var next_i: int = story_sel + 1
+		if next_i < arr.size() and main != null and main.story_chapter_unlocked(arr[next_i]):
+			_start_story_chapter(next_i)
+		else:
+			_on_overlay_close()
+		return
+	if story_reveal < float(story_scene_full.length()) - 0.5:
+		story_reveal = float(story_scene_full.length())
+		var is_sys_line: bool = str((story_lines[story_line_idx] as Array)[0]) == "SYSTEM"
+		if is_sys_line:
+			ov_sys_label.text = "[ SYSTEM ]\n" + story_scene_full
+		else:
+			ov_text.text = story_scene_full
 		return
 	story_line_idx += 1
 	if story_line_idx >= story_lines.size():
-		story_scene_active = false
-		if main != null:
-			main.finish_story_read(story_scene_chapter)
-		if panels.has("storyscene"):
-			(panels["storyscene"] as Control).visible = false
-		if panels.has("story"):
-			(panels["story"] as Control).visible = true
-			_anim_panel(panels["story"])
-		_refresh_story()
+		_finish_story_scene()
 		return
-	_refresh_story_scene()
+	_refresh_story_line()
 
-func _on_story_close_scene() -> void:
-	story_scene_active = false
-	if panels.has("storyscene"):
-		(panels["storyscene"] as Control).visible = false
-	if panels.has("story"):
-		(panels["story"] as Control).visible = true
-		_anim_panel(panels["story"])
+func _finish_story_scene() -> void:
+	story_scene_done = true
+	story_scene_active = true
+	var newly: bool = false
+	if main != null:
+		newly = main.finish_story_read(story_scene_chapter)
+	var ch: Dictionary = main.story_chapter_by_n(story_scene_chapter) if main != null else {}
+	var g: int = int(ch.get("gold", 0))
+	var x: int = int(ch.get("xp", 0))
+	ov_sys_panel.visible = false
+	ov_speaker.text = "CHAPTER %d COMPLETE" % story_scene_chapter
+	ov_speaker.add_theme_color_override("font_color", GOLD)
+	story_scene_full = "%s\n\nReward: +%d gold  +%d EXP%s\n\nThe next chapter opens when your hunter rank and the last chapter allow it." % [str(ch.get("title", "")), g, x, "" if newly else "   (already claimed)"]
+	ov_text.text = story_scene_full
+	story_reveal = float(story_scene_full.length())
+	ov_prog.text = "CH %d  -  DONE" % story_scene_chapter
+	var nxt_ok: bool = false
+	if main != null:
+		var arr: Array = main.STORY_CAMPAIGN
+		var ni: int = story_sel + 1
+		if ni < arr.size() and main.story_chapter_unlocked(arr[ni]):
+			nxt_ok = true
+	ov_next_btn.text = "NEXT CHAPTER" if nxt_ok else "BACK TO CHAPTERS"
+	if main != null:
+		main.story_stage_line("NARRATOR", -1, 0)
 	_refresh_story()
+
+func _on_overlay_close() -> void:
+	story_scene_active = false
+	story_scene_done = false
+	if story_root != null:
+		story_root.visible = false
+	if ov_sys_panel != null:
+		ov_sys_panel.visible = false
+	if main != null:
+		main.story_stage_close()
+		_open_panel("story")
 
 func _on_tower_enter() -> void:
 	if menu_shield > 0.0 or main == null:
@@ -1740,6 +2004,13 @@ func _on_squad_evolve() -> void:
 		refresh_panels()
 		refresh_menu()
 
+func _on_squad_train() -> void:
+	if main == null:
+		return
+	if main.upgrade_shadow_train():
+		refresh_panels()
+		refresh_menu()
+
 func _on_challenge(kind: String) -> void:
 	if menu_shield > 0.0:
 		return
@@ -1778,8 +2049,18 @@ func _on_quest_claim() -> void:
 		refresh_panels()
 
 func show_rankup(from_r: String, to_r: String) -> void:
-	rankup_letter_label.text = to_r
-	rankup_sub_label.text = "%s  ->  %s" % [from_r, to_r]
+	var disp_to: String = main.rank_display(to_r) if main != null else to_r
+	var disp_from: String = main.rank_display(from_r) if main != null else from_r
+	rankup_letter_label.text = disp_to
+	var fsz: int = 150
+	if disp_to.length() > 14:
+		fsz = 52
+	elif disp_to.length() > 9:
+		fsz = 66
+	elif disp_to.length() > 4:
+		fsz = 100
+	rankup_letter_label.add_theme_font_size_override("font_size", fsz)
+	rankup_sub_label.text = "%s  ->  %s" % [disp_from, disp_to]
 	rankup_root.visible = true
 	rankup_active = true
 	rankup_timer = 3.0
@@ -1963,10 +2244,10 @@ func handle_back() -> bool:
 			return true
 		_on_pause()
 		return true
+	if story_root != null and story_root.visible and story_scene_active:
+		_on_overlay_close()
+		return true
 	if modal_root != null and modal_root.visible:
-		if story_scene_active:
-			_on_story_close_scene()
-			return true
 		_close_panels()
 		return true
 	return false
@@ -2030,6 +2311,16 @@ func _process(delta: float) -> void:
 	if banner_t > 0.0:
 		banner_t -= delta
 		wave_label.modulate.a = clamp(banner_t / 0.5, 0.0, 1.0)
+	if story_scene_active and not story_scene_done and story_scene_full != "" and story_root != null and story_root.visible:
+		if story_reveal < float(story_scene_full.length()):
+			story_reveal = min(float(story_scene_full.length()), story_reveal + delta * 58.0)
+			var part: String = story_scene_full.substr(0, int(floor(story_reveal)))
+			var is_sys_line: bool = story_line_idx >= 0 and story_line_idx < story_lines.size() and str((story_lines[story_line_idx] as Array)[0]) == "SYSTEM"
+			if is_sys_line:
+				if ov_sys_label != null:
+					ov_sys_label.text = "[ SYSTEM ]\n" + part
+			elif ov_text != null:
+				ov_text.text = part
 	if say_t > 0.0:
 		say_t -= delta
 		if hub_say_label != null and menu_root != null and menu_root.visible:
@@ -2048,7 +2339,7 @@ func _process(delta: float) -> void:
 		hp_bar.set_values(p.hp, p.max_hp, Lang.t("HP %d / %d" % [int(ceil(p.hp)), int(ceil(p.max_hp))]))
 		var lv: int = int(main.save["level"])
 		xp_bar.set_values(float(main.save["xp"]), float(main.xp_needed(lv)), "")
-		level_label.text = Lang.t("LV %d  ·  RANK %s  ·  SP %d" % [lv, main.rank_letter(), int(main.save["stat_points"])])
+		level_label.text = Lang.t("LV %d  ·  RANK %s  ·  SP %d" % [lv, main.rank_display(), int(main.save["stat_points"])])
 		gold_label.text = Lang.t("GOLD %d" % int(main.save["gold"]))
 		var gname: String = Lang.t(str(main.gate.get("name", "")))
 		if main.ng_plus() > 0:

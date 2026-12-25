@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "3.4"
+const VERSION := "3.5"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -37,7 +37,7 @@ static func default_data() -> Dictionary:
 		"agi": 5,
 		"vit": 5,
 		"int": 5,
-		"clears": [0, 0, 0, 0, 0, 0, 0],
+		"clears": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 		"bosses": 0,
 		"gear": {"weapon": {}, "armor": {}, "accessory": {}},
 		"inventory": [],
@@ -45,6 +45,7 @@ static func default_data() -> Dictionary:
 		"skill_lv": {},
 		"skill_seen": {},
 		"squad_lv": 0,
+		"shadow_train": 0,
 		"rank_seen": "E",
 		"achievements": {},
 		"streak": 0,
@@ -65,6 +66,7 @@ static func default_data() -> Dictionary:
 		"tower_floor": 1,
 		"tower_best": 0,
 		"tower_claimed": 0,
+		"tower_cleared": false,
 		"story_read": {},
 		"story_claimed": {},
 		"tut_done": false,

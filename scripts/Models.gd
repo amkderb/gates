@@ -288,7 +288,7 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 		"height": 1.85
 	}
 
-static func build_hunter(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionary:
+static func build_hunter(glow_col: Color = Color(0.35, 0.9, 1.0), weapon_kind: String = "worn") -> Dictionary:
 	var d: Dictionary = _humanoid(Color(0.72, 0.62, 0.54), Color(0.1, 0.13, 0.2), glow_col, Color(0.06, 0.08, 0.14), 2.2, true)
 	var hips: Node3D = d["hips"]
 	var head: Node3D = d["head"]
@@ -318,11 +318,92 @@ static func build_hunter(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionary:
 	if d.has("leg_l") and d.has("leg_r"):
 		add_box(d["leg_l"], Vector3(0.22, 0.14, 0.26), m_armor, Vector3(0, -0.34, 0.02))
 		add_box(d["leg_r"], Vector3(0.22, 0.14, 0.26), m_armor, Vector3(0, -0.34, 0.02))
-	# longer blade with a bright tip
-	var weapon: Node3D = d["weapon"]
-	add_box(weapon, Vector3(0.05, 0.05, 0.34), m_glow, Vector3(0, 0, 1.16))
-	weapon.scale = Vector3(1.08, 1.08, 1.15)
+	# 3.5: the hunter carries the dagger of his current gear tier
+	build_weapon_visual(d["weapon"], weapon_kind, mats[4], m_glow, m_dark, m_gold)
 	return d
+
+# 3.5: manhwa-faithful weapon shapes (original primitives, no copied assets).
+static func build_weapon_visual(parent: Node3D, kind: String, m_blade: StandardMaterial3D, m_glow: StandardMaterial3D, m_dark: StandardMaterial3D, m_gold: StandardMaterial3D) -> void:
+	if parent == null:
+		return
+	for c in parent.get_children():
+		c.queue_free()
+	parent.scale = Vector3.ONE
+	parent.rotation_degrees = Vector3(-55, 0, 0)
+	if kind == "kasaka":
+		# Kasaka's Venom Fang: a curved green fang
+		var m_v: StandardMaterial3D = mat(Color(0.32, 0.62, 0.25), Color(0.5, 1.0, 0.36), 1.7, 0.3, 0.2, 1.0, true)
+		add_box(parent, Vector3(0.07, 0.09, 0.22), m_dark, Vector3(0, 0, 0.1))
+		var b1: MeshInstance3D = add_box(parent, Vector3(0.08, 0.06, 0.44), m_v, Vector3(0, 0.01, 0.42))
+		b1.rotation_degrees = Vector3(0, 6, 0)
+		var b2: MeshInstance3D = add_box(parent, Vector3(0.065, 0.05, 0.3), m_v, Vector3(0.03, 0.03, 0.76))
+		b2.rotation_degrees = Vector3(0, 18, 0)
+		add_cone(parent, 0.045, 0.22, m_v, Vector3(0.1, 0.05, 0.98)).rotation_degrees = Vector3(0, 34, 0)
+		add_box(parent, Vector3(0.028, 0.03, 0.5), m_glow, Vector3(0.01, 0.02, 0.5))
+	elif kind == "knight":
+		# Knight Killer: a black serrated dagger
+		var m_k: StandardMaterial3D = mat(Color(0.1, 0.1, 0.13), Color(0.45, 0.5, 0.62), 0.9, 0.3, 0.8)
+		add_box(parent, Vector3(0.065, 0.075, 0.24), m_dark, Vector3(0, 0, 0.1))
+		add_box(parent, Vector3(0.24, 0.055, 0.05), m_gold, Vector3(0, 0, 0.24))
+		add_box(parent, Vector3(0.06, 0.04, 0.6), m_k, Vector3(0, 0, 0.56))
+		for i in range(4):
+			add_cone(parent, 0.028, 0.1, m_k, Vector3(0.045, 0, 0.4 + float(i) * 0.13)).rotation_degrees = Vector3(0, 0, -90)
+		add_cone(parent, 0.04, 0.18, m_k, Vector3(0, 0, 0.94))
+		add_box(parent, Vector3(0.02, 0.024, 0.58), m_glow, Vector3(0, 0.02, 0.56))
+	elif kind == "baruka":
+		# Baruka's Dagger: a pale ice shard blade
+		var m_i: StandardMaterial3D = mat(Color(0.72, 0.9, 1.0), Color(0.6, 0.9, 1.0), 1.8, 0.2, 0.1, 1.0, true)
+		add_box(parent, Vector3(0.065, 0.075, 0.2), m_dark, Vector3(0, 0, 0.08))
+		add_box(parent, Vector3(0.2, 0.05, 0.05), m_i, Vector3(0, 0, 0.2))
+		add_box(parent, Vector3(0.075, 0.045, 0.46), m_i, Vector3(0, 0, 0.44))
+		add_box(parent, Vector3(0.05, 0.035, 0.3), m_i, Vector3(0.02, 0, 0.78)).rotation_degrees = Vector3(0, 12, 0)
+		add_cone(parent, 0.04, 0.2, m_i, Vector3(0.06, 0, 0.98)).rotation_degrees = Vector3(0, 22, 0)
+		add_box(parent, Vector3(0.02, 0.026, 0.7), m_glow, Vector3(0, 0.015, 0.52))
+	elif kind == "demon":
+		# the Demon King's twin daggers: dark purple-red curved blades
+		var m_d: StandardMaterial3D = mat(Color(0.16, 0.05, 0.18), Color(0.75, 0.25, 0.95), 1.6, 0.25, 0.5)
+		add_box(parent, Vector3(0.06, 0.07, 0.2), m_dark, Vector3(0, 0, 0.08))
+		add_box(parent, Vector3(0.26, 0.05, 0.05), m_gold, Vector3(0, 0, 0.2))
+		var bl: MeshInstance3D = add_box(parent, Vector3(0.07, 0.045, 0.52), m_d, Vector3(0.02, 0, 0.48))
+		bl.rotation_degrees = Vector3(0, -8, 0)
+		add_box(parent, Vector3(0.06, 0.04, 0.26), m_d, Vector3(-0.03, 0, 0.84)).rotation_degrees = Vector3(0, -24, 0)
+		add_box(parent, Vector3(0.022, 0.028, 0.78), m_glow, Vector3(0.01, 0.015, 0.56))
+		var bl2: MeshInstance3D = add_box(parent, Vector3(0.05, 0.04, 0.5), m_d, Vector3(0.05, 0.02, 0.46))
+		bl2.rotation_degrees = Vector3(0, 14, 0)
+		add_box(parent, Vector3(0.018, 0.024, 0.66), m_glow, Vector3(0.07, 0.03, 0.54))
+	elif kind == "kamish":
+		# Kamish's Wrath: a long blue-white fang blade with a crimson edge
+		var m_kw: StandardMaterial3D = mat(Color(0.52, 0.66, 0.86), Color(0.45, 0.75, 1.0), 2.0, 0.2, 0.7)
+		var m_red: StandardMaterial3D = mat(Color(0.75, 0.14, 0.14), Color(1.0, 0.25, 0.2), 1.8, 0.3, 0.2)
+		add_box(parent, Vector3(0.07, 0.08, 0.26), m_dark, Vector3(0, 0, 0.1))
+		add_box(parent, Vector3(0.32, 0.06, 0.06), m_gold, Vector3(0, 0, 0.26))
+		add_box(parent, Vector3(0.1, 0.05, 0.76), m_kw, Vector3(0, 0.01, 0.64))
+		var tip: MeshInstance3D = add_cone(parent, 0.07, 0.36, m_kw, Vector3(0, 0.01, 1.2))
+		tip.rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.025, 0.03, 1.02), m_red, Vector3(0.055, 0.02, 0.66))
+		add_box(parent, Vector3(0.02, 0.026, 0.92), m_glow, Vector3(-0.05, 0.02, 0.64))
+	elif kind == "igris":
+		# Igris's greatsword: long red-black blade
+		var m_is: StandardMaterial3D = mat(Color(0.16, 0.05, 0.06), Color(1.0, 0.2, 0.18), 1.8, 0.25, 0.6)
+		add_box(parent, Vector3(0.06, 0.07, 0.4), m_dark, Vector3(0, 0, 0.16))
+		add_box(parent, Vector3(0.44, 0.07, 0.08), m_gold, Vector3(0, 0, 0.4))
+		add_box(parent, Vector3(0.12, 0.05, 1.2), m_is, Vector3(0, 0, 1.04))
+		add_cone(parent, 0.08, 0.34, m_is, Vector3(0, 0, 1.8)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.028, 0.03, 1.24), m_glow, Vector3(0, 0.02, 1.04))
+	elif kind == "claw":
+		# Beru's claws: three long dark talons
+		var m_cl: StandardMaterial3D = mat(Color(0.1, 0.04, 0.05), Color(0.95, 0.2, 0.2), 1.6, 0.3, 0.4)
+		for i in range(3):
+			var off: float = (float(i) - 1.0) * 0.1
+			add_box(parent, Vector3(0.05, 0.05, 0.42), m_cl, Vector3(off, 0, 0.2))
+			add_cone(parent, 0.045, 0.3, m_cl, Vector3(off, 0, 0.56)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.3, 0.07, 0.1), m_dark, Vector3(0, 0, -0.02))
+	else:
+		# worn iron dagger: short plain steel blade
+		add_box(parent, Vector3(0.055, 0.065, 0.2), m_dark, Vector3(0, 0, 0.08))
+		add_box(parent, Vector3(0.055, 0.05, 0.52), m_blade, Vector3(0, 0, 0.44))
+		add_cone(parent, 0.035, 0.16, m_blade, Vector3(0, 0, 0.78)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.018, 0.022, 0.5), m_glow, Vector3(0, 0.01, 0.44))
 
 # Lobby NPCs (original, built from the same primitives).
 static func build_npc(kind: String) -> Dictionary:
@@ -854,6 +935,73 @@ static func build_boss_variant(variant: String, glow_col: Color = Color(1.0, 0.2
 		d11["weapon"].scale = Vector3(1.7, 1.7, 1.7)
 		d11["height"] = 1.85 * 1.78
 		return d11
+	if variant == "serpent":
+		var d20: Dictionary = _humanoid(Color(0.2, 0.36, 0.2), Color(0.12, 0.24, 0.12), glow_col, Color(0.06, 0.12, 0.06), 2.4, true)
+		var root20: Node3D = d20["root"]
+		var hips20: Node3D = d20["hips"]
+		var head20: Node3D = d20["head"]
+		var m_sc: StandardMaterial3D = mat(Color(0.18, 0.34, 0.16), Color(0, 0, 0), 0.0, 0.5, 0.2)
+		var m_belly: StandardMaterial3D = mat(Color(0.45, 0.42, 0.22), Color(0, 0, 0), 0.0, 0.7)
+		(d20["mats"] as Array).append(m_sc)
+		(d20["mats"] as Array).append(m_belly)
+		for i20 in range(6):
+			var seg: MeshInstance3D = add_sphere(hips20, 0.5 - float(i20) * 0.055, m_sc, Vector3(0, 0.2 + float(i20) * 0.16, -0.5 - float(i20) * 0.55))
+			seg.scale = Vector3(1.25, 0.9, 1.0)
+		add_sphere(head20, 0.32, m_sc, Vector3(0, 0.12, 0.26))
+		for s20 in [-1.0, 1.0]:
+			var fang20: MeshInstance3D = add_cone(head20, 0.06, 0.34, m_belly, Vector3(0.16 * s20, 0.22, 0.34))
+			fang20.rotation_degrees = Vector3(20, 0, -18 * s20)
+			add_box(head20, Vector3(0.07, 0.05, 0.04), d20["glow"], Vector3(0.13 * s20, 0.16, 0.52))
+		(d20["weapon"] as Node3D).visible = false
+		root20.scale = Vector3(1.9, 1.9, 1.9)
+		d20["height"] = 1.85 * 1.9
+		return d20
+	if variant == "wyvern":
+		var d21: Dictionary = _humanoid(Color(0.22, 0.18, 0.3), Color(0.14, 0.1, 0.22), glow_col, Color(0.07, 0.05, 0.12), 2.6, true)
+		var root21: Node3D = d21["root"]
+		var hips21: Node3D = d21["hips"]
+		var head21: Node3D = d21["head"]
+		var m_w: StandardMaterial3D = mat(Color(0.2, 0.16, 0.28), Color(0, 0, 0), 0.0, 0.6, 0.3)
+		var m_mem: StandardMaterial3D = mat(Color(0.36, 0.26, 0.44), glow_col, 0.5, 0.7, 0.0, 0.9)
+		(d21["mats"] as Array).append(m_w)
+		(d21["mats"] as Array).append(m_mem)
+		for s21 in [-1.0, 1.0]:
+			var wing: MeshInstance3D = add_box(hips21, Vector3(1.5, 0.06, 0.9), m_mem, Vector3(0.95 * s21, 0.62, -0.2))
+			wing.rotation_degrees = Vector3(0, 0, 24 * s21)
+			add_box(hips21, Vector3(0.06, 0.5, 0.06), m_w, Vector3(1.55 * s21, 0.78, -0.2)).rotation_degrees = Vector3(0, 0, 40 * s21)
+			var horn21: MeshInstance3D = add_cone(head21, 0.05, 0.34, m_w, Vector3(0.13 * s21, 0.34, 0))
+			horn21.rotation_degrees = Vector3(-18, 0, -28 * s21)
+		add_cone(head21, 0.1, 0.26, m_w, Vector3(0, 0.1, 0.24)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(head21, Vector3(0.06, 0.04, 0.03), d21["glow"], Vector3(-0.08, 0.14, 0.19))
+		add_box(head21, Vector3(0.06, 0.04, 0.03), d21["glow"], Vector3(0.08, 0.14, 0.19))
+		for i21 in range(4):
+			var tail: MeshInstance3D = add_box(hips21, Vector3(0.16 - float(i21) * 0.03, 0.16 - float(i21) * 0.03, 0.42), m_w, Vector3(0, 0.1 - float(i21) * 0.04, -0.55 - float(i21) * 0.38))
+			tail.rotation_degrees = Vector3(12, 0, 0)
+		build_weapon_visual(d21["weapon"], "claw", d21["mats"][4], d21["glow"], d21["mats"][2], d21["mats"][1])
+		root21.scale = Vector3(1.7, 1.7, 1.7)
+		d21["height"] = 1.85 * 1.7
+		return d21
+	if variant == "stone_colossus":
+		var d22: Dictionary = _humanoid(Color(0.36, 0.38, 0.42), Color(0.24, 0.26, 0.3), glow_col, Color(0.12, 0.13, 0.16), 2.2, true)
+		var root22: Node3D = d22["root"]
+		var hips22: Node3D = d22["hips"]
+		var head22: Node3D = d22["head"]
+		var m_st: StandardMaterial3D = mat_tex(Color(0.3, 0.32, 0.36), "stone", 1.2, 0.9, 0.0)
+		(d22["mats"] as Array).append(m_st)
+		add_box(hips22, Vector3(1.05, 0.75, 0.72), m_st, Vector3(0, 0.66, 0))
+		add_box(hips22, Vector3(0.5, 0.42, 0.46), m_st, Vector3(0, 0.88, -0.02))
+		for s22 in [-1.0, 1.0]:
+			add_box(hips22, Vector3(0.42, 0.72, 0.5), m_st, Vector3(0.78 * s22, 0.74, 0))
+			add_box(head22, Vector3(0.09, 0.07, 0.05), d22["glow"], Vector3(0.13 * s22, 0.08, 0.2))
+		var core22: MeshInstance3D = add_sphere(hips22, 0.18, d22["glow"], Vector3(0, 0.66, 0.36))
+		core22.scale = Vector3(1.0, 1.0, 0.5)
+		for i22 in range(4):
+			var ang22: float = float(i22) / 4.0 * TAU + 0.6
+			add_cone(head22, 0.07, 0.32 + 0.1 * float(i22 % 2), m_st, Vector3(cos(ang22) * 0.2, 0.28, sin(ang22) * 0.2))
+		(d22["weapon"] as Node3D).visible = false
+		root22.scale = Vector3(2.05, 2.05, 2.05)
+		d22["height"] = 1.85 * 2.05
+		return d22
 	if variant == "absolute":
 		var d12: Dictionary = _humanoid(Color(0.3, 0.22, 0.1), Color(0.46, 0.34, 0.14), glow_col, Color(0.28, 0.16, 0.04), 3.6, true)
 		var root12: Node3D = d12["root"]

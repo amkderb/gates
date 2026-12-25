@@ -71,6 +71,8 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 		max_hp = 38.0 + float(tier) * 12.0
 	if evo > 0:
 		max_hp *= 1.0 + 0.35 * float(evo)
+	if main != null and main.has_method("shadow_train_hp_bonus"):
+		max_hp *= float(main.shadow_train_hp_bonus())
 	hp = max_hp
 	# subtle blue rim: add a small glow orb above to mark it as a shadow
 	var gm: StandardMaterial3D = Models.mat(gl, gl, 1.6, 0.3, 0.0, 1.0, true)

@@ -50,7 +50,10 @@ var ult_lock: bool = false
 
 func setup(main_ref) -> void:
 	main = main_ref
-	model = Models.build_hunter()
+	var wk: String = "worn"
+	if main != null and main.has_method("weapon_visual_kind"):
+		wk = str(main.weapon_visual_kind())
+	model = Models.build_hunter(Color(0.35, 0.9, 1.0), wk)
 	add_child(model["root"])
 	model["root"].position = Vector3.ZERO
 
