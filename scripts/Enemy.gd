@@ -43,6 +43,7 @@ var enraged: bool = false
 var recoil_t: float = 0.0
 var cast_style: String = ""
 var is_elite: bool = false
+var phase: int = 1
 var elite_ring: MeshInstance3D = null
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
@@ -149,6 +150,9 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		atk = 8.0 * gm
 		speed = 3.3 + float(gate_idx) * 0.1
 		reach = 1.9
+	max_hp *= 1.55
+	atk *= 1.32
+	speed *= 1.08
 	if main != null:
 		var dh: float = 1.0
 		var da: float = 1.0
@@ -234,8 +238,13 @@ func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "pl
 	if kd.length() > 0.05:
 		knock += kd.normalized() * (1.4 if boss else 4.5)
 	_update_hp_bar()
-	if boss and not enraged and hp > 0.0 and hp <= max_hp * 0.5:
-		_enrage()
+	if boss and hp > 0.0:
+		if phase == 1 and hp <= max_hp * 0.66:
+			phase = 2
+			_enrage()
+		elif phase == 2 and hp <= max_hp * 0.33:
+			phase = 3
+			_phase3()
 	main.on_enemy_hit(self, dmg, crit, source)
 	if hp <= 0.0:
 		hp = 0.0
@@ -322,7 +331,7 @@ func _process(delta: float) -> void:
 			if dist > 0.01:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
 			if shoot_cd <= 0.0 and dist < 12.0:
-				shoot_cd = 2.2
+				shoot_cd = 1.6
 				cast_style = "nova"
 				attack_anim = 0.35
 				var pspeed: float = 12.0
@@ -339,7 +348,7 @@ func _process(delta: float) -> void:
 			if dist > 0.01:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
 			if shoot_cd <= 0.0 and dist < 13.0:
-				shoot_cd = 2.6
+				shoot_cd = 1.9
 				cast_style = "nova"
 				attack_anim = 0.4
 				var cspeed: float = 11.0
@@ -359,7 +368,7 @@ func _process(delta: float) -> void:
 			if dist > 0.01:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
 			if shoot_cd <= 0.0 and dist < 13.5:
-				shoot_cd = 1.5
+				shoot_cd = 1.15
 				cast_style = "nova"
 				attack_anim = 0.3
 				var wspeed: float = 13.0
@@ -387,8 +396,8 @@ func _process(delta: float) -> void:
 			else:
 				vel_dir = Vector3.ZERO
 				if attack_cd <= 0.0 and windup_t <= 0.0:
-					attack_cd = 2.1 if boss else (2.4 if kind == "brute" else (1.15 if kind == "assassin" else 1.7))
-					windup_t = 0.52 if kind == "brute" else (0.2 if kind == "assassin" else 0.38)
+					attack_cd = 1.5 if boss else (1.7 if kind == "brute" else (0.85 if kind == "assassin" else 1.35))
+					windup_t = 0.52 if kind == "brute" else (0.24 if kind == "assassin" else 0.42)
 					attack_anim = 0.5
 					cast_style = "melee"
 					if main != null and main.world != null:
@@ -419,6 +428,21 @@ func _enrage() -> void:
 				mm.emission_energy_multiplier = e * 1.45
 	if main != null:
 		main.on_boss_enrage(self)
+
+func _phase3() -> void:
+	enraged = true
+	speed *= 1.18
+	boss_skill_cd = min(boss_skill_cd, 0.8)
+	attack_cd = min(attack_cd, 0.6)
+	for m in model["mats"]:
+		if m != null and is_instance_valid(m):
+			var mm: StandardMaterial3D = m
+			var e2: float = float(mm.get_meta("base_emis_e", 0.0))
+			if e2 > 0.0:
+				mm.set_meta("emis_scale", 1.8)
+				mm.emission_energy_multiplier = e2 * 1.8
+	if main != null and main.has_method("on_boss_phase"):
+		main.on_boss_phase(self, 3)
 
 func _ring_cast(count: int, speed_v: float, dmg_v: float, col: Color) -> void:
 	var base: float = randf() * TAU

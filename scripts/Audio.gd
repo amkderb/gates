@@ -153,7 +153,7 @@ func _build_music() -> AudioStreamWAV:
 
 func _build_streams() -> void:
 	streams["music"] = _build_music()
-	queue = ["click", "back", "swing", "hit", "crit", "kill", "hurt", "dodge", "skill", "ruler", "stealth", "dash", "bloodlust", "rush", "domain", "arise", "rise", "pickup", "gold", "boss", "slam", "clear", "levelup", "rankup", "quest", "ach", "deny", "egg", "combo", "defeat"]
+	queue = ["click", "back", "swing", "hit", "crit", "kill", "hurt", "dodge", "skill", "ruler", "stealth", "dash", "bloodlust", "rush", "domain", "arise", "rise", "pickup", "gold", "boss", "slam", "clear", "levelup", "rankup", "quest", "ach", "deny", "combo", "defeat"]
 	for nm in ["click", "back", "swing", "hit", "pickup", "gold", "hurt", "kill"]:
 		_build_named(nm)
 		queue.erase(nm)
@@ -220,8 +220,6 @@ func _build_named(sname: String) -> void:
 		streams[sname] = _tone(880.0, 1320.0, 0.45, 0.42, "tri", 0.02, 1.6)
 	elif sname == "deny":
 		streams[sname] = _tone(200.0, 155.0, 0.14, 0.36, "square", 0.004, 1.5)
-	elif sname == "egg":
-		streams[sname] = _tone(1700.0, 2350.0, 0.2, 0.26, "sine", 0.005, 2.2)
 	elif sname == "combo":
 		streams[sname] = _tone(980.0, 1240.0, 0.06, 0.32, "sine", 0.002, 2.0)
 	elif sname == "defeat":

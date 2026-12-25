@@ -124,9 +124,6 @@ const D: Dictionary = {
 	"UPGRADE": "ترقية",
 	"[ SYSTEM ]  Skill ledger - upgrade with gold": "[ النظام ]  سجل المهارات - طوّرها بالذهب",
 	"[ SYSTEM ]  Three objectives each day - clear them for the daily reward": "[ النظام ]  ثلاثة أهداف كل يوم - أكملها لتحصل على مكافأة اليوم",
-	"EGG LOG": "سجل البيض",
-	"EGGS 0/347": "البيض 0/347",
-	"EGG LOG 0/347": "سجل البيض 0/347",
 	"STORY": "القصة",
 	"PROFILE": "الملف",
 	"FEEL & PERFORMANCE": "الإحساس والأداء",
@@ -300,7 +297,6 @@ const D: Dictionary = {
 	"Daily quests load on the next hub visit.": "تُحمَّل مهام اليوم في الزيارة القادمة للقاعدة.",
 	"Reward claimed today. Come back tomorrow.": "استلمت مكافأة اليوم. عُد غداً.",
 	"All done - tap CLAIM REWARD.": "انتهى الكل - اضغط استلم المكافأة.",
-	"All eggs found.": "تم إيجاد كل البيض.",
 	# achievements
 	"First Blood": "أول دم",
 	"Defeat your first enemy.": "اهزم أول عدو لك.",
@@ -344,10 +340,6 @@ const D: Dictionary = {
 	"Claim the daily reward 3 days running.": "استلم مكافأة اليوم 3 أيام متتابعة.",
 	"Routine": "روتين",
 	"Claim 3 daily rewards.": "استلم 3 مكافآت يومية.",
-	"Egg Hunter": "صائد البيض",
-	"Find 25 hidden eggs.": "اعثر على 25 بيضة مخفية.",
-	"Egg Hoarder": "مكدّس البيض",
-	"Find 50 hidden eggs.": "اعثر على 50 بيضة مخفية.",
 	"Deep Diver": "غواص عميق",
 	"Reach endless floor 3.": "اوصل الطابق 3 في اللانهائي.",
 	"Fearless": "بلا خوف",
@@ -375,8 +367,6 @@ const D: Dictionary = {
 }
 
 const R: Array = [
-	["^EGGS (\\d+)/(\\d+)$", "البيض %s/%s"],
-	["^EGG LOG (\\d+)/(\\d+)$", "سجل البيض %s/%s"],
 	["^RANK (\\w+)$", "الرتبة %s"],
 	["^LV (\\d+)  GOLD (\\d+)$", "المستوى %s  ذهب %s"],
 	["^DIFFICULTY: (.+)$", "الصعوبة: %s"],

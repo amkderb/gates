@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "2.5"
+const VERSION := "3.0"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -64,7 +64,6 @@ static func default_data() -> Dictionary:
 		"tut_done": false,
 		"backup_date": "",
 		"best_combo": 0,
-		"eggs": {},
 		"counters": {},
 		"total_kills": 0,
 		"total_gold_earned": 0,
@@ -94,6 +93,8 @@ static func load_data() -> Dictionary:
 			if not st.has(k):
 				st[k] = defs[k]
 		d["settings"] = st
+	d.erase("eggs")
+	d["version"] = VERSION
 	return d
 
 static func save_data(d: Dictionary) -> void:

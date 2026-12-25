@@ -2,7 +2,6 @@ extends Node3D
 
 const SaveData = preload("res://scripts/SaveData.gd")
 const Lang = preload("res://scripts/Lang.gd")
-const Eggs = preload("res://scripts/Eggs.gd")
 const Models = preload("res://scripts/Models.gd")
 const Fx = preload("res://scripts/Fx.gd")
 const UIScript = preload("res://scripts/UI.gd")
@@ -46,10 +45,10 @@ const CH_MODS: Array = [
 ]
 const INV_MAX: int = 30
 const RANKS: Array = ["E", "D", "C", "B", "A", "S"]
-const DAILY_REWARD_GOLD: int = 150
-const DAILY_REWARD_XP: int = 80
-const LOGIN_GOLD_BASE: int = 40
-const LOGIN_XP_BASE: int = 20
+const DAILY_REWARD_GOLD: int = 90
+const DAILY_REWARD_XP: int = 50
+const LOGIN_GOLD_BASE: int = 25
+const LOGIN_XP_BASE: int = 12
 const ENDLESS_CURSES: Array = [
 	{"id": "fragile", "name": "FRAGILE", "desc": "you take +20% damage"},
 	{"id": "swarm", "name": "SWARM", "desc": "+1 enemy in every wave"},
@@ -58,9 +57,9 @@ const ENDLESS_CURSES: Array = [
 	{"id": "leech", "name": "LEECH", "desc": "floor-clear healing is halved"}
 ]
 const DIFFICULTIES: Array = [
-	{"name": "NORMAL", "hp": 1.0, "atk": 1.0, "reward": 1.0},
-	{"name": "HARD", "hp": 1.35, "atk": 1.25, "reward": 1.3},
-	{"name": "NIGHTMARE", "hp": 1.8, "atk": 1.55, "reward": 1.75}
+	{"name": "NORMAL", "hp": 1.35, "atk": 1.35, "reward": 1.0},
+	{"name": "HARD", "hp": 2.0, "atk": 1.8, "reward": 1.4},
+	{"name": "NIGHTMARE", "hp": 2.9, "atk": 2.4, "reward": 1.9}
 ]
 
 const QUEST_POOL2: Array = [
@@ -98,8 +97,6 @@ const ACHIEVEMENTS: Array = [
 	{"id": "full_kit", "name": "Full Kit", "desc": "Equip a weapon, armor and accessory.", "ev": "gear_full", "n": 1, "gold": 60},
 	{"id": "streak3", "name": "Regular", "desc": "Claim the daily reward 3 days running.", "ev": "streak", "n": 3, "gold": 80},
 	{"id": "daily3", "name": "Routine", "desc": "Claim 3 daily rewards.", "ev": "daily_claim", "n": 3, "gold": 60},
-	{"id": "collector", "name": "Egg Hunter", "desc": "Find 25 hidden eggs.", "ev": "eggs_found", "n": 25, "gold": 60},
-	{"id": "collector50", "name": "Egg Hoarder", "desc": "Find 50 hidden eggs.", "ev": "eggs_found", "n": 50, "gold": 120},
 	{"id": "endless3", "name": "Deep Diver", "desc": "Reach endless floor 3.", "ev": "endless_floor", "n": 3, "gold": 80},
 	{"id": "nightmare", "name": "Fearless", "desc": "Clear a gate on Nightmare difficulty.", "ev": "nightmare_clear", "n": 1, "gold": 100},
 	{"id": "ng_clear", "name": "New Game Plus", "desc": "Clear a gate in New Game+.", "ev": "ng_clear", "n": 1, "gold": 150},
@@ -153,35 +150,34 @@ var GATES: Array = [
 	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief", "boss_kind": "chief",
 		"accent": Color(0.3, 0.9, 0.7), "floor": Color(0.07, 0.11, 0.09),
 		"enemy_skin": Color(0.28, 0.55, 0.3), "enemy_robe": Color(0.3, 0.25, 0.5), "fog": Color(0.04, 0.1, 0.08),
-		"waves": [[3, 0], [2, 1], [2, 2]], "reward_gold": 70, "reward_xp": 90},
+		"waves": [[3, 0], [2, 1], [3, 1], [2, 2], [3, 1]], "reward_gold": 40, "reward_xp": 50},
 	{"name": "D-RANK ICE GATE", "rank": "D", "boss": "Frost Warden", "boss_kind": "warden",
 		"accent": Color(0.45, 0.8, 1.0), "floor": Color(0.08, 0.1, 0.14),
 		"enemy_skin": Color(0.35, 0.5, 0.6), "enemy_robe": Color(0.25, 0.4, 0.65), "fog": Color(0.04, 0.07, 0.11),
-		"waves": [[4, 1], [2, 2], [3, 2]], "reward_gold": 110, "reward_xp": 150},
+		"waves": [[4, 1], [3, 1], [3, 2], [2, 2], [4, 2], [3, 2]], "reward_gold": 60, "reward_xp": 80},
 	{"name": "C-RANK FIRE GATE", "rank": "C", "boss": "Flame Behemoth", "boss_kind": "behemoth",
 		"accent": Color(1.0, 0.55, 0.25), "floor": Color(0.12, 0.08, 0.07),
 		"enemy_skin": Color(0.55, 0.32, 0.2), "enemy_robe": Color(0.6, 0.25, 0.15), "fog": Color(0.12, 0.05, 0.03),
-		"waves": [[4, 1], [3, 2], [2, 3]], "reward_gold": 160, "reward_xp": 220},
+		"waves": [[4, 1], [3, 2], [3, 2], [2, 3], [4, 2], [3, 2]], "reward_gold": 85, "reward_xp": 110},
 	{"name": "B-RANK SHADOW GATE", "rank": "B", "boss": "Shadow Monarch's Echo", "boss_kind": "echo",
 		"accent": Color(0.75, 0.45, 1.0), "floor": Color(0.08, 0.06, 0.12),
 		"enemy_skin": Color(0.3, 0.25, 0.45), "enemy_robe": Color(0.35, 0.2, 0.5), "fog": Color(0.06, 0.03, 0.1),
-		"waves": [[4, 2], [3, 2], [3, 3]], "reward_gold": 230, "reward_xp": 320},
+		"waves": [[4, 2], [3, 2], [3, 3], [3, 2], [4, 3], [3, 3]], "reward_gold": 120, "reward_xp": 150},
 	{"name": "A-RANK STORM GATE", "rank": "A", "boss": "Storm Sovereign", "boss_kind": "sovereign",
 		"accent": Color(1.0, 0.92, 0.5), "floor": Color(0.09, 0.09, 0.12),
 		"enemy_skin": Color(0.42, 0.45, 0.56), "enemy_robe": Color(0.55, 0.48, 0.22), "fog": Color(0.07, 0.07, 0.09),
-		"waves": [[5, 2], [4, 2], [3, 3]], "reward_gold": 320, "reward_xp": 440},
+		"waves": [[5, 2], [4, 2], [3, 3], [4, 3], [5, 2], [4, 3]], "reward_gold": 160, "reward_xp": 200},
 	{"name": "S-RANK ECLIPSE GATE", "rank": "S", "boss": "Eclipse Monarch", "boss_kind": "monarch",
 		"accent": Color(1.0, 0.35, 0.5), "floor": Color(0.1, 0.05, 0.08),
 		"enemy_skin": Color(0.4, 0.22, 0.3), "enemy_robe": Color(0.42, 0.14, 0.24), "fog": Color(0.09, 0.03, 0.06),
-		"waves": [[5, 3], [4, 3], [4, 4]], "reward_gold": 450, "reward_xp": 620},
+		"waves": [[5, 3], [4, 3], [4, 4], [5, 3], [5, 4], [5, 3]], "reward_gold": 220, "reward_xp": 280},
 	{"name": "S+ MONARCH'S TRIAL", "rank": "S+", "boss": "The First Monarch", "boss_kind": "emperor",
 		"accent": Color(1.0, 0.82, 0.35), "floor": Color(0.11, 0.09, 0.05),
 		"enemy_skin": Color(0.6, 0.48, 0.26), "enemy_robe": Color(0.52, 0.34, 0.12), "fog": Color(0.09, 0.06, 0.02),
-		"waves": [[4, 2, 2, 0], [3, 2, 2, 2], [3, 3, 2, 2]], "reward_gold": 620, "reward_xp": 860}
+		"waves": [[5, 2, 2, 0], [4, 3, 2, 0], [4, 2, 2, 2], [3, 3, 2, 2], [5, 3, 2, 0], [4, 3, 2, 2]], "reward_gold": 300, "reward_xp": 380}
 ]
 
 var save: Dictionary = {}
-var eggs_all: Array = []
 var state: String = "boot"
 var selected_gate: int = 0
 var test_mode: bool = false
@@ -255,6 +251,14 @@ var nohit_broken: bool = false
 var run_kills: int = 0
 var run_start_ms: int = 0
 var run_best_combo: int = 0
+var ult_cut_t: float = 0.0
+var arise_cine_t: float = 0.0
+var arise_cine_name: String = ""
+var hub_portals: Array = []
+var hub_near: int = -1
+var hub_move: Vector2 = Vector2.ZERO
+var hub_walk_marked: bool = false
+var hub_locked_marked: int = -1
 
 const STORY_AR: Array = [
 	{"title": "الصحوة", "hint": "",
@@ -294,8 +298,7 @@ func _ready() -> void:
 	save["selected_gate"] = selected_gate
 	if typeof(save["counters"]) != TYPE_DICTIONARY:
 		save["counters"] = {}
-	if typeof(save["eggs"]) != TYPE_DICTIONARY:
-		save["eggs"] = {}
+	save.erase("eggs")
 	if typeof(save["gear"]) != TYPE_DICTIONARY:
 		save["gear"] = {"weapon": {}, "armor": {}, "accessory": {}}
 	for _slot in ["weapon", "armor", "accessory"]:
@@ -342,7 +345,6 @@ func _ready() -> void:
 	if not bool(st0.get("sfx", true)) and not bool(st0.get("sfx_off_migrated", false)):
 		st0["sfx_vol"] = 0
 		st0["sfx_off_migrated"] = true
-	eggs_all = Eggs.build()
 	var model_name: String = OS.get_model_name().to_lower()
 	test_mode = model_name.begins_with("sdk_gphone") or model_name.find("emulator") >= 0 or OS.has_environment("GATES_TEST") or DisplayServer.get_name() == "headless"
 	_build_base()
@@ -356,7 +358,7 @@ func _ready() -> void:
 	add_child(ui)
 	ui.setup(self)
 	print("[GATES] AUDIO ok")
-	print("[GATES] BOOT v%s test_mode=%s eggs=%d" % [SaveData.VERSION, str(test_mode), eggs_all.size()])
+	print("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	show_menu()
 
 func _build_base() -> void:
@@ -667,43 +669,84 @@ func toggle_boss_rush() -> void:
 func _build_hub_world() -> void:
 	_clear_world()
 	_build_arena(Color(0.35, 0.9, 1.0), Color(0.035, 0.05, 0.08), Color(0.02, 0.04, 0.07))
-	# dais under the hunter
 	var dais_m: StandardMaterial3D = Models.mat(Color(0.05, 0.08, 0.12), Color(0, 0, 0), 0.0, 0.5, 0.3)
-	var dais: MeshInstance3D = Models.add_cyl(world, 2.6, 2.8, 0.24, dais_m, Vector3(0, 0.12, 3.5))
+	var dais: MeshInstance3D = Models.add_cyl(world, 2.2, 2.4, 0.2, dais_m, Vector3(0, 0.1, 1.2))
 	dais.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var dais_r: StandardMaterial3D = Models.mat(Color(0.4, 0.9, 1.0), Color(0.4, 0.9, 1.0), 1.4, 0.3, 0.0, 0.9, true)
-	var dr: MeshInstance3D = Models.add_torus(world, 2.55, 2.75, dais_r, Vector3(0, 0.25, 3.5))
+	var dr: MeshInstance3D = Models.add_torus(world, 2.15, 2.35, dais_r, Vector3(0, 0.22, 1.2))
 	dr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# a gate ring behind the hunter for every gate colour
-	var ring_pos: Array = []
+	hub_portals = []
 	var ring_n: int = GATES.size()
-	for rgi in range(ring_n):
-		var ra: float = lerpf(-1.05, 1.05, float(rgi) / float(max(ring_n - 1, 1)))
-		ring_pos.append(Vector3(sin(ra) * 7.6, 1.6, -cos(ra) * 7.6 - 1.2))
 	for gi in range(ring_n):
 		var gc: Color = GATES[gi]["accent"]
-		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.5, 0.3, 0.0, 0.95, true)
-		var gr: MeshInstance3D = Models.add_torus(world, 0.82, 1.0, gm, ring_pos[gi])
+		var px: float = lerpf(-4.4, 4.4, float(gi) / float(max(ring_n - 1, 1)))
+		var ppos: Vector3 = Vector3(px, 1.7, -5.2)
+		hub_portals.append(ppos)
+		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.6, 0.3, 0.0, 0.95, true)
+		var gr: MeshInstance3D = Models.add_torus(world, 0.86, 1.06, gm, ppos)
 		gr.rotation_degrees = Vector3(90, 0, 0)
 		gr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var gm2: StandardMaterial3D = Models.mat(Color(gc.r, gc.g, gc.b, 0.2), gc, 1.0, 0.3, 0.0, 0.22, true)
+		var gm2: StandardMaterial3D = Models.mat(Color(gc.r, gc.g, gc.b, 0.22), gc, 1.1, 0.3, 0.0, 0.24, true)
 		gm2.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var gd: MeshInstance3D = Models.add_cyl(world, 0.8, 0.8, 0.06, gm2, ring_pos[gi])
+		var gd: MeshInstance3D = Models.add_cyl(world, 0.84, 0.84, 0.06, gm2, ppos)
 		gd.rotation_degrees = Vector3(90, 0, 0)
 		gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		Models.add_box(world, Vector3(0.36, 0.5, 0.36), Models.mat(Color(0.05, 0.06, 0.1), Color(0, 0, 0), 0.0, 0.6, 0.3), ring_pos[gi] + Vector3(0, -1.35, 0))
+		Models.add_box(world, Vector3(0.42, 0.5, 0.42), Models.mat(Color(0.05, 0.06, 0.1), Color(0, 0, 0), 0.0, 0.6, 0.3), ppos + Vector3(0, -1.5, 0))
 	hub_model = Models.build_hunter()
 	world.add_child(hub_model["root"])
-	hub_model["root"].position = Vector3(0, 0.24, 3.5)
-	hub_model["root"].rotation.y = 0.0
+	hub_model["root"].position = Vector3(0, 0.2, 1.2)
+	hub_model["root"].rotation.y = PI
 	if not fp_model.is_empty() and fp_model.has("root") and is_instance_valid(fp_model["root"]):
 		(fp_model["root"] as Node3D).visible = false
+
+func set_hub_move(v: Vector2) -> void:
+	hub_move = v.limit_length(1.0)
+
+func _update_hub_walk(delta: float) -> void:
+	if hub_model.is_empty() or not hub_model.has("root") or hub_portals.is_empty():
+		return
+	var root: Node3D = hub_model["root"]
+	if hub_move.length() > 0.12:
+		if not hub_walk_marked:
+			hub_walk_marked = true
+			print("[GATES] HUB_WALK")
+		var spd: float = 3.8
+		root.position.x = clamp(root.position.x + hub_move.x * spd * delta, -4.8, 4.8)
+		root.position.z = clamp(root.position.z + hub_move.y * spd * delta, -4.6, 3.0)
+		root.rotation.y = lerp_angle(root.rotation.y, atan2(hub_move.x, hub_move.y) + PI, clamp(12.0 * delta, 0.0, 1.0))
+	var best: int = -1
+	var best_d: float = 1.9
+	for i in range(hub_portals.size()):
+		var p: Vector3 = hub_portals[i]
+		var dd: float = Vector2(root.position.x - p.x, root.position.z - p.z).length()
+		if dd < best_d:
+			best_d = dd
+			best = i
+	if best != hub_near:
+		hub_near = best
+		if best >= 0:
+			if gate_unlocked(best):
+				selected_gate = best
+				save["selected_gate"] = best
+				if ui != null:
+					ui.refresh_menu()
+				print("[GATES] PORTAL %d" % best)
+			elif hub_locked_marked != best:
+				hub_locked_marked = best
+				if ui != null:
+					ui.toast("LOCKED - %s" % gate_lock_reason(best), Color(1.0, 0.72, 0.45))
+				print("[GATES] GATE_LOCKED %d" % best)
 
 func show_menu() -> void:
 	state = "menu"
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
+	hub_near = -1
+	hub_move = Vector2.ZERO
+	hub_locked_marked = -1
+	ult_cut_t = 0.0
+	arise_cine_t = 0.0
 	_build_hub_world()
 	ensure_daily()
 	ensure_login_streak()
@@ -955,10 +998,33 @@ func ng_plus_unlocked() -> bool:
 		return false
 	return int(cl[5]) > 0
 
+func gate_level_req(i: int) -> int:
+	var reqs: Array = [0, 3, 7, 12, 16, 21, 26]
+	if i < 0 or i >= reqs.size():
+		return 0
+	return int(reqs[i])
+
 func gate_unlocked(i: int) -> bool:
-	if i < GATES.size() - 1:
+	if i <= 0:
 		return true
-	return ng_plus_unlocked() or bool(save.get("ending_seen", false))
+	if i >= GATES.size() - 1:
+		return ng_plus_unlocked() or bool(save.get("ending_seen", false))
+	var cl: Array = save.get("clears", [])
+	if i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
+		return false
+	return int(save["level"]) >= gate_level_req(i)
+
+func gate_lock_reason(i: int) -> String:
+	if i <= 0:
+		return ""
+	if i >= GATES.size() - 1:
+		return "Clear the S-rank gate to unlock the Trial."
+	var cl: Array = save.get("clears", [])
+	if i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
+		return "Clear the previous gate first."
+	if int(save["level"]) < gate_level_req(i):
+		return "Reach level %d." % gate_level_req(i)
+	return ""
 
 func ng_plus_hp_mult() -> float:
 	return 1.0 + 0.35 * float(ng_plus())
@@ -1297,13 +1363,13 @@ func _endless_waves(floor_n: int) -> Array:
 
 func tutorial_text(step: int) -> String:
 	if step == 0:
-		return "MOVE with the left stick"
+		return "Drag the left side to move"
 	if step == 1:
-		return "Tap ATK to strike"
+		return "Tap ATTACK to strike - chain three hits"
 	if step == 2:
-		return "Tap DODGE to slip through an attack"
+		return "Tap DODGE to slip through an attack (i-frames)"
 	if step == 3:
-		return "Tap a skill when its cooldown is ready"
+		return "Tap a skill in the bottom row when its cooldown is ready"
 	return ""
 
 func _show_tutorial() -> void:
@@ -1627,7 +1693,7 @@ func _spawn_wave() -> void:
 		melee_n -= assassin_n
 	var wraith_n: int = 0
 	if test_mode:
-		wraith_n = 1
+		wraith_n = 1 if wave_idx == 1 else 0
 	elif not boss_rush and not endless:
 		if selected_gate >= 4:
 			wraith_n = 1
@@ -2018,7 +2084,7 @@ func skill_upgrade_cost(id: String) -> int:
 	var lv: int = skill_level(id)
 	if lv >= SKILL_LV_MAX:
 		return 0
-	return 80 * lv
+	return 120 * lv
 
 func effective_skill_cd(id: String) -> float:
 	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
@@ -2064,6 +2130,9 @@ func use_ultimate() -> bool:
 		return false
 	ult_charge = 0.0
 	ult_ready_marked = false
+	if not test_mode:
+		ult_cut_t = 0.95
+		slow_motion(0.45, 0.55)
 	var power: float = float(derived_stats()["power"])
 	var dmg: float = player.atk * 3.2 * power
 	var rad: float = 12.5
@@ -2081,7 +2150,7 @@ func use_ultimate() -> bool:
 	if ui != null:
 		ui.banner("MONARCH'S WRATH", Color(1.0, 0.86, 0.45), 1.5)
 	if player.hp < player.max_hp:
-		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.15)
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.06)
 	var hit_n: int = 0
 	for e in enemies:
 		if is_instance_valid(e) and e.alive:
@@ -2448,6 +2517,22 @@ func upgrade_squad() -> bool:
 	print("[GATES] SQUAD lv%d" % (lv + 1))
 	return true
 
+func on_boss_phase(e, phase_n: int) -> void:
+	if e == null or not is_instance_valid(e):
+		return
+	if phase_n >= 3:
+		Fx.ring_pulse(world, e.global_position, Color(1.0, 0.3, 0.25), 9.0, 0.8)
+		Fx.ground_crack(world, e.global_position, Color(1.0, 0.35, 0.25), 5.4, 0.9)
+		Fx.pillar_burst(world, e.global_position, Color(1.0, 0.45, 0.3), 3.0, 12.0, 1.0)
+		punch_fov(2.6)
+		cam_shake = max(cam_shake, 0.9)
+		bump_event("boss_phase3")
+		if ui != null:
+			ui.banner("FINAL STAND", Color(1.0, 0.42, 0.3), 1.8)
+		if audio != null:
+			audio.play("boss", 1.05, 0.9)
+		print("[GATES] BOSS_PHASE3")
+
 func on_boss_enrage(e) -> void:
 	if e == null or not is_instance_valid(e):
 		return
@@ -2525,7 +2610,11 @@ func on_arise_tapped() -> void:
 	Fx.pillar_burst(world, arise_pos, acc0.lerp(Color(0.4, 0.9, 1.0), 0.5), 2.4, 10.0, 0.95)
 	Fx.ring_pulse(world, arise_pos, Color(0.6, 0.95, 1.0), 6.0, 0.7)
 	punch_fov(2.4)
-	slow_motion(0.5, 0.4)
+	if not test_mode:
+		arise_cine_t = 1.8
+		arise_cine_name = last_boss_name
+		slow_motion(0.4, 1.2)
+		print("[GATES] ARISE_CINE")
 	cam_shake = max(cam_shake, 0.7)
 	_extract_shadow_at(arise_pos)
 	bump_event("arise")
@@ -2635,7 +2724,7 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 	gate["waves"] = _endless_waves(endless_floor)
 	_roll_curse(endless_floor)
 	if player != null and player.alive:
-		var heal_frac: float = 0.18 if endless_curse_id() == "leech" else 0.35
+		var heal_frac: float = 0.05 if endless_curse_id() == "leech" else 0.12
 		player.hp = min(player.max_hp, player.hp + player.max_hp * heal_frac)
 	SaveData.save_data(save)
 	print("[GATES] ENDLESS %d" % endless_floor)
@@ -2737,6 +2826,9 @@ func _to_hub_common() -> void:
 		bump_event("ending")
 	SaveData.save_data(save)
 	print("[GATES] MENU")
+	hub_near = -1
+	hub_move = Vector2.ZERO
+	hub_locked_marked = -1
 	if show_ending_now and ui != null:
 		ui.show_ending()
 	else:
@@ -2760,7 +2852,7 @@ func _check_rank_up_and_show() -> void:
 			ui.show_rankup(seen, cur)
 		print("[GATES] RANKUP %s" % cur)
 
-# ---------------- Save / daily / eggs ----------------
+# ---------------- Save / daily ----------------
 
 func story_unlocked(ch: Dictionary) -> bool:
 	var ev: String = str(ch.get("ev", ""))
@@ -2837,7 +2929,6 @@ func stats_text() -> String:
 		lines.append("قتلى الظلال: %d" % int(c2.get("assassin_kill", 0)))
 		lines.append("أشباح العاصفة المقتولة: %d" % int(c2.get("wraith_kill", 0)))
 		lines.append("الإنجازات: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
-		lines.append("بيض موجود: %d / %d" % [egg_count(), eggs_all.size()])
 		lines.append("الوقت في البوابات: %s" % fmt_time(float(save.get("play_sec", 0.0))))
 		return "\n".join(lines)
 	lines.append("PROFILE RECORD")
@@ -2861,7 +2952,6 @@ func stats_text() -> String:
 	lines.append("Shadow assassins felled: %d" % int(c2.get("assassin_kill", 0)))
 	lines.append("Storm wraiths felled: %d" % int(c2.get("wraith_kill", 0)))
 	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
-	lines.append("Eggs found: %d / %d" % [egg_count(), eggs_all.size()])
 	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))
 	return "\n".join(lines)
 
@@ -3064,28 +3154,10 @@ func daily_reward_text() -> String:
 	lines.append(("سلسلة: %d يوم" if ar else "STREAK: %d day(s)") % int(save["streak"]))
 	return "\n".join(lines)
 
-func daily_hint() -> String:
-	var unfound: Array = []
-	for e in eggs_all:
-		if not save["eggs"].has("e%d" % int(e["id"])):
-			unfound.append(e)
-	if unfound.is_empty():
-		return "تم إيجاد كل البيض." if Lang.is_ar() else "All eggs found."
-	var day: int = int(Time.get_unix_time_from_system() / 86400.0)
-	var e2: Dictionary = unfound[day % unfound.size()]
-	return str(e2["hint_ar"]) if Lang.is_ar() and e2.has("hint_ar") else str(e2["hint"])
-
-func egg_count() -> int:
-	var c: int = 0
-	for k in save["eggs"].keys():
-		c += 1
-	return c
-
 func bump_event(ev: String, amount: int = 1) -> void:
 	var c: Dictionary = save["counters"]
 	var cur: int = int(c.get(ev, 0)) + amount
 	c[ev] = cur
-	_check_eggs(ev, cur)
 	_quest_add(ev, amount)
 	_check_achievements()
 
@@ -3093,24 +3165,7 @@ func set_event_value(ev: String, val: int) -> void:
 	var c: Dictionary = save["counters"]
 	var cur: int = max(int(c.get(ev, 0)), val)
 	c[ev] = cur
-	_check_eggs(ev, cur)
 	_check_achievements()
-
-func _check_eggs(ev: String, value: int) -> void:
-	var changed: bool = false
-	for e in eggs_all:
-		if str(e["ev"]) == ev and int(e["n"]) <= value:
-			var key: String = "e%d" % int(e["id"])
-			if not save["eggs"].has(key):
-				save["eggs"][key] = 1
-				changed = true
-	if changed:
-		print("[GATES] EGGS %d" % egg_count())
-		if audio != null:
-			audio.play("egg", 1.0, 0.55)
-		if state == "menu" and ui != null:
-			ui.refresh_menu()
-			ui.refresh_panels()
 
 func achievement_count() -> int:
 	return (save["achievements"] as Dictionary).size()
@@ -3126,8 +3181,6 @@ func _ach_value(ev: String) -> int:
 			if it == null or it.is_empty():
 				return 0
 		return 1
-	if ev == "eggs_found":
-		return egg_count()
 	if ev == "streak":
 		return int(save.get("streak", 0))
 	if ev == "login_streak":
@@ -3151,14 +3204,11 @@ func _check_achievements() -> void:
 			var c: Dictionary = save["counters"]
 			if int(save["total_gold_earned"]) > int(c.get("gold", 0)):
 				c["gold"] = int(save["total_gold_earned"])
-				_check_eggs("gold", int(c["gold"]))
 			print("[GATES] ACHIEVEMENT %s" % aid)
 			if audio != null:
 				audio.play("ach", 1.0, 0.8)
 			if ui != null:
 				ui.toast("ACHIEVEMENT: %s (+%d gold)" % [str(d["name"]), g], Color(1.0, 0.86, 0.45))
-	if unlocked_any:
-		_check_eggs("achievement", achievement_count())
 
 func achievements_text() -> String:
 	var ach: Dictionary = save["achievements"]
@@ -3572,12 +3622,17 @@ func _end_slow() -> void:
 
 func _process(delta: float) -> void:
 	clock_t += delta
+	if ult_cut_t > 0.0:
+		ult_cut_t = max(0.0, ult_cut_t - delta)
+	if arise_cine_t > 0.0:
+		arise_cine_t = max(0.0, arise_cine_t - delta)
 	if boss_intro_t > 0.0:
 		boss_intro_t = max(0.0, boss_intro_t - delta)
 	if fov_punch > 0.0:
 		fov_punch = max(0.0, fov_punch - delta * 15.0)
 	_update_camera(delta)
 	if state == "menu":
+		_update_hub_walk(delta)
 		_animate_hub()
 		return
 	if state != "gate" or player == null:
@@ -3699,9 +3754,11 @@ func _update_camera(delta: float) -> void:
 		if not bool(st.get("shake", true)):
 			fov_punch = 0.0
 	if state == "menu":
-		var ang: float = sin(clock_t * 0.22) * 0.22
-		camera.position = Vector3(sin(ang) * 11.5, 5.4, cos(ang) * 11.5)
-		camera.look_at(Vector3(0, 2.4, -4.5), Vector3.UP)
+		var hx: float = 0.0
+		if not hub_model.is_empty() and hub_model.has("root"):
+			hx = (hub_model["root"] as Node3D).position.x * 0.45
+		camera.position = camera.position.lerp(Vector3(hx, 3.5, 10.4), clamp(delta * 3.0, 0.0, 1.0))
+		camera.look_at(Vector3(hx, 1.7, -4.6), Vector3.UP)
 	elif player != null:
 		if boss_intro_t > 0.0 and boss != null and is_instance_valid(boss):
 			var bp: Vector3 = boss.global_position
@@ -3724,14 +3781,11 @@ func _update_camera(delta: float) -> void:
 			camera.look_at(eye + fwd * 6.0 + Vector3(0.0, 0.42, 0.0), Vector3.UP)
 			_animate_fp(delta)
 		else:
-			var off_y: float = 10.6
-			var off_z: float = 10.2
-			if boss != null and is_instance_valid(boss) and boss.alive:
-				off_y = 11.8
-				off_z = 11.2
-			var want: Vector3 = player.global_position + Vector3(0.0, off_y, off_z)
-			camera.position = camera.position.lerp(want, clamp(delta * 5.0, 0.0, 1.0)) + shake_off
-			camera.look_at(player.global_position + Vector3(0.0, 1.3, -0.8), Vector3.UP)
+			var fwd: Vector3 = player.facing()
+			var rightv: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
+			var want: Vector3 = player.global_position - fwd * 4.5 + rightv * 0.6 + Vector3(0.0, 2.4, 0.0)
+			camera.position = camera.position.lerp(want, clamp(delta * 7.0, 0.0, 1.0)) + shake_off
+			camera.look_at(player.global_position + Vector3(0.0, 1.3, 0.0) + fwd * 1.6, Vector3.UP)
 
 func _animate_fp(delta: float) -> void:
 	if fp_model.is_empty() or not fp_model.has("root") or player == null or not is_instance_valid(player):
@@ -3757,11 +3811,14 @@ func _animate_hub() -> void:
 	if hub_model.is_empty() or not hub_model.has("hips"):
 		return
 	var t: float = clock_t
+	var moving: float = clamp(hub_move.length(), 0.0, 1.0)
 	var hips: Node3D = hub_model["hips"]
-	hips.position = Vector3(0, 0.92 + sin(t * 1.8) * 0.02, 0)
+	hips.position = Vector3(0, 0.92 + sin(t * 1.8) * 0.015 - absf(sin(t * 9.0)) * 0.04 * moving, 0)
 	var arm_l: Node3D = hub_model["arm_l"]
 	var arm_r: Node3D = hub_model["arm_r"]
-	arm_l.rotation = Vector3(sin(t * 1.5) * 0.08, 0.0, 0.1)
-	arm_r.rotation = Vector3(-0.3 + sin(t * 1.5) * 0.08, 0.0, -0.1)
-	var root: Node3D = hub_model["root"]
-	root.rotation.y = sin(t * 0.4) * 0.25
+	var sw: float = sin(t * 9.0) * 0.5 * moving
+	arm_l.rotation = Vector3(sw + sin(t * 1.5) * 0.06 * (1.0 - moving), 0.0, 0.1)
+	arm_r.rotation = Vector3(-sw * 0.7 - 0.25 + sin(t * 1.5) * 0.06 * (1.0 - moving), 0.0, -0.1)
+	if hub_model.has("leg_l") and hub_model.has("leg_r"):
+		(hub_model["leg_l"] as Node3D).rotation = Vector3(-sw, 0.0, 0.0)
+		(hub_model["leg_r"] as Node3D).rotation = Vector3(sw, 0.0, 0.0)

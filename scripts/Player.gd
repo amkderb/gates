@@ -79,10 +79,10 @@ func try_attack() -> bool:
 func try_dodge() -> void:
 	if not alive or dodge_cd > 0.0 or dodge_t > 0.0:
 		return
-	dodge_cd = 0.85
+	dodge_cd = 0.8
 	dodge_t = 0.2
 	dodge_anim = 0.24
-	invuln = max(invuln, 0.34)
+	invuln = max(invuln, 0.30)
 	var mv: Vector2 = main.get_move_input()
 	if mv.length() > 0.25:
 		dodge_dir = Vector3(mv.x, 0.0, mv.y).normalized()
@@ -103,7 +103,6 @@ func take_damage(amount: float, from_pos: Vector3) -> bool:
 	var amp: float = 1.2 if (main != null and main.has_method("endless_curse_id") and main.endless_curse_id() == "fragile") else 1.0
 	var dmg: float = max(1.0, amount * amp * (1.0 - clamp(defense, 0.0, 0.78)))
 	hp -= dmg
-	invuln = 0.35
 	hit_flash = 0.45
 	var kd: Vector3 = global_position - from_pos
 	kd.y = 0.0
