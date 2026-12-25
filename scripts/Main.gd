@@ -22,6 +22,17 @@ const SKILL_INFO: Dictionary = {
 	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field that slows and burns enemies inside. Wider and stronger each level."},
 	"command": {"name": "Shadow Command", "short": "ORDER", "cd": 18.0, "desc": "Command every shadow to strike: they leap onto enemies, hit harder and move faster for a few seconds. Also staggers enemies near you."}
 }
+# 3.3: progressive skill unlocking - the order skills open up in, and what opens each one
+const SKILL_UNLOCK_ORDER: Array = ["ruler", "dash", "stealth", "bloodlust", "rush", "domain", "command"]
+const SKILL_UNLOCK_INFO: Dictionary = {
+	"ruler": {"kind": "start", "n": 0, "text": "Unlocked from the start", "short": "START"},
+	"dash": {"kind": "level", "n": 3, "text": "Reach level 3", "short": "LV 3"},
+	"stealth": {"kind": "clear", "n": 0, "text": "Clear the E-rank gate", "short": "E GATE"},
+	"bloodlust": {"kind": "level", "n": 6, "text": "Reach level 6", "short": "LV 6"},
+	"rush": {"kind": "clear", "n": 1, "text": "Clear the D-rank gate", "short": "D GATE"},
+	"domain": {"kind": "clear", "n": 2, "text": "Clear the C-rank gate", "short": "C GATE"},
+	"command": {"kind": "clear", "n": 3, "text": "Clear the B-rank gate", "short": "B GATE"}
+}
 const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
 const SKILL_LV_MAX: int = 5
@@ -292,6 +303,18 @@ var ult_dmg_final: float = 0.0
 var pending_skill_id: String = ""
 var pending_skill_t: float = 0.0
 var hub_sel_label: Label3D = null
+# 3.3: counter QTE, shadow focus, hit-stop state, portal shader
+var qte_active: bool = false
+var qte_t: float = 0.0
+var qte_dur: float = 0.0
+var qte_target = null
+var qte_kind: String = ""
+var qte_cd: float = 0.0
+var qte_pos: Vector2 = Vector2(640, 462)
+var shadow_focus = null
+var shadow_focus_t: float = 0.0
+var hitstop_until: int = 0
+var portal_shader: Shader = null
 const ULT_SLASH_GAP: float = 0.145
 const IDLE_CAP_SEC: float = 259200.0
 const IDLE_GOLD_HR: float = 20.0
@@ -356,6 +379,12 @@ func _ready() -> void:
 		save["inventory"] = []
 	if typeof(save["skill_lv"]) != TYPE_DICTIONARY:
 		save["skill_lv"] = {}
+	if typeof(save.get("skill_seen")) != TYPE_DICTIONARY:
+		save["skill_seen"] = {}
+	var seen0: Dictionary = save["skill_seen"]
+	for id in SKILL_UNLOCK_ORDER:
+		if skill_unlocked(id):
+			seen0[id] = true
 	if typeof(save["achievements"]) != TYPE_DICTIONARY:
 		save["achievements"] = {}
 	if typeof(save["quests"]) != TYPE_DICTIONARY:
@@ -472,6 +501,14 @@ func _clear_world() -> void:
 	pending_skill_id = ""
 	pending_skill_t = 0.0
 	hub_sel_label = null
+	qte_active = false
+	qte_t = 0.0
+	qte_dur = 0.0
+	qte_target = null
+	qte_kind = ""
+	qte_cd = 0.0
+	shadow_focus = null
+	shadow_focus_t = 0.0
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
 	if env_node != null and env_node.environment != null:
@@ -487,7 +524,8 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 	cyl.height = 0.4
 	cyl.radial_segments = 36
 	floor_mesh.mesh = cyl
-	floor_mesh.material_override = Models.mat(floor_col, Color(0, 0, 0), 0.0, 0.55, 0.25)
+	var fc: Color = Color(min(1.0, floor_col.r * 1.35 + 0.02), min(1.0, floor_col.g * 1.35 + 0.02), min(1.0, floor_col.b * 1.35 + 0.02))
+	floor_mesh.material_override = Models.mat_tex(fc, "ground", 0.5, 0.62, 0.15)
 	floor_mesh.position = Vector3(0, -0.2, 0)
 	world.add_child(floor_mesh)
 	for rr in [3.6, 7.5, 11.5]:
@@ -502,7 +540,7 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 		ring.position = Vector3(0, 0.02, 0)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(ring)
-	var pillar_mat: StandardMaterial3D = Models.mat(Color(0.05, 0.07, 0.11), Color(0, 0, 0), 0.0, 0.7, 0.3)
+	var pillar_mat: StandardMaterial3D = Models.mat_tex(Color(0.085, 0.11, 0.16), "stone", 0.55, 0.72, 0.22)
 	var glow_mat: StandardMaterial3D = Models.mat(accent, accent, 1.8, 0.3, 0.0, 0.95, true)
 	for i in range(14):
 		var ang: float = float(i) / 14.0 * TAU
@@ -723,6 +761,12 @@ func toggle_boss_rush() -> void:
 		ui.toast("BOSS RUSH %s" % ("ON" if boss_rush else "OFF"), Color(1.0, 0.75, 0.5))
 	print("[GATES] BOSS_RUSH_MODE %s" % ("on" if boss_rush else "off"))
 
+func _portal_shader() -> Shader:
+	if portal_shader == null:
+		portal_shader = Shader.new()
+		portal_shader.code = "shader_type spatial;\nrender_mode unshaded, blend_add, cull_disabled, depth_draw_never;\nuniform vec4 tint : source_color = vec4(0.35, 0.85, 1.0, 1.0);\nuniform float t = 0.0;\nuniform float power = 1.0;\nvoid fragment() {\n\tvec2 uv = UV * 2.0 - 1.0;\n\tfloat r = length(uv);\n\tfloat ang = atan(uv.y, uv.x);\n\tfloat sw1 = sin(ang * 3.0 + r * 9.0 - t * 2.6) * 0.5 + 0.5;\n\tfloat sw2 = sin(ang * 5.0 - r * 14.0 + t * 1.9) * 0.5 + 0.5;\n\tfloat ring = smoothstep(1.0, 0.72, r) * smoothstep(0.02, 0.22, r);\n\tfloat core = smoothstep(0.38, 0.0, r);\n\tfloat a = ring * (0.28 + 0.55 * sw1 * (0.4 + 0.6 * sw2)) + core * (0.45 + 0.35 * sin(t * 3.1));\n\tALBEDO = mix(tint.rgb * 0.45, tint.rgb, sw1);\n\tEMISSION = tint.rgb * (0.55 + 1.7 * a);\n\tALPHA = clamp(a * power, 0.0, 1.0);\n}\n"
+	return portal_shader
+
 func _build_hub_world() -> void:
 	_clear_world()
 	_build_arena(Color(0.34, 0.86, 1.0), Color(0.035, 0.048, 0.075), Color(0.015, 0.03, 0.055))
@@ -747,8 +791,8 @@ func _build_hub_world() -> void:
 		(ols[1] as OmniLight3D).light_color = Color(0.78, 0.86, 1.0)
 		(ols[1] as OmniLight3D).light_energy = 0.75
 		(ols[1] as OmniLight3D).omni_range = 15.0
-	var stone: StandardMaterial3D = Models.mat(Color(0.1, 0.12, 0.165), Color(0, 0, 0), 0.0, 0.55, 0.25)
-	var stone_d: StandardMaterial3D = Models.mat(Color(0.06, 0.075, 0.105), Color(0, 0, 0), 0.0, 0.6, 0.25)
+	var stone: StandardMaterial3D = Models.mat_tex(Color(0.135, 0.16, 0.215), "stone", 0.35, 0.6, 0.22)
+	var stone_d: StandardMaterial3D = Models.mat_tex(Color(0.08, 0.098, 0.135), "stone", 0.5, 0.66, 0.22)
 	var cyan_glow: StandardMaterial3D = Models.mat(Color(0.42, 0.9, 1.0), Color(0.42, 0.9, 1.0), 1.8, 0.3, 0.0, 0.95, true)
 	var gold_m: StandardMaterial3D = Models.mat(Color(1.0, 0.82, 0.42), Color(1.0, 0.82, 0.42), 1.2, 0.3, 0.6)
 	# stone plaza disc over the arena floor
@@ -798,18 +842,54 @@ func _build_hub_world() -> void:
 		Models.add_box(world, Vector3(0.34, 3.4, 0.5), stone, Vector3(px + 1.25, 1.7, -5.62))
 		Models.add_box(world, Vector3(2.9, 0.42, 0.6), stone_d, Vector3(px, 3.55, -5.62))
 		Models.add_box(world, Vector3(0.2, 0.2, 0.2), gold_m, Vector3(px, 3.55, -5.28))
-		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.6, 0.3, 0.0, 0.95, true)
-		var gr: MeshInstance3D = Models.add_torus(world, 0.86, 1.06, gm, ppos)
+		# 3.3: portal visuals upgrade - glow strips, frame ring, swirling shader disc, orbiting runes, embers
+		var leg_g: StandardMaterial3D = Models.mat(gc, gc, 1.6, 0.3, 0.0, 0.85, true)
+		for lx in [-1.0, 1.0]:
+			var strip: MeshInstance3D = Models.add_box(world, Vector3(0.05, 2.5, 0.05), leg_g, Vector3(px + 1.06 * float(lx), 1.85, -5.34))
+			strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var gm: StandardMaterial3D = Models.mat(gc, gc, 1.8, 0.3, 0.0, 0.95, true)
+		var gr: MeshInstance3D = Models.add_torus(world, 0.98, 1.18, gm, ppos)
 		gr.rotation_degrees = Vector3(90, 0, 0)
 		gr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var gm2: StandardMaterial3D = Models.mat(Color(gc.r, gc.g, gc.b, 0.22), gc, 1.1, 0.3, 0.0, 0.24, true)
-		gm2.cull_mode = BaseMaterial3D.CULL_DISABLED
-		var gd: MeshInstance3D = Models.add_cyl(world, 0.84, 0.84, 0.06, gm2, ppos)
+		var sm: ShaderMaterial = ShaderMaterial.new()
+		sm.shader = _portal_shader()
+		sm.set_shader_parameter("tint", gc)
+		sm.set_shader_parameter("t", float(gi) * 0.7)
+		sm.set_shader_parameter("power", 1.0)
+		var gd: MeshInstance3D = Models.add_cyl(world, 1.04, 1.04, 0.05, sm, ppos)
 		gd.rotation_degrees = Vector3(90, 0, 0)
 		gd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pivot: Node3D = Node3D.new()
+		pivot.position = ppos
+		world.add_child(pivot)
+		var rune_m: StandardMaterial3D = Models.mat(gc.lerp(Color(1, 1, 1), 0.4), gc, 2.4, 0.2, 0.0, 1.0, true)
+		for k in range(4):
+			var ra: float = float(k) / 4.0 * TAU
+			var rune: MeshInstance3D = Models.add_box(pivot, Vector3(0.12, 0.22, 0.05), rune_m, Vector3(cos(ra) * 1.42, sin(ra) * 1.42, 0.06))
+			rune.rotation_degrees = Vector3(0, 0, rad_to_deg(ra) + 45.0)
+			rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not test_mode:
+			var motes: CPUParticles3D = CPUParticles3D.new()
+			motes.amount = 8
+			motes.lifetime = 2.6
+			motes.preprocess = 1.2
+			motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			motes.emission_box_extents = Vector3(0.75, 0.05, 0.2)
+			motes.direction = Vector3(0, 1, 0)
+			motes.spread = 14.0
+			motes.gravity = Vector3(0, 0.5, 0)
+			motes.initial_velocity_min = 0.5
+			motes.initial_velocity_max = 1.3
+			motes.scale_amount_min = 0.4
+			motes.scale_amount_max = 1.0
+			motes.mesh = Fx._particle_mesh(Color(gc.r, gc.g, gc.b, 0.8), 0.13)
+			motes.position = Vector3(px, 0.45, -5.3)
+			motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			world.add_child(motes)
+			motes.emitting = true
 		# one compact rank badge centered over each arch (fits inside the 1.67 m spacing)
 		var badge: Dictionary = Models.make_pill(world, str(GATES[gi]["rank"]) + " RANK", Vector3(px, 4.06, -5.58), 0.0046, gc.lerp(Color(1, 1, 1), 0.35))
-		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd, "badge": badge})
+		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd, "badge": badge, "mat": sm, "pivot": pivot, "base_col": gc})
 	# single selected-gate title above its arch (one label at a time, so nothing overlaps)
 	hub_sel_label = Label3D.new()
 	hub_sel_label.text = ""
@@ -830,7 +910,7 @@ func _build_hub_world() -> void:
 		var bz: float = bp.z
 		Models.add_cyl(world, 0.07, 0.09, 5.6, stone_d, Vector3(bx, 2.8, bz))
 		Models.add_box(world, Vector3(0.06, 0.06, 1.1), stone_d, Vector3(bx, 5.4, bz + 0.5))
-		var ban: StandardMaterial3D = Models.mat(Color(0.06, 0.1, 0.24), Color(0.2, 0.42, 0.75), 0.35, 0.9)
+		var ban: StandardMaterial3D = Models.mat_tex(Color(0.075, 0.12, 0.27), "cloth", 1.2, 0.9, 0.0, 0.35, Color(0.2, 0.42, 0.75))
 		Models.add_box(world, Vector3(0.8, 2.1, 0.05), ban, Vector3(bx, 4.3, bz + 0.95))
 		Models.add_box(world, Vector3(0.86, 0.08, 0.08), gold_m, Vector3(bx, 5.38, bz + 0.95))
 		var em: MeshInstance3D = Models.add_torus(world, 0.16, 0.24, cyan_glow, Vector3(bx, 4.5, bz + 0.99))
@@ -971,6 +1051,11 @@ func show_menu() -> void:
 	ult_seq_active = false
 	pending_skill_id = ""
 	pending_skill_t = 0.0
+	cancel_qte()
+	qte_cd = 0.0
+	shadow_focus = null
+	shadow_focus_t = 0.0
+	hitstop_until = 0
 	arise_cine_t = 0.0
 	arise_cine_active = false
 	_cleanup_arise_cine()
@@ -1036,6 +1121,14 @@ func start_gate(idx: int) -> void:
 	arise_pending = false
 	arise_timer = 0.0
 	result_pending = false
+	qte_active = false
+	qte_t = 0.0
+	qte_target = null
+	qte_kind = ""
+	qte_cd = 0.0
+	shadow_focus = null
+	shadow_focus_t = 0.0
+	hitstop_until = 0
 	cam_shake = 0.0
 	domain_node = null
 	domain_timer = 0.0
@@ -1172,6 +1265,7 @@ func add_xp(amount: int) -> int:
 			ui.banner("LEVEL UP - LEVEL %d" % int(save["level"]), Color(1.0, 0.85, 0.4), 1.8)
 			if ui.has_method("show_levelup"):
 				ui.show_levelup(int(save["level"]))
+		_check_skill_unlocks(true)
 	return ups
 
 func punch_fov(amount: float) -> void:
@@ -2043,16 +2137,62 @@ func get_enemy_target(e) -> Node3D:
 				best = s
 	return best
 
-func get_shadow_target(s) -> Node3D:
+func get_shadow_target(s):
+	if s == null or player == null:
+		return null
+	var ppos: Vector3 = player.global_position
 	var best = null
-	var best_d: float = 9999.0
+	var best_score: float = 9999.0
 	for e in enemies:
-		if is_instance_valid(e) and e.alive:
-			var d: float = s.global_position.distance_to(e.global_position)
-			if d < best_d:
-				best_d = d
-				best = e
+		if not is_instance_valid(e) or not e.alive:
+			continue
+		var dx: float = e.global_position.x - ppos.x
+		var dz: float = e.global_position.z - ppos.z
+		var dp: float = Vector2(dx, dz).length()
+		# leash: the squad never chases an enemy far from the hunter
+		if dp > 13.5:
+			continue
+		var ds: float = s.global_position.distance_to(e.global_position)
+		var sc: float = ds
+		if shadow_focus != null and is_instance_valid(shadow_focus) and e == shadow_focus:
+			sc -= 4.0
+		if e.boss:
+			sc -= 1.6
+		elif bool(e.get("is_elite")):
+			sc -= 1.0
+		if dp < 3.2:
+			# guard: anything close to the hunter gets answered first
+			sc -= 2.6
+		var claimed: int = 0
+		for o in shadows:
+			if o != s and is_instance_valid(o) and o.alive and not o.rising and o.target == e:
+				claimed += 1
+		if claimed > 0 and not e.boss:
+			sc += 1.7 * float(claimed)
+		if sc < best_score:
+			best_score = sc
+			best = e
 	return best
+
+func shadow_slot_pos(s) -> Vector3:
+	# formation slot behind the hunter (left, right, rear)
+	if player == null or not is_instance_valid(player):
+		return s.global_position
+	var ry: float = player.rotation.y
+	var fwd: Vector3 = Vector3(sin(ry), 0.0, cos(ry))
+	var right: Vector3 = Vector3(cos(ry), 0.0, -sin(ry))
+	var offs: Array = [Vector2(-1.9, -1.7), Vector2(1.9, -1.7), Vector2(0.0, -2.6)]
+	var si: int = int(s.slot_idx)
+	if si < 0:
+		si = abs(si) % 3
+	si = clampi(si, 0, 2)
+	var o: Vector2 = offs[si]
+	var sp: Vector3 = player.global_position + right * o.x + fwd * o.y
+	sp.y = 0.0
+	if Vector2(sp.x, sp.z).length() > 14.0:
+		var n: Vector3 = Vector3(sp.x, 0.0, sp.z).normalized() * 14.0
+		sp = Vector3(n.x, 0.0, n.z)
+	return sp
 
 func enemy_melee_hit(e, reach: float, atk_v: float) -> void:
 	if player != null and player.alive:
@@ -2132,11 +2272,13 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 					ui.toast("COMBO x%d!" % int(th), Color(1.0, 0.88, 0.45))
 					punch_fov(1.2)
 	cam_shake = max(cam_shake, 0.16)
-	hitstop(0.02)
+	hitstop(0.045 if crit else 0.022)
 
 func on_enemy_died(e, source: String) -> void:
 	if state != "gate":
 		return
+	if not e.boss:
+		hitstop(0.05)
 	run_kills += 1
 	save["total_kills"] = int(save["total_kills"]) + 1
 	bump_event("kills")
@@ -2202,10 +2344,81 @@ func on_enemy_died(e, source: String) -> void:
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
 		cam_shake = 0.8
 		slow_motion(0.4, 0.5)
+		hitstop(0.1)
 		if audio != null:
 			audio.play("arise", 0.85, 0.8)
 		print("[GATES] BOSS_DOWN")
 		print("[GATES] ARISE_SHOWN")
+
+# ---------------- Counter QTE ----------------
+
+func open_counter(e, dur: float, kind: String) -> void:
+	if state != "gate" or player == null or not player.alive:
+		return
+	if qte_active or qte_cd > 0.0:
+		return
+	if e == null or not is_instance_valid(e) or not e.alive:
+		return
+	if not (e.boss or bool(e.get("is_elite")) or str(e.kind) == "brute"):
+		return
+	qte_active = true
+	qte_t = max(dur, 0.2)
+	qte_dur = qte_t
+	qte_target = e
+	qte_kind = kind
+	qte_cd = 5.5
+	print("[GATES] QTE_SHOW %s" % kind)
+
+func cancel_qte() -> void:
+	qte_active = false
+	qte_t = 0.0
+	qte_target = null
+	qte_kind = ""
+
+func on_qte_tapped() -> void:
+	if not qte_active:
+		return
+	var e = qte_target
+	cancel_qte()
+	qte_cd = 6.0
+	if e == null or not is_instance_valid(e) or not e.alive or player == null or not player.alive:
+		return
+	var bp: Vector3 = e.global_position
+	var dirv: Vector3 = bp - player.global_position
+	dirv.y = 0.0
+	var dd: float = dirv.length()
+	var fdir: Vector3 = dirv.normalized() if dd > 0.05 else player.facing()
+	if not test_mode:
+		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.4, 0.85, 1.0), 0.35)
+		var land: Vector3 = bp - fdir * 2.2
+		if Vector2(land.x, land.z).length() > 14.0:
+			var n: Vector3 = Vector3(land.x, 0.0, land.z).normalized() * 14.0
+			land = Vector3(n.x, 0.0, n.z)
+		player.global_position = Vector3(land.x, 0.0, land.z)
+		player.rotation.y = atan2(fdir.x, fdir.z)
+		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.5, 0.9, 1.0), 0.4)
+	player.attack_anim = 0.2
+	player.attack_dur = 0.2
+	player.attack_cd = max(player.attack_cd, 0.22)
+	player.invuln = max(player.invuln, 0.55)
+	player.combo_t = 0.6
+	e.cancel_heavy()
+	e.stun_t = 1.15
+	if not test_mode:
+		Fx.counter_flash(world, bp, gate.get("accent", Color(0.45, 0.86, 1.0)))
+	hitstop(0.11)
+	punch_fov(2.4)
+	cam_shake = max(cam_shake, 0.8)
+	var power: float = float(derived_stats()["power"])
+	damage_enemy(e, player.atk * 2.1 * power, true, player.global_position, "counter", true)
+	_add_ult(9.0)
+	bump_event("qte_counter")
+	if ui != null:
+		ui.toast("COUNTER!", Color(0.8, 0.97, 1.0))
+	if audio != null:
+		audio.play("crit", 0.95, 0.95)
+		audio.play("ruler", 1.2, 0.7)
+	print("[GATES] QTE_HIT")
 
 # ---------------- Player events ----------------
 
@@ -2217,10 +2430,17 @@ func fx_footstep(pos: Vector3) -> void:
 		return
 	Fx.smoke_rise(world, Vector3(pos.x, 0.05, pos.z), 3)
 
-func fx_dodge_trail(pos: Vector3) -> void:
+func fx_dodge_trail(pos: Vector3, prev: Vector3 = Vector3.ZERO) -> void:
 	if test_mode or world == null:
 		return
-	Fx.ring_pulse(world, Vector3(pos.x, 0.55, pos.z), Color(0.45, 0.85, 1.0, 0.55), 1.15, 0.22)
+	Fx.ring_pulse(world, Vector3(pos.x, 0.55, pos.z), Color(0.45, 0.85, 1.0, 0.5), 1.05, 0.2)
+	if prev != Vector3.ZERO:
+		Fx.dash_ribbon(world, Vector3(prev.x, 0.0, prev.z), Vector3(pos.x, 0.0, pos.z), Color(0.42, 0.86, 1.0), 0.26)
+
+func fx_dodge_ghost(pos: Vector3, ry: float) -> void:
+	if test_mode or world == null:
+		return
+	Fx.afterimage(world, pos, ry, Color(0.32, 0.78, 1.0), 0.3)
 
 func fx_dodge_land(pos: Vector3) -> void:
 	if test_mode or world == null:
@@ -2273,6 +2493,8 @@ func on_player_attack(p) -> void:
 				continue
 		damage_enemy(e, dmg, is_crit, p.global_position, "player", true)
 		hit_any = true
+		shadow_focus = e
+		shadow_focus_t = 2.6
 	var ac: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 	var arc_col: Color = Color(0.68, 0.95, 1.0)
 	var arc_tilt: float = -0.85
@@ -2292,8 +2514,8 @@ func on_player_attack(p) -> void:
 	if not test_mode:
 		Fx.slash_arc(world, p.global_position + p.facing() * 0.9, p.facing(), Color(arc_col.r, arc_col.g, arc_col.b, 0.5), arc_rad * 1.16, arc_deg * 0.85, 0.3, arc_tilt * 0.6)
 	if hit_any:
-		cam_shake = max(cam_shake, 0.35)
-		hitstop(0.035)
+		cam_shake = max(cam_shake, 0.5 if p.combo == 2 else 0.35)
+		hitstop(0.055 if p.combo == 2 else 0.035)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.7 if p.combo == 2 else 2.1, 0.25)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.5, Color(1.0, 0.88, 0.5), 1.3, 0.18)
 		if p.combo == 2:
@@ -2348,6 +2570,54 @@ func on_player_dead() -> void:
 
 # ---------------- Skills ----------------
 
+func skill_unlocked(id: String) -> bool:
+	if test_mode:
+		return true
+	if not SKILL_UNLOCK_INFO.has(id):
+		return true
+	var u: Dictionary = SKILL_UNLOCK_INFO[id]
+	var k: String = str(u.get("kind", "start"))
+	var n: int = int(u.get("n", 0))
+	if k == "level":
+		return int(save.get("level", 1)) >= n
+	if k == "clear":
+		var cl: Array = save.get("clears", [])
+		return cl.size() > n and int(cl[n]) > 0
+	return true
+
+func skill_unlock_text(id: String) -> String:
+	if not SKILL_UNLOCK_INFO.has(id):
+		return ""
+	return str(SKILL_UNLOCK_INFO[id].get("text", ""))
+
+func skill_lock_short(id: String) -> String:
+	if not SKILL_UNLOCK_INFO.has(id):
+		return ""
+	return str(SKILL_UNLOCK_INFO[id].get("short", "LOCKED"))
+
+func skill_unlock_list() -> Array:
+	return SKILL_UNLOCK_ORDER.duplicate()
+
+func _check_skill_unlocks(announce: bool = true) -> int:
+	if typeof(save.get("skill_seen")) != TYPE_DICTIONARY:
+		save["skill_seen"] = {}
+	var seen: Dictionary = save["skill_seen"]
+	var found: int = 0
+	for id in SKILL_UNLOCK_ORDER:
+		if skill_unlocked(id) and not bool(seen.get(id, false)):
+			seen[id] = true
+			found += 1
+			if announce:
+				if ui != null:
+					ui.banner("NEW SKILL - %s" % str(SKILL_INFO[id]["name"]).to_upper(), Color(0.72, 0.95, 1.0), 2.2)
+					ui.toast("SKILL UNLOCKED: %s" % str(SKILL_INFO[id]["name"]), Color(0.72, 0.95, 1.0))
+				if audio != null:
+					audio.play("levelup", 1.2, 0.75)
+			print("[GATES] SKILL_UNLOCKED %s" % id)
+	if found > 0:
+		SaveData.save_data(save)
+	return found
+
 func skill_level(id: String) -> int:
 	var d: Dictionary = save.get("skill_lv", {})
 	return int(clamp(int(d.get(id, 1)), 1, SKILL_LV_MAX))
@@ -2365,6 +2635,12 @@ func effective_skill_cd(id: String) -> float:
 
 func upgrade_skill(id: String) -> bool:
 	if not SKILL_INFO.has(id):
+		return false
+	if not skill_unlocked(id):
+		if ui != null:
+			ui.toast("LOCKED - %s" % skill_unlock_text(id), Color(1.0, 0.72, 0.45))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
 		return false
 	var lv: int = skill_level(id)
 	if lv >= SKILL_LV_MAX:
@@ -2623,6 +2899,13 @@ func use_skill(id: String) -> void:
 		return
 	if not SKILL_INFO.has(id):
 		return
+	if not skill_unlocked(id):
+		if ui != null:
+			ui.toast("LOCKED - %s" % skill_unlock_text(id), Color(1.0, 0.72, 0.45))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		print("[GATES] SKILL_LOCKED %s" % id)
+		return
 	if ult_seq_active or pending_skill_id != "":
 		return
 	if float(skill_cds.get(id, 0.0)) > 0.0:
@@ -2684,6 +2967,11 @@ func _apply_skill(id: String) -> void:
 			to_pos = Vector3(n.x, 0, n.z)
 		player.global_position = Vector3(to_pos.x, 0.0, to_pos.z)
 		player.invuln = max(player.invuln, 0.55)
+		if not test_mode:
+			for k in range(3):
+				var fp: Vector3 = from.lerp(Vector3(to_pos.x, 0.0, to_pos.z), float(k + 1) / 4.0)
+				Fx.afterimage(world, fp, player.rotation.y, Color(0.35, 0.8, 1.0), 0.34)
+			Fx.dash_ribbon(world, from, Vector3(to_pos.x, 0.0, to_pos.z), Color(0.45, 0.9, 1.0), 0.34)
 		if audio != null:
 			audio.play("dash", 1.0, 0.8)
 		for e in enemies:
@@ -2801,6 +3089,16 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 	world.add_child(sh)
 	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus(), str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec))
 	sh.sid = int(rec.get("sid", 0))
+	var used: Array = []
+	for o in shadows:
+		if is_instance_valid(o) and not o.is_temp and o.alive and not o.rising:
+			used.append(int(o.slot_idx))
+	var slot_i: int = 0
+	for k in range(3):
+		if not used.has(k):
+			slot_i = k
+			break
+	sh.slot_idx = slot_i
 	sh.global_position = Vector3(pos.x, 0.0, pos.z)
 	if not rising:
 		sh.rising = false
@@ -3293,6 +3591,7 @@ func _complete_gate(with_shadow: bool) -> void:
 		ending_pending = true
 	bump_event("clear_g%d" % selected_gate)
 	var lvls: int = add_xp(xp_gain)
+	_check_skill_unlocks(true)
 	var shadow_msg: String = "No shadow extracted."
 	if with_shadow:
 		shadow_msg = "Shadow extracted: %s" % last_boss_name
@@ -3335,6 +3634,11 @@ func _to_hub_common() -> void:
 	result_pending = false
 	arise_pending = false
 	gate_cleared = false
+	cancel_qte()
+	qte_cd = 0.0
+	shadow_focus = null
+	shadow_focus_t = 0.0
+	hitstop_until = 0
 	combo_hits = 0
 	combo_timer = 0.0
 	boss_intro_t = 0.0
@@ -4001,11 +4305,18 @@ func shadows_text(sel: int = -1) -> String:
 
 func skills_text() -> String:
 	var lines: Array = []
-	for id in SKILL_IDS:
+	var ar: bool = Lang.is_ar()
+	for id in SKILL_UNLOCK_ORDER:
 		var info: Dictionary = SKILL_INFO[id]
+		if not skill_unlocked(id):
+			if ar:
+				lines.append("%s  [مقفلة]  %s" % [Lang.t(str(info["name"])), skill_unlock_text(id)])
+			else:
+				lines.append("%s  [LOCKED]  %s" % [str(info["name"]), skill_unlock_text(id)])
+			continue
 		var lv: int = skill_level(id)
 		var cost_txt: String = "MAX" if lv >= SKILL_LV_MAX else "%dg" % skill_upgrade_cost(id)
-		if Lang.is_ar():
+		if ar:
 			lines.append("%s  [%s]  مستوى %d/%d  تبريد %.1fث  التالي %s" % [Lang.t(str(info["name"])), Lang.t(str(info["short"])), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
 			lines.append(Lang.t(str(info["desc"])))
 		else:
@@ -4173,9 +4484,18 @@ func _notification(what: int) -> void:
 func hitstop(dur: float) -> void:
 	if test_mode:
 		return
-	Engine.time_scale = 0.1
-	var t: SceneTreeTimer = get_tree().create_timer(dur, true, false, true)
-	t.timeout.connect(_restore_time)
+	var until: int = Time.get_ticks_msec() + int(dur * 1000.0)
+	if until <= hitstop_until:
+		return
+	hitstop_until = until
+	Engine.time_scale = 0.08
+
+func _update_hitstop() -> void:
+	if hitstop_until <= 0:
+		return
+	if Time.get_ticks_msec() >= hitstop_until:
+		hitstop_until = 0
+		Engine.time_scale = base_time_scale
 
 func _restore_time() -> void:
 	Engine.time_scale = base_time_scale
@@ -4195,6 +4515,7 @@ func _end_slow() -> void:
 # ---------------- Main loop ----------------
 
 func _process(delta: float) -> void:
+	_update_hitstop()
 	clock_t += delta
 	if ult_cut_t > 0.0:
 		ult_cut_t = max(0.0, ult_cut_t - delta)
@@ -4240,6 +4561,20 @@ func _process(delta: float) -> void:
 			pending_skill_t = 0.0
 			if player != null and is_instance_valid(player) and player.alive and state == "gate":
 				_apply_skill(pid)
+	if qte_cd > 0.0:
+		qte_cd = max(0.0, qte_cd - delta)
+	if qte_active:
+		if player == null or not player.alive or qte_target == null or not is_instance_valid(qte_target) or not qte_target.alive:
+			cancel_qte()
+		else:
+			qte_t -= delta
+			if qte_t <= 0.0:
+				cancel_qte()
+				print("[GATES] QTE_MISS")
+	if shadow_focus_t > 0.0:
+		shadow_focus_t -= delta
+		if shadow_focus_t <= 0.0:
+			shadow_focus = null
 	if ult_seq_active:
 		_ult_seq_tick(delta)
 	if combo_timer > 0.0:
@@ -4534,10 +4869,20 @@ func _animate_hub() -> void:
 	for pn in hub_fx_nodes:
 		var rec: Dictionary = pn
 		var ring: MeshInstance3D = rec["ring"]
+		var pgi: int = int(rec["idx"])
+		var sel: bool = pgi == selected_gate
+		var unl: bool = gate_unlocked(pgi)
 		if ring != null and is_instance_valid(ring):
-			var sel: bool = int(rec["idx"]) == selected_gate
 			var sc: float = 1.0 + (0.07 * (0.5 + 0.5 * sin(t * 3.2)) if sel else 0.0)
 			ring.scale = Vector3(sc, sc, sc)
+		if rec.has("mat") and rec["mat"] != null:
+			var psm: ShaderMaterial = rec["mat"]
+			var pw: float = 0.26 if not unl else (1.45 if sel else 0.95)
+			psm.set_shader_parameter("t", t * (1.6 if sel else 1.0) + float(pgi) * 0.7)
+			psm.set_shader_parameter("power", pw)
+		if rec.has("pivot") and rec["pivot"] != null and is_instance_valid(rec["pivot"]):
+			var pv: Node3D = rec["pivot"]
+			pv.rotation.z = t * (1.5 if sel else 0.7) * (1.0 if unl else 0.25)
 	# one full gate title over the selected arch (never more than one, so nothing collides)
 	if hub_sel_label != null and is_instance_valid(hub_sel_label) and selected_gate >= 0 and selected_gate < GATES.size() and selected_gate < hub_portals.size():
 		var gg: Dictionary = GATES[selected_gate]

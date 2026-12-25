@@ -48,6 +48,7 @@ var elite_ring: MeshInstance3D = null
 var slam_t: float = 0.0
 var slam_radius: float = 0.0
 var slam_dmg: float = 0.0
+var stun_t: float = 0.0
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -264,6 +265,19 @@ func apply_slow(t: float) -> void:
 func apply_fear(t: float) -> void:
 	fear_t = max(fear_t, t)
 
+func cancel_heavy() -> void:
+	# 3.3: a QTE counter breaks the telegraphed heavy attack before it lands
+	slam_t = 0.0
+	slam_radius = 0.0
+	slam_dmg = 0.0
+	charge_wind = 0.0
+	charge_t = 0.0
+	charge_hit = false
+	windup_t = 0.0
+	attack_anim = 0.0
+	attack_cd = max(attack_cd, 1.8)
+	boss_skill_cd = max(boss_skill_cd, 3.2)
+
 func _process(delta: float) -> void:
 	anim_t += delta
 	if elite_ring != null and is_instance_valid(elite_ring):
@@ -311,6 +325,14 @@ func _process(delta: float) -> void:
 		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.4, 0.0, 1.0) * 0.6)
 	if recoil_t > 0.0:
 		recoil_t = max(0.0, recoil_t - delta)
+	if stun_t > 0.0:
+		# staggered by a counter: no AI, just slide to a stop
+		stun_t = max(0.0, stun_t - delta)
+		vel = vel.lerp(Vector3.ZERO, clamp(8.0 * delta, 0.0, 1.0))
+		global_position += (vel + knock) * delta
+		knock = knock.lerp(Vector3.ZERO, clamp(6.0 * delta, 0.0, 1.0))
+		_animate(delta)
+		return
 
 	var vel_dir: Vector3 = Vector3.ZERO
 	target = main.get_enemy_target(self)
@@ -419,6 +441,12 @@ func _process(delta: float) -> void:
 						windup_t = 0.62
 					attack_anim = 0.5
 					cast_style = "melee"
+					# 3.3: heavy melee swings open the QTE counter window
+					if main != null and main.has_method("open_counter"):
+						if boss:
+							main.open_counter(self, 0.56, "melee")
+						elif kind == "brute" or is_elite:
+							main.open_counter(self, max(windup_t - 0.04, 0.2), "melee")
 					if main != null and main.world != null:
 						var teg_r: float = reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9))
 						Fx.telegraph(main.world, global_position, teg_r, Color(1.0, 0.45, 0.3) if boss else Color(1.0, 0.52, 0.34), windup_t + 0.06)
@@ -496,6 +524,8 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			attack_anim = 0.6
 			charge_wind = 0.55
 			cast_style = "charge"
+			if main != null and main.has_method("open_counter"):
+				main.open_counter(self, 0.5, "charge")
 			Fx.ring_pulse(main.world, global_position, Color(1.0, 0.5, 0.25), 3.0, 0.45)
 			Fx.telegraph(main.world, global_position, 6.0, Color(1.0, 0.5, 0.25), 0.55)
 			main.bump_event("boss_charge")
@@ -591,6 +621,8 @@ func _start_slam(radius: float, dmg: float) -> void:
 		Fx.telegraph(main.world, global_position, radius, Color(1.0, 0.45, 0.3), 0.62)
 		Fx.telegraph(main.world, global_position, radius * 0.62, Color(0.9, 0.42, 0.3), 0.52)
 		Fx.ring_pulse(main.world, global_position, Color(0.62, 0.3, 0.95), 2.2, 0.3)
+	if main != null and main.has_method("open_counter"):
+		main.open_counter(self, 0.58, "slam")
 
 func _animate(delta: float) -> void:
 	var arm_r: Node3D = model["arm_r"]
@@ -598,6 +630,16 @@ func _animate(delta: float) -> void:
 	var leg_l: Node3D = model["leg_l"]
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
+	if stun_t > 0.0:
+		var wob: float = sin(anim_t * 8.0)
+		if can_lean:
+			hips.rotation = Vector3(0.34, wob * 0.3, 0.2 * wob)
+		hips.position = Vector3(hips_base.x, hips_base.y - 0.12 + 0.03 * wob, hips_base.z)
+		arm_r.rotation = Vector3(0.9, 0.0, -0.5)
+		arm_l.rotation = Vector3(0.8, 0.0, 0.5)
+		if model.has("head"):
+			(model["head"] as Node3D).rotation = Vector3(0.42, wob * 0.2, 0.0)
+		return
 	var moving: float = clamp(vel.length() / max(speed, 0.1), 0.0, 1.0)
 	var bob: float = absf(sin(anim_t * 9.0)) * 0.05 * moving + sin(anim_t * 2.1) * 0.02
 	var recoil: float = clamp(recoil_t / 0.16, 0.0, 1.0)

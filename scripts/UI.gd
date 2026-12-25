@@ -70,6 +70,7 @@ var shadows_label: Label = null
 var squad_sel: int = 0
 var squad_help_label: Label = null
 var skill_btns: Dictionary = {}
+var skill_icons: Dictionary = {}
 var skill_row_name: Dictionary = {}
 var skill_row_lv: Dictionary = {}
 var skill_row_cd: Dictionary = {}
@@ -429,7 +430,7 @@ func _build_hud() -> void:
 	wave_label.modulate.a = 0.0
 	toast_label = _mk_label(hud_root, "", Vector2(290, 584), Vector2(700, 34), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
 	toast_label.modulate.a = 0.0
-	tut_label = _mk_label(hud_root, "", Vector2(340, 64), Vector2(600, 30), 15, Color(1.0, 0.86, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
+	tut_label = _mk_label(hud_root, "", Vector2(340, 516), Vector2(600, 30), 15, Color(1.0, 0.86, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
 	tut_label.visible = false
 
 # ---------------- MENU ----------------
@@ -445,7 +446,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.1", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.3", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -600,15 +601,16 @@ func _build_modal() -> void:
 
 	# SKILLS
 	var p_sk: Panel = _panel_shell("skills", "SKILLS")
-	_mk_label(p_sk, "Spend gold to level up your skills.", Vector2(30, 64), Vector2(600, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_sk, "Unlock skills as you level up and clear gates. Spend gold to level them up.", Vector2(30, 64), Vector2(800, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	if main != null:
 		for i in range(main.SKILL_IDS.size()):
 			var sid: String = str(main.SKILL_IDS[i])
 			var row: Panel = _mk_panel(p_sk, Vector2(26, 86 + i * 66), Vector2(948, 58), 0.72, Color(0.3, 0.8, 1.0, 0.22))
-			skill_row_name[sid] = _mk_label(row, "", Vector2(16, 4), Vector2(250, 24), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_icons[sid] = _mk_icon(row, Vector2(8, 7), 44, "skill_" + sid, Color(0.45, 0.85, 1.0))
+			skill_row_name[sid] = _mk_label(row, "", Vector2(62, 4), Vector2(210, 24), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 			skill_row_lv[sid] = _mk_label(row, "", Vector2(272, 4), Vector2(110, 24), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 			skill_row_cd[sid] = _mk_label(row, "", Vector2(384, 4), Vector2(110, 24), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_desc[sid] = _mk_label(row, "", Vector2(16, 26), Vector2(700, 30), 9, Color(0.8, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_desc[sid] = _mk_label(row, "", Vector2(62, 26), Vector2(650, 30), 9, Color(0.8, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 			(skill_row_desc[sid] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			(skill_row_desc[sid] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			skill_row_bar[sid] = _mk_bar(row, Vector2(272, 34), Vector2(260, 8), Color(0.25, 0.85, 1.0))
@@ -1207,7 +1209,11 @@ func refresh_panels() -> void:
 		var sid: String = str(k)
 		var b: Button = skill_btns[sid]
 		var lv: int = main.skill_level(sid)
-		if lv >= main.SKILL_LV_MAX:
+		var unlocked: bool = main.skill_unlocked(sid)
+		if not unlocked:
+			b.text = Lang.t("LOCKED")
+			b.disabled = true
+		elif lv >= main.SKILL_LV_MAX:
 			b.text = Lang.t("%s  MAX" % main.skill_short(sid))
 			b.disabled = true
 		else:
@@ -1215,14 +1221,20 @@ func refresh_panels() -> void:
 			b.text = Lang.t("UPGRADE %s  (%dg)" % [main.skill_short(sid), cost])
 			b.disabled = int(s["gold"]) < cost
 		if skill_row_name.has(sid):
-			(skill_row_name[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["name"]))
+			var nlbl: Label = skill_row_name[sid]
+			nlbl.text = Lang.t(str(main.SKILL_INFO[sid]["name"]))
+			nlbl.add_theme_color_override("font_color", TEXT_MAIN if unlocked else Color(0.46, 0.54, 0.64))
 			var lvlbl: Label = skill_row_lv[sid]
-			lvlbl.text = Lang.t("Lv %d / %d" % [lv, main.SKILL_LV_MAX])
-			lvlbl.add_theme_color_override("font_color", Color(0.7, 0.95, 0.8) if lv >= main.SKILL_LV_MAX else GOLD)
-			(skill_row_cd[sid] as Label).text = Lang.t("CD %.1fs" % main.effective_skill_cd(sid))
-			(skill_row_desc[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["desc"]))
+			lvlbl.text = Lang.t("Lv %d / %d" % [lv, main.SKILL_LV_MAX]) if unlocked else Lang.t("LOCKED")
+			lvlbl.add_theme_color_override("font_color", (Color(0.7, 0.95, 0.8) if lv >= main.SKILL_LV_MAX else GOLD) if unlocked else Color(0.55, 0.62, 0.72))
+			(skill_row_cd[sid] as Label).text = Lang.t("CD %.1fs" % main.effective_skill_cd(sid)) if unlocked else ""
+			(skill_row_desc[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["desc"])) if unlocked else (Lang.t("LOCKED") + " - " + Lang.t(main.skill_unlock_text(sid)))
 			var sbar = skill_row_bar[sid]
-			sbar.set_values(float(lv), float(main.SKILL_LV_MAX), "")
+			sbar.set_values(float(lv if unlocked else 0), float(main.SKILL_LV_MAX), "")
+			if skill_icons.has(sid):
+				var ic = skill_icons[sid]
+				ic.set("col", Color(0.45, 0.85, 1.0) if unlocked else Color(0.26, 0.3, 0.36))
+				ic.queue_redraw()
 	if codex_story != null:
 		var stxt: String = main.story_text()
 		codex_story.text = stxt
@@ -1867,6 +1879,10 @@ func _key_action(event: InputEventKey) -> bool:
 	if kc == KEY_8:
 		main.use_ultimate()
 		return true
+	if kc == KEY_Q or kc == KEY_E:
+		if main.qte_active:
+			main.on_qte_tapped()
+			return true
 	if kc == KEY_SPACE or kc == KEY_J:
 		if main.player != null:
 			main.player.try_attack()
@@ -1946,10 +1962,13 @@ func _input(event: InputEvent) -> void:
 		_touch_drag(sd.index, pos2)
 
 func _touch_down(index: int, pos: Vector2) -> void:
-	if main.arise_pending and pos.x >= 420.0 and pos.x <= 860.0 and pos.y >= 250.0 and pos.y <= 410.0:
+	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0:
+		main.on_qte_tapped()
+		return
+	if main.arise_pending and pos.x >= 420.0 and pos.x <= 860.0 and pos.y >= 34.0 and pos.y <= 182.0:
 		main.on_arise_tapped()
 		return
-	if main.temp_arise_available() and pos.distance_to(Vector2(1120, 468)) < 60.0:
+	if main.temp_arise_available() and not main.arise_pending and pos.distance_to(Vector2(640, 108)) < 58.0:
 		main.on_temp_arise_tapped()
 		return
 	if joy_id == -1 and pos.x < 330.0 and pos.y > 380.0:

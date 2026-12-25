@@ -2,6 +2,100 @@ extends RefCounted
 
 # Original low-poly art built from primitives. Every character builds its own materials.
 
+# 3.3: small procedural textures generated at boot so floors, stone, metal and cloth read less flat.
+static var _tex_cache: Dictionary = {}
+
+static func _hash2(x: int, y: int, seed_v: int) -> float:
+	var h: int = (x * 374761393 + y * 668265263 + seed_v * 1442695041) & 0x7fffffff
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(h & 0xffff) / 65535.0
+
+static func tex(kind: String) -> ImageTexture:
+	if _tex_cache.has(kind):
+		return _tex_cache[kind]
+	var sz: int = 64
+	var img: Image = Image.create_empty(sz, sz, false, Image.FORMAT_RGB8)
+	for y in range(sz):
+		for x in range(sz):
+			var n: float = _hash2(x, y, 1)
+			var n2: float = _hash2(int(x / 2), int(y / 2), 2)
+			var v: float = 0.74 + 0.16 * n + 0.10 * n2
+			var r: float = v
+			var g: float = v
+			var b: float = v
+			if kind == "stone":
+				var row: int = int(y / 16)
+				var xo: int = x + (8 if row % 2 == 1 else 0)
+				var in_row: bool = (y % 16) < 2
+				var in_col: bool = (xo % 32) < 2
+				if in_row or in_col:
+					r *= 0.44
+					g *= 0.46
+					b *= 0.52
+				else:
+					var edge: int = min(min(y % 16, 16 - y % 16), min(xo % 32, 32 - xo % 32))
+					var bevel: float = 0.9 + 0.1 * clamp(float(edge) / 4.0, 0.0, 1.0)
+					r *= bevel
+					g *= bevel
+					b *= bevel
+				if n > 0.93:
+					r *= 0.72
+					g *= 0.72
+					b *= 0.76
+			elif kind == "ground":
+				var gx: int = x % 32
+				var gy: int = y % 32
+				if gx < 2 or gy < 2:
+					r *= 0.40
+					g *= 0.42
+					b *= 0.48
+				elif abs(gx - gy) < 1 and n2 > 0.55:
+					r *= 0.55
+					g *= 0.57
+					b *= 0.62
+				if n > 0.9:
+					r *= 0.7
+					g *= 0.72
+					b *= 0.78
+				if n2 < 0.08:
+					r *= 1.12
+					g *= 1.12
+					b *= 1.12
+			elif kind == "metal":
+				var line: float = 0.86 + 0.14 * sin(float(y) * 1.7 + n * 2.0)
+				var band: float = 0.92 + 0.08 * sin(float(x) * 0.5)
+				r *= line * band
+				g *= line * band
+				b *= line * band
+				if (y % 16) == 0:
+					r *= 0.6
+					g *= 0.65
+					b *= 0.72
+			elif kind == "cloth":
+				var weave: float = 0.84 + 0.16 * (0.5 + 0.5 * sin(float(x) * 1.9) * sin(float(y) * 1.9))
+				r *= weave
+				g *= weave
+				b *= weave
+				if (x % 16) == 0 or (y % 16) < 1:
+					r *= 0.7
+					g *= 0.72
+					b *= 0.78
+			img.set_pixel(x, y, Color(clamp(r, 0.0, 1.0), clamp(g, 0.0, 1.0), clamp(b, 0.0, 1.0)))
+	img.generate_mipmaps()
+	var t: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[kind] = t
+	return t
+
+static func mat_tex(col: Color, tex_kind: String, tex_scale: float = 0.6, rough: float = 0.8, metal: float = 0.0, emis_e: float = 0.0, emis: Color = Color(0, 0, 0)) -> StandardMaterial3D:
+	var m: StandardMaterial3D = mat(col, emis, emis_e, rough, metal)
+	m.albedo_texture = tex(tex_kind)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(tex_scale, tex_scale, tex_scale)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return m
+
+
 static func mat(col: Color, emis: Color = Color(0, 0, 0), emis_e: float = 0.0, rough: float = 0.85, metal: float = 0.0, alpha: float = 1.0, unshaded: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = Color(col.r, col.g, col.b, col.a * alpha)

@@ -37,6 +37,8 @@ var alpha_target: float = 1.0
 var alpha_shown: float = 1.0
 var step_t: float = 0.0
 var ghost_t: float = 0.0
+var trail_prev: Vector3 = Vector3.ZERO
+var ghost_flip: bool = false
 var ult_pose_t: float = 0.0
 # 3.2: cast wind-up, ultimate finisher pose and sequence lock
 var cast_t: float = 0.0
@@ -96,6 +98,8 @@ func try_dodge() -> void:
 	dodge_t = 0.2
 	dodge_anim = 0.24
 	invuln = max(invuln, 0.30)
+	trail_prev = global_position
+	ghost_t = 0.0
 	var mv: Vector2 = main.get_move_input()
 	if mv.length() > 0.25:
 		dodge_dir = Vector3(mv.x, 0.0, mv.y).normalized()
@@ -175,7 +179,13 @@ func _process(delta: float) -> void:
 		if ghost_t <= 0.0:
 			ghost_t = 0.05
 			if main != null:
-				main.fx_dodge_trail(Vector3(global_position.x, 0.55, global_position.z))
+				var gp: Vector3 = Vector3(global_position.x, 0.55, global_position.z)
+				var tp: Vector3 = Vector3(trail_prev.x, 0.55, trail_prev.z)
+				main.fx_dodge_trail(gp, tp)
+				trail_prev = global_position
+				ghost_flip = not ghost_flip
+				if ghost_flip:
+					main.fx_dodge_ghost(global_position, rotation.y)
 	else:
 		if dir.length() > 0.15 and not ult_lock:
 			dir = dir.normalized()

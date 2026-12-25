@@ -41,6 +41,9 @@ var leap_target = null
 var bank: float = 0.0
 var evo: int = 0
 var aura_t: float = 1.0
+# 3.3: squad slot around the hunter, follow marker
+var slot_idx: int = 0
+var follow_marked: bool = false
 
 func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0) -> void:
 	main = main_ref
@@ -198,10 +201,22 @@ func _process(delta: float) -> void:
 		to.y = 0.0
 		var dist: float = to.length()
 		var dir: Vector3 = to.normalized() if dist > 0.01 else Vector3.ZERO
-		if dist > 1.9:
-			vel_dir = dir * speed_now
 		if dist > 0.01:
 			rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(12.0 * delta, 0.0, 1.0))
+			# 3.3: the squad flanks the target instead of stacking on one line
+			var flank: float = 0.0
+			var sidx: int = int(slot_idx)
+			if sidx == 1:
+				flank = 0.62
+			elif sidx == 2:
+				flank = -0.62
+			var near_t: float = clamp(1.0 - (dist - 2.4) / 3.0, 0.0, 1.0)
+			var aim: Vector3 = dir.rotated(Vector3.UP, flank * near_t)
+			var goal: Vector3 = target.global_position - aim * 1.85
+			var tog: Vector3 = goal - global_position
+			tog.y = 0.0
+			if tog.length() > 0.25 and dist > 1.55:
+				vel_dir = tog.normalized() * speed_now
 		if dist > 3.1 and dist < 9.5 and leap_cd <= 0.0 and attack_cd <= 0.0:
 			_start_leap(target)
 		elif dist < 2.4 and attack_cd <= 0.0:
@@ -209,9 +224,35 @@ func _process(delta: float) -> void:
 			attack_anim = 0.3
 			attack_fx_done = false
 			main.shadow_hit(self, target, atk * atk_mult)
+	else:
+		# 3.3: no enemy near the hunter - hold formation around the player
+		var slot: Vector3 = main.shadow_slot_pos(self)
+		var tos: Vector3 = slot - global_position
+		tos.y = 0.0
+		var ds: float = tos.length()
+		if ds > 0.40:
+			var sdir: Vector3 = tos.normalized()
+			vel_dir = sdir * speed_now * (1.25 if ds > 3.0 else 0.95)
+			rotation.y = lerp_angle(rotation.y, atan2(sdir.x, sdir.z), clamp(10.0 * delta, 0.0, 1.0))
+			if not follow_marked and ds > 2.0:
+				follow_marked = true
+				print("[GATES] SHADOW_FOLLOW")
+		elif main.player != null and is_instance_valid(main.player):
+			rotation.y = lerp_angle(rotation.y, main.player.rotation.y, clamp(5.0 * delta, 0.0, 1.0))
 	vel = vel.lerp(vel_dir, clamp(9.0 * delta, 0.0, 1.0))
 	global_position += (vel + knock) * delta
 	knock = knock.lerp(Vector3.ZERO, clamp(7.0 * delta, 0.0, 1.0))
+	# soft separation so the shadows don't stand inside each other
+	for o in main.shadows:
+		if o == self or not is_instance_valid(o) or not o.alive or o.rising:
+			continue
+		if float(o.leap_t) > 0.0:
+			continue
+		var dv: Vector3 = global_position - o.global_position
+		dv.y = 0.0
+		var dl: float = dv.length()
+		if dl > 0.01 and dl < 1.2:
+			global_position += dv / dl * (1.2 - dl) * 0.35
 	var p: Vector3 = global_position
 	p.y = 0.0
 	if Vector2(p.x, p.z).length() > 14.0:

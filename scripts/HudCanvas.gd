@@ -1,6 +1,7 @@
 extends Control
 
 const Lang = preload("res://scripts/Lang.gd")
+const SkillArt = preload("res://scripts/SkillArt.gd")
 
 var main = null
 
@@ -34,11 +35,11 @@ func _draw() -> void:
 	draw_arc(dc, 52.0, 0.0, TAU, 40, Color(0.45, 0.9, 1.0, 0.8), 3.0)
 	_draw_ctext("DODGE" if dodge_cd <= 0.0 else str(int(ceil(dodge_cd))), dc, 12, Color(0.88, 0.97, 1, 1))
 
-	# temp ARISE button (any fallen enemy this run)
-	var tc: Vector2 = Vector2(1120, 468)
-	if main.temp_arise_available():
-		draw_circle(tc, 56.0, Color(0.03, 0.12, 0.18, 0.85))
-		draw_arc(tc, 54.0, 0.0, TAU, 44, Color(0.45, 0.88, 1.0, 0.85), 3.0)
+	# temp ARISE button (any fallen enemy this run) - top of the screen, away from attack
+	var tc: Vector2 = Vector2(640, 108)
+	if main.temp_arise_available() and not main.arise_pending:
+		draw_circle(tc, 50.0, Color(0.03, 0.12, 0.18, 0.85))
+		draw_arc(tc, 48.0, 0.0, TAU, 44, Color(0.45, 0.88, 1.0, 0.85), 3.0)
 		_draw_ctext("ARISE", tc + Vector2(0, -8), 15, Color(0.75, 0.96, 1.0, 1))
 		_draw_ctext("x%d" % main.temp_arise_count(), tc + Vector2(0, 14), 12, Color(1.0, 0.86, 0.45, 1))
 
@@ -56,21 +57,31 @@ func _draw() -> void:
 		draw_rect(ur, Color(0.5, 0.55, 0.65, 0.45), false, 1.0)
 		_draw_ctext("MONARCH'S WRATH  %d%%" % int(uq * 100.0), Vector2(640, 614), 12, Color(0.92, 0.9, 0.8, 0.9))
 
-	# skill row (one tidy row, bottom-center)
+	# skill row (one tidy row, bottom-center): real icons, locked skills greyed with their condition
 	var skill_ids: Array = main.SKILL_IDS
 	for i in range(skill_ids.size()):
 		var id: String = str(skill_ids[i])
 		var r: Rect2 = Rect2(402 + i * 70, 640, 64, 64)
-		var c: Vector2 = Vector2(r.position.x + 32.0, r.position.y + 30.0)
+		var c: Vector2 = Vector2(r.position.x + 32.0, r.position.y + 32.0)
 		var cd: float = float(main.skill_cds.get(id, 0.0))
-		draw_rect(r, Color(0.035, 0.07, 0.11, 0.86))
-		draw_rect(r, Color(0.4, 0.82, 1.0, 0.7), false, 2.0)
-		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.5, 0.65, 0.8, 0.8))
-		if cd > 0.0:
-			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, 60, 60), Color(0.0, 0.0, 0.0, 0.55))
-			_draw_ctext(str(int(ceil(cd))), c, 22, Color(1, 0.9, 0.5, 1))
+		var unlocked: bool = main.skill_unlocked(id)
+		if unlocked:
+			draw_rect(r, Color(0.035, 0.07, 0.11, 0.88))
+			draw_rect(r, Color(0.4, 0.82, 1.0, 0.7), false, 2.0)
 		else:
-			_draw_ctext(main.skill_short(id), c, 11, Color(0.82, 0.96, 1.0, 1))
+			draw_rect(r, Color(0.03, 0.04, 0.055, 0.85))
+			draw_rect(r, Color(0.32, 0.4, 0.48, 0.55), false, 2.0)
+		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.5, 0.65, 0.8, 0.75 if unlocked else 0.4))
+		if not unlocked:
+			_draw_lock(c + Vector2(0, -6), 20.0, Color(0.55, 0.62, 0.7, 0.9))
+			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + 55), 8, Color(0.62, 0.7, 0.8, 0.9))
+		elif cd > 0.0:
+			SkillArt.draw_icon(self, id, c + Vector2(0, -4), 34.0, Color(0.45, 0.62, 0.75), 0.35)
+			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, 60, 60), Color(0.0, 0.0, 0.0, 0.5))
+			_draw_ctext(str(int(ceil(cd))), c + Vector2(0, -4), 22, Color(1, 0.9, 0.5, 1))
+		else:
+			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0, Color(0.72, 0.94, 1.0), 1.0)
+			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + 55), 8, Color(0.75, 0.92, 1.0, 0.85))
 
 	# combo counter
 	if main.combo_hits >= 3:
@@ -110,18 +121,30 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), Color(1.0, 0.55, 0.4, 0.75))
 			shown += 1
 
-	# boss ARISE prompt window (System style, clean)
+	# boss ARISE prompt window (System style, clean) - top of the screen, not near attack
 	if main.arise_pending:
-		var ar: Rect2 = Rect2(420, 250, 440, 160)
+		var ar: Rect2 = Rect2(420, 34, 440, 148)
 		draw_rect(ar, Color(0.02, 0.04, 0.07, 0.94))
 		draw_rect(ar, Color(0.45, 0.86, 1.0, 0.9), false, 3.0)
 		draw_rect(Rect2(ar.position.x - 6, ar.position.y - 6, 22, 3), Color(0.55, 0.9, 1.0, 0.95))
 		draw_rect(Rect2(ar.position.x - 6, ar.position.y - 6, 3, 22), Color(0.55, 0.9, 1.0, 0.95))
 		draw_rect(Rect2(ar.end.x + 3, ar.end.y + 3, 22, 3), Color(0.55, 0.9, 1.0, 0.95))
 		draw_rect(Rect2(ar.end.x + 22, ar.end.y - 16, 3, 22), Color(0.55, 0.9, 1.0, 0.95))
-		_draw_ctext("ARISE", Vector2(640, 308), 54, Color(0.75, 0.96, 1.0, 1))
-		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 362), 13, Color(0.82, 0.93, 1.0, 0.85))
-		_draw_ctext("tap", Vector2(640, 386), 11, Color(0.55, 0.7, 0.85, 0.8))
+		_draw_ctext("ARISE", Vector2(640, 92), 48, Color(0.75, 0.96, 1.0, 1))
+		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 130), 13, Color(0.82, 0.93, 1.0, 0.85))
+		_draw_ctext("tap", Vector2(640, 154), 11, Color(0.55, 0.7, 0.85, 0.8))
+
+	# QTE counter prompt on enemy heavy attacks
+	if main.qte_active:
+		var qc: Vector2 = main.qte_pos
+		var qfrac: float = clamp(main.qte_t / max(main.qte_dur, 0.01), 0.0, 1.0)
+		draw_circle(qc, 84.0, Color(0.02, 0.05, 0.09, 0.84))
+		draw_arc(qc, 82.0, 0.0, TAU, 48, Color(0.45, 0.86, 1.0, 0.85), 4.0)
+		draw_arc(qc, 68.0, -PI * 0.5, -PI * 0.5 + TAU * qfrac, 44, Color(1.0, 0.82, 0.4, 0.95), 8.0)
+		draw_line(qc + Vector2(-30, -28), qc + Vector2(30, -4), Color(0.88, 0.97, 1.0, 0.95), 4.0)
+		draw_line(qc + Vector2(30, -28), qc + Vector2(-30, -4), Color(0.88, 0.97, 1.0, 0.95), 4.0)
+		_draw_ctext("COUNTER!", qc + Vector2(0, 26), 18, Color(1.0, 0.86, 0.45, 1))
+		_draw_ctext("TAP", qc + Vector2(0, 48), 11, Color(0.85, 0.95, 1.0, 0.9))
 
 	# ultimate sequence is now fully 3D (no 2D cut-in art)
 
@@ -186,6 +209,11 @@ func _glow_text(txt: String, c: Vector2, fs: int, col: Color, gcol: Color) -> vo
 	for off in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 4), Vector2(-3, -3), Vector2(3, 3)]:
 		draw_string(font, pos + off, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, gcol)
 	draw_string(font, pos, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+func _draw_lock(c: Vector2, sz: float, col: Color) -> void:
+	draw_arc(c + Vector2(0, -sz * 0.22), sz * 0.34, PI, TAU, 16, col, max(2.0, sz * 0.16))
+	draw_rect(Rect2(c + Vector2(-sz * 0.46, -sz * 0.18), Vector2(sz * 0.92, sz * 0.68)), col)
+	draw_circle(c + Vector2(0, sz * 0.12), sz * 0.1, Color(0.02, 0.03, 0.05, 0.95))
 
 func _draw_ctext(txt: String, c: Vector2, fs: int, col: Color) -> void:
 	var font: Font = get_theme_default_font()

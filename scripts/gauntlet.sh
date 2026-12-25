@@ -171,14 +171,14 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
     SHOT[arise]=1
     shot 06-arise 0
     sleep 1
-    tap_d 640 330
+    tap_d 640 108
     ARISE_TAP_AT=$(date +%s)
     echo "tapped ARISE"
   fi
   if mark "GATES] ARISE_SHOWN" && ! mark "GATES] ARISE_DONE" && [ "$ARISE_TAP_AT" -gt 0 ]; then
     NOW=$(date +%s)
     if [ $((NOW - ARISE_TAP_AT)) -gt 4 ] && [ $((NOW - ARISE_TAP_AT)) -lt 24 ]; then
-      tap_d 640 330
+      tap_d 640 108
       ARISE_TAP_AT=$NOW
       echo "retapped ARISE"
     fi
@@ -195,7 +195,7 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
   if mark "GATES] TEMP_READY" && ! mark "GATES] TEMP_ARISE"; then
     NOW=$(date +%s)
     if [ -z "${TEMP_TAP_AT:-}" ] || [ $((NOW - TEMP_TAP_AT)) -gt 5 ]; then
-      tap_d 1120 468
+      tap_d 640 108
       TEMP_TAP_AT=$NOW
       echo "tapped TEMP ARISE"
     fi

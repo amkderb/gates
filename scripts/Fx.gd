@@ -448,3 +448,60 @@ static func cast_windup(world: Node3D, pos: Vector3, col: Color, radius: float =
 	tw.tween_property(m, "albedo_color:a", 0.25, dur * 0.7)
 	tw.chain().tween_property(m, "albedo_color:a", 0.0, 0.12)
 	tw.chain().tween_callback(Callable(root, "queue_free"))
+
+# --- 3.3 VFX: dash ribbons, QTE counter flash ---
+
+static func dash_ribbon(world: Node3D, from: Vector3, to: Vector3, col: Color, dur: float = 0.26) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	var seg: Vector3 = to - from
+	seg.y = 0.0
+	var ln: float = seg.length()
+	if ln < 0.05:
+		return
+	var root: Node3D = Node3D.new()
+	root.position = (from + to) * 0.5 + Vector3(0.0, 0.95, 0.0)
+	root.rotation.y = atan2(seg.x, seg.z)
+	world.add_child(root)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(col.r, col.g, col.b, 0.62)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 1.5
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(0.34, 0.08, ln)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = bm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	var bm2: BoxMesh = BoxMesh.new()
+	bm2.size = Vector3(0.1, 0.42, ln)
+	var mi2: MeshInstance3D = MeshInstance3D.new()
+	mi2.mesh = bm2
+	mi2.material_override = m
+	mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi2)
+	var tw: Tween = root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "albedo_color:a", 0.0, dur).set_ease(Tween.EASE_IN)
+	tw.tween_property(m, "emission_energy_multiplier", 0.0, dur)
+	tw.chain().tween_callback(Callable(root, "queue_free"))
+
+static func counter_flash(world: Node3D, pos: Vector3, col: Color) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	if fx_scale <= 0.05:
+		return
+	ring_pulse(world, pos, col, 3.4, 0.32)
+	ring_pulse(world, pos, Color(1.0, 0.92, 0.6), 1.9, 0.24)
+	ground_crack(world, pos, col, 2.6, 0.5)
+	spark_burst(world, pos + Vector3(0, 1.1, 0), Color(1.0, 0.9, 0.55), Vector3(0, 1, 0), 18, 1.5)
+	slash_arc(world, pos, Vector3(1, 0, 0.35), Color(0.85, 0.97, 1.0), 2.6, 150.0, 0.26, 0.5)
+	slash_arc(world, pos, Vector3(-0.7, 0, 0.7), col, 2.4, 160.0, 0.26, -0.6)
