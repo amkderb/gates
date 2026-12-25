@@ -113,7 +113,11 @@ const ACHIEVEMENTS: Array = [
 	{"id": "evo3", "name": "Legion of Ascendants", "desc": "Evolve shadows 3 times.", "ev": "evolve", "n": 3, "gold": 180},
 	{"id": "elite_hunter", "name": "Giant Slayer", "desc": "Defeat 25 elite enemies.", "ev": "elite_kill", "n": 25, "gold": 120},
 	{"id": "login7", "name": "Seven Days", "desc": "Keep a 7-day login streak.", "ev": "login_streak", "n": 7, "gold": 150},
-	{"id": "login30", "name": "Unbroken Month", "desc": "Keep a 30-day login streak.", "ev": "login_streak", "n": 30, "gold": 400}
+	{"id": "login30", "name": "Unbroken Month", "desc": "Keep a 30-day login streak.", "ev": "login_streak", "n": 30, "gold": 400},
+	{"id": "phantom", "name": "Shadow Stalker", "desc": "Defeat 10 shadow assassins.", "ev": "assassin_kill", "n": 10, "gold": 120},
+	{"id": "endless5", "name": "Abyss Walker", "desc": "Reach endless floor 5.", "ev": "endless_floor", "n": 5, "gold": 100},
+	{"id": "level20", "name": "Master Hunter", "desc": "Reach level 20.", "ev": "level", "n": 20, "gold": 250},
+	{"id": "kills500", "name": "Monster Slayer", "desc": "Defeat 500 enemies.", "ev": "kills", "n": 500, "gold": 200}
 ]
 
 const STORY_CHAPTERS: Array = [
@@ -134,7 +138,9 @@ const STORY_CHAPTERS: Array = [
 	{"n": 8, "title": "The First Monarch", "ev": "clear_g6", "req": 1, "hint": "Clear the Monarch's Trial.",
 		"text": "Beyond the Eclipse, the first throne waited. The First Monarch fell in a storm of gold and shadow, and the System wrote one last line: the throne was never empty, only waiting. Your army stands in the dark, your name sits at the head of the table, and the Gates answer when you call. The story goes on as long as you do."},
 	{"n": 9, "title": "The Shadow Legion", "ev": "elite_kill", "req": 5, "hint": "Bring down 5 elite enemies.",
-		"text": "The gates learned to send more than goblins. Gold-crowned elites walk the waves now, stronger and crueler than their kin, and each one falls only to a hunter who has learned to read the fight. The System logs a new title: the Shadow Legion grows behind you, one risen soul at a time. No gate is a training ground anymore. Every one of them is a war you are winning."}
+		"text": "The gates learned to send more than goblins. Gold-crowned elites walk the waves now, stronger and crueler than their kin, and each one falls only to a hunter who has learned to read the fight. The System logs a new title: the Shadow Legion grows behind you, one risen soul at a time. No gate is a training ground anymore. Every one of them is a war you are winning."},
+	{"n": 10, "title": "The Endless Descent", "ev": "endless_floor", "req": 5, "hint": "Reach floor 5 of Endless Mode.",
+		"text": "The gates stopped ending. Past the last floor of the Endless mode a stair opened that only goes down, each floor colder and crueler than the one before, with no boss waiting at the bottom and no dawn to reach. You climbed five floors and the blue windows counted every step. The System logs one quiet line: the abyss has started counting you back."}
 ]
 
 var GATES: Array = [
@@ -260,7 +266,10 @@ const STORY_AR: Array = [
 	{"title": "الملك الأول", "hint": "أكمل محاكمة الملك.",
 		"text": "خلف الكسوف كان العرش الأول ينتظر. سقط الملك الأول في عاصفة من ذهب وظل، وكتب النظام سطراً أخيراً: العرش لم يكن فارغاً، كان ينتظر فقط. جيشك واقف في العتمة، واسمك على رأس الطاولة، والبوابات تجيب حين تنادي. والقصة تستمر ما دمت أنت مستمراً."},
 	{"title": "فيلق الظلال", "hint": "أسقط 5 من أعداء النخبة.",
-		"text": "تعلّمت البوابات أن ترسل أكثر من الغوبلن. أعداء نخبة بتاج ذهبي يمشون في الموجات الآن، أقوى وأقسى من بني جنسهم، ولا يسقطون إلا على صياد تعلّم قراءة القتال. يسجّل النظام لقباً جديداً: فيلق الظلال يكبر خلفك، روحاً تلو الأخرى. لم تعد بوابة تدريباً. كل بوابة حرب تكسبها."}
+		"text": "تعلّمت البوابات أن ترسل أكثر من الغوبلن. أعداء نخبة بتاج ذهبي يمشون في الموجات الآن، أقوى وأقسى من بني جنسهم، ولا يسقطون إلا على صياد تعلّم قراءة القتال. يسجّل النظام لقباً جديداً: فيلق الظلال يكبر خلفك، روحاً تلو الأخرى. لم تعد بوابة تدريباً. كل بوابة حرب تكسبها."},
+
+	{"title": "الهبوط اللانهائي", "hint": "اصل إلى الطابق 5 في الوضع اللانهائي.",
+		"text": "توقفت البوابات عن الانتهاء. بعد آخر طابق في الوضع اللانهائي انفتح درج لا ينزل إلا للأسفل، كل طابق أبرد وأقسى من الذي قبله، ولا زعيم ينتظر في القاع ولا فجر يُبلغ. صعدت خمسة طوابق والنوافذ الزرقاء عدّت كل خطوة. يسجّل النظام سطراً هادئاً واحداً: الهاوية بدأت تعدّك أنت أيضاً."}
 ]
 
 func _ready() -> void:
@@ -1511,6 +1520,31 @@ func sell_inventory(i: int) -> int:
 	print("[GATES] SELL %s +%d" % [str(item["name"]), sold])
 	return sold
 
+func sell_commons() -> int:
+	var inv: Array = save["inventory"]
+	var keep: Array = []
+	var total: int = 0
+	var n: int = 0
+	for it in inv:
+		if int(it.get("rarity", 0)) == 0:
+			total += 18
+			n += 1
+		else:
+			keep.append(it)
+	if n <= 0:
+		if ui != null:
+			ui.toast("No common gear to sell", Color(0.8, 0.85, 0.9))
+		return 0
+	save["inventory"] = keep
+	save["gold"] = int(save["gold"]) + total
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + total
+	bump_event("sell_gear", n)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("Sold %d common items (+%d gold)" % [n, total], Color(0.8, 0.85, 0.9))
+	print("[GATES] SELL_COMMONS %d %d" % [n, total])
+	return total
+
 func _spawn_pickup(kind: String, value: int, gear_item: Dictionary, pos: Vector3) -> void:
 	var pk = PickupScript.new()
 	world.add_child(pk)
@@ -1554,15 +1588,31 @@ func _spawn_wave() -> void:
 	var caster_n: int = int(w[3]) if w.size() > 3 else 0
 	if endless_curse_id() == "swarm":
 		melee_n += 1
-	var count: int = melee_n + ranged_n + brute_n + caster_n
+	var assassin_n: int = 0
+	if test_mode:
+		if wave_idx == 0 and melee_n >= 1:
+			assassin_n = 1
+	elif not boss_rush and not endless:
+		if selected_gate >= 3:
+			assassin_n = 1 + int((selected_gate - 3) / 2)
+	if endless and endless_floor >= 4:
+		assassin_n += 1
+	if challenge_mode != "":
+		assassin_n += 1
+	if assassin_n > 0:
+		assassin_n = min(assassin_n, max(0, melee_n - 1))
+		melee_n -= assassin_n
+	var count: int = melee_n + ranged_n + brute_n + caster_n + assassin_n
 	var offset: float = rng.randf() * TAU
 	for i in range(count):
 		var kind: String = "melee"
 		if i < brute_n:
 			kind = "brute"
-		elif i < brute_n + melee_n:
+		elif i < brute_n + assassin_n:
+			kind = "assassin"
+		elif i < brute_n + assassin_n + melee_n:
 			kind = "melee"
-		elif i < brute_n + melee_n + caster_n:
+		elif i < brute_n + assassin_n + melee_n + caster_n:
 			kind = "caster"
 		else:
 			kind = "ranged"
@@ -1578,6 +1628,8 @@ func _spawn_wave() -> void:
 			is_elite = rng.randf() < min(0.32, elite_p)
 		if test_mode and wave_idx == 1 and i == count - 1:
 			is_elite = true
+		if kind == "assassin":
+			print("[GATES] ASSASSIN")
 		if is_elite:
 			print("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
@@ -1752,6 +1804,10 @@ func on_enemy_died(e, source: String) -> void:
 		elif str(e.kind) == "caster":
 			bump_event("caster_kill")
 			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "assassin":
+			bump_event("assassin_kill")
+			_spawn_pickup("gold", 10 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
 		else:
 			temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
 		_add_ult(3.0)
@@ -2729,6 +2785,7 @@ func stats_text() -> String:
 		lines.append("مرات NG+: %d" % int(c2.get("ng_clear", 0)))
 		lines.append("سلسلة الدخول: %d يوم" % int(save.get("login_streak", 0)))
 		lines.append("قتلات النخبة: %d" % int(c2.get("elite_kill", 0)))
+		lines.append("قتلى الظلال: %d" % int(c2.get("assassin_kill", 0)))
 		lines.append("الإنجازات: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 		lines.append("بيض موجود: %d / %d" % [egg_count(), eggs_all.size()])
 		lines.append("الوقت في البوابات: %s" % fmt_time(float(save.get("play_sec", 0.0))))
@@ -2751,6 +2808,7 @@ func stats_text() -> String:
 	lines.append("NG+ clears: %d" % int(c2.get("ng_clear", 0)))
 	lines.append("Login streak: %d day(s)" % int(save.get("login_streak", 0)))
 	lines.append("Elite kills: %d" % int(c2.get("elite_kill", 0)))
+	lines.append("Shadow assassins felled: %d" % int(c2.get("assassin_kill", 0)))
 	lines.append("Achievements: %d / %d" % [achievement_count(), ACHIEVEMENTS.size()])
 	lines.append("Eggs found: %d / %d" % [egg_count(), eggs_all.size()])
 	lines.append("Time in gates: %s" % fmt_time(float(save.get("play_sec", 0.0))))

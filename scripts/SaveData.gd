@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "2.3"
+const VERSION := "2.4"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:

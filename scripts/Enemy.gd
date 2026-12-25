@@ -74,6 +74,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		name_str = "Gate Brute"
 		model["root"].scale = Vector3(1.55, 1.55, 1.55)
 		model["height"] = float(model.get("height", 1.3)) * 1.55
+	elif kind == "assassin":
+		var skin_a: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3)).darkened(0.72)
+		model = Models.build_goblin(skin_a, Color(1.0, 0.2, 0.28))
+		name_str = "Shadow Assassin"
+		model["root"].scale = Vector3(0.86, 0.86, 0.86)
+		model["height"] = float(model.get("height", 1.3)) * 0.86
 	else:
 		var skin: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
 		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
@@ -121,6 +127,11 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		atk = 13.0 * gm
 		speed = 2.3
 		reach = 2.4
+	elif kind == "assassin":
+		max_hp = 34.0 * gm
+		atk = 14.0 * gm
+		speed = 4.5 + float(gate_idx) * 0.08
+		reach = 1.8
 	else:
 		max_hp = 55.0 * gm
 		atk = 8.0 * gm
@@ -282,7 +293,7 @@ func _process(delta: float) -> void:
 		if windup_t > 0.0:
 			windup_t -= delta
 			if windup_t <= 0.0 and alive:
-				main.enemy_melee_hit(self, reach + (1.35 if kind == "brute" else 0.9), atk)
+				main.enemy_melee_hit(self, reach + (1.35 if kind == "brute" else (0.55 if kind == "assassin" else 0.9)), atk)
 				if kind == "brute" and main != null and main.world != null:
 					Fx.ground_crack(main.world, global_position, Color(1.0, 0.5, 0.25), reach + 0.8, 0.5)
 		elif fear_t > 0.0:
@@ -347,8 +358,8 @@ func _process(delta: float) -> void:
 			else:
 				vel_dir = Vector3.ZERO
 				if attack_cd <= 0.0 and windup_t <= 0.0:
-					attack_cd = 2.1 if boss else (2.4 if kind == "brute" else 1.7)
-					windup_t = 0.52 if kind == "brute" else 0.38
+					attack_cd = 2.1 if boss else (2.4 if kind == "brute" else (1.15 if kind == "assassin" else 1.7))
+					windup_t = 0.52 if kind == "brute" else (0.2 if kind == "assassin" else 0.38)
 					attack_anim = 0.5
 					cast_style = "melee"
 					if main != null and main.world != null:

@@ -90,6 +90,9 @@ static func build() -> Array:
 		["login_day", [1, 2, 3, 5, 7, 14], "Visitor", "Open the game on {n} different days.", "الزائر", "افتح اللعبة في {n} يوم مختلف."],
 		["login_streak", [2, 4, 7], "Faithful", "Keep a {n}-day login streak.", "الوفي", "حافظ على سلسلة دخول {n} يوم."],
 		["elite_kill", [1, 5, 15, 30], "Elite Hunter", "Bring down {n} elite enemies.", "صائد النخبة", "أسقط {n} من أعداء النخبة."],
+		["assassin_kill", [1, 5, 15], "Silent Blade", "Slay {n} shadow assassins.", "النصل الصامت", "اقتل {n} من قتلة الظلال."],
+		["nightmare_clear", [1, 3, 5], "Night Terror", "Clear a gate on Nightmare difficulty {n} times.", "كابوس", "نظّف بوابة على صعوبة الكابوس {n} مرة."],
+		["upgrade_any", [1, 5, 15], "Refined", "Upgrade a skill, shadow or squad {n} times.", "المصقول", "طوّر مهارة أو ظلاً أو فرقة {n} مرة."],
 	]
 	var id: int = 0
 	for g in groups:

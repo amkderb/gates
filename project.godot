@@ -17,7 +17,7 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 boot_splash/bg_color=Color(0.01, 0.02, 0.05, 1)
 boot_splash/show_image=false
-config/version="2.3"
+config/version="2.4"
 
 [display]
 

@@ -362,6 +362,7 @@ check challenge "GATES] CHALLENGE daily"
 check login_streak "GATES] LOGIN_STREAK"
 check elite "GATES] ELITE"
 check elite_kill "GATES] ELITE_KILL"
+check assassin "GATES] ASSASSIN"
 
 # extra: dodge exercise (pure tap at 928,640) and a couple of shots
 if ! mark "GATES] GATE_CLEAR"; then
