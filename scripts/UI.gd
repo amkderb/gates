@@ -496,7 +496,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.5", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.6", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -753,7 +753,7 @@ func _build_modal() -> void:
 
 	# STORY CAMPAIGN (manhwa chapters: mission -> scene -> reward)
 	var p_story: Panel = _panel_shell("story", "STORY CAMPAIGN")
-	_mk_label(p_story, "Solo Leveling, the manhwa route: clear the mission, read the scene, claim the reward.", Vector2(28, 62), Vector2(560, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_story, "Solo Leveling, the manhwa route: chapter by chapter, in order, gated by your hunter rank.", Vector2(28, 62), Vector2(560, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	story_prog_label = _mk_label(p_story, "", Vector2(600, 62), Vector2(360, 18), 10, CYAN, HORIZONTAL_ALIGNMENT_RIGHT)
 	var ssc: ScrollContainer = ScrollContainer.new()
 	ssc.position = Vector2(22, 86)
@@ -782,7 +782,7 @@ func _build_modal() -> void:
 	story_detail_reward = _mk_label(p_story, "", Vector2(404, 382), Vector2(568, 26), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	story_play_btn = _mk_button(p_story, "PLAY SCENE", Vector2(404, 414), Vector2(568, 66), 20, Callable(self, "_on_story_play"), Color(0.05, 0.24, 0.36, 0.96))
 	story_prog_bar = _mk_bar(p_story, Vector2(404, 490), Vector2(568, 8), Color(0.45, 0.85, 1.0))
-	_mk_label(p_story, "The manhwa's story, not the anime's: the weakest hunter, the double dungeon, the System, the Job Change, the red gate, Jeju Island and the Ant King, then the Monarchs' war.", Vector2(404, 502), Vector2(568, 42), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_story, "The whole manhwa in order, 58 chapters: the double dungeon, the System, Job Change, the Red Gate, the Demon Castle, Jeju Island, the Monarchs' war, Antares and the new timeline.", Vector2(404, 502), Vector2(568, 42), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# STORY SCENE READER (3.5: scene art panel, typewriter text, chapter complete card)
 	var p_scene: Panel = _panel_shell("storyscene", "STORY")
@@ -867,7 +867,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v3.5 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v3.6 - changes save the moment you tap them.")
 	return w
 
 # ---------------- OVERLAYS ----------------
@@ -1559,9 +1559,9 @@ func _refresh_story() -> void:
 		var unlocked: bool = main.story_chapter_unlocked(ch)
 		var read: bool = main.story_chapter_read(int(ch["n"]))
 		if unlocked:
-			b.text = "CH %d  %s%s%s" % [int(ch["n"]), str(ch["title"]), "  [READ]" if read else "", "  [NEW]" if i == next_unread else ""]
+			b.text = "CH %d  [%s] %s%s%s" % [int(ch["n"]), str(ch.get("rank", "E")), str(ch["title"]), "  [READ]" if read else "", "  [NEW]" if i == next_unread else ""]
 		else:
-			b.text = "CH %d  [LOCKED]" % int(ch["n"])
+			b.text = "CH %d  [%s] [LOCKED]" % [int(ch["n"]), str(ch.get("rank", "E"))]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var sel: bool = i == story_sel
 		var bd: Color = Color(1.0, 0.84, 0.45, 0.95) if sel else (Color(0.45, 0.85, 1.0, 0.7) if i == next_unread else Color(0.3, 0.7, 0.95, 0.25))
@@ -1571,9 +1571,9 @@ func _refresh_story() -> void:
 	var ch2: Dictionary = arr[story_sel]
 	var unlocked2: bool = main.story_chapter_unlocked(ch2)
 	var read2: bool = main.story_chapter_read(int(ch2["n"]))
-	story_detail_title.text = "CHAPTER %d\n%s" % [int(ch2["n"]), str(ch2["title"])]
+	story_detail_title.text = "CHAPTER %d  (%s)\n%s" % [int(ch2["n"]), str(ch2.get("src", "")), str(ch2["title"])]
 	if unlocked2:
-		story_detail_mission.text = "%s  -  MISSION COMPLETE" % str(ch2.get("arc", ""))
+		story_detail_mission.text = "%s  -  READY TO PLAY" % str(ch2.get("arc", ""))
 		story_detail_sys.text = str(ch2.get("sys", ""))
 		story_detail_reward.text = "Reward on first read: +%d gold  +%d EXP%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
 	else:
@@ -1746,6 +1746,10 @@ func show_story_overlay(ch_idx: int) -> void:
 	ov_bar_bot.size.y = 0.0
 	ov_bar_bot.position.y = 720.0
 	story_root.visible = true
+	if menu_root != null:
+		menu_root.visible = false
+	if hud_root != null:
+		hud_root.visible = false
 	ov_sys_panel.visible = false
 	ov_next_btn.visible = true
 	var tw: Tween = story_root.create_tween()

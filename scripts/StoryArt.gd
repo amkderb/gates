@@ -33,18 +33,26 @@ func _draw() -> void:
 	if w < 4.0 or h < 4.0:
 		return
 	var grp: int = 0
-	if chapter <= 2:
+	if chapter <= 1:
 		grp = 0
-	elif chapter <= 7:
+	elif chapter <= 4:
 		grp = 1
-	elif chapter <= 9:
-		grp = 2
-	elif chapter <= 12:
-		grp = 3
-	elif chapter <= 16:
-		grp = 4
+	elif chapter <= 10:
+		grp = 0
 	elif chapter <= 19:
+		grp = 1
+	elif chapter <= 21:
 		grp = 5
+	elif chapter <= 26:
+		grp = 2
+	elif chapter <= 36:
+		grp = 5
+	elif chapter <= 40:
+		grp = 3
+	elif chapter <= 45:
+		grp = 1
+	elif chapter <= 55:
+		grp = 4
 	else:
 		grp = 6
 	var top: Color = Color(0.03, 0.05, 0.12)
