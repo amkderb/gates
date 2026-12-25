@@ -268,3 +268,5 @@ func play(sname: String, pitch: float = 1.0, vol: float = 1.0) -> void:
 	p.volume_db = _db(sfx_vol * clampf(vol, 0.0, 1.0))
 	p.pitch_scale = clampf(pitch, 0.4, 2.2)
 	p.play()
+	if main != null and main.has_method("on_audio_cue"):
+		main.on_audio_cue(sname)

@@ -199,6 +199,25 @@ var ov_auto_btn: Button = null
 var ov_auto: bool = false
 var ov_auto_t: float = 1.8
 var story_hint_label: Label = null
+# 3.8: accessibility, captions, tutorial card, hub tour
+var access_views: Array = []
+var acc_pause_panel: Control = null
+var caption_layer: CanvasLayer = null
+var caption_label: Label = null
+var caption_t: float = 0.0
+var attack_hold_id: int = -1
+var tut_card: Panel = null
+var tut_card_title: Label = null
+var tut_card_text: Label = null
+var tut_card_key: Label = null
+var tut_card_step: Label = null
+var tour_layer: CanvasLayer = null
+var tour_root: Control = null
+var tour_card: Panel = null
+var tour_card_text: Label = null
+var tour_card_step: Label = null
+var tour_hl: Array = []
+var tour_pulse: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -212,6 +231,7 @@ func setup(main_ref) -> void:
 	_build_overlays()
 	_build_story_overlay()
 	_build_fade()
+	_build_caption_layer()
 	lang_roots = [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
 	if Lang.is_ar():
 		var th: Theme = Lang.ar_theme()
@@ -304,10 +324,11 @@ func _build_vignette() -> void:
 	rect.size = Vector2(1280, 720)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh: Shader = Shader.new()
-	sh.code = "shader_type canvas_item;\nuniform float damage = 0.0;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.04, 1.12));\n\tfloat edge = smoothstep(0.30, 0.80, d);\n\tfloat a = edge * (0.20 + damage * 0.55);\n\tCOLOR = vec4(0.04 + 0.16 * damage, 0.0, 0.0, a);\n}\n"
+	sh.code = "shader_type canvas_item;\nuniform float damage = 0.0;\nuniform vec3 tint = vec3(1.0, 0.0, 0.0);\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.04, 1.12));\n\tfloat edge = smoothstep(0.30, 0.80, d);\n\tfloat a = edge * (0.20 + damage * 0.55);\n\tCOLOR = vec4(vec3(0.04 + 0.16 * damage) * tint, a);\n}\n"
 	vig_mat = ShaderMaterial.new()
 	vig_mat.shader = sh
 	vig_mat.set_shader_parameter("damage", 0.0)
+	vig_mat.set_shader_parameter("tint", Vector3(1.0, 0.0, 0.0))
 	rect.material = vig_mat
 	vig_layer.add_child(rect)
 	vig_layer.visible = false
@@ -362,6 +383,8 @@ func _mk_label(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int,
 	var l: Label = Label.new()
 	l.set_meta("en", txt)
 	l.set_meta("al", align)
+	l.set_meta("base_fs", fs)
+	l.set_meta("base_col", col)
 	l.text = Lang.t(txt)
 	l.position = pos
 	l.size = sz
@@ -408,6 +431,7 @@ func _play_click() -> void:
 func _mk_button(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int, cb: Callable, col: Color = Color(0.06, 0.12, 0.19, 0.95)) -> Button:
 	var b: Button = Button.new()
 	b.set_meta("en", txt)
+	b.set_meta("base_fs", fs)
 	b.text = Lang.t(txt)
 	if Lang.is_ar():
 		b.text_direction = Control.TEXT_DIRECTION_RTL
@@ -490,6 +514,22 @@ func _build_hud() -> void:
 	toast_label.modulate.a = 0.0
 	tut_label = _mk_label(hud_root, "", Vector2(340, 516), Vector2(600, 30), 15, Color(1.0, 0.86, 0.45), HORIZONTAL_ALIGNMENT_CENTER)
 	tut_label.visible = false
+	# 3.8: guided tutorial card (top center, never blocks touch)
+	tut_card = _mk_panel(hud_root, Vector2(300, 120), Vector2(680, 152), 0.9, Color(0.45, 0.86, 1.0, 0.85))
+	tut_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tut_card.visible = false
+	var tstrip: ColorRect = ColorRect.new()
+	tstrip.position = Vector2(0, 0)
+	tstrip.size = Vector2(680, 4)
+	tstrip.color = Color(0.45, 0.86, 1.0, 0.9)
+	tstrip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tut_card.add_child(tstrip)
+	tut_card_step = _mk_label(tut_card, "", Vector2(18, 10), Vector2(420, 20), 11, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	tut_card_title = _mk_label(tut_card, "", Vector2(18, 30), Vector2(644, 30), 21, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	tut_card_text = _mk_label(tut_card, "", Vector2(18, 62), Vector2(644, 48), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(tut_card_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(tut_card_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	tut_card_key = _mk_label(tut_card, "", Vector2(18, 116), Vector2(644, 26), 13, Color(0.75, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 
 # ---------------- MENU ----------------
 
@@ -504,7 +544,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.7", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.8", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -525,6 +565,7 @@ func _build_menu() -> void:
 	for i in range(nav.size()):
 		var item: Array = nav[i]
 		_mk_button(menu_root, str(item[0]), Vector2(10 + i * 140, 654), Vector2(134, 52), 10, Callable(self, "_open_panel").bind(str(item[1])), Color(0.05, 0.085, 0.13, 0.96))
+	_build_tour_ui()
 
 # ---------------- MODAL PANELS ----------------
 
@@ -588,9 +629,10 @@ func _build_modal() -> void:
 	ng_btn = _mk_button(p_gates, "NEW GAME+: LOCKED", Vector2(452, 298), Vector2(520, 40), 12, Callable(self, "_on_ng_plus"))
 	enter_btn = _mk_button(p_gates, "ENTER GATE", Vector2(452, 346), Vector2(520, 86), 27, Callable(self, "_on_enter"), Color(0.05, 0.24, 0.36, 0.96))
 	enter_btn.add_theme_color_override("font_color", Color(0.82, 0.97, 1.0))
-	_mk_button(p_gates, "CHALLENGES", Vector2(452, 440), Vector2(168, 42), 12, Callable(self, "_open_panel").bind("challenges"))
-	_mk_button(p_gates, "TOWER", Vector2(628, 440), Vector2(168, 42), 12, Callable(self, "_open_panel").bind("tower"))
-	_mk_button(p_gates, "CREDITS", Vector2(804, 440), Vector2(168, 42), 12, Callable(self, "_open_panel").bind("credits"))
+	_mk_button(p_gates, "CHALLENGES", Vector2(438, 440), Vector2(128, 42), 10, Callable(self, "_open_panel").bind("challenges"))
+	_mk_button(p_gates, "TOWER", Vector2(572, 440), Vector2(120, 42), 10, Callable(self, "_open_panel").bind("tower"))
+	_mk_button(p_gates, "TUTORIAL", Vector2(698, 440), Vector2(126, 42), 10, Callable(self, "_on_tutorial_btn"))
+	_mk_button(p_gates, "CREDITS", Vector2(830, 440), Vector2(144, 42), 10, Callable(self, "_open_panel").bind("credits"))
 	gate_detail_note = _mk_label(p_gates, "", Vector2(452, 488), Vector2(520, 60), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(gate_detail_note as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(gate_detail_note as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -746,6 +788,11 @@ func _build_modal() -> void:
 	var p_st: Panel = _panel_shell("settings", "SETTINGS")
 	settings_views.append(_build_settings_view(p_st, true))
 
+	# ACCESSIBILITY (3.8)
+	var p_acc: Panel = _panel_shell("access", "ACCESSIBILITY")
+	_mk_button(p_acc, "BACK", Vector2(836, 14), Vector2(92, 40), 12, Callable(self, "_open_panel").bind("settings"))
+	access_views.append(_build_access_view(p_acc))
+
 	# OPTIONS
 	var p_op: Panel = _panel_shell("options", "OPTIONS")
 	opt_btns["shake"] = _mk_button(p_op, "SCREEN SHAKE: ON", Vector2(30, 82), Vector2(300, 46), 13, Callable(self, "_on_toggle").bind("shake"))
@@ -859,7 +906,10 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["lang_btn"] = _mk_button(p_parent, "LANGUAGE: ENGLISH", Vector2(30, 364), Vector2(240, 40), 11, Callable(self, "_on_lang"))
 	if extras:
 		_mk_button(p_parent, "MORE OPTIONS", Vector2(30, 418), Vector2(240, 40), 11, Callable(self, "_open_panel").bind("options"))
+		_mk_button(p_parent, "ACCESSIBILITY", Vector2(278, 418), Vector2(192, 40), 11, Callable(self, "_open_panel").bind("access"))
 		_mk_button(p_parent, "CREDITS", Vector2(30, 470), Vector2(240, 40), 11, Callable(self, "_open_panel").bind("credits"))
+	else:
+		_mk_button(p_parent, "ACCESSIBILITY", Vector2(30, 418), Vector2(240, 40), 11, Callable(self, "_on_pause_access"))
 	_mk_label(p_parent, "AUDIO", Vector2(520, 70), Vector2(300, 24), 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(p_parent, "SFX VOLUME", Vector2(520, 102), Vector2(230, 28), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	w["sfx_slider"] = _mk_slider(p_parent, Vector2(520, 132), Vector2(300, 28), "sfx")
@@ -875,8 +925,90 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v3.7 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v3.8 - changes save the moment you tap them.")
 	return w
+
+# ---------------- 3.8: ACCESSIBILITY ----------------
+
+func _build_access_view(p_parent: Control) -> Dictionary:
+	var w: Dictionary = {}
+	_mk_label(p_parent, "TEXT SIZE", Vector2(30, 72), Vector2(300, 24), 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	var tbtns: Dictionary = {}
+	w["text_size"] = tbtns
+	var ts_opts: Array = [["small", "SMALL"], ["normal", "NORMAL"], ["large", "LARGE"]]
+	for i in range(3):
+		tbtns[str(ts_opts[i][0])] = _mk_button(p_parent, "TEXT: " + str(ts_opts[i][1]), Vector2(30 + i * 146, 102), Vector2(138, 42), 11, Callable(self, "_on_acc_set").bind("text_size", str(ts_opts[i][0])))
+	_mk_label(p_parent, "COLOUR / CONTRAST", Vector2(30, 154), Vector2(420, 24), 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	var cbtns: Dictionary = {}
+	w["contrast"] = cbtns
+	var c_opts: Array = [["off", "OFF"], ["high", "HIGH CONTRAST"], ["colorblind", "COLOURBLIND"]]
+	for i in range(3):
+		cbtns[str(c_opts[i][0])] = _mk_button(p_parent, str(c_opts[i][1]), Vector2(30 + i * 146, 184), Vector2(138, 42), 10, Callable(self, "_on_acc_set").bind("contrast", str(c_opts[i][0])))
+	w["reduce_motion"] = _mk_button(p_parent, "REDUCE MOTION: OFF", Vector2(30, 240), Vector2(426, 44), 12, Callable(self, "_on_toggle").bind("reduce_motion"))
+	w["captions"] = _mk_button(p_parent, "AUDIO CAPTIONS: OFF", Vector2(30, 292), Vector2(426, 44), 12, Callable(self, "_on_toggle").bind("captions"))
+	w["screen_reader"] = _mk_button(p_parent, "SCREEN READER: OFF", Vector2(30, 344), Vector2(426, 44), 12, Callable(self, "_on_toggle").bind("screen_reader"))
+	var rml: Label = _mk_label(p_parent, "Reduce Motion turns off screen shake, camera sway, boss-intro drift, the FOV punch and panel slide animations.", Vector2(30, 398), Vector2(426, 56), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	rml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rml.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_mk_label(p_parent, "TOUCH CONTROLS", Vector2(520, 72), Vector2(420, 24), 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "BUTTON SIZE", Vector2(520, 104), Vector2(160, 36), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_parent, "-", Vector2(690, 102), Vector2(56, 38), 17, Callable(self, "_on_acc_step").bind("btn_size", -1))
+	w["btn_size_val"] = _mk_label(p_parent, "100%", Vector2(750, 102), Vector2(96, 38), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_button(p_parent, "+", Vector2(850, 102), Vector2(56, 38), 17, Callable(self, "_on_acc_step").bind("btn_size", 1))
+	_mk_label(p_parent, "BUTTON OPACITY", Vector2(520, 154), Vector2(160, 36), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(p_parent, "-", Vector2(690, 152), Vector2(56, 38), 17, Callable(self, "_on_acc_step").bind("btn_opacity", -1))
+	w["btn_opacity_val"] = _mk_label(p_parent, "100%", Vector2(750, 152), Vector2(96, 38), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_button(p_parent, "+", Vector2(850, 152), Vector2(56, 38), 17, Callable(self, "_on_acc_step").bind("btn_opacity", 1))
+	w["left_handed"] = _mk_button(p_parent, "LEFT-HANDED: OFF", Vector2(520, 206), Vector2(420, 44), 12, Callable(self, "_on_toggle").bind("left_handed"))
+	w["hold_attack"] = _mk_button(p_parent, "HOLD ATTACK: OFF", Vector2(520, 258), Vector2(420, 44), 12, Callable(self, "_on_toggle").bind("hold_attack"))
+	w["haptics"] = _mk_button(p_parent, "VIBRATION: ON", Vector2(520, 310), Vector2(420, 44), 12, Callable(self, "_on_toggle").bind("haptics"))
+	var fsl: Label = _mk_label(p_parent, "FLASH SAFETY: GATES never uses strobes or harsh full-screen flashes; every effect is a soft fade. Reduce Motion also removes the FOV punch.", Vector2(520, 366), Vector2(430, 70), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	fsl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fsl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var hol: Label = _mk_label(p_parent, "Hold Attack: keep the ATTACK button (or SPACE / J) held to strike again and again. Left-handed swaps the stick and the attack cluster.", Vector2(520, 444), Vector2(430, 70), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	hol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hol.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	return w
+
+func _on_acc_set(key: String, val: Variant) -> void:
+	if main == null:
+		return
+	main.bump_event("settings_touch")
+	main.set_acc_option(key, val)
+
+func _on_acc_step(key: String, d: int) -> void:
+	if main == null:
+		return
+	main.bump_event("settings_touch")
+	main.step_acc_option(key, d)
+
+func _on_tutorial_btn() -> void:
+	if menu_shield > 0.0 or main == null:
+		return
+	_close_panels()
+	main.start_tutorial_gate()
+
+func _build_tour_ui() -> void:
+	tour_layer = CanvasLayer.new()
+	tour_layer.layer = 19
+	add_child(tour_layer)
+	tour_root = _mk_root(tour_layer)
+	tour_card = _mk_panel(tour_root, Vector2(330, 62), Vector2(620, 112), 0.92, Color(1.0, 0.84, 0.45, 0.85))
+	tour_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tour_card.visible = false
+	tour_card_step = _mk_label(tour_card, "", Vector2(16, 8), Vector2(588, 20), 11, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	tour_card_text = _mk_label(tour_card, "", Vector2(16, 28), Vector2(588, 74), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(tour_card_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(tour_card_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# highlight frame pieces sit on the menu layer so they hug the real buttons
+	tour_hl = []
+	for i in range(4):
+		var cr: ColorRect = ColorRect.new()
+		cr.color = Color(1.0, 0.86, 0.45, 0.95)
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cr.visible = false
+		menu_root.add_child(cr)
+		tour_hl.append(cr)
 
 # ---------------- OVERLAYS ----------------
 
@@ -909,6 +1041,19 @@ func _build_overlays() -> void:
 	psl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_settings_panel.add_child(psl)
 	settings_views.append(_build_settings_view(pause_settings_panel, false))
+	# 3.8: accessibility inside pause
+	acc_pause_panel = _mk_panel(pause_root, Vector2(140, 90), Vector2(1000, 560), 0.985, Color(CYAN.r, CYAN.g, CYAN.b, 0.45))
+	acc_pause_panel.visible = false
+	_mk_label(acc_pause_panel, "ACCESSIBILITY", Vector2(30, 10), Vector2(760, 46), 25, Color(0.7, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(acc_pause_panel, "BACK", Vector2(836, 14), Vector2(92, 40), 12, Callable(self, "_on_pause_access_back"))
+	_mk_button(acc_pause_panel, "X", Vector2(940, 14), Vector2(44, 40), 18, Callable(self, "_close_pause_access"))
+	var psl2: ColorRect = ColorRect.new()
+	psl2.position = Vector2(30, 60)
+	psl2.size = Vector2(940, 1)
+	psl2.color = Color(CYAN.r, CYAN.g, CYAN.b, 0.22)
+	psl2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	acc_pause_panel.add_child(psl2)
+	access_views.append(_build_access_view(acc_pause_panel))
 
 	# RANK UP (System window)
 	rankup_root = _mk_root(self)
@@ -1037,6 +1182,156 @@ func _on_ending_continue() -> void:
 	if main != null:
 		main._check_rank_up_and_show()
 
+# ---------------- 3.8: captions / tutorial / tour ----------------
+
+func _build_caption_layer() -> void:
+	caption_layer = CanvasLayer.new()
+	caption_layer.layer = 14
+	add_child(caption_layer)
+	caption_label = Label.new()
+	caption_label.position = Vector2(330, 66)
+	caption_label.size = Vector2(620, 34)
+	caption_label.add_theme_font_size_override("font_size", 16)
+	caption_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.82))
+	caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption_label.visible = false
+	caption_layer.add_child(caption_label)
+
+func show_caption(txt: String) -> void:
+	if caption_label == null:
+		return
+	caption_label.text = Lang.t(txt)
+	if main != null and main.has_method("acc_text_mult"):
+		caption_label.add_theme_font_size_override("font_size", max(10, int(round(16.0 * main.acc_text_mult()))))
+	caption_label.visible = true
+	caption_label.modulate.a = 1.0
+	caption_t = 2.4
+
+func apply_accessibility() -> void:
+	if main == null:
+		return
+	var st: Dictionary = main.settings()
+	var mult: float = main.acc_text_mult()
+	var contrast: String = main.acc_contrast()
+	var high: bool = contrast == "high"
+	for r in lang_roots:
+		if r != null and is_instance_valid(r):
+			_apply_acc_tree(r, mult, high)
+	if hp_bar != null:
+		hp_bar.set("fill_col", main.acc_hp_color(Color(0.85, 0.22, 0.26)))
+	if vig_mat != null:
+		var tint: Color = Color(0.2, 0.55, 1.0) if contrast == "colorblind" else Color(1.0, 0.0, 0.0)
+		vig_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	if hud_canvas != null:
+		hud_canvas.queue_redraw()
+
+func _apply_acc_tree(n: Node, mult: float, high: bool) -> void:
+	if n is Label:
+		var l: Label = n as Label
+		if l.has_meta("base_fs"):
+			var bfs: int = int(l.get_meta("base_fs"))
+			l.add_theme_font_size_override("font_size", max(8, int(round(float(bfs) * mult))))
+		if l.has_meta("base_col"):
+			var bc: Color = l.get_meta("base_col")
+			if high:
+				l.add_theme_color_override("font_color", bc.lerp(Color(1.0, 1.0, 1.0), 0.55))
+			else:
+				l.add_theme_color_override("font_color", bc)
+	elif n is Button:
+		var b: Button = n as Button
+		if b.has_meta("base_fs"):
+			var bbf: int = int(b.get_meta("base_fs"))
+			b.add_theme_font_size_override("font_size", max(8, int(round(float(bbf) * mult))))
+	for c in n.get_children():
+		_apply_acc_tree(c, mult, high)
+
+func set_tutorial_card(title: String, text: String, key_hint: String, n: int, total: int) -> void:
+	if tut_card == null:
+		return
+	tut_card.visible = true
+	tut_card_step.text = Lang.t("TUTORIAL  %d / %d" % [n, max(total - 1, 1)])
+	tut_card_title.text = Lang.t(title)
+	tut_card_text.text = Lang.t(text)
+	tut_card_key.text = Lang.t(key_hint)
+	# keep the text-size accessibility setting on the card labels
+	if main != null:
+		var mm: float = main.acc_text_mult()
+		if mm > 1.02:
+			tut_card_title.add_theme_font_size_override("font_size", int(round(21.0 * mm)))
+			tut_card_text.add_theme_font_size_override("font_size", int(round(14.0 * mm)))
+			tut_card_key.add_theme_font_size_override("font_size", int(round(13.0 * mm)))
+
+func hide_tutorial_card() -> void:
+	if tut_card != null:
+		tut_card.visible = false
+
+func set_tour_card(text: String, btn: String, n: int, total: int) -> void:
+	if tour_card == null:
+		return
+	tour_card.visible = true
+	tour_card_step.text = Lang.t("HUB TOUR %d / %d  -  TAP %s" % [n, total, btn])
+	tour_card_text.text = Lang.t(text)
+	tour_pulse = 0.0
+
+func hide_tour_card() -> void:
+	if tour_card != null:
+		tour_card.visible = false
+	for cr in tour_hl:
+		if cr != null and is_instance_valid(cr):
+			(cr as ColorRect).visible = false
+
+func _tour_target_control() -> Control:
+	if main == null or not main.tutorial_active or main.tutorial_mode != "hub":
+		return null
+	var step: int = int(main.tutorial_hub_step)
+	if step < 0 or step >= main.TUT_HUB.size():
+		return null
+	var bname: String = str((main.TUT_HUB[step] as Dictionary)["btn"])
+	if bname == "GATES" and gates_btn != null:
+		return gates_btn
+	for c in menu_root.get_children():
+		if c is Button and c.has_meta("en") and str(c.get_meta("en")) == bname:
+			return c
+	return null
+
+func _place_tour_box(r: Rect2, a: float) -> void:
+	if tour_hl.size() < 4:
+		return
+	var off: float = 5.0
+	var th: float = 4.0
+	var rects: Array = [
+		Rect2(r.position.x - off, r.position.y - off, r.size.x + off * 2.0, th),
+		Rect2(r.position.x - off, r.end.y + off - th, r.size.x + off * 2.0, th),
+		Rect2(r.position.x - off, r.position.y - off, th, r.size.y + off * 2.0),
+		Rect2(r.end.x + off - th, r.position.y - off, th, r.size.y + off * 2.0)
+	]
+	for i in range(4):
+		var cr: ColorRect = tour_hl[i]
+		cr.visible = true
+		cr.position = rects[i].position
+		cr.size = rects[i].size
+		cr.color = Color(1.0, 0.86, 0.45, a)
+
+func _update_tour_overlay(delta: float) -> void:
+	if tour_card == null:
+		return
+	if not tour_card.visible:
+		for cr in tour_hl:
+			if cr != null and is_instance_valid(cr) and (cr as ColorRect).visible:
+				(cr as ColorRect).visible = false
+		return
+	tour_pulse += delta
+	var a: float = 0.5 + 0.4 * (0.5 + 0.5 * sin(tour_pulse * 5.0))
+	var tc: Control = _tour_target_control()
+	if tc != null and is_instance_valid(tc) and menu_root.visible and not modal_root.visible:
+		_place_tour_box(Rect2(tc.position, tc.size), a)
+	else:
+		for cr in tour_hl:
+			if cr != null and is_instance_valid(cr):
+				(cr as ColorRect).visible = false
+
 # ---------------- SCREEN SWITCHES ----------------
 
 func show_menu() -> void:
@@ -1064,6 +1359,9 @@ func show_menu() -> void:
 	if lvl_root != null:
 		lvl_root.visible = false
 	hub_drag_id = -1
+	attack_hold_id = -1
+	if main == null or not main.tutorial_active or main.tutorial_mode != "hub":
+		hide_tour_card()
 	_close_panels()
 	refresh_menu()
 	refresh_settings()
@@ -1080,6 +1378,8 @@ func show_hud() -> void:
 	pause_root.visible = false
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
 	result_root.visible = false
 	defeat_root.visible = false
 	rankup_root.visible = false
@@ -1088,6 +1388,7 @@ func show_hud() -> void:
 	joy_id = -1
 	joy_knob = Vector2.ZERO
 	look_id = -1
+	attack_hold_id = -1
 	hub_rot_id = -1
 	say_t = 0.0
 	if hub_say_label != null:
@@ -1301,6 +1602,30 @@ func refresh_settings() -> void:
 		(wd["music_slider"] as HSlider).set_value_no_signal(float(mv))
 		(wd["sfx_val"] as Label).text = str(sv)
 		(wd["music_val"] as Label).text = str(mv)
+	for aw in access_views:
+		var av: Dictionary = aw
+		var ts_cur: String = str(st.get("text_size", "normal"))
+		for tk in (av["text_size"] as Dictionary).keys():
+			var tb: Button = (av["text_size"] as Dictionary)[tk]
+			var tsel: bool = str(tk) == ts_cur
+			_style_btn(tb, Color(0.16, 0.13, 0.05, 0.96) if tsel else Color(0.05, 0.12, 0.18, 0.94), Color(1.0, 0.84, 0.45, 0.95) if tsel else Color(0.32, 0.82, 1.0, 0.45), 2 if tsel else 1)
+			tb.add_theme_color_override("font_color", GOLD if tsel else Color(0.82, 0.94, 1.0))
+			tb.add_theme_color_override("font_pressed_color", GOLD if tsel else Color(0.82, 0.94, 1.0))
+		var ct_cur: String = str(st.get("contrast", "off"))
+		for ck in (av["contrast"] as Dictionary).keys():
+			var cb2: Button = (av["contrast"] as Dictionary)[ck]
+			var csel: bool = str(ck) == ct_cur
+			_style_btn(cb2, Color(0.16, 0.13, 0.05, 0.96) if csel else Color(0.05, 0.12, 0.18, 0.94), Color(1.0, 0.84, 0.45, 0.95) if csel else Color(0.32, 0.82, 1.0, 0.45), 2 if csel else 1)
+			cb2.add_theme_color_override("font_color", GOLD if csel else Color(0.82, 0.94, 1.0))
+			cb2.add_theme_color_override("font_pressed_color", GOLD if csel else Color(0.82, 0.94, 1.0))
+		_fmt_toggle(av["reduce_motion"], "REDUCE MOTION", bool(st.get("reduce_motion", false)))
+		_fmt_toggle(av["captions"], "AUDIO CAPTIONS", bool(st.get("captions", false)))
+		_fmt_toggle(av["screen_reader"], "SCREEN READER", bool(st.get("screen_reader", false)))
+		_fmt_toggle(av["left_handed"], "LEFT-HANDED", bool(st.get("left_handed", false)))
+		_fmt_toggle(av["hold_attack"], "HOLD ATTACK", bool(st.get("hold_attack", false)))
+		_fmt_toggle(av["haptics"], "VIBRATION", bool(st.get("haptics", true)))
+		(av["btn_size_val"] as Label).text = "%d%%" % int(st.get("btn_size", 100))
+		(av["btn_opacity_val"] as Label).text = "%d%%" % int(st.get("btn_opacity", 100))
 	if opt_btns.size() > 0:
 		_fmt_toggle(opt_btns["shake"], "SCREEN SHAKE", bool(st.get("shake", true)))
 		_fmt_toggle(opt_btns["dmg_numbers"], "DAMAGE NUMBERS", bool(st.get("dmg_numbers", true)))
@@ -1478,6 +1803,8 @@ func _open_panel(name_key: String) -> void:
 		_anim_panel(panels[name_key])
 	refresh_panels()
 	print("[GATES] PANEL %s" % name_key)
+	if main.has_method("tut_hub_open"):
+		main.tut_hub_open(name_key)
 	if name_key == "settings":
 		main.bump_event("settings_open")
 	elif name_key == "character":
@@ -2237,21 +2564,53 @@ func _on_pause() -> void:
 	pause_root.visible = true
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
 	pause_abandon_armed = false
 	joy_id = -1
 	joy_knob = Vector2.ZERO
+	attack_hold_id = -1
+	look_id = -1
 	main.set_joy(Vector2.ZERO)
 
 func _on_pause_settings() -> void:
 	pause_panel.visible = false
 	pause_settings_panel.visible = true
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
+	refresh_settings()
+
+func _on_pause_access() -> void:
+	pause_panel.visible = false
+	pause_settings_panel.visible = false
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = true
+	refresh_settings()
+
+func _on_pause_access_back() -> void:
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
+	pause_panel.visible = false
+	pause_settings_panel.visible = true
+	refresh_settings()
+
+func _close_pause_access() -> void:
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
+	pause_settings_panel.visible = true
 	refresh_settings()
 
 func _close_pause_settings() -> void:
 	pause_settings_panel.visible = false
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
 	pause_panel.visible = true
 
 func _on_resume() -> void:
+	if acc_pause_panel != null and acc_pause_panel.visible:
+		acc_pause_panel.visible = false
+		pause_settings_panel.visible = true
+		return
 	if pause_settings_panel.visible:
 		pause_settings_panel.visible = false
 		pause_panel.visible = true
@@ -2265,6 +2624,8 @@ func _on_abandon() -> void:
 	pause_root.visible = false
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
+	if acc_pause_panel != null:
+		acc_pause_panel.visible = false
 	pause_abandon_armed = false
 	main.abandon_gate()
 
@@ -2288,7 +2649,9 @@ func handle_back() -> bool:
 			main.return_to_hub()
 			return true
 		if pause_root.visible:
-			if pause_settings_panel.visible:
+			if acc_pause_panel != null and acc_pause_panel.visible:
+				_on_pause_access_back()
+			elif pause_settings_panel.visible:
 				_close_pause_settings()
 			else:
 				_on_resume()
@@ -2389,6 +2752,15 @@ func _process(delta: float) -> void:
 		toast_label.modulate.a = clamp(toast_t / 0.6, 0.0, 1.0)
 		if menu_toast_label != null:
 			menu_toast_label.modulate.a = clamp(toast_t / 0.6, 0.0, 1.0)
+	if caption_t > 0.0:
+		caption_t -= delta
+		if caption_label != null:
+			caption_label.modulate.a = clamp(caption_t / 0.5, 0.0, 1.0)
+			if caption_t <= 0.0:
+				caption_label.visible = false
+	if main != null and not main.acc_captions_on() and caption_label != null and caption_label.visible:
+		caption_label.visible = false
+	_update_tour_overlay(delta)
 	if vig_damage > 0.0:
 		vig_damage = max(0.0, vig_damage - delta * 0.6)
 		if vig_mat != null:
@@ -2528,49 +2900,57 @@ func _input(event: InputEvent) -> void:
 		_touch_drag(sd.index, pos2)
 
 func _touch_down(index: int, pos: Vector2) -> void:
-	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0:
+	var lay: Dictionary = main.touch_layout()
+	var sc: float = float(lay["scale"])
+	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0 * sc:
 		main.on_qte_tapped()
 		return
 	if main.arise_pending and pos.x >= 420.0 and pos.x <= 860.0 and pos.y >= 34.0 and pos.y <= 182.0:
 		main.on_arise_tapped()
 		return
-	if main.temp_arise_available() and not main.arise_pending and pos.distance_to(Vector2(640, 108)) < 58.0:
+	if main.temp_arise_available() and not main.arise_pending and pos.distance_to(lay["arise"]) < float(lay["arise_r"]) + 8.0:
 		main.on_temp_arise_tapped()
 		return
-	if joy_id == -1 and pos.x < 330.0 and pos.y > 380.0:
+	var jz: Rect2 = lay["joy_zone"]
+	if joy_id == -1 and pos.y > 380.0 and jz.has_point(pos):
 		joy_id = index
 		joy_origin = pos
 		joy_knob = Vector2.ZERO
 		main.set_joy(Vector2.ZERO)
 		return
-	if look_id == -1 and index != joy_id and pos.x > 336.0 and pos.x < 1040.0 and pos.y > 60.0 and pos.y < 586.0:
+	var lr: Rect2 = lay["look"]
+	if look_id == -1 and index != joy_id and lr.has_point(pos):
 		look_id = index
 		look_last = pos
 		return
 	if main.player == null or not main.player.alive:
 		return
-	if pos.distance_to(Vector2(1150, 600)) < 92.0:
+	if pos.distance_to(lay["attack"]) < float(lay["attack_r"]):
 		main.player.try_attack()
+		if main.acc_hold_attack():
+			attack_hold_id = index
 		return
-	if pos.distance_to(Vector2(1002, 652)) < 58.0:
+	if pos.distance_to(lay["dodge"]) < float(lay["dodge_r"]) + 4.0:
 		main.player.try_dodge()
 		return
-	if pos.x >= 424.0 and pos.x <= 856.0 and pos.y >= 590.0 and pos.y <= 636.0:
+	var ur: Rect2 = lay["ult"]
+	if ur.has_point(pos):
 		main.use_ultimate()
 		return
 	for i in range(main.SKILL_IDS.size()):
-		var r: Rect2 = Rect2(402 + i * 70, 640, 64, 64)
+		var r: Rect2 = Rect2(float(lay["skill_x0"]) + float(i) * float(lay["cell"]), float(lay["skill_y"]), float(lay["box"]), float(lay["box"]))
 		if r.has_point(pos):
 			main.use_skill(str(main.SKILL_IDS[i]))
 			return
 
 func _touch_drag(index: int, pos: Vector2) -> void:
 	if index == joy_id:
+		var jr: float = 78.0 * main.acc_btn_scale()
 		var d: Vector2 = pos - joy_origin
-		if d.length() > 78.0:
-			d = d.normalized() * 78.0
+		if d.length() > jr:
+			d = d.normalized() * jr
 		joy_knob = d
-		main.set_joy(Vector2(d.x, d.y) / 78.0)
+		main.set_joy(Vector2(d.x, d.y) / jr)
 		return
 	if index == look_id:
 		var dl: Vector2 = pos - look_last
@@ -2579,6 +2959,8 @@ func _touch_drag(index: int, pos: Vector2) -> void:
 			main.add_camera_look(dl.x, dl.y)
 
 func _touch_up(index: int) -> void:
+	if index == attack_hold_id:
+		attack_hold_id = -1
 	if index == joy_id:
 		joy_id = -1
 		joy_knob = Vector2.ZERO

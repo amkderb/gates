@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "3.7"
+const VERSION := "3.8"
 const BACKUP_PATH := "user://gates_save_backup.json"
 
 static func default_settings() -> Dictionary:
@@ -22,7 +22,16 @@ static func default_settings() -> Dictionary:
 		"auto_quality": true,
 		"haptics": true,
 		"fps_cap": 60,
-		"lang": "en"
+		"lang": "en",
+		"text_size": "normal",
+		"contrast": "off",
+		"reduce_motion": false,
+		"captions": false,
+		"screen_reader": false,
+		"btn_size": 100,
+		"btn_opacity": 100,
+		"left_handed": false,
+		"hold_attack": false
 	}
 
 static func default_data() -> Dictionary:
@@ -70,6 +79,7 @@ static func default_data() -> Dictionary:
 		"story_read": {},
 		"story_claimed": {},
 		"tut_done": false,
+		"tut2": {"combat": false, "hub": false, "done": false},
 		"backup_date": "",
 		"best_combo": 0,
 		"counters": {},

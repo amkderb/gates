@@ -44,6 +44,7 @@ var enraged: bool = false
 var recoil_t: float = 0.0
 var cast_style: String = ""
 var is_elite: bool = false
+var passive: bool = false
 var phase: int = 1
 var elite_ring: MeshInstance3D = null
 var slam_t: float = 0.0
@@ -141,10 +142,11 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	var stat_gate: int = gate_idx
 	if main != null and bool(main.get("tower")):
 		stat_gate = 0
-	var gm: float = 1.0 + float(stat_gate) * 0.4
+	# 3.8: difficulty comes from enemy strength as you progress, not wave count
+	var gm: float = 1.0 + float(stat_gate) * 0.45 + 0.022 * float(stat_gate * stat_gate)
 	if boss:
-		max_hp = 230.0 + float(stat_gate) * 90.0
-		atk = 18.0 + float(stat_gate) * 5.0
+		max_hp = 230.0 + float(stat_gate) * 100.0 + 4.0 * float(stat_gate * stat_gate)
+		atk = 18.0 + float(stat_gate) * 5.5 + 0.2 * float(stat_gate * stat_gate)
 		speed = 2.7
 		reach = 2.9
 		boss_skill_cd = 4.5
@@ -267,7 +269,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		reach = 1.9
 	max_hp *= 1.55
 	atk *= 1.32
-	speed *= 1.08
+	speed *= 1.08 * (1.0 + 0.02 * float(stat_gate))
 	if main != null:
 		var dh: float = 1.0
 		var da: float = 1.0
@@ -307,7 +309,10 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		add_child(hp_bar)
 		var bgm: StandardMaterial3D = Models.mat(Color(0.02, 0.02, 0.03, 1), Color(0, 0, 0), 0.0, 1.0, 0.0, 0.85, true)
 		bgm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		var fgm: StandardMaterial3D = Models.mat(Color(0.95, 0.25, 0.25, 1), Color(0.9, 0.15, 0.15), 1.4, 1.0, 0.0, 1.0, true)
+		var ehp_col: Color = Color(0.95, 0.25, 0.25, 1)
+		if main != null and main.has_method("acc_enemy_hp_color"):
+			ehp_col = main.acc_enemy_hp_color()
+		var fgm: StandardMaterial3D = Models.mat(ehp_col, Color(ehp_col.r * 0.9, ehp_col.g * 0.6, ehp_col.b * 0.6), 1.4, 1.0, 0.0, 1.0, true)
 		fgm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		Models.add_quad(hp_bar, Vector2(0.98, 0.12), bgm, Vector3.ZERO)
 		hp_fill = Models.add_quad(hp_bar, Vector2(0.92, 0.08), fgm, Vector3(0, 0, 0.01))
@@ -475,6 +480,11 @@ func _process(delta: float) -> void:
 		_update_hp_bar()
 	if recoil_t > 0.0:
 		recoil_t = max(0.0, recoil_t - delta)
+	if passive and alive:
+		vel = Vector3.ZERO
+		knock = knock.lerp(Vector3.ZERO, clamp(6.0 * delta, 0.0, 1.0))
+		_animate(delta)
+		return
 	if stun_t > 0.0:
 		# staggered by a counter: no AI, just slide to a stop
 		stun_t = max(0.0, stun_t - delta)

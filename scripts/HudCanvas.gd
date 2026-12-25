@@ -5,83 +5,118 @@ const SkillArt = preload("res://scripts/SkillArt.gd")
 
 var main = null
 
+func _acc(c: Color) -> Color:
+	if main == null or not main.has_method("acc_contrast"):
+		return c
+	var m: String = main.acc_contrast()
+	if m == "colorblind":
+		if c.r > c.g * 1.3 and c.r > c.b * 1.2:
+			return Color(1.0, 0.62, 0.12, c.a)
+		if c.g > c.r * 1.3 and c.g > c.b * 1.1:
+			return Color(0.3, 0.62, 1.0, c.a)
+	elif m == "high":
+		return c.lerp(Color(1.0, 1.0, 1.0, c.a), 0.3)
+	return c
+
+func _a(col: Color, mul: float) -> Color:
+	return Color(col.r, col.g, col.b, clamp(col.a * mul, 0.0, 1.0))
+
 func _draw() -> void:
 	if main == null:
 		return
 	var ui = main.ui
 	var t: float = main.clock_t
+	var lay: Dictionary = main.touch_layout()
+	var sc: float = float(lay["scale"])
+	var al: float = main.acc_btn_alpha()
+	var high: bool = main.acc_contrast() == "high"
+	var hl: String = ""
+	if main.has_method("tutorial_highlight"):
+		hl = main.tutorial_highlight()
+	var pulse: float = 0.55 + 0.4 * (0.5 + 0.5 * sin(t * 5.5))
 
-	# joystick (bottom-left)
-	var jc: Vector2 = Vector2(130, 550)
-	draw_circle(jc, 88.0, Color(0.03, 0.06, 0.1, 0.42))
-	draw_arc(jc, 86.0, 0.0, TAU, 48, Color(0.45, 0.85, 1.0, 0.45), 3.0)
+	# joystick
+	var jc: Vector2 = lay["joy"]
+	var jr: float = float(lay["joy_r"])
+	draw_circle(jc, jr, _a(Color(0.03, 0.06, 0.1, 0.42), al))
+	draw_arc(jc, jr - 2.0 * sc, 0.0, TAU, 48, _acc(_a(Color(0.45, 0.85, 1.0, 0.45), al)), 3.0 * sc)
 	var jk: Vector2 = ui.joy_knob
-	draw_circle(jc + jk, 36.0, Color(0.3, 0.82, 1.0, 0.6))
-	draw_arc(jc + jk, 36.0, 0.0, TAU, 36, Color(0.85, 0.97, 1.0, 0.85), 2.0)
+	draw_circle(jc + jk, 36.0 * sc, _a(Color(0.3, 0.82, 1.0, 0.6), al))
+	draw_arc(jc + jk, 36.0 * sc, 0.0, TAU, 36, _a(Color(0.85, 0.97, 1.0, 0.85), al), 2.0 * sc)
+	_draw_ctext("MOVE", jc + Vector2(0, jr * 0.0), 12, _a(Color(0.75, 0.9, 1.0, 0.55), al))
 
-	# attack button (bottom-right, big)
-	var ac: Vector2 = Vector2(1150, 600)
+	# attack button (big)
+	var ac: Vector2 = lay["attack"]
+	var ar: float = float(lay["attack_r"])
 	var atk_cd: float = main.player.attack_cd if main.player != null else 0.0
-	draw_circle(ac, 92.0, Color(0.32, 0.09, 0.1, 0.7))
-	draw_arc(ac, 90.0, 0.0, TAU, 48, Color(1.0, 0.55, 0.5, 0.85), 4.0)
+	draw_circle(ac, ar, _a(_acc(Color(0.32, 0.09, 0.1, 0.7)), al))
+	draw_arc(ac, ar - 2.0 * sc, 0.0, TAU, 48, _acc(_a(Color(1.0, 0.55, 0.5, 0.85), al)), (5.0 if high else 4.0) * sc)
 	if atk_cd > 0.0:
-		draw_arc(ac, 62.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clamp(atk_cd / 0.3, 0.0, 1.0)), 40, Color(1.0, 0.85, 0.4, 0.9), 7.0)
-	_draw_ctext("ATTACK", ac, 18, Color(1, 0.95, 0.95, 1))
+		draw_arc(ac, 62.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clamp(atk_cd / 0.3, 0.0, 1.0)), 40, Color(1.0, 0.85, 0.4, 0.9), 7.0 * sc)
+	_draw_ctext("ATTACK", ac, int(18.0 * sc), Color(1, 0.95, 0.95, 1))
 
 	# dodge button
-	var dc: Vector2 = Vector2(1002, 652)
+	var dc: Vector2 = lay["dodge"]
 	var dodge_cd: float = main.player.dodge_cd if main.player != null else 0.0
-	draw_circle(dc, 54.0, Color(0.06, 0.17, 0.22, 0.75))
-	draw_arc(dc, 52.0, 0.0, TAU, 40, Color(0.45, 0.9, 1.0, 0.8), 3.0)
-	_draw_ctext("DODGE" if dodge_cd <= 0.0 else str(int(ceil(dodge_cd))), dc, 12, Color(0.88, 0.97, 1, 1))
+	draw_circle(dc, 54.0 * sc, _a(Color(0.06, 0.17, 0.22, 0.75), al))
+	draw_arc(dc, 52.0 * sc, 0.0, TAU, 40, _acc(_a(Color(0.45, 0.9, 1.0, 0.8), al)), 3.0 * sc)
+	_draw_ctext("DODGE" if dodge_cd <= 0.0 else str(int(ceil(dodge_cd))), dc, int(12.0 * sc), Color(0.88, 0.97, 1, 1))
 
-	# temp ARISE button (any fallen enemy this run) - top of the screen, away from attack
-	var tc: Vector2 = Vector2(640, 108)
+	# temp ARISE button (any fallen enemy this run) - top of the screen
+	var tc: Vector2 = lay["arise"]
+	var tr: float = float(lay["arise_r"])
 	if main.temp_arise_available() and not main.arise_pending:
-		draw_circle(tc, 50.0, Color(0.03, 0.12, 0.18, 0.85))
-		draw_arc(tc, 48.0, 0.0, TAU, 44, Color(0.45, 0.88, 1.0, 0.85), 3.0)
-		_draw_ctext("ARISE", tc + Vector2(0, -8), 15, Color(0.75, 0.96, 1.0, 1))
-		_draw_ctext("x%d" % main.temp_arise_count(), tc + Vector2(0, 14), 12, Color(1.0, 0.86, 0.45, 1))
+		draw_circle(tc, tr, _a(Color(0.03, 0.12, 0.18, 0.85), al))
+		draw_arc(tc, tr - 2.0 * sc, 0.0, TAU, 44, _acc(_a(Color(0.45, 0.88, 1.0, 0.85), al)), 3.0 * sc)
+		_draw_ctext("ARISE", tc + Vector2(0, -8), int(15.0 * sc), Color(0.75, 0.96, 1.0, 1))
+		_draw_ctext("x%d" % main.temp_arise_count(), tc + Vector2(0, 14), int(12.0 * sc), Color(1.0, 0.86, 0.45, 1))
 
 	# ultimate gauge (above the skill row, centered)
+	var ur: Rect2 = lay["ult"]
 	var uq: float = clamp(main.ult_charge / max(main.ULT_MAX, 1.0), 0.0, 1.0)
-	var ur: Rect2 = Rect2(430, 598, 420, 32)
-	draw_rect(ur, Color(0.02, 0.03, 0.05, 0.82))
-	draw_rect(Rect2(434, 602, 412, 24), Color(0.09, 0.075, 0.03, 0.95))
+	draw_rect(ur, Color(0.02, 0.03, 0.05, 0.82 * al))
+	var uin: float = 4.0 * sc
+	var ir: Rect2 = Rect2(ur.position.x + uin, ur.position.y + uin, ur.size.x - uin * 2.0, ur.size.y - uin * 2.0)
+	draw_rect(ir, Color(0.09, 0.075, 0.03, 0.95))
 	if uq > 0.0:
-		draw_rect(Rect2(434, 602, 412.0 * uq, 24), Color(0.95, 0.78, 0.36, 0.9) if uq >= 1.0 else Color(0.55, 0.44, 0.18, 0.9))
+		draw_rect(Rect2(ir.position.x, ir.position.y, ir.size.x * uq, ir.size.y), _acc(Color(0.95, 0.78, 0.36, 0.9) if uq >= 1.0 else Color(0.55, 0.44, 0.18, 0.9)))
+	var ucy: float = ur.position.y + ur.size.y * 0.5
 	if uq >= 1.0:
-		draw_rect(ur, Color(1.0, 0.88, 0.5, 0.95), false, 3.0)
-		_draw_ctext("ULTIMATE READY  -  TAP", Vector2(640, 614), 15, Color(0.08, 0.06, 0.02, 0.95))
+		draw_rect(ur, Color(1.0, 0.88, 0.5, 0.95), false, 3.0 * sc)
+		_draw_ctext("ULTIMATE READY  -  TAP", Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(15.0 * sc), Color(0.08, 0.06, 0.02, 0.95))
 	else:
 		draw_rect(ur, Color(0.5, 0.55, 0.65, 0.45), false, 1.0)
-		_draw_ctext("MONARCH'S WRATH  %d%%" % int(uq * 100.0), Vector2(640, 614), 12, Color(0.92, 0.9, 0.8, 0.9))
+		_draw_ctext("MONARCH'S WRATH  %d%%" % int(uq * 100.0), Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(12.0 * sc), Color(0.92, 0.9, 0.8, 0.9))
 
-	# skill row (one tidy row, bottom-center): real icons, locked skills greyed with their condition
+	# skill row (bottom-center)
 	var skill_ids: Array = main.SKILL_IDS
+	var sx0: float = float(lay["skill_x0"])
+	var sy: float = float(lay["skill_y"])
+	var cell: float = float(lay["cell"])
+	var box: float = float(lay["box"])
 	for i in range(skill_ids.size()):
 		var id: String = str(skill_ids[i])
-		var r: Rect2 = Rect2(402 + i * 70, 640, 64, 64)
-		var c: Vector2 = Vector2(r.position.x + 32.0, r.position.y + 32.0)
+		var r: Rect2 = Rect2(sx0 + float(i) * cell, sy, box, box)
+		var c: Vector2 = Vector2(r.position.x + box * 0.5, r.position.y + box * 0.5)
 		var cd: float = float(main.skill_cds.get(id, 0.0))
 		var unlocked: bool = main.skill_unlocked(id)
 		if unlocked:
-			draw_rect(r, Color(0.035, 0.07, 0.11, 0.88))
-			draw_rect(r, Color(0.4, 0.82, 1.0, 0.7), false, 2.0)
+			draw_rect(r, _a(Color(0.035, 0.07, 0.11, 0.88), al))
+			draw_rect(r, _acc(Color(0.4, 0.82, 1.0, 0.7)), false, 2.0 * sc)
 		else:
-			draw_rect(r, Color(0.03, 0.04, 0.055, 0.85))
-			draw_rect(r, Color(0.32, 0.4, 0.48, 0.55), false, 2.0)
-		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.5, 0.65, 0.8, 0.75 if unlocked else 0.4))
+			draw_rect(r, _a(Color(0.03, 0.04, 0.055, 0.85), al))
+			draw_rect(r, Color(0.32, 0.4, 0.48, 0.55), false, 2.0 * sc)
+		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13.0 * sc), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, max(8, int(round(9.0 * sc * main.acc_text_mult()))), Color(0.5, 0.65, 0.8, 0.75 if unlocked else 0.4))
 		if not unlocked:
-			_draw_lock(c + Vector2(0, -6), 20.0, Color(0.55, 0.62, 0.7, 0.9))
-			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + 55), 8, Color(0.62, 0.7, 0.8, 0.9))
+			_draw_lock(c + Vector2(0, -6), 20.0 * sc, Color(0.55, 0.62, 0.7, 0.9))
+			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.62, 0.7, 0.8, 0.9))
 		elif cd > 0.0:
-			SkillArt.draw_icon(self, id, c + Vector2(0, -4), 34.0, Color(0.45, 0.62, 0.75), 0.35)
-			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, 60, 60), Color(0.0, 0.0, 0.0, 0.5))
-			_draw_ctext(str(int(ceil(cd))), c + Vector2(0, -4), 22, Color(1, 0.9, 0.5, 1))
+			SkillArt.draw_icon(self, id, c + Vector2(0, -4), 34.0 * sc, Color(0.45, 0.62, 0.75), 0.35)
+			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, box - 4.0, box - 4.0), Color(0.0, 0.0, 0.0, 0.5))
+			_draw_ctext(str(int(ceil(cd))), c + Vector2(0, -4), int(22.0 * sc), Color(1, 0.9, 0.5, 1))
 		else:
-			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0, Color(0.72, 0.94, 1.0), 1.0)
-			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + 55), 8, Color(0.75, 0.92, 1.0, 0.85))
+			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0 * sc, Color(0.72, 0.94, 1.0), 1.0)
+			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.75, 0.92, 1.0, 0.85))
 
 	# combo counter
 	if main.combo_hits >= 3:
@@ -118,18 +153,18 @@ func _draw() -> void:
 			var tip: Vector2 = edge + dirv * 16.0
 			var b1: Vector2 = edge - dirv * 8.0 + perp * 11.0
 			var b2: Vector2 = edge - dirv * 8.0 - perp * 11.0
-			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), Color(1.0, 0.55, 0.4, 0.75))
+			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), _acc(Color(1.0, 0.55, 0.4, 0.75)))
 			shown += 1
 
-	# boss ARISE prompt window (System style, clean) - top of the screen, not near attack
+	# boss ARISE prompt window
 	if main.arise_pending:
-		var ar: Rect2 = Rect2(420, 34, 440, 148)
-		draw_rect(ar, Color(0.02, 0.04, 0.07, 0.94))
-		draw_rect(ar, Color(0.45, 0.86, 1.0, 0.9), false, 3.0)
-		draw_rect(Rect2(ar.position.x - 6, ar.position.y - 6, 22, 3), Color(0.55, 0.9, 1.0, 0.95))
-		draw_rect(Rect2(ar.position.x - 6, ar.position.y - 6, 3, 22), Color(0.55, 0.9, 1.0, 0.95))
-		draw_rect(Rect2(ar.end.x + 3, ar.end.y + 3, 22, 3), Color(0.55, 0.9, 1.0, 0.95))
-		draw_rect(Rect2(ar.end.x + 22, ar.end.y - 16, 3, 22), Color(0.55, 0.9, 1.0, 0.95))
+		var ar2: Rect2 = Rect2(420, 34, 440, 148)
+		draw_rect(ar2, Color(0.02, 0.04, 0.07, 0.94))
+		draw_rect(ar2, Color(0.45, 0.86, 1.0, 0.9), false, 3.0)
+		draw_rect(Rect2(ar2.position.x - 6, ar2.position.y - 6, 22, 3), Color(0.55, 0.9, 1.0, 0.95))
+		draw_rect(Rect2(ar2.position.x - 6, ar2.position.y - 6, 3, 22), Color(0.55, 0.9, 1.0, 0.95))
+		draw_rect(Rect2(ar2.end.x + 3, ar2.end.y + 3, 22, 3), Color(0.55, 0.9, 1.0, 0.95))
+		draw_rect(Rect2(ar2.end.x + 22, ar2.end.y - 16, 3, 22), Color(0.55, 0.9, 1.0, 0.95))
 		_draw_ctext("ARISE", Vector2(640, 92), 48, Color(0.75, 0.96, 1.0, 1))
 		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 130), 13, Color(0.82, 0.93, 1.0, 0.85))
 		_draw_ctext("tap", Vector2(640, 154), 11, Color(0.55, 0.7, 0.85, 0.8))
@@ -138,19 +173,67 @@ func _draw() -> void:
 	if main.qte_active:
 		var qc: Vector2 = main.qte_pos
 		var qfrac: float = clamp(main.qte_t / max(main.qte_dur, 0.01), 0.0, 1.0)
-		draw_circle(qc, 84.0, Color(0.02, 0.05, 0.09, 0.84))
-		draw_arc(qc, 82.0, 0.0, TAU, 48, Color(0.45, 0.86, 1.0, 0.85), 4.0)
-		draw_arc(qc, 68.0, -PI * 0.5, -PI * 0.5 + TAU * qfrac, 44, Color(1.0, 0.82, 0.4, 0.95), 8.0)
-		draw_line(qc + Vector2(-30, -28), qc + Vector2(30, -4), Color(0.88, 0.97, 1.0, 0.95), 4.0)
-		draw_line(qc + Vector2(30, -28), qc + Vector2(-30, -4), Color(0.88, 0.97, 1.0, 0.95), 4.0)
+		draw_circle(qc, 84.0 * sc, Color(0.02, 0.05, 0.09, 0.84))
+		draw_arc(qc, 82.0 * sc, 0.0, TAU, 48, _acc(Color(0.45, 0.86, 1.0, 0.85)), 4.0)
+		draw_arc(qc, 68.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * qfrac, 44, Color(1.0, 0.82, 0.4, 0.95), 8.0)
+		draw_line(qc + Vector2(-30, -28) * sc, qc + Vector2(30, -4) * sc, Color(0.88, 0.97, 1.0, 0.95), 4.0 * sc)
+		draw_line(qc + Vector2(30, -28) * sc, qc + Vector2(-30, -4) * sc, Color(0.88, 0.97, 1.0, 0.95), 4.0 * sc)
 		_draw_ctext("COUNTER!", qc + Vector2(0, 26), 18, Color(1.0, 0.86, 0.45, 1))
-		_draw_ctext("TAP", qc + Vector2(0, 48), 11, Color(0.85, 0.95, 1.0, 0.9))
+		_draw_ctext("TAP  -  KEY Q / E", qc + Vector2(0, 48), 11, Color(0.85, 0.95, 1.0, 0.9))
 
-	# ultimate sequence is now fully 3D (no 2D cut-in art)
+	# 3.8: tutorial highlight - glowing ring on the exact control to use
+	if hl != "":
+		_draw_tut_highlight(hl, lay, pulse)
+	else:
+		_draw_silent_hint(hl, pulse)
 
 	# ARISE cinematic (boss shadow rises)
 	if main.arise_cine_t > 0.0:
 		_draw_arise_cine()
+
+func _draw_tut_highlight(hl: String, lay: Dictionary, pulse: float) -> void:
+	var sc: float = float(lay["scale"])
+	if hl == "joystick":
+		var jc: Vector2 = lay["joy"]
+		draw_arc(jc, float(lay["joy_r"]) + 14.0, 0.0, TAU, 48, Color(1.0, 0.88, 0.45, pulse), 5.0)
+		_draw_ctext("MOVE HERE  -  DRAG", jc + Vector2(0, -float(lay["joy_r"]) - 26.0), 16, Color(1.0, 0.9, 0.5, 1.0))
+	elif hl == "look":
+		var lr: Rect2 = lay["look"]
+		var c: Vector2 = lr.position + lr.size * 0.5
+		draw_arc(c, 70.0 * sc, 0.0, TAU, 40, Color(1.0, 0.88, 0.45, pulse), 4.0)
+		draw_arc(c, 44.0 * sc, 0.0, TAU, 32, Color(1.0, 0.88, 0.45, pulse * 0.7), 3.0)
+		_draw_ctext("DRAG TO LOOK AROUND", c + Vector2(0, -96), 18, Color(1.0, 0.9, 0.5, 1.0))
+		_draw_ctext("keys ,  and  .", c + Vector2(0, 96), 13, Color(0.85, 0.95, 1.0, 0.9))
+	elif hl == "attack":
+		var ac: Vector2 = lay["attack"]
+		draw_arc(ac, float(lay["attack_r"]) + 12.0, 0.0, TAU, 48, Color(1.0, 0.88, 0.45, pulse), 6.0)
+		_draw_ctext("ATTACK", ac + Vector2(0, -float(lay["attack_r"]) - 24.0), 20, Color(1.0, 0.9, 0.5, 1.0))
+		_draw_ctext("SPACE / J", ac + Vector2(0, -float(lay["attack_r"]) - 46.0), 13, Color(0.85, 0.95, 1.0, 0.9))
+	elif hl == "dodge":
+		var dc: Vector2 = lay["dodge"]
+		draw_arc(dc, float(lay["dodge_r"]) + 12.0, 0.0, TAU, 40, Color(1.0, 0.88, 0.45, pulse), 6.0)
+		_draw_ctext("DODGE", dc + Vector2(0, -float(lay["dodge_r"]) - 22.0), 18, Color(1.0, 0.9, 0.5, 1.0))
+		_draw_ctext("SHIFT / K", dc + Vector2(0, -float(lay["dodge_r"]) - 42.0), 12, Color(0.85, 0.95, 1.0, 0.9))
+	elif hl == "skill0":
+		var r: Rect2 = Rect2(float(lay["skill_x0"]), float(lay["skill_y"]), float(lay["box"]), float(lay["box"]))
+		draw_rect(Rect2(r.position.x - 6, r.position.y - 6, r.size.x + 12, r.size.y + 12), Color(1.0, 0.88, 0.45, pulse), false, 5.0)
+		_draw_ctext("SKILL 1  -  TAP  (KEY 1)", Vector2(r.position.x + r.size.x * 0.5, r.position.y - 24.0), 17, Color(1.0, 0.9, 0.5, 1.0))
+	elif hl == "qte":
+		var qc: Vector2 = main.qte_pos if main.qte_active else Vector2(640, 442)
+		draw_arc(qc, 100.0 * sc, 0.0, TAU, 48, Color(1.0, 0.88, 0.45, pulse), 6.0)
+		_draw_ctext("TAP THE CIRCLE  -  KEY Q / E", qc + Vector2(0, -116), 17, Color(1.0, 0.9, 0.5, 1.0))
+	elif hl == "ult":
+		var ur: Rect2 = lay["ult"]
+		draw_rect(Rect2(ur.position.x - 8, ur.position.y - 8, ur.size.x + 16, ur.size.y + 16), Color(1.0, 0.88, 0.45, pulse), false, 6.0)
+		_draw_ctext("TAP THE GOLD BAR  -  KEY 8", Vector2(ur.position.x + ur.size.x * 0.5, ur.position.y - 26.0), 17, Color(1.0, 0.9, 0.5, 1.0))
+	elif hl == "arise":
+		var tc: Vector2 = lay["arise"]
+		draw_arc(tc, float(lay["arise_r"]) + 16.0, 0.0, TAU, 48, Color(1.0, 0.88, 0.45, pulse), 6.0)
+		_draw_ctext("TAP ARISE HERE", tc + Vector2(0, -float(lay["arise_r"]) - 26.0), 18, Color(1.0, 0.9, 0.5, 1.0))
+		_draw_ctext("raise the fallen enemy as your shadow", tc + Vector2(0, float(lay["arise_r"]) + 26.0), 12, Color(0.85, 0.95, 1.0, 0.9))
+
+func _draw_silent_hint(_hl: String, _pulse: float) -> void:
+	pass
 
 func _draw_arise_cine() -> void:
 	var dur: float = max(float(main.arise_cine_dur), 0.1)
@@ -201,14 +284,20 @@ func _draw_monarch_art(c: Vector2, sc: float, a: float) -> void:
 	draw_rect(Rect2(c + Vector2(10, -12) * sc, Vector2(20, 6) * sc), Color(0.95, 0.85, 1.0, a))
 	draw_circle(c + Vector2(0, 110) * sc, 16.0 * sc, glow)
 
+func _tfs(fs: int) -> int:
+	if main != null and main.has_method("acc_text_mult"):
+		return max(8, int(round(float(fs) * main.acc_text_mult())))
+	return fs
+
 func _glow_text(txt: String, c: Vector2, fs: int, col: Color, gcol: Color) -> void:
 	var font: Font = get_theme_default_font()
 	var t2: String = Lang.t(txt)
-	var ts: Vector2 = font.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	var pos: Vector2 = Vector2(c.x - ts.x * 0.5, c.y + fs * 0.34)
+	var fsz: int = _tfs(fs)
+	var ts: Vector2 = font.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
+	var pos: Vector2 = Vector2(c.x - ts.x * 0.5, c.y + fsz * 0.34)
 	for off in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 4), Vector2(-3, -3), Vector2(3, 3)]:
-		draw_string(font, pos + off, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, gcol)
-	draw_string(font, pos, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		draw_string(font, pos + off, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, gcol)
+	draw_string(font, pos, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, col)
 
 func _draw_lock(c: Vector2, sz: float, col: Color) -> void:
 	draw_arc(c + Vector2(0, -sz * 0.22), sz * 0.34, PI, TAU, 16, col, max(2.0, sz * 0.16))
@@ -218,5 +307,6 @@ func _draw_lock(c: Vector2, sz: float, col: Color) -> void:
 func _draw_ctext(txt: String, c: Vector2, fs: int, col: Color) -> void:
 	var font: Font = get_theme_default_font()
 	var t2: String = Lang.t(txt)
-	var ts: Vector2 = font.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	draw_string(font, Vector2(c.x - ts.x * 0.5, c.y + fs * 0.34), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	var fsz: int = _tfs(fs)
+	var ts: Vector2 = font.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
+	draw_string(font, Vector2(c.x - ts.x * 0.5, c.y + fsz * 0.34), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, col)

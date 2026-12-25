@@ -170,59 +170,91 @@ const ACHIEVEMENTS: Array = [
 	{"id": "rank_monarch", "name": "Shadow Monarch", "desc": "Become the Shadow Monarch.", "ev": "rank", "n": 10, "gold": 1000}
 ]
 
+const TUT_COMBAT: Array = [
+	{"id": "move", "title": "MOVE", "text": "Drag the left area to walk (or WASD / arrow keys).", "btn": "joystick", "key": "WASD"},
+	{"id": "look", "title": "LOOK", "text": "Drag the right side to turn the camera (or , and . keys).", "btn": "look", "key": ",  ."},
+	{"id": "attack", "title": "ATTACK", "text": "Tap ATTACK three times to chain the 3-hit combo.", "btn": "attack", "key": "SPACE / J"},
+	{"id": "dodge", "title": "DODGE", "text": "Tap DODGE to roll through an attack. You are invincible mid-roll.", "btn": "dodge", "key": "SHIFT / K"},
+	{"id": "skill", "title": "SKILL", "text": "Tap your first skill button: RULER'S HAND pulls enemies in.", "btn": "skill0", "key": "1"},
+	{"id": "counter", "title": "COUNTER", "text": "When a heavy attack glows, tap the COUNTER circle to break it.", "btn": "qte", "key": "Q / E"},
+	{"id": "ult", "title": "ULTIMATE", "text": "The gold ULTIMATE bar is charged. Tap it to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
+	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE to raise it as your shadow.", "btn": "arise", "key": "tap ARISE"},
+	{"id": "done", "title": "TUTORIAL COMPLETE", "text": "The gate is yours, Hunter. Clear the waves, fell the boss, and ARISE.", "btn": "", "key": ""}
+]
+
+const TUT_HUB: Array = [
+	{"panel": "quests", "btn": "QUESTS", "text": "QUESTS: three daily objectives. Clear all three for gold and EXP."},
+	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on STR, AGI, VIT and INT."},
+	{"panel": "gear", "btn": "GEAR", "text": "GEAR: equip, forge and sell the gear you find in gates."},
+	{"panel": "shadows", "btn": "SQUAD", "text": "SQUAD: shadows you ARISE fight beside you. Upgrade and evolve them here."},
+	{"panel": "story", "btn": "STORY", "text": "STORY: the Solo Leveling manhwa, chapter by chapter."},
+	{"panel": "tower", "btn": "GATES", "text": "Open GATES, then TOWER: climb 50 floors, every 5th is a boss."}
+]
+
+const AUDIO_CUES: Dictionary = {
+	"crit": "[critical hit]", "hurt": "[you took damage]", "dodge": "[dodge whoosh]",
+	"skill": "[skill cast]", "ruler": "[heavy hit]", "stealth": "[vanish]", "dash": "[dash]",
+	"bloodlust": "[war cry]", "rush": "[dagger volley]", "domain": "[domain pulse]",
+	"arise": "[ARISE roar]", "rise": "[shadow rising]",
+	"boss": "[boss roar - boss approaches]", "slam": "[heavy slam]", "clear": "[victory chime]",
+	"levelup": "[level up]", "rankup": "[rank up]", "quest": "[quest chime]", "ach": "[achievement]",
+	"deny": "[locked]", "defeat": "[defeat]"
+}
+
 var GATES: Array = [
+
 	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief", "boss_kind": "chief",
 		"accent": Color(0.3, 0.9, 0.7), "floor": Color(0.07, 0.11, 0.09),
 		"enemy_skin": Color(0.28, 0.55, 0.3), "enemy_robe": Color(0.3, 0.25, 0.5), "fog": Color(0.04, 0.1, 0.08),
-		"waves": [[3, 0], [2, 1], [3, 1], [2, 2], [3, 1], [4, 2], [3, 2]], "reward_gold": 40, "reward_xp": 50},
+		"waves": [[2, 0], [2, 1], [3, 1], [3, 1]], "reward_gold": 40, "reward_xp": 50},
 	{"name": "D-RANK ICE GATE", "rank": "D", "boss": "Frost Warden", "boss_kind": "warden",
 		"accent": Color(0.45, 0.8, 1.0), "floor": Color(0.08, 0.1, 0.14),
 		"enemy_skin": Color(0.35, 0.5, 0.6), "enemy_robe": Color(0.25, 0.4, 0.65), "fog": Color(0.04, 0.07, 0.11),
-		"waves": [[4, 1], [3, 1], [3, 2], [2, 2], [4, 2], [3, 2], [4, 2], [3, 3]], "reward_gold": 60, "reward_xp": 80},
+		"waves": [[3, 1], [3, 1], [4, 1], [4, 2]], "reward_gold": 60, "reward_xp": 80},
 	{"name": "C-RANK FIRE GATE", "rank": "C", "boss": "Flame Behemoth", "boss_kind": "behemoth",
 		"accent": Color(1.0, 0.55, 0.25), "floor": Color(0.12, 0.08, 0.07),
 		"enemy_skin": Color(0.55, 0.32, 0.2), "enemy_robe": Color(0.6, 0.25, 0.15), "fog": Color(0.12, 0.05, 0.03),
-		"waves": [[4, 1], [3, 2], [3, 2], [2, 3], [4, 2], [3, 2], [4, 3], [3, 3]], "reward_gold": 85, "reward_xp": 110},
+		"waves": [[3, 1], [3, 2], [4, 2], [3, 2], [4, 2]], "reward_gold": 85, "reward_xp": 110},
 	{"name": "B-RANK SHADOW GATE", "rank": "B", "boss": "Shadow Monarch's Echo", "boss_kind": "echo",
 		"accent": Color(0.75, 0.45, 1.0), "floor": Color(0.08, 0.06, 0.12),
 		"enemy_skin": Color(0.3, 0.25, 0.45), "enemy_robe": Color(0.35, 0.2, 0.5), "fog": Color(0.06, 0.03, 0.1),
-		"waves": [[4, 2], [3, 2], [3, 3], [3, 2], [4, 3], [3, 3], [4, 3], [4, 3, 1]], "reward_gold": 120, "reward_xp": 150},
+		"waves": [[4, 2], [3, 2], [4, 2], [3, 3], [4, 2, 1]], "reward_gold": 120, "reward_xp": 150},
 	{"name": "A-RANK STORM GATE", "rank": "A", "boss": "Storm Sovereign", "boss_kind": "sovereign",
 		"accent": Color(1.0, 0.92, 0.5), "floor": Color(0.09, 0.09, 0.12),
 		"enemy_skin": Color(0.42, 0.45, 0.56), "enemy_robe": Color(0.55, 0.48, 0.22), "fog": Color(0.07, 0.07, 0.09),
-		"waves": [[5, 2], [4, 2], [3, 3], [4, 3], [5, 2], [4, 3], [5, 3], [4, 3, 1]], "reward_gold": 160, "reward_xp": 200},
+		"waves": [[4, 2], [4, 2], [3, 3], [4, 3], [4, 2, 1]], "reward_gold": 160, "reward_xp": 200},
 	{"name": "S-RANK ECLIPSE GATE", "rank": "S", "boss": "Eclipse Monarch", "boss_kind": "monarch",
 		"accent": Color(1.0, 0.35, 0.5), "floor": Color(0.1, 0.05, 0.08),
 		"enemy_skin": Color(0.4, 0.22, 0.3), "enemy_robe": Color(0.42, 0.14, 0.24), "fog": Color(0.09, 0.03, 0.06),
-		"waves": [[5, 3], [4, 3], [4, 4], [5, 3], [5, 4], [5, 3], [5, 4], [5, 3, 1, 1]], "reward_gold": 220, "reward_xp": 280},
+		"waves": [[4, 2], [4, 3], [5, 2], [4, 3], [4, 3, 1], [5, 3]], "reward_gold": 220, "reward_xp": 280},
 	{"name": "S-RANK MONARCH'S TRIAL", "rank": "S", "boss": "The First Monarch", "boss_kind": "emperor",
 		"accent": Color(1.0, 0.82, 0.35), "floor": Color(0.11, 0.09, 0.05),
 		"enemy_skin": Color(0.6, 0.48, 0.26), "enemy_robe": Color(0.52, 0.34, 0.12), "fog": Color(0.09, 0.06, 0.02),
-		"waves": [[5, 2, 2, 0], [4, 3, 2, 0], [4, 2, 2, 2], [3, 3, 2, 2], [5, 3, 2, 0], [4, 3, 2, 2], [5, 3, 2, 2], [5, 4, 2, 2], [5, 3, 3, 2]], "reward_gold": 330, "reward_xp": 440},
+		"waves": [[4, 2, 1], [4, 2, 1], [4, 2, 2], [4, 3, 1], [5, 3, 1], [4, 3, 2]], "reward_gold": 330, "reward_xp": 440},
 	{"name": "SS-RANK SUNKEN CATHEDRAL", "rank": "SS", "boss": "Drowned Cardinal", "boss_kind": "cardinal",
 		"accent": Color(0.2, 0.78, 0.85), "floor": Color(0.04, 0.07, 0.09),
 		"enemy_skin": Color(0.24, 0.44, 0.5), "enemy_robe": Color(0.14, 0.34, 0.42), "fog": Color(0.02, 0.05, 0.07),
-		"waves": [[5, 2, 1], [4, 3, 1], [4, 2, 2, 1], [5, 3, 1], [4, 3, 2], [5, 2, 2, 2], [4, 4, 2], [5, 3, 2, 2]], "reward_gold": 460, "reward_xp": 680},
+		"waves": [[4, 2, 1], [4, 3, 1], [5, 3, 1], [4, 3, 2], [5, 3, 2], [4, 4, 2]], "reward_gold": 460, "reward_xp": 680},
 	{"name": "SS-RANK VOLCANIC FORGE", "rank": "SS", "boss": "Molten Colossus", "boss_kind": "colossus",
 		"accent": Color(1.0, 0.42, 0.16), "floor": Color(0.12, 0.05, 0.03),
 		"enemy_skin": Color(0.55, 0.26, 0.14), "enemy_robe": Color(0.62, 0.2, 0.08), "fog": Color(0.1, 0.03, 0.01),
-		"waves": [[5, 2, 1], [4, 3, 1], [5, 2, 2, 1], [4, 3, 2], [5, 3, 1], [4, 4, 2], [5, 3, 2, 1], [5, 3, 2, 2], [4, 4, 2, 2]], "reward_gold": 520, "reward_xp": 780},
+		"waves": [[4, 2, 1], [4, 3, 1], [5, 3, 1], [4, 3, 2], [5, 4, 1], [4, 4, 2], [5, 4, 2]], "reward_gold": 520, "reward_xp": 780},
 	{"name": "SSS-RANK FROZEN ABYSS", "rank": "SSS", "boss": "Winter's Tyrant", "boss_kind": "tyrant",
 		"accent": Color(0.55, 0.85, 1.0), "floor": Color(0.05, 0.07, 0.1),
 		"enemy_skin": Color(0.4, 0.52, 0.62), "enemy_robe": Color(0.3, 0.45, 0.68), "fog": Color(0.03, 0.05, 0.08),
-		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [4, 4, 1], [5, 3, 2, 1], [5, 4, 2], [4, 4, 2, 1], [5, 4, 2, 2]], "reward_gold": 590, "reward_xp": 900},
+		"waves": [[5, 2, 1], [4, 3, 2], [5, 3, 1], [4, 4, 2], [5, 4, 2], [4, 4, 2, 1], [5, 4, 2]], "reward_gold": 590, "reward_xp": 900},
 	{"name": "SSS-RANK VOID SPIRE", "rank": "SSS", "boss": "Void Seraph", "boss_kind": "seraph",
 		"accent": Color(0.72, 0.4, 1.0), "floor": Color(0.07, 0.04, 0.11),
 		"enemy_skin": Color(0.36, 0.28, 0.52), "enemy_robe": Color(0.3, 0.16, 0.52), "fog": Color(0.05, 0.02, 0.09),
-		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [5, 4, 1], [4, 4, 2, 1], [5, 3, 2, 2], [5, 4, 2], [5, 4, 2, 2], [4, 5, 2, 2]], "reward_gold": 670, "reward_xp": 1050},
+		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2], [5, 3, 2], [5, 4, 1], [4, 4, 2], [5, 4, 2, 1], [5, 4, 2]], "reward_gold": 670, "reward_xp": 1050},
 	{"name": "SSS-RANK ARCHITECT'S LABYRINTH", "rank": "SSS", "boss": "The Architect", "boss_kind": "architect",
 		"accent": Color(0.85, 0.85, 0.95), "floor": Color(0.08, 0.08, 0.1),
 		"enemy_skin": Color(0.5, 0.5, 0.56), "enemy_robe": Color(0.38, 0.38, 0.46), "fog": Color(0.05, 0.05, 0.07),
-		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [5, 4, 1], [5, 4, 2, 1], [4, 4, 2, 2], [5, 4, 2], [5, 4, 2, 2], [5, 5, 2, 2]], "reward_gold": 780, "reward_xp": 1220},
+		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2], [5, 3, 2], [5, 4, 1], [4, 4, 2, 1], [5, 4, 2], [5, 5, 2]], "reward_gold": 780, "reward_xp": 1220},
 	{"name": "NATIONAL-RANK MONARCH'S THRONE", "rank": "NATIONAL", "boss": "The Absolute Being", "boss_kind": "absolute",
 		"accent": Color(1.0, 0.7, 0.3), "floor": Color(0.1, 0.07, 0.03),
 		"enemy_skin": Color(0.56, 0.46, 0.3), "enemy_robe": Color(0.5, 0.34, 0.16), "fog": Color(0.08, 0.05, 0.02),
-		"waves": [[5, 2, 1], [5, 3, 1], [4, 3, 2, 1], [5, 3, 2], [5, 4, 1], [5, 4, 2, 1], [4, 4, 2, 2], [5, 4, 2], [5, 4, 2, 2], [5, 5, 2, 2], [5, 4, 3, 2], [5, 5, 3, 2]], "reward_gold": 980, "reward_xp": 1600}
+		"waves": [[5, 3, 1], [5, 3, 2], [5, 4, 1], [5, 3, 2, 1], [5, 4, 2, 1], [4, 4, 2, 2], [5, 5, 2, 2], [6, 5, 3, 2]], "reward_gold": 980, "reward_xp": 1600}
 ]
 
 var save: Dictionary = {}
@@ -283,6 +315,21 @@ var endless_floor: int = 1
 var boss_intro_t: float = 0.0
 var tutorial_active: bool = false
 var tutorial_step: int = -1
+# 3.8: full hands-on tutorial (Gate E) + hub tour
+var tutorial_mode: String = ""
+var tutorial_replay: bool = false
+var tutorial_t: float = 0.0
+var tutorial_ev: int = 0
+var tutorial_mark_moved: float = 0.0
+var tutorial_mark_yaw: float = 0.0
+var tutorial_demo: Dictionary = {}
+var tutorial_demo_t: float = 0.0
+var tutorial_dummy = null
+var tutorial_hub_step: int = -1
+var caption_t: float = 0.0
+var last_captions: Array = []
+var tts_voice: String = ""
+var tts_checked: bool = false
 var fov_punch: float = 0.0
 var boss_rush: bool = false
 var endless_curse: Dictionary = {}
@@ -519,6 +566,7 @@ func _ready() -> void:
 	ui = UIScript.new()
 	add_child(ui)
 	ui.setup(self)
+	apply_accessibility()
 	print("[GATES] AUDIO ok")
 	print("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	show_menu()
@@ -601,6 +649,8 @@ func _clear_world() -> void:
 	qte_target = null
 	qte_kind = ""
 	qte_cd = 0.0
+	tutorial_demo = {}
+	tutorial_dummy = null
 	shadow_focus = null
 	shadow_focus_t = 0.0
 	story_hero = null
@@ -615,6 +665,7 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 	if dir_light != null:
 		dir_light.light_energy = 0.85
 		dir_light.rotation_degrees = Vector3(-52, -35, 0)
+	apply_accessibility()
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
 	var cyl: CylinderMesh = CylinderMesh.new()
 	cyl.top_radius = 15.0
@@ -1287,12 +1338,13 @@ func start_gate(idx: int) -> void:
 				ui.toast("CURSE: %s - %s" % [str(endless_curse.get("name", "")), str(endless_curse.get("desc", ""))], Color(1.0, 0.6, 0.45))
 	if boss_rush:
 		print("[GATES] BOSS_RUSH")
-	if not bool(save.get("tut_done", false)):
-		tutorial_active = true
-		tutorial_step = -1
-		_show_tutorial()
+	if selected_gate == 0 and not test_mode and not tower and not endless and not boss_rush and challenge_mode == "" and (tutorial_replay or not bool(_tut2().get("combat", false))):
+		_start_combat_tutorial()
 	else:
 		tutorial_active = false
+		tutorial_mode = ""
+		if ui != null and ui.has_method("hide_tutorial_card"):
+			ui.hide_tutorial_card()
 		if ui != null and ui.has_method("set_tutorial"):
 			ui.set_tutorial("")
 
@@ -1392,6 +1444,9 @@ func add_xp(amount: int) -> int:
 	return ups
 
 func punch_fov(amount: float) -> void:
+	if acc_reduce_motion():
+		fov_punch = 0.0
+		return
 	if test_mode:
 		return
 	if not bool(settings().get("shake", true)):
@@ -1970,15 +2025,247 @@ func _endless_waves(floor_n: int) -> Array:
 	var r2: int = int((f + 1) / 3)
 	return [[m1, r1], [m2, r2]]
 
+const TUT_HUB_HINTS: Array = ["tap %s", "tap %s"]
+
 func tutorial_text(step: int) -> String:
-	if step == 0:
-		return "Drag the left side to move"
-	if step == 1:
-		return "Tap ATTACK to strike - chain three hits"
-	if step == 2:
-		return "Tap DODGE to slip through an attack (i-frames)"
-	if step == 3:
-		return "Tap a skill in the bottom row when its cooldown is ready"
+	if tutorial_mode == "combat" and step >= 0 and step < TUT_COMBAT.size():
+		return str((TUT_COMBAT[step] as Dictionary)["text"])
+	return ""
+
+func _tut2() -> Dictionary:
+	var t: Variant = save.get("tut2")
+	if typeof(t) != TYPE_DICTIONARY:
+		t = {"combat": false, "hub": false, "done": false}
+		save["tut2"] = t
+	var td: Dictionary = t
+	for k in ["combat", "hub", "done"]:
+		if not td.has(k):
+			td[k] = false
+	return td
+
+func start_tutorial_gate() -> void:
+	if state != "menu":
+		return
+	tutorial_replay = true
+	selected_gate = 0
+	save["selected_gate"] = 0
+	start_gate(0)
+
+func _tut_key_hint(d: Dictionary) -> String:
+	var btn: String = str(d.get("btn", ""))
+	var key: String = str(d.get("key", ""))
+	if btn == "":
+		return ""
+	var tn: String = btn.to_upper()
+	if btn == "joystick":
+		tn = "LEFT JOYSTICK"
+	elif btn == "look":
+		tn = "DRAG RIGHT SIDE"
+	elif btn == "skill0":
+		tn = "SKILL BUTTON 1"
+	elif btn == "qte":
+		tn = "COUNTER CIRCLE"
+	elif btn == "arise":
+		tn = "ARISE BUTTON (TOP)"
+	if key == "":
+		return "TOUCH: %s" % tn
+	return "TOUCH: %s    -    KEYBOARD: %s" % [tn, key]
+
+func _start_combat_tutorial() -> void:
+	tutorial_active = true
+	tutorial_mode = "combat"
+	tutorial_step = -1
+	tutorial_ev = 0
+	tutorial_t = 0.0
+	wave_idx = 0
+	wave_active = false
+	wave_delay = 999.0
+	qte_cd = 0.0
+	_tut_spawn_demo()
+	_tut_set_step(0)
+	print("[GATES] TUTORIAL_START")
+
+func _tut_spawn_demo() -> void:
+	_tut_free_demo()
+	var dm: Dictionary = Models.build_hunter(Color(0.45, 0.92, 1.0), "worn")
+	var root: Node3D = dm["root"]
+	world.add_child(root)
+	root.position = Vector3(-2.4, 0.0, 0.4)
+	root.rotation.y = 0.35
+	tutorial_demo = dm
+	tutorial_demo["home"] = Vector3(-2.4, 0.0, 0.4)
+	tutorial_demo_t = 0.0
+	var ring: MeshInstance3D = Models.add_torus(world, 0.85, 1.0, Models.mat(Color(0.45, 0.88, 1.0), Color(0.4, 0.85, 1.0), 1.6, 0.35, 0.0, 0.85, true), Vector3(-2.4, 0.03, 0.4))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tutorial_demo["ring"] = ring
+	var d1: Dictionary = Models.build_goblin(Color(0.3, 0.55, 0.32), Color(1.0, 0.32, 0.22))
+	world.add_child(d1["root"])
+	d1["root"].position = Vector3(-0.9, 0.0, -0.3)
+	d1["root"].rotation.y = 1.9
+	tutorial_demo["dummy1"] = d1
+	var d2: Dictionary = Models.build_goblin(Color(0.3, 0.55, 0.32), Color(1.0, 0.32, 0.22))
+	world.add_child(d2["root"])
+	d2["root"].position = Vector3(-3.9, 0.0, -0.3)
+	d2["root"].rotation.y = -1.4
+	tutorial_demo["dummy2"] = d2
+
+func _tut_free_demo() -> void:
+	if tutorial_demo.is_empty():
+		return
+	for k in ["root", "ring"]:
+		if tutorial_demo.has(k):
+			var nd: Variant = tutorial_demo[k]
+			if nd != null and nd is Node3D and is_instance_valid(nd):
+				(nd as Node3D).queue_free()
+	for k in ["dummy1", "dummy2"]:
+		if tutorial_demo.has(k):
+			var md: Dictionary = tutorial_demo[k]
+			if md.has("root") and is_instance_valid(md["root"]):
+				(md["root"] as Node3D).queue_free()
+	tutorial_demo = {}
+
+func _tut_free_target() -> void:
+	if tutorial_dummy != null and is_instance_valid(tutorial_dummy):
+		enemies.erase(tutorial_dummy)
+		tutorial_dummy.queue_free()
+	tutorial_dummy = null
+
+func _tut_spawn_dummy(kind_name: String, hp_val: float, pos_v: Vector3) -> void:
+	_tut_free_target()
+	var e = _spawn_enemy("brute", pos_v, false, false)
+	if e == null:
+		return
+	tutorial_dummy = e
+	e.passive = true
+	e.max_hp = hp_val
+	e.hp = hp_val
+	e.name_str = kind_name
+
+func _tut_set_step(step: int) -> void:
+	tutorial_step = step
+	tutorial_ev = 0
+	tutorial_t = 0.0
+	if step < 0 or step >= TUT_COMBAT.size():
+		return
+	var d: Dictionary = TUT_COMBAT[step]
+	var id: String = str(d["id"])
+	if id == "move":
+		if player != null:
+			tutorial_mark_moved = player.moved_total
+	elif id == "look":
+		tutorial_mark_yaw = cam_yaw
+	elif id == "counter":
+		_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2))
+		qte_cd = 0.0
+		cancel_qte()
+	elif id == "ult":
+		ult_charge = ULT_MAX
+		ult_ready_marked = false
+	elif id == "arise":
+		_tut_free_target()
+		cancel_qte()
+		_tut_spawn_dummy("Training Goblin", 70.0, Vector3(2.6, 0.0, 1.2))
+	if ui != null and ui.has_method("set_tutorial_card"):
+		ui.set_tutorial_card(str(d["title"]), str(d["text"]), _tut_key_hint(d), step + 1, TUT_COMBAT.size())
+	if audio != null:
+		audio.play("quest", 1.35, 0.5)
+	_tut_speak("%s. %s" % [str(d["title"]), str(d["text"])])
+	print("[GATES] TUTORIAL %d %s" % [step, id])
+
+func _tut_event(ev: String) -> void:
+	if not tutorial_active or tutorial_mode != "combat":
+		return
+	if tutorial_step < 0 or tutorial_step >= TUT_COMBAT.size():
+		return
+	var id: String = str((TUT_COMBAT[tutorial_step] as Dictionary)["id"])
+	if ev == id:
+		tutorial_ev += 1
+
+func _tut_advance() -> void:
+	if tutorial_step >= TUT_COMBAT.size() - 1:
+		_tut_combat_finish()
+		return
+	_tut_set_step(tutorial_step + 1)
+
+func _tut_combat_finish() -> void:
+	tutorial_active = false
+	tutorial_mode = ""
+	tutorial_step = TUT_COMBAT.size()
+	tutorial_replay = false
+	var td: Dictionary = _tut2()
+	td["combat"] = true
+	save["tut_done"] = true
+	SaveData.save_data(save)
+	_tut_free_demo()
+	_tut_free_target()
+	cancel_qte()
+	ult_charge = 0.0
+	wave_idx = 0
+	wave_active = false
+	wave_delay = 1.0
+	if ui != null and ui.has_method("hide_tutorial_card"):
+		ui.hide_tutorial_card()
+	if ui != null:
+		ui.toast("TUTORIAL COMPLETE - THE GATE IS YOURS", Color(1.0, 0.86, 0.45))
+	if audio != null:
+		audio.play("clear", 1.0, 0.7)
+	print("[GATES] TUTORIAL_DONE")
+
+func _start_hub_tour() -> void:
+	if test_mode:
+		return
+	tutorial_active = true
+	tutorial_mode = "hub"
+	tutorial_hub_step = 0
+	_show_hub_tour_step()
+
+func _show_hub_tour_step() -> void:
+	if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
+		_finish_hub_tour()
+		return
+	var d: Dictionary = TUT_HUB[tutorial_hub_step]
+	if ui != null and ui.has_method("set_tour_card"):
+		ui.set_tour_card(str(d["text"]), str(d["btn"]), tutorial_hub_step + 1, TUT_HUB.size())
+	_tut_speak(str(d["text"]))
+	print("[GATES] TOUR %d %s" % [tutorial_hub_step, str(d["panel"])])
+
+func tut_hub_open(panel_name: String) -> void:
+	if not tutorial_active or tutorial_mode != "hub":
+		return
+	if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
+		return
+	var d: Dictionary = TUT_HUB[tutorial_hub_step]
+	if panel_name != str(d["panel"]):
+		return
+	tutorial_hub_step += 1
+	if tutorial_hub_step >= TUT_HUB.size():
+		_finish_hub_tour()
+	else:
+		_show_hub_tour_step()
+
+func _finish_hub_tour() -> void:
+	tutorial_active = false
+	tutorial_mode = ""
+	tutorial_hub_step = -1
+	var td: Dictionary = _tut2()
+	td["hub"] = true
+	td["done"] = true
+	SaveData.save_data(save)
+	if ui != null and ui.has_method("hide_tour_card"):
+		ui.hide_tour_card()
+	if ui != null:
+		ui.toast("HUB TOUR COMPLETE - HAPPY HUNTING", Color(1.0, 0.86, 0.45))
+	if audio != null:
+		audio.play("clear", 1.0, 0.7)
+	print("[GATES] TOUR_DONE")
+
+func tutorial_highlight() -> String:
+	if not tutorial_active:
+		return ""
+	if tutorial_mode == "combat" and tutorial_step >= 0 and tutorial_step < TUT_COMBAT.size():
+		return str((TUT_COMBAT[tutorial_step] as Dictionary).get("btn", ""))
+	if tutorial_mode == "hub" and tutorial_hub_step >= 0 and tutorial_hub_step < TUT_HUB.size():
+		return "hub:" + str((TUT_HUB[tutorial_hub_step] as Dictionary).get("btn", ""))
 	return ""
 
 func _show_tutorial() -> void:
@@ -1987,31 +2274,121 @@ func _show_tutorial() -> void:
 	bump_event("tutorial_step")
 	print("[GATES] TUTORIAL %d" % tutorial_step)
 
-func _tutorial_update() -> void:
-	if not tutorial_active or state != "gate":
+func _tutorial_update(delta: float) -> void:
+	if not tutorial_active:
 		return
-	var c: Dictionary = save["counters"]
-	var step: int = 0
-	if move_marked:
-		step = 1
-	if attack_marked:
-		step = 2
-	if attack_marked and int(c.get("dodge", 0)) > 0:
-		step = 3
-	if step >= 3 and int(c.get("skill_use", 0)) > 0:
-		tutorial_active = false
-		tutorial_step = 4
-		save["tut_done"] = true
-		if ui != null and ui.has_method("set_tutorial"):
-			ui.set_tutorial("")
-		if ui != null:
-			ui.toast("Lesson complete - the gate is yours", Color(1.0, 0.86, 0.45))
-		print("[GATES] TUTORIAL_DONE")
-		SaveData.save_data(save)
+	if tutorial_mode != "combat" or state != "gate":
 		return
-	if step != tutorial_step:
-		tutorial_step = step
-		_show_tutorial()
+	tutorial_t += delta
+	if tutorial_step < 0 or tutorial_step >= TUT_COMBAT.size():
+		return
+	var id: String = str((TUT_COMBAT[tutorial_step] as Dictionary)["id"])
+	if id == "move":
+		if player != null and player.moved_total - tutorial_mark_moved > 3.0:
+			_tut_advance()
+	elif id == "look":
+		if absf(angle_difference(cam_yaw, tutorial_mark_yaw)) > 0.35:
+			_tut_advance()
+	elif id == "attack":
+		if tutorial_ev >= 3:
+			_tut_advance()
+	elif id == "dodge":
+		if tutorial_ev >= 1:
+			_tut_advance()
+	elif id == "skill":
+		if tutorial_ev >= 1:
+			_tut_advance()
+	elif id == "counter":
+		if tutorial_ev >= 1:
+			_tut_advance()
+		elif tutorial_t > 1.5 and not qte_active:
+			if tutorial_dummy != null and is_instance_valid(tutorial_dummy) and tutorial_dummy.alive:
+				qte_cd = 0.0
+				open_counter(tutorial_dummy, 4.0, "heavy")
+				Fx.ring_pulse(world, tutorial_dummy.global_position, Color(1.0, 0.45, 0.35), 2.6, 0.45)
+				tutorial_t = 0.8
+	elif id == "ult":
+		if tutorial_ev >= 1 and not ult_seq_active:
+			_tut_advance()
+		elif tutorial_ev == 0 and ult_charge < ULT_MAX and not ult_seq_active:
+			ult_charge = ULT_MAX
+	elif id == "arise":
+		pass
+	elif id == "done":
+		if tutorial_t > 3.0:
+			_tut_combat_finish()
+
+func _update_tutorial_demo(delta: float) -> void:
+	if tutorial_demo.is_empty():
+		return
+	var root: Node3D = tutorial_demo.get("root", null)
+	if root == null or not is_instance_valid(root):
+		return
+	tutorial_demo_t += delta
+	var tt: float = tutorial_demo_t
+	var home: Vector3 = tutorial_demo.get("home", Vector3(-2.4, 0.0, 0.4))
+	var id: String = ""
+	if tutorial_active and tutorial_mode == "combat" and tutorial_step >= 0 and tutorial_step < TUT_COMBAT.size():
+		id = str((TUT_COMBAT[tutorial_step] as Dictionary)["id"])
+	if id == "move":
+		var ang: float = tt * 1.4
+		var px: float = home.x + cos(ang) * 1.35
+		var pz: float = home.z + sin(ang) * 0.7
+		root.position = Vector3(px, 0.0, pz)
+		root.rotation.y = atan2(-sin(ang) * 1.35, cos(ang) * 0.7)
+		Anim.locomotion(tutorial_demo, tt * 2.2, 0.85, 0.0)
+	elif id == "look":
+		root.position = home
+		root.rotation.y = 0.35 + sin(tt * 1.3) * 0.9
+		Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "attack":
+		root.position = home
+		root.rotation.y = 0.55
+		var cyc: float = fposmod(tt, 1.35)
+		if cyc < 1.08:
+			var p2: float = clamp(cyc / 0.36, 0.0, 1.0)
+			Anim.strike(tutorial_demo, p2, int(cyc / 0.36) % 3)
+		else:
+			Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "dodge":
+		root.rotation.y = 0.2
+		var cyc2: float = fposmod(tt, 1.5)
+		if cyc2 < 0.5:
+			var dp: float = clamp(cyc2 / 0.5, 0.0, 1.0)
+			Anim.roll(tutorial_demo, dp)
+			root.position = home + Vector3(sin(dp * PI) * 1.3, 0.0, 0.0)
+		else:
+			root.position = home
+			Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "skill":
+		root.position = home
+		root.rotation.y = 0.5
+		var cyc3: float = fposmod(tt, 1.8)
+		if cyc3 < 0.55:
+			Anim.gesture(tutorial_demo, "reach", cyc3)
+		else:
+			Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "counter":
+		root.position = home
+		root.rotation.y = 0.6
+		var cyc4: float = fposmod(tt, 2.0)
+		if cyc4 < 0.45:
+			Anim.gesture(tutorial_demo, "guard", cyc4)
+		elif cyc4 < 0.75:
+			Anim.strike(tutorial_demo, (cyc4 - 0.45) / 0.3, 1)
+		else:
+			Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "ult":
+		root.position = home
+		root.rotation.y = 0.5
+		Anim.gesture(tutorial_demo, "raise", tt)
+	elif id == "arise":
+		root.position = home
+		root.rotation.y = 0.5
+		Anim.gesture(tutorial_demo, "point", tt)
+	else:
+		root.position = home
+		Anim.gesture(tutorial_demo, "cheer", tt)
 
 func rank_points() -> int:
 	# 3.7: levels, gate clears, tower floors and NG+ carry the ladder; story is a token
@@ -2476,7 +2853,7 @@ func _spawn_wave() -> void:
 		var kind: String = str(kinds[i])
 		var ang: float = offset + float(i) / float(max(count, 1)) * TAU
 		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
-		var elite_p: float = 0.14 + float(selected_gate) * 0.015
+		var elite_p: float = 0.10 + float(selected_gate) * 0.02
 		if endless:
 			elite_p += 0.03 * float(endless_floor - 1)
 		if tower:
@@ -2485,7 +2862,7 @@ func _spawn_wave() -> void:
 			elite_p += 0.04
 		var is_elite: bool = false
 		if i > 0 or wave_idx > 0:
-			is_elite = rng.randf() < min(0.32, elite_p)
+			is_elite = rng.randf() < min(0.38, elite_p)
 		if test_mode and wave_idx == 1 and i == count - 1:
 			is_elite = true
 		if kind == "assassin":
@@ -2853,6 +3230,7 @@ func on_qte_tapped() -> void:
 	damage_enemy(e, player.atk * 2.1 * power, true, player.global_position, "counter", true)
 	_add_ult(9.0)
 	bump_event("qte_counter")
+	_tut_event("counter")
 	if ui != null:
 		ui.toast("COUNTER!", Color(0.8, 0.97, 1.0))
 	if audio != null:
@@ -2903,6 +3281,7 @@ func auto_face_nearest(p, reach: float) -> void:
 
 func on_player_attack(p) -> void:
 	bump_event("attack")
+	_tut_event("attack")
 	if not attack_marked:
 		attack_marked = true
 		print("[GATES] ATTACK")
@@ -2966,6 +3345,7 @@ func on_player_attack(p) -> void:
 
 func on_player_dodge(p) -> void:
 	bump_event("dodge")
+	_tut_event("dodge")
 	Fx.ring_pulse(world, p.global_position, Color(0.5, 0.9, 1.0), 1.8, 0.25)
 	if not test_mode:
 		Fx.smoke_rise(world, p.global_position, 8)
@@ -3191,6 +3571,7 @@ func use_ultimate() -> bool:
 	_ult_blink(0)
 	ult_seq_step = 1
 	bump_event("ult_use")
+	_tut_event("ult")
 	print("[GATES] ULT_SEQ %d" % ult_seq_points.size())
 	return true
 
@@ -3353,6 +3734,7 @@ func use_skill(id: String) -> void:
 		return
 	skill_cds[id] = effective_skill_cd(id)
 	bump_event("skill_use")
+	_tut_event("skill")
 	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 	player.cast_t = 0.26
 	player.cast_dur = 0.26
@@ -3967,6 +4349,7 @@ func on_temp_arise_tapped() -> void:
 	sh.global_position = Vector3(pos.x, 0.0, pos.z)
 	shadows.append(sh)
 	temp_shadows.append(sh)
+	_tut_event("arise")
 	var live: Array = []
 	for t2 in temp_shadows:
 		if is_instance_valid(t2) and t2.alive:
@@ -4145,8 +4528,11 @@ func _to_hub_common() -> void:
 	combo_timer = 0.0
 	boss_intro_t = 0.0
 	tutorial_active = false
+	tutorial_mode = ""
 	if ui != null and ui.has_method("set_tutorial"):
 		ui.set_tutorial("")
+	if ui != null and ui.has_method("hide_tutorial_card"):
+		ui.hide_tutorial_card()
 	arise_cine_active = false
 	_cleanup_arise_cine()
 	cam_yaw = 0.0
@@ -4171,6 +4557,8 @@ func _to_hub_common() -> void:
 		ui.show_ending()
 	else:
 		_check_rank_up_and_show()
+	if not show_ending_now and not tutorial_replay and bool(_tut2().get("combat", false)) and not bool(_tut2().get("hub", false)):
+		_start_hub_tour()
 
 func rank_index(letter: String) -> int:
 	var i: int = RANKS.find(letter)
@@ -4836,6 +5224,137 @@ func settings() -> Dictionary:
 		save["settings"] = SaveData.default_settings()
 	return save["settings"]
 
+# ---------------- 3.8: accessibility ----------------
+
+func acc_text_mult() -> float:
+	var m: String = str(settings().get("text_size", "normal"))
+	if m == "small":
+		return 0.88
+	if m == "large":
+		return 1.18
+	return 1.0
+
+func acc_contrast() -> String:
+	return str(settings().get("contrast", "off"))
+
+func acc_reduce_motion() -> bool:
+	return bool(settings().get("reduce_motion", false))
+
+func acc_captions_on() -> bool:
+	var st: Dictionary = settings()
+	return bool(st.get("captions", false)) or bool(st.get("screen_reader", false))
+
+func acc_screen_reader() -> bool:
+	return bool(settings().get("screen_reader", false))
+
+func acc_btn_scale() -> float:
+	return clamp(float(int(settings().get("btn_size", 100))) / 100.0, 0.8, 1.3)
+
+func acc_btn_alpha() -> float:
+	return clamp(float(int(settings().get("btn_opacity", 100))) / 100.0, 0.35, 1.0)
+
+func acc_left_handed() -> bool:
+	return bool(settings().get("left_handed", false))
+
+func acc_hold_attack() -> bool:
+	return bool(settings().get("hold_attack", false))
+
+func acc_hp_color(base: Color) -> Color:
+	var c: String = acc_contrast()
+	if c == "colorblind":
+		return Color(0.25, 0.66, 1.0, 1.0)
+	if c == "high":
+		return Color(1.0, 0.2, 0.55, 1.0)
+	return base
+
+func acc_enemy_hp_color() -> Color:
+	var c: String = acc_contrast()
+	if c == "colorblind":
+		return Color(1.0, 0.62, 0.12, 1.0)
+	if c == "high":
+		return Color(1.0, 0.92, 0.25, 1.0)
+	return Color(0.95, 0.25, 0.25, 1.0)
+
+func touch_layout() -> Dictionary:
+	var s: float = acc_btn_scale()
+	var left: bool = acc_left_handed()
+	var cx: float = 640.0
+	var cell: float = 70.0 * s
+	var box: float = 64.0 * s
+	var skill_y: float = 704.0 - box
+	var skill_x0: float = cx - 3.5 * cell + (cell - box) * 0.5
+	var ult_w: float = 420.0 * s
+	var ult_h: float = 32.0 * s
+	var ult_y: float = skill_y - 12.0 * s - ult_h
+	var atk_c: Vector2
+	var dodge_c: Vector2
+	var joy_c: Vector2
+	var look_r: Rect2
+	if left:
+		atk_c = Vector2(130.0 * s, 720.0 - 120.0 * s)
+		dodge_c = Vector2(278.0 * s, 720.0 - 68.0 * s)
+		joy_c = Vector2(1280.0 - 130.0 * s, 720.0 - 170.0 * s)
+		look_r = Rect2(240.0, 60.0, 704.0, 526.0)
+	else:
+		atk_c = Vector2(1280.0 - 130.0 * s, 720.0 - 120.0 * s)
+		dodge_c = Vector2(1280.0 - 278.0 * s, 720.0 - 68.0 * s)
+		joy_c = Vector2(130.0 * s, 720.0 - 170.0 * s)
+		look_r = Rect2(336.0, 60.0, 704.0, 526.0)
+	return {
+		"scale": s, "left": left,
+		"joy": joy_c, "joy_r": 88.0 * s,
+		"attack": atk_c, "attack_r": 92.0 * s,
+		"dodge": dodge_c, "dodge_r": 54.0 * s,
+		"skill_x0": skill_x0, "skill_y": skill_y, "cell": cell, "box": box,
+		"ult": Rect2(cx - ult_w * 0.5, ult_y, ult_w, ult_h),
+		"arise": Vector2(640.0, 108.0), "arise_r": 50.0 * s,
+		"look": look_r,
+		"joy_zone": Rect2(0.0 if not left else 950.0, 380.0, 330.0, 340.0)
+	}
+
+func apply_accessibility() -> void:
+	var st: Dictionary = settings()
+	if ui != null and ui.has_method("apply_accessibility"):
+		ui.apply_accessibility()
+	var high: bool = str(st.get("contrast", "off")) == "high"
+	if dir_light != null:
+		dir_light.light_energy = 1.08 if high else (1.0 if state == "story" else 0.85)
+		if state == "story":
+			dir_light.light_energy = 1.35 if high else 1.0
+	if env_node != null and env_node.environment != null:
+		env_node.environment.ambient_light_energy = (0.86 if state == "story" else 0.78) if high else (0.62 if state == "story" else 0.6)
+
+func set_acc_option(key: String, val: Variant) -> void:
+	var st: Dictionary = settings()
+	st[key] = val
+	if key == "screen_reader" and bool(val):
+		st["captions"] = true
+	apply_accessibility()
+	SaveData.save_data(save)
+	print("[GATES] ACC %s=%s" % [key, str(val)])
+	if ui != null:
+		ui.refresh_settings()
+
+func step_acc_option(key: String, d: int) -> void:
+	var st: Dictionary = settings()
+	if key == "btn_size":
+		st["btn_size"] = int(clamp(int(st.get("btn_size", 100)) + 10 * d, 80, 130))
+	elif key == "btn_opacity":
+		st["btn_opacity"] = int(clamp(int(st.get("btn_opacity", 100)) + 10 * d, 50, 100))
+	elif key == "text_size":
+		var arr: Array = ["small", "normal", "large"]
+		var i: int = arr.find(str(st.get("text_size", "normal")))
+		st["text_size"] = str(arr[(max(i, 0) + d + arr.size()) % arr.size()])
+	elif key == "contrast":
+		var carr: Array = ["off", "high", "colorblind"]
+		var j: int = carr.find(str(st.get("contrast", "off")))
+		st["contrast"] = str(carr[(max(j, 0) + d + carr.size()) % carr.size()])
+	apply_accessibility()
+	SaveData.save_data(save)
+	print("[GATES] ACC %s=%s" % [key, str(st.get(key, ""))])
+	if ui != null:
+		ui.refresh_settings()
+
 func quality_preset(q: String) -> Dictionary:
 	if q == "LOW":
 		return {"glow": false, "shadows": false, "particles": false, "res_scale": 65}
@@ -4880,6 +5399,15 @@ func toggle_setting(key: String) -> void:
 		bump_event("fp_toggle")
 		apply_camera_mode()
 		print("[GATES] FPVIEW %s" % ("blade" if bool(st["fp_view"]) else "clean"))
+	elif key == "reduce_motion" or key == "captions" or key == "screen_reader" or key == "left_handed" or key == "hold_attack" or key == "haptics":
+		if key == "haptics":
+			st[key] = not bool(st.get(key, true))
+		else:
+			st[key] = not bool(st.get(key, false))
+		if key == "screen_reader" and bool(st[key]):
+			st["captions"] = true
+		apply_accessibility()
+		print("[GATES] SETTING %s %s" % [key, str(st[key])])
 	else:
 		st[key] = not bool(st.get(key, true))
 		bump_event("graphics_change")
@@ -4902,6 +5430,42 @@ func set_volume(key: String, val: float) -> void:
 	bump_event("volume_change")
 	apply_audio()
 	SaveData.save_data(save)
+
+func _tut_speak(txt: String) -> void:
+	if txt == "":
+		return
+	if acc_captions_on() and ui != null and ui.has_method("show_caption"):
+		ui.show_caption(txt)
+	if acc_screen_reader():
+		_tts_say(txt)
+
+func _tts_say(txt: String) -> void:
+	if txt == "" or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	if not tts_checked:
+		tts_checked = true
+		var voices: Array = DisplayServer.tts_get_voices()
+		for v in voices:
+			var vd: Dictionary = v
+			var lang_s: String = str(vd.get("language", ""))
+			if lang_s.begins_with("en"):
+				tts_voice = str(vd.get("id", ""))
+				break
+		if tts_voice == "" and voices.size() > 0:
+			tts_voice = str((voices[0] as Dictionary).get("id", ""))
+	if tts_voice == "":
+		return
+	DisplayServer.tts_stop()
+	DisplayServer.tts_speak(txt, tts_voice, 70, 1.0, 1.0, 0, true)
+
+func on_audio_cue(cue: String) -> void:
+	if not acc_captions_on():
+		return
+	var txt: String = str(AUDIO_CUES.get(cue, ""))
+	if txt == "":
+		return
+	if ui != null and ui.has_method("show_caption"):
+		ui.show_caption(txt)
 
 func apply_audio() -> void:
 	if audio == null:
@@ -5132,6 +5696,7 @@ func _build_story_stage(scene_kind: String) -> void:
 		dir_light.light_energy = 1.0
 		dir_light.rotation_degrees = Vector3(-46, -28, 0)
 		dir_light.light_color = Color(0.8, 0.86, 1.0) if scene_kind != "dawn" else Color(1.0, 0.86, 0.7)
+	apply_accessibility()
 	var floor_mesh: MeshInstance3D = MeshInstance3D.new()
 	var cyl: CylinderMesh = CylinderMesh.new()
 	cyl.top_radius = 12.0
@@ -6146,12 +6711,14 @@ func _update_story(delta: float) -> void:
 			print("[GATES] STORY_CUT_COLLAPSE")
 
 func _update_story_camera(delta: float) -> void:
-	story_cam_pos = story_cam_pos.lerp(story_cam_tpos, clamp(delta * 2.6, 0.0, 1.0))
-	story_cam_look = story_cam_look.lerp(story_cam_tlook, clamp(delta * 2.8, 0.0, 1.0))
-	var sway: Vector3 = Vector3(sin(story_stage_t * 0.5) * 0.1, sin(story_stage_t * 0.7) * 0.05, 0.0)
+	var rm: bool = acc_reduce_motion()
+	story_cam_pos = story_cam_pos.lerp(story_cam_tpos, clamp(delta * (12.0 if rm else 2.6), 0.0, 1.0))
+	story_cam_look = story_cam_look.lerp(story_cam_tlook, clamp(delta * (12.0 if rm else 2.8), 0.0, 1.0))
+	var sway: Vector3 = Vector3.ZERO if rm else Vector3(sin(story_stage_t * 0.5) * 0.1, sin(story_stage_t * 0.7) * 0.05, 0.0)
 	camera.position = story_cam_pos + sway
-	camera.look_at(story_cam_look + Vector3(0, sin(story_stage_t * 0.9) * 0.018, 0), Vector3.UP)
-	camera.fov = lerpf(camera.fov, story_fov_target, clamp(delta * 3.5, 0.0, 1.0))
+	var bob: float = 0.0 if rm else sin(story_stage_t * 0.9) * 0.018
+	camera.look_at(story_cam_look + Vector3(0, bob, 0), Vector3.UP)
+	camera.fov = lerpf(camera.fov, story_fov_target, clamp(delta * (12.0 if rm else 3.5), 0.0, 1.0))
 
 func story_stage_close() -> void:
 	if not story_active:
@@ -6209,8 +6776,9 @@ func _update_finisher() -> void:
 func _update_finisher_camera(delta: float) -> void:
 	var dur: int = max(finisher_until_ms - finisher_started_ms, 1)
 	var p: float = clamp(float(Time.get_ticks_msec() - finisher_started_ms) / float(dur), 0.0, 1.0)
-	var ang: float = -0.95 + p * 1.85
-	var rad: float = 5.8 - p * 1.4
+	var rmf: bool = acc_reduce_motion()
+	var ang: float = (-0.05 if rmf else -0.95 + p * 1.85)
+	var rad: float = (5.4 if rmf else 5.8 - p * 1.4)
 	var cpos: Vector3 = finisher_pos + Vector3(sin(ang) * rad, 1.5 + p * 1.5, cos(ang) * rad)
 	camera.position = camera.position.lerp(cpos, clamp(delta * 8.0, 0.0, 1.0))
 	camera.look_at(finisher_pos + Vector3(0, 1.2, 0), Vector3.UP)
@@ -6263,7 +6831,19 @@ func _process(delta: float) -> void:
 						ui.toast("AUTO QUALITY: LOW", Color(1.0, 0.86, 0.45))
 					print("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
 	if tutorial_active:
-		_tutorial_update()
+		_tutorial_update(delta)
+	if not tutorial_demo.is_empty():
+		_update_tutorial_demo(delta)
+	if state == "gate" and player != null and player.alive and not get_tree().paused and ui != null and ui.hud_root.visible and not ui.pause_root.visible and not ui.result_root.visible and not ui.defeat_root.visible:
+		# 3.8: keyboard camera look (comma / period) and optional hold-to-attack
+		if Input.is_key_pressed(KEY_COMMA):
+			add_camera_look(-8.0, 0.0)
+		if Input.is_key_pressed(KEY_PERIOD):
+			add_camera_look(8.0, 0.0)
+		if acc_hold_attack():
+			var atk_held: bool = ui.attack_hold_id != -1 or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_J)
+			if atk_held and player.attack_cd <= 0.0 and player.dodge_t <= 0.0 and not player.ult_lock:
+				player.try_attack()
 	for id in SKILL_IDS:
 		if float(skill_cds.get(id, 0.0)) > 0.0:
 			skill_cds[id] = max(0.0, float(skill_cds[id]) - delta)
@@ -6332,7 +6912,9 @@ func _process(delta: float) -> void:
 	for e in enemies:
 		if is_instance_valid(e) and e.alive:
 			alive_count += 1
-	if not boss_spawned and not gate_cleared:
+	if tutorial_active and tutorial_mode == "combat":
+		pass
+	elif not boss_spawned and not gate_cleared:
 		if wave_active and alive_count == 0:
 			wave_active = false
 			wave_idx += 1
@@ -6429,11 +7011,13 @@ func _update_camera(delta: float) -> void:
 	if absf(camera.fov - want_fov) > 0.05:
 		camera.fov = lerp(camera.fov, want_fov, clamp(delta * 6.0, 0.0, 1.0))
 	var shake_off: Vector3 = Vector3.ZERO
+	var rm: bool = acc_reduce_motion()
+	var shake_on: bool = bool(st.get("shake", true)) and not rm
 	if cam_shake > 0.0:
 		cam_shake = max(0.0, cam_shake - delta * 2.6)
-		if bool(st.get("shake", true)):
+		if shake_on:
 			shake_off = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), 0.0) * cam_shake * 0.35
-		if not bool(st.get("shake", true)):
+		else:
 			fov_punch = 0.0
 	if state == "menu":
 		var root_pos: Vector3 = Vector3(0.0, 0.0, 1.2)
@@ -6441,7 +7025,7 @@ func _update_camera(delta: float) -> void:
 			root_pos = (hub_model["root"] as Node3D).position
 		var hcx: float = root_pos.x * 0.42
 		var hcz: float = root_pos.z * 0.42
-		var hyaw: float = hub_cam_yaw + sin(clock_t * 0.28) * 0.10
+		var hyaw: float = hub_cam_yaw + (0.0 if rm else sin(clock_t * 0.28) * 0.10)
 		var hr: float = 4.9
 		var cpos: Vector3 = Vector3(hcx + sin(hyaw) * hr, 2.35, hcz + 0.55 + cos(hyaw) * hr)
 		camera.position = camera.position.lerp(cpos, clamp(delta * 3.2, 0.0, 1.0))
@@ -6450,9 +7034,9 @@ func _update_camera(delta: float) -> void:
 	if arise_cine_active and arise_cine_t > 0.0:
 		var cdur: float = max(arise_cine_dur, 0.1)
 		var cpr: float = clamp(1.0 - arise_cine_t / cdur, 0.0, 1.0)
-		var ang: float = cam_yaw + 0.55 + cpr * PI * 1.15
-		var rad: float = 4.9 - 0.9 * cpr
-		var cyh: float = 1.35 + sin(cpr * PI) * 1.25
+		var ang: float = cam_yaw + 0.55 + (0.0 if rm else cpr * PI * 1.15)
+		var rad: float = 4.9 - (0.0 if rm else 0.9 * cpr)
+		var cyh: float = 1.35 + (0.0 if rm else sin(cpr * PI) * 1.25)
 		var acp: Vector3 = arise_cine_pos + Vector3(sin(ang) * rad, cyh, cos(ang) * rad)
 		camera.position = camera.position.lerp(acp, clamp(delta * 9.0, 0.0, 1.0))
 		camera.look_at(arise_cine_pos + Vector3(0.0, 1.15, 0.0), Vector3.UP)
@@ -6463,7 +7047,7 @@ func _update_camera(delta: float) -> void:
 			var bh: float = 2.6
 			if boss.model.has("height"):
 				bh = float(boss.model["height"])
-			var drift: float = sin(clock_t * 0.9) * 0.7
+			var drift: float = 0.0 if rm else sin(clock_t * 0.9) * 0.7
 			var cam_pos: Vector3 = bp + Vector3(4.2 + drift, bh * 0.8 + 0.8, 6.2)
 			camera.position = camera.position.lerp(cam_pos, clamp(delta * 4.5, 0.0, 1.0))
 			camera.look_at(bp + Vector3(0, bh * 0.55, 0), Vector3.UP)
