@@ -1,0 +1,24 @@
+name: Apply 2.2b
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Gates 2.2b and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download latest --pattern gates22b-upload.tar.gz --dir /tmp/up --clobber
+          tar xzf /tmp/up/gates22b-upload.tar.gz -C .
+          git checkout HEAD -- .github/workflows/build.yml .github/workflows/gauntlet.yml
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/apply*.yml
+          git add -A
+          git commit -m "Gates 2.2b: fix weekly challenge key (no Time.get_day_of_year)"
+          git push origin HEAD:main
+          gh release delete-asset latest gates22b-upload.tar.gz -y || true
