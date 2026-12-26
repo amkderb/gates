@@ -1,3 +1,21 @@
+## 4.6 - run snapshot (resume a gate wave)
+
+A run that dies with the app (kill, crash, low-RAM fatal) can be resumed where the last
+wave started. New snapshot file `user://gates_run.json` (temp `user://gates_run.tmp`), written
+atomically (temp, verify it parses, swap) at the start of every wave. It is a separate file
+with a separate failure path and never touches `gates_save.json`.
+- Snapshot: gate id and name, wave index and count, player HP, level, XP, total gold and gold
+  earned this run, temp shadows (risen temp shadows with kind/position/hp/atk/quality/name/tier
+  plus the queued temp ARISE goblins), difficulty, New Game+ and mode flags (endless, endless
+  floor and curse, boss rush, tower and floor, challenge mode and mods).
+- Hub prompt: on launch, a valid snapshot shows a RESUME GATE window with the gate name (or
+  TRIAL TOWER - FLOOR n / ENDLESS FLOOR n), `WAVE n / m`, a RESUME GATE button and a DISCARD
+  button. Restoring brings back the state and starts that wave from its beginning.
+- Cleared on gate clear, death, discard, abandon and after each Endless/Tower floor clear;
+  a fresh gate start drops an old snapshot. Invalid snapshots are ignored and deleted.
+- Version 4.6 / versionCode 38 (project.godot, export_presets.cfg x3, SaveData, UI menu
+  label and Settings info line). No Gauntlet, no eggs, no Google Play.
+
 ## 4.5 - typography (BUILD 3)
 
 Type, weight and contrast only: no layout, sizes, text content (apart from one stale hint),

@@ -1,5 +1,17 @@
 # Gates CHANGELOG
 
+## 4.6 (vc38) - run snapshot: resume a gate wave after the app dies - 2026-12-27
+- What changed:
+  - New run snapshot file `user://gates_run.json` (temp `user://gates_run.tmp`), written with the same atomic pattern as the save (write temp file, check it parses, swap it in) at the start of every wave of a gate run. Separate file, separate failure: it never opens, writes or deletes `gates_save.json`.
+  - Snapshot holds: gate id and name, wave index and wave count, player HP, level, XP, total gold and gold earned this run, temp shadows (each risen temp shadow with kind, position, hp, max_hp, atk, quality, name and tier, plus the queued temp ARISE goblins with kind and position), difficulty, New Game+ level and the mode flags (endless, endless floor and curse, boss rush, tower and floor, challenge mode and its mods).
+  - On launch, when a valid snapshot exists, the hub shows a RESUME GATE System window with the gate name (or TRIAL TOWER - FLOOR n / ENDLESS FLOOR n), `WAVE n / m`, and two buttons: RESUME GATE and DISCARD.
+  - Resuming restores level, XP, gold, difficulty, New Game+ and mode flags, player HP and temp shadows, then starts that wave from its beginning (that wave's enemies spawn fresh). Works for the 13 gates, Trial Tower floors, Endless floors, Boss Rush, daily/weekly challenges and NG+. Tutorial practice and the extra modes never write a snapshot.
+  - The snapshot is cleared on gate clear, on death, on discard, on abandoning the gate and after every Endless/Tower floor clear (the next wave writes a fresh one). A fresh gate start from the hub drops any old snapshot. Corrupt or invalid snapshot files are ignored and deleted; they can never wipe or alter the save.
+  - Version 4.6 / versionCode 38 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line). README and CREDITS updated; Lang.gd gained EN/AR entries for the new prompt.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 4.5 (vc37) - typography, BUILD 3 of the nine-build plan - 2026-12-27
 - What changed (type, weight and contrast only; nothing moved, resized, renamed or removed; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):
   - Serif: Godot `SystemFont` with the device's generic serif family (`["serif", "Noto Serif", "Noto Serif Arabic", "Noto Naskh Arabic", "Roboto"]`, `allow_system_fallback = true`), weight 700, built once in `Lang.serif_font()` / `Lang.ui_theme()` and set as the theme on every UI root (HUD, menu, modal panels, pause, photo mode, result, defeat, rank up, daily quest, level up, ending, story, System message banner, blessings, tour card, caption). No font file is added to the repo.
@@ -11,7 +23,7 @@
   - No layout changes; no font size lowered anywhere (a bold-serif width check on every literal label and button shows no single-line string clips its box).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Lang.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Bar.gd, scripts/TowerMap.gd, scripts/Fx.gd, scripts/Models.gd, scripts/Main.gd, scripts/SaveData.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52023648173 (commit 5b48f1b); Build APK run 52023711762. arm64 gates-arm64-5b48f1b.apk 28,561,623 B sha256 6260619f9e87aa91c42c68182fad1af7b6cc7bf5d4f20d08772961833b6dde46; arm32 gates-arm32-5b48f1b.apk 31,494,363 B sha256 f25859262f74ae5f30306573b7c64a22731bae459ef3dbe5c9c3144b90762e20
 
 ## 4.4 (vc36) - palette, BUILD 2 of the nine-build plan - 2026-12-27
 - What changed (colour only; nothing moved, resized, renamed or removed; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):

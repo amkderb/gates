@@ -67,6 +67,14 @@ var diff_btn: Button = null
 var endless_btn: Button = null
 var rush_btn: Button = null
 var ng_btn: Button = null
+# 4.6: resume gate prompt (shown in the hub when an unfinished wave snapshot exists)
+var resume_panel: Panel = null
+var resume_title_label: Label = null
+var resume_info_label: Label = null
+var resume_wave_label: Label = null
+var resume_sub_label: Label = null
+var resume_go_btn: Button = null
+var resume_discard_btn: Button = null
 
 var stat_pts_label: Label = null
 var stat_label: Label = null
@@ -634,7 +642,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v4.5", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.6", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -663,6 +671,20 @@ func _build_menu() -> void:
 	for i in range(nav.size()):
 		var item: Array = nav[i]
 		_mk_button(menu_root, str(item[0]), Vector2(10 + i * 140, 654), Vector2(134, 52), 10, Callable(self, "_open_panel").bind(str(item[1])), Color(0.05, 0.085, 0.13, 0.96))
+	# 4.6: RESUME GATE prompt - hidden until an unfinished run snapshot exists
+	resume_panel = _mk_panel(menu_root, Vector2(380, 92), Vector2(520, 196), 0.97, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.8))
+	_add_brackets(resume_panel, Vector2(520, 196), COL_SYSTEM)
+	resume_title_label = _mk_label(resume_panel, "RESUME GATE", Vector2(24, 10), Vector2(472, 34), 22, COL_SYSTEM)
+	resume_info_label = _mk_label(resume_panel, "", Vector2(24, 44), Vector2(472, 28), 18, TEXT_MAIN)
+	_bold_number(resume_info_label)
+	resume_wave_label = _mk_label(resume_panel, "", Vector2(24, 72), Vector2(472, 26), 16, COL_SYSTEM)
+	resume_sub_label = _mk_label(resume_panel, "Resume from the start of this wave.", Vector2(24, 98), Vector2(472, 22), 12, TEXT_DIM)
+	resume_go_btn = _mk_button(resume_panel, "RESUME GATE", Vector2(44, 132), Vector2(262, 48), 17, Callable(self, "_on_resume_run"), BTN_BG)
+	resume_go_btn.add_theme_color_override("font_color", COL_SYSTEM)
+	resume_go_btn.add_theme_color_override("font_pressed_color", COL_SYSTEM)
+	_style_btn(resume_go_btn, BTN_BG, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), 2)
+	resume_discard_btn = _mk_button(resume_panel, "DISCARD", Vector2(322, 132), Vector2(154, 48), 14, Callable(self, "_on_discard_run"), BTN_BG)
+	resume_panel.visible = false
 	_build_tour_ui()
 
 # ---------------- MODAL PANELS ----------------
@@ -1236,7 +1258,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.5 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.6 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1835,6 +1857,18 @@ func refresh_menu() -> void:
 	gate_detail_note.text = Lang.t(note)
 	enter_btn.disabled = locked
 	enter_btn.text = Lang.t("LOCKED" if locked else "ENTER GATE")
+	if resume_panel != null:
+		var ri: Dictionary = main.run_snapshot_info()
+		var show_resume: bool = not ri.is_empty() and main.state == "menu"
+		resume_panel.visible = show_resume
+		if show_resume:
+			var r_who: String = Lang.t(str(ri["name"]))
+			if bool(ri["tower"]):
+				r_who = Lang.t("TRIAL TOWER - FLOOR %d" % int(ri["tower_floor"]))
+			elif bool(ri["endless"]):
+				r_who = Lang.t("ENDLESS FLOOR %d" % int(ri["endless_floor"]))
+			resume_info_label.text = r_who
+			resume_wave_label.text = Lang.t("WAVE %d / %d" % [int(ri["wave"]), int(ri["waves"])])
 	if hub_near_label != null:
 		if main.hub_near >= 0 and main.gate_unlocked(main.hub_near):
 			hub_near_label.text = Lang.t("PORTAL: %s" % str(main.GATES[main.hub_near]["name"]))
@@ -2257,6 +2291,20 @@ func _close_panels() -> void:
 		modal_root.visible = false
 	if was_gates:
 		_dbg("[GATES] GATES_CLOSE")
+
+func _on_resume_run() -> void:
+	if main == null or menu_shield > 0.0:
+		return
+	_dbg("[GATES] RESUME_TAP")
+	main.resume_run()
+	if resume_panel != null:
+		resume_panel.visible = false
+
+func _on_discard_run() -> void:
+	if main == null or menu_shield > 0.0:
+		return
+	_dbg("[GATES] DISCARD_TAP")
+	main.discard_run()
 
 func _on_gates_btn() -> void:
 	if menu_shield > 0.0 or main == null:

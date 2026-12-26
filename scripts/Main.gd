@@ -498,6 +498,11 @@ var extra_guild_lv: int = 1
 var extra_choice: Array = []
 var extra_bleed_t: float = 0.0
 var finisher_style: String = "shadow_parade"
+# 4.6: run snapshot - resume a gate wave after the app dies
+var run_snap: Dictionary = {}
+var run_gold: int = 0
+var resuming_run: bool = false
+var resume_pending: Dictionary = {}
 
 func story_read_map() -> Dictionary:
 	if typeof(save.get("story_read")) != TYPE_DICTIONARY:
@@ -638,6 +643,13 @@ func _ready() -> void:
 	if typeof(save.get("best_combo", 0)) != TYPE_FLOAT and typeof(save.get("best_combo", 0)) != TYPE_INT:
 		save["best_combo"] = 0
 	_migrate_p41()
+	# 4.6: load an unfinished gate wave snapshot (its own file, never the save)
+	run_snap = SaveData.load_run()
+	if not run_snap.is_empty():
+		var rs_gate: int = int(run_snap.get("gate", -1))
+		if rs_gate < 0 or rs_gate >= GATES.size() or int(run_snap.get("wave", 0)) < 0 or float(run_snap.get("hp", 0.0)) <= 0.0:
+			run_snap = {}
+			SaveData.clear_run()
 	var st0: Dictionary = settings()
 	if not bool(st0.get("sfx", true)) and not bool(st0.get("sfx_off_migrated", false)):
 		st0["sfx_vol"] = 0
@@ -658,6 +670,8 @@ func _ready() -> void:
 	apply_accessibility()
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
+	if not run_snap.is_empty():
+		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
 	show_menu()
 
 func _build_base() -> void:
@@ -1378,6 +1392,185 @@ func _update_hub_walk(delta: float) -> void:
 		if near_npc >= 0 and hub_talk_cd <= 0.0:
 			_say_npc(near_npc)
 
+# ---------------- 4.6: run snapshot (resume a gate wave) ----------------
+
+func has_run_snapshot() -> bool:
+	return not run_snap.is_empty() and state == "menu"
+
+func run_snapshot_info() -> Dictionary:
+	if run_snap.is_empty():
+		return {}
+	var gi: int = int(clamp(int(run_snap.get("gate", 0)), 0, GATES.size() - 1))
+	var g: Dictionary = GATES[gi]
+	var wt: int = int(run_snap.get("wave_total", (g["waves"] as Array).size()))
+	return {
+		"gate": gi,
+		"name": str(run_snap.get("gate_name", str(g["name"]))),
+		"wave": int(run_snap.get("wave", 0)) + 1,
+		"waves": max(wt, 1),
+		"tower": bool(run_snap.get("tower", false)),
+		"tower_floor": int(run_snap.get("tower_cur", 1)),
+		"endless": bool(run_snap.get("endless", false)),
+		"endless_floor": int(run_snap.get("endless_floor", 1)),
+		"hp": int(round(float(run_snap.get("hp", 0.0)))),
+		"level": int(run_snap.get("level", 1))
+	}
+
+func discard_run() -> void:
+	SaveData.clear_run()
+	run_snap = {}
+	if ui != null:
+		ui.refresh_menu()
+	_dbg("[GATES] RUN_DISCARD")
+
+func resume_run() -> void:
+	if run_snap.is_empty() or state != "menu":
+		return
+	var s: Dictionary = run_snap.duplicate(true)
+	var gi: int = int(s.get("gate", 0))
+	if gi < 0 or gi >= GATES.size() or not gate_unlocked(gi):
+		discard_run()
+		return
+	save["level"] = max(1, int(s.get("level", int(save["level"]))))
+	save["xp"] = max(0, int(s.get("xp", int(save["xp"]))))
+	save["gold"] = max(0, int(s.get("gold", int(save["gold"]))))
+	save["difficulty"] = int(clamp(int(s.get("difficulty", difficulty_index())), 0, DIFFICULTIES.size() - 1))
+	save["ng_plus"] = int(clamp(int(s.get("ng_plus", ng_plus())), 0, NG_PLUS_MAX))
+	selected_gate = gi
+	save["selected_gate"] = gi
+	endless = bool(s.get("endless", false))
+	boss_rush = bool(s.get("boss_rush", false)) and not endless
+	tower = bool(s.get("tower", false))
+	if tower:
+		endless = false
+		boss_rush = false
+	tower_cur = int(clamp(int(s.get("tower_cur", 1)), 1, TOWER_MAX))
+	endless_floor = int(clamp(int(s.get("endless_floor", 1)), 1, 9999))
+	endless_curse = {}
+	challenge_mode = str(s.get("challenge_mode", ""))
+	challenge_mods = []
+	var cmv: Variant = s.get("challenge_mods", [])
+	if typeof(cmv) == TYPE_ARRAY:
+		challenge_mods = (cmv as Array).duplicate(true)
+	challenge_failed_done = false
+	nohit_broken = false
+	extra_mode = ""
+	extra_kind = ""
+	resume_pending = s
+	resuming_run = true
+	_dbg("[GATES] RUN_RESUME gate=%d wave=%d" % [gi, int(s.get("wave", 0)) + 1])
+	start_gate(gi)
+
+func _write_run_snapshot() -> void:
+	if tutorial_practice or extra_mode != "" or state != "gate" or gate_cleared:
+		return
+	if player == null or not player.alive:
+		return
+	var tq_out: Array = []
+	for e in temp_queue:
+		if typeof(e) == TYPE_DICTIONARY:
+			var ep: Vector3 = e.get("pos", Vector3.ZERO)
+			tq_out.append({"kind": str(e.get("kind", "melee")), "x": ep.x, "z": ep.z})
+	var ts_out: Array = []
+	for t in temp_shadows:
+		if is_instance_valid(t) and t.alive:
+			ts_out.append({
+				"kind": str(t.kind), "x": t.global_position.x, "z": t.global_position.z,
+				"hp": t.hp, "max_hp": t.max_hp, "atk": t.atk, "tq": int(t.qual),
+				"name": str(t.name_str), "tier": int(t.tier)
+			})
+	var snap: Dictionary = {
+		"v": 1,
+		"gate": selected_gate,
+		"gate_name": str(gate.get("name", "")),
+		"wave": wave_idx,
+		"wave_total": wave_total(),
+		"hp": player.hp,
+		"max_hp": player.max_hp,
+		"level": int(save["level"]),
+		"xp": int(save["xp"]),
+		"gold": int(save["gold"]),
+		"gold_earned": run_gold,
+		"temp_queue": tq_out,
+		"temp_shadows": ts_out,
+		"difficulty": difficulty_index(),
+		"ng_plus": ng_plus(),
+		"endless": endless,
+		"boss_rush": boss_rush,
+		"tower": tower,
+		"tower_cur": tower_cur,
+		"endless_floor": endless_floor,
+		"endless_curse": endless_curse.duplicate(true),
+		"challenge_mode": challenge_mode,
+		"challenge_mods": challenge_mods.duplicate(true)
+	}
+	SaveData.save_run(snap)
+	run_snap = snap
+	_dbg("[GATES] RUN_SNAP gate=%d wave=%d" % [selected_gate, wave_idx + 1])
+
+func _apply_resume_state() -> void:
+	resuming_run = false
+	var s: Dictionary = resume_pending
+	resume_pending = {}
+	if s.is_empty() or player == null:
+		return
+	run_gold = max(0, int(s.get("gold_earned", 0)))
+	if tower:
+		tower_cur = int(clamp(int(s.get("tower_cur", tower_cur)), 1, TOWER_MAX))
+		tower_apply_floor(tower_cur)
+	if endless:
+		endless_floor = int(clamp(int(s.get("endless_floor", 1)), 1, 9999))
+		var ecv: Variant = s.get("endless_curse", {})
+		endless_curse = (ecv as Dictionary) if typeof(ecv) == TYPE_DICTIONARY else {}
+		gate["waves"] = _endless_waves(endless_floor)
+	var wt: int = wave_total()
+	if wt > 0:
+		wave_idx = int(clamp(int(s.get("wave", 0)), 0, wt - 1))
+	else:
+		wave_idx = 0
+	wave_active = false
+	wave_delay = 1.0
+	boss_spawned = false
+	gate_cleared = false
+	player.hp = clamp(float(s.get("hp", player.max_hp)), 1.0, player.max_hp)
+	temp_queue.clear()
+	var tqv: Variant = s.get("temp_queue", [])
+	if typeof(tqv) == TYPE_ARRAY:
+		for e in tqv:
+			if typeof(e) == TYPE_DICTIONARY:
+				temp_queue.append({"kind": str(e.get("kind", "melee")), "pos": Vector3(float(e.get("x", 0.0)), 0.0, float(e.get("z", 0.0)))})
+	temp_shadows.clear()
+	var tsv: Variant = s.get("temp_shadows", [])
+	if typeof(tsv) == TYPE_ARRAY:
+		for e in tsv:
+			if typeof(e) == TYPE_DICTIONARY:
+				_spawn_saved_temp_shadow(e)
+	run_snap = {}
+	_dbg("[GATES] RUN_RESUMED gate=%d wave=%d hp=%d gold_run=%d" % [selected_gate, wave_idx + 1, int(round(player.hp)), run_gold])
+
+func _spawn_saved_temp_shadow(e: Dictionary) -> void:
+	if player == null:
+		return
+	var kind_s: String = str(e.get("kind", "melee"))
+	var sh = ShadowScript.new()
+	sh.is_temp = true
+	world.add_child(sh)
+	var tq: int = int(clamp(int(e.get("tq", 0)), 0, 3))
+	var tier_v: int = int(e.get("tier", 1 + selected_gate))
+	var atk_v: float = float(e.get("atk", (11.0 + float(selected_gate) * 5.0 + float(save["level"]) * 0.9) * squad_bonus() * float(Combat.SHADOW_QUAL_MULT[tq])))
+	var nm: String = str(e.get("name", "Risen Shaman" if kind_s == "ranged" else "Risen Goblin"))
+	sh.setup(self, tier_v, atk_v, nm, kind_s, 0, 0, "knight", 0, tq)
+	sh.sid = -1 - int(temp_shadows.size())
+	sh.global_position = Vector3(float(e.get("x", 0.0)), 0.0, float(e.get("z", 0.0)))
+	sh.rising = false
+	sh.rise_t = 0.0
+	if sh.model.has("root") and is_instance_valid(sh.model["root"]):
+		(sh.model["root"] as Node3D).position = Vector3(0, 0, 0)
+	if e.has("hp"):
+		sh.hp = clamp(float(e["hp"]), 1.0, sh.max_hp)
+	shadows.append(sh)
+	temp_shadows.append(sh)
+
 func show_menu() -> void:
 	state = "menu"
 	story_active = false
@@ -1423,8 +1616,13 @@ func start_gate(idx: int) -> void:
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	if not tutorial_practice:
 		save["selected_gate"] = selected_gate
-	endless = bool(save.get("endless", false)) and not tutorial_practice
-	boss_rush = bool(save.get("boss_rush", false)) and not endless
+	# 4.6: a fresh gate start drops any older snapshot and starts counting this run's gold
+	if not resuming_run and not tutorial_practice:
+		SaveData.clear_run()
+		run_snap = {}
+	if not resuming_run:
+		endless = bool(save.get("endless", false)) and not tutorial_practice
+		boss_rush = bool(save.get("boss_rush", false)) and not endless
 	if challenge_mode != "":
 		endless = false
 		boss_rush = false
@@ -1516,6 +1714,7 @@ func start_gate(idx: int) -> void:
 	temp_queue.clear()
 	temp_shadows.clear()
 	temp_ready_marked = false
+	run_gold = 0
 	prune_t = 1.0
 	joy_vec = Vector2.ZERO
 	combo_hits = 0
@@ -1566,6 +1765,8 @@ func start_gate(idx: int) -> void:
 			ui.hide_tutorial_card()
 		if ui != null and ui.has_method("set_tutorial"):
 			ui.set_tutorial("")
+	if resuming_run:
+		_apply_resume_state()
 
 func _spawn_active_shadows_at_start() -> void:
 	if extra_no_shadows():
@@ -2176,6 +2377,7 @@ func _tower_floor_clear() -> void:
 	var xp_gain: int = int(round(float(gate["reward_xp"]) * dr))
 	save["gold"] = int(save["gold"]) + gold_gain
 	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
+	run_gold += gold_gain
 	ensure_daily()
 	set_event_value("gold", int(save["total_gold_earned"]))
 	_quest_add("gold_day", gold_gain)
@@ -2236,6 +2438,9 @@ func _tower_floor_clear() -> void:
 	wave_idx = 0
 	tower_cur = floor_n + 1
 	tower_apply_floor(tower_cur)
+	# 4.6: floor cleared - the next wave writes a fresh snapshot
+	SaveData.clear_run()
+	run_snap = {}
 	if player != null and player.alive:
 		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.15)
 	SaveData.save_data(save)
@@ -3450,6 +3655,7 @@ func collect_pickup(pk) -> void:
 	elif pk.kind == "gold":
 		save["gold"] = int(save["gold"]) + int(pk.value)
 		save["total_gold_earned"] = int(save["total_gold_earned"]) + int(pk.value)
+		run_gold += int(pk.value)
 		set_event_value("gold", int(save["total_gold_earned"]))
 		_quest_add("gold_day", int(pk.value))
 		Fx.damage_number(world, pk.global_position + Vector3(0, 0.9, 0), "+%d GOLD" % int(pk.value), Color(1.0, 0.85, 0.35), false)
@@ -3469,6 +3675,8 @@ func wave_total() -> int:
 
 func _spawn_wave() -> void:
 	wave_active = true
+	# 4.6: snapshot the run at the start of every wave
+	_write_run_snapshot()
 	var w: Array = (gate["waves"] as Array)[wave_idx]
 	var melee_n: int = int(w[0])
 	var ranged_n: int = int(w[1])
@@ -4322,6 +4530,9 @@ func on_player_hit(p, dmg: float) -> void:
 func on_player_dead() -> void:
 	if not test_mode and bool(settings().get("haptics", true)):
 		Input.vibrate_handheld(160)
+	# 4.6: death ends the run - clear its snapshot
+	SaveData.clear_run()
+	run_snap = {}
 	save["deaths"] = int(save.get("deaths", 0)) + 1
 	SaveData.save_data(save)
 	set_joy(Vector2.ZERO)
@@ -5597,6 +5808,7 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 	var xp_gain: int = int(round(float(gate["reward_xp"]) * (0.45 + 0.2 * float(floor_n)) * dr))
 	save["gold"] = int(save["gold"]) + gold_gain
 	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
+	run_gold += gold_gain
 	ensure_daily()
 	set_event_value("gold", int(save["total_gold_earned"]))
 	_quest_add("gold_day", gold_gain)
@@ -5630,6 +5842,9 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 	endless_floor = floor_n + 1
 	gate["waves"] = _endless_waves(endless_floor)
 	_roll_curse(endless_floor)
+	# 4.6: floor cleared - the next wave writes a fresh snapshot
+	SaveData.clear_run()
+	run_snap = {}
 	if player != null and player.alive:
 		var heal_frac: float = 0.05 if endless_curse_id() == "leech" else 0.12
 		player.hp = min(player.max_hp, player.hp + player.max_hp * heal_frac)
@@ -5640,6 +5855,9 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
 		return
+	# 4.6: gate clear ends the run - clear its snapshot
+	SaveData.clear_run()
+	run_snap = {}
 	if extra_mode != "":
 		_complete_extra(with_shadow)
 		return
@@ -5724,6 +5942,9 @@ func abandon_gate() -> void:
 	_to_hub_common()
 
 func _to_hub_common() -> void:
+	# 4.6: back in the hub the run is over (clear, death or abandon)
+	SaveData.clear_run()
+	run_snap = {}
 	_finish_endless()
 	_finish_tower()
 	challenge_mode = ""
