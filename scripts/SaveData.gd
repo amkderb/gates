@@ -3,6 +3,7 @@ extends RefCounted
 const PATH := "user://gates_save.json"
 const VERSION := "4.0"
 const BACKUP_PATH := "user://gates_save_backup.json"
+const TMP_PATH := "user://gates_save.tmp"
 
 static func default_settings() -> Dictionary:
 	return {
@@ -116,16 +117,16 @@ static func default_data() -> Dictionary:
 
 static func load_data() -> Dictionary:
 	var d: Dictionary = default_data()
-	if FileAccess.file_exists(PATH):
-		var f: FileAccess = FileAccess.open(PATH, FileAccess.READ)
-		if f != null:
-			var txt: String = f.get_as_text()
-			f.close()
-			var parsed: Variant = JSON.parse_string(txt)
-			if typeof(parsed) == TYPE_DICTIONARY:
-				var pd: Dictionary = parsed
-				for k in pd.keys():
-					d[k] = pd[k]
+	# Try the real save, then an interrupted write, then the backup.
+	# A file that is not a valid save must never wipe a player's progress.
+	var loaded: Dictionary = {}
+	for p in [PATH, TMP_PATH, BACKUP_PATH]:
+		loaded = _read_dict(p)
+		if not loaded.is_empty():
+			break
+	if not loaded.is_empty():
+		for k in loaded.keys():
+			d[k] = loaded[k]
 	var defs: Dictionary = default_settings()
 	if typeof(d.get("settings")) != TYPE_DICTIONARY:
 		d["settings"] = defs
@@ -139,11 +140,37 @@ static func load_data() -> Dictionary:
 	d["version"] = VERSION
 	return d
 
+static func _read_dict(p: String) -> Dictionary:
+	if not FileAccess.file_exists(p):
+		return {}
+	var f: FileAccess = FileAccess.open(p, FileAccess.READ)
+	if f == null:
+		return {}
+	var txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var pd: Dictionary = parsed
+	# Every real save has these two; anything else is truncated or foreign.
+	if not pd.has("level") or not pd.has("gold"):
+		return {}
+	return pd
+
 static func save_data(d: Dictionary) -> void:
-	var f: FileAccess = FileAccess.open(PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(d))
-		f.close()
+	# Write to a temp file, prove it parses, then swap it in.
+	# Overwriting the live save directly loses everything if the app is killed mid-write.
+	var f: FileAccess = FileAccess.open(TMP_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(d))
+	f.flush()
+	f.close()
+	if _read_dict(TMP_PATH).is_empty():
+		return
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(PATH)
+	DirAccess.rename_absolute(TMP_PATH, PATH)
 
 static func write_backup(d: Dictionary) -> bool:
 	var f: FileAccess = FileAccess.open(BACKUP_PATH, FileAccess.WRITE)

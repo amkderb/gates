@@ -421,7 +421,7 @@ func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "pl
 			hit_flash = 0.32
 			if main != null and main.world != null:
 				Fx.ring_pulse(main.world, global_position + Vector3(0, 1.0, 0), Color(0.5, 0.86, 1.0), 2.4, 0.4)
-			print("[GATES] SHIELD_BREAK")
+			_dbg("[GATES] SHIELD_BREAK")
 		if dmg <= 0.0:
 			_update_hp_bar()
 			return
@@ -587,7 +587,7 @@ func _process(delta: float) -> void:
 			Fx.ground_crack(main.world, global_position, Color(1.0, 0.55, 0.3), 2.4, 0.5)
 		if elite_ring != null and is_instance_valid(elite_ring):
 			elite_ring.material_override = Models.mat(Color(1.0, 0.45, 0.25), Color(1.0, 0.45, 0.25), 2.6, 0.35, 0.5, 1.0, true)
-		print("[GATES] ELITE_RAGE")
+		_dbg("[GATES] ELITE_RAGE")
 	if shield_max > 0.0 and alive and shield_hp < shield_max and hit_flash <= 0.0:
 		shield_hp = min(shield_max, shield_hp + max_hp * 0.025 * delta)
 	if recoil_t > 0.0:
@@ -930,7 +930,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		_ring_cast(14, 9.0 * spd_mult, atk * 0.75, accent)
 		main.audio.play("skill", 0.85)
 		main.bump_event("boss_nova")
-		print("[GATES] BOSS_NOVA")
+		_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "behemoth":
 		if dist > 2.4 and dist < 12.0:
 			boss_skill_cd = 7.5
@@ -942,7 +942,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.ring_pulse(main.world, global_position, Color(1.0, 0.5, 0.25), 3.0, 0.45)
 			Fx.telegraph(main.world, global_position, 6.0, Color(1.0, 0.5, 0.25), 0.55)
 			main.bump_event("boss_charge")
-			print("[GATES] BOSS_CHARGE")
+			_dbg("[GATES] BOSS_CHARGE")
 			main.audio.play("skill", 0.6)
 		else:
 			boss_skill_cd = 6.0
@@ -960,7 +960,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.smoke_rise(main.world, global_position, 14)
 			main.audio.play("arise", 1.25, 0.7)
 			main.bump_event("boss_adds")
-			print("[GATES] BOSS_ADDS")
+			_dbg("[GATES] BOSS_ADDS")
 		else:
 			boss_skill_cd = 5.5
 			cast_style = "blink"
@@ -977,7 +977,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.smoke_rise(main.world, global_position, 14)
 			main.audio.play("dash", 0.7)
 			main.bump_event("boss_blink")
-			print("[GATES] BOSS_BLINK")
+			_dbg("[GATES] BOSS_BLINK")
 	elif boss_kind == "sovereign":
 		boss_skill_cd = 6.0
 		attack_anim = 0.75
@@ -987,7 +987,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		_start_slam(3.4, atk * 1.1)
 		main.audio.play("skill", 1.3)
 		main.bump_event("boss_nova")
-		print("[GATES] BOSS_NOVA")
+		_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "monarch":
 		boss_skill_cd = 5.5
 		attack_anim = 0.8
@@ -996,7 +996,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		_ring_cast(12, 8.5 * spd_mult, atk * 0.8, accent)
 		_start_slam(4.8, atk * 1.25)
 		main.bump_event("boss_nova")
-		print("[GATES] BOSS_NOVA")
+		_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "emperor":
 		if add_cd <= 0.0:
 			add_cd = 11.0
@@ -1010,7 +1010,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.smoke_rise(main.world, global_position, 14)
 			main.audio.play("arise", 1.25, 0.7)
 			main.bump_event("boss_adds")
-			print("[GATES] BOSS_ADDS")
+			_dbg("[GATES] BOSS_ADDS")
 		else:
 			boss_skill_cd = 6.0
 			attack_anim = 0.8
@@ -1019,7 +1019,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			_ring_cast(10, 9.0 * spd_mult, atk * 0.75, accent)
 			_start_slam(4.6, atk * 1.15)
 			main.bump_event("boss_nova")
-			print("[GATES] BOSS_NOVA")
+			_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "cardinal":
 		boss_skill_cd = 6.2
 		attack_anim = 0.75
@@ -1031,9 +1031,9 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			main._spawn_enemy("seer", global_position + Vector3(2.4, 0.0, 0.0), false)
 			main._spawn_enemy("seer", global_position + Vector3(-2.4, 0.0, 0.0), false)
 			main.bump_event("boss_adds")
-			print("[GATES] BOSS_ADDS")
+			_dbg("[GATES] BOSS_ADDS")
 		main.bump_event("boss_nova")
-		print("[GATES] BOSS_NOVA")
+		_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "colossus":
 		if dist > 2.6 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 7.0
@@ -1044,7 +1044,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.ring_pulse(main.world, global_position, accent, 3.4, 0.45)
 			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55)
 			main.bump_event("boss_charge")
-			print("[GATES] BOSS_CHARGE")
+			_dbg("[GATES] BOSS_CHARGE")
 		else:
 			boss_skill_cd = 5.6
 			_start_slam(5.4, atk * 1.45)
@@ -1058,10 +1058,10 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			add_cd = 10.0
 			main._spawn_enemy("knight", global_position + Vector3(2.6, 0.0, 0.0), false)
 			main.bump_event("boss_adds")
-			print("[GATES] BOSS_ADDS")
+			_dbg("[GATES] BOSS_ADDS")
 		_start_slam(4.2, atk * 1.15)
 		main.bump_event("boss_nova")
-		print("[GATES] BOSS_NOVA")
+		_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "seraph":
 		boss_skill_cd = 4.8
 		if randf() < 0.4:
@@ -1079,14 +1079,14 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			global_position = Vector3(bnp.x, 0.0, bnp.z)
 			Fx.smoke_rise(main.world, global_position, 16)
 			main.bump_event("boss_blink")
-			print("[GATES] BOSS_BLINK")
+			_dbg("[GATES] BOSS_BLINK")
 		else:
 			cast_style = "nova"
 			attack_anim = 0.7
 			Fx.telegraph(main.world, global_position, 6.8, accent, 0.5)
 			_ring_cast_gap(18, 8.8 * spd_mult, atk * 0.72, accent, 0.85)
 			main.bump_event("boss_nova")
-			print("[GATES] BOSS_NOVA")
+			_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "architect":
 		if add_cd <= 0.0:
 			add_cd = 10.5
@@ -1098,7 +1098,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			main._spawn_enemy("specter", global_position + Vector3(0.0, 0.0, 2.4), false)
 			Fx.smoke_rise(main.world, global_position, 16)
 			main.bump_event("boss_adds")
-			print("[GATES] BOSS_ADDS")
+			_dbg("[GATES] BOSS_ADDS")
 		else:
 			boss_skill_cd = 5.4
 			attack_anim = 0.8
@@ -1107,7 +1107,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			_ring_cast(12, 9.0 * spd_mult, atk * 0.72, accent)
 			_start_slam(4.8, atk * 1.2)
 			main.bump_event("boss_nova")
-			print("[GATES] BOSS_NOVA")
+			_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "absolute":
 		var pick: int = int(randf() * 4.0)
 		if pick == 0:
@@ -1119,7 +1119,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			main._spawn_enemy("specter", global_position + Vector3(0.0, 0.0, 2.4), false)
 			Fx.smoke_rise(main.world, global_position, 16)
 			main.bump_event("boss_adds")
-			print("[GATES] BOSS_ADDS")
+			_dbg("[GATES] BOSS_ADDS")
 		elif pick == 1 and dist > 3.0 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 6.5
 			attack_anim = 0.6
@@ -1128,7 +1128,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			main.open_counter(self, 0.48, "charge")
 			Fx.telegraph(main.world, global_position, 6.6, accent, 0.5)
 			main.bump_event("boss_charge")
-			print("[GATES] BOSS_CHARGE")
+			_dbg("[GATES] BOSS_CHARGE")
 		else:
 			boss_skill_cd = 5.0
 			attack_anim = 0.8
@@ -1137,7 +1137,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			_ring_cast_gap(20, 10.0 * spd_mult, atk * 0.75, accent, 0.8)
 			_start_slam(5.2, atk * 1.3)
 			main.bump_event("boss_nova")
-			print("[GATES] BOSS_NOVA")
+			_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "serpent":
 		if dist > 2.6 and dist < 11.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 6.8
@@ -1147,7 +1147,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			main.open_counter(self, 0.46, "charge")
 			Fx.telegraph(main.world, global_position, 6.2, accent, 0.5)
 			main.bump_event("boss_charge")
-			print("[GATES] BOSS_CHARGE")
+			_dbg("[GATES] BOSS_CHARGE")
 		else:
 			boss_skill_cd = 5.6
 			attack_anim = 0.7
@@ -1155,7 +1155,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.telegraph(main.world, global_position, 6.6, accent, 0.45)
 			_ring_cast_gap(14, 9.6 * spd_mult, atk * 0.72, Color(0.5, 0.95, 0.35), 0.85)
 			main.bump_event("boss_nova")
-			print("[GATES] BOSS_NOVA")
+			_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "wyvern":
 		if randf() < 0.5:
 			boss_skill_cd = 4.6
@@ -1171,7 +1171,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			global_position = Vector3(npos.x, 0.0, npos.z)
 			Fx.smoke_rise(main.world, global_position, 14)
 			main.bump_event("boss_blink")
-			print("[GATES] BOSS_BLINK")
+			_dbg("[GATES] BOSS_BLINK")
 		else:
 			boss_skill_cd = 5.2
 			attack_anim = 0.7
@@ -1179,7 +1179,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.telegraph(main.world, global_position, 7.0, accent, 0.48)
 			_ring_cast_gap(16, 9.2 * spd_mult, atk * 0.7, accent, 0.9)
 			main.bump_event("boss_nova")
-			print("[GATES] BOSS_NOVA")
+			_dbg("[GATES] BOSS_NOVA")
 	elif boss_kind == "stone_colossus":
 		if dist > 2.8 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 7.2
@@ -1190,7 +1190,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			Fx.ring_pulse(main.world, global_position, accent, 3.4, 0.45)
 			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55)
 			main.bump_event("boss_charge")
-			print("[GATES] BOSS_CHARGE")
+			_dbg("[GATES] BOSS_CHARGE")
 		else:
 			boss_skill_cd = 5.4
 			_start_slam(5.2, atk * 1.4)
@@ -1364,3 +1364,7 @@ func _animate(delta: float) -> void:
 	hips.position = Vector3(hips_base.x, hips_base.y + bob - 0.05 * recoil, hips_base.z)
 	if head_n != null and is_instance_valid(head_n):
 		(head_n as Node3D).rotation = Vector3(0.32 * recoil, 0.0, 0.22 * recoil)
+
+func _dbg(line: String) -> void:
+	if OS.is_debug_build():
+		print(line)

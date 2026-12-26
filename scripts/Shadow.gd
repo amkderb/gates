@@ -355,7 +355,7 @@ func _process(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, atan2(sdir.x, sdir.z), clamp(10.0 * delta, 0.0, 1.0))
 			if not follow_marked and ds > 2.0:
 				follow_marked = true
-				print("[GATES] SHADOW_FOLLOW")
+				_dbg("[GATES] SHADOW_FOLLOW")
 		elif main.player != null and is_instance_valid(main.player):
 			rotation.y = lerp_angle(rotation.y, main.player.rotation.y, clamp(5.0 * delta, 0.0, 1.0))
 	vel = vel.lerp(vel_dir, clamp(9.0 * delta, 0.0, 1.0))
@@ -474,3 +474,7 @@ func _animate(delta: float) -> void:
 			mark_node.scale = Vector3(es, es, es)
 	if glow_t > 0.0 and mark_node != null:
 		mark_node.scale = Vector3.ONE * (1.0 + glow_t * 0.8)
+
+func _dbg(line: String) -> void:
+	if OS.is_debug_build():
+		print(line)

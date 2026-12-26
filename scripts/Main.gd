@@ -568,7 +568,7 @@ func finish_story_read(n: int) -> bool:
 		ui.toast("STORY %d READ  +%d GOLD  +%d EXP" % [n, g, xp], Color(1.0, 0.84, 0.45))
 	if audio != null:
 		audio.play("quest", 0.95, 0.7)
-	print("[GATES] STORY_READ %d lvls=%d" % [n, lvls])
+	_dbg("[GATES] STORY_READ %d lvls=%d" % [n, lvls])
 	_check_rank_up_and_show()
 	_check_achievements()
 	return true
@@ -652,8 +652,8 @@ func _ready() -> void:
 	add_child(ui)
 	ui.setup(self)
 	apply_accessibility()
-	print("[GATES] AUDIO ok")
-	print("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
+	_dbg("[GATES] AUDIO ok")
+	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	show_menu()
 
 func _build_base() -> void:
@@ -1013,7 +1013,7 @@ func _roll_curse(floor_n: int) -> void:
 	endless_curse = (ENDLESS_CURSES[rng.randi_range(0, ENDLESS_CURSES.size() - 1)] as Dictionary).duplicate()
 	gate["curse"] = str(endless_curse.get("id", ""))
 	bump_event("curse")
-	print("[GATES] CURSE %s" % str(endless_curse.get("id", "")))
+	_dbg("[GATES] CURSE %s" % str(endless_curse.get("id", "")))
 
 func endless_curse_id() -> String:
 	if not endless:
@@ -1070,7 +1070,7 @@ func _update_hazards(delta: float) -> void:
 				if player.take_damage(5.0 + float(selected_gate) * 1.5, hp):
 					if not hazard_marked:
 						hazard_marked = true
-						print("[GATES] HAZARD")
+						_dbg("[GATES] HAZARD")
 			else:
 				player.chill_t = max(player.chill_t, 0.5)
 
@@ -1084,7 +1084,7 @@ func toggle_boss_rush() -> void:
 	if ui != null:
 		ui.refresh_menu()
 		ui.toast("BOSS RUSH %s" % ("ON" if boss_rush else "OFF"), Color(1.0, 0.75, 0.5))
-	print("[GATES] BOSS_RUSH_MODE %s" % ("on" if boss_rush else "off"))
+	_dbg("[GATES] BOSS_RUSH_MODE %s" % ("on" if boss_rush else "off"))
 
 func _portal_shader() -> Shader:
 	if portal_shader == null:
@@ -1317,7 +1317,7 @@ func _say_npc(i: int) -> void:
 	np["bubble_t"] = 4.5
 	if ui != null and ui.has_method("hub_say"):
 		ui.hub_say(str(np["name"]), str(np["role"]), line)
-	print("[GATES] NPC_TALK %s" % key)
+	_dbg("[GATES] NPC_TALK %s" % key)
 
 func set_hub_move(v: Vector2) -> void:
 	hub_move = v.limit_length(1.0)
@@ -1329,7 +1329,7 @@ func _update_hub_walk(delta: float) -> void:
 	if hub_move.length() > 0.12:
 		if not hub_walk_marked:
 			hub_walk_marked = true
-			print("[GATES] HUB_WALK")
+			_dbg("[GATES] HUB_WALK")
 		var spd: float = 3.8
 		root.position.x = clamp(root.position.x + hub_move.x * spd * delta, -4.8, 4.8)
 		root.position.z = clamp(root.position.z + hub_move.y * spd * delta, -7.9, 3.0)
@@ -1350,12 +1350,12 @@ func _update_hub_walk(delta: float) -> void:
 				save["selected_gate"] = best
 				if ui != null:
 					ui.refresh_menu()
-				print("[GATES] PORTAL %d" % best)
+				_dbg("[GATES] PORTAL %d" % best)
 			elif hub_locked_marked != best:
 				hub_locked_marked = best
 				if ui != null:
 					ui.toast("LOCKED - %s" % gate_lock_reason(best), Color(1.0, 0.72, 0.45))
-				print("[GATES] GATE_LOCKED %d" % best)
+				_dbg("[GATES] GATE_LOCKED %d" % best)
 	if hub_talk_cd > 0.0:
 		hub_talk_cd = max(0.0, hub_talk_cd - delta)
 	var near_npc: int = -1
@@ -1403,7 +1403,7 @@ func show_menu() -> void:
 	ensure_login_streak()
 	ui.show_menu()
 	SaveData.save_data(save)
-	print("[GATES] MENU")
+	_dbg("[GATES] MENU")
 
 func start_gate(idx: int) -> void:
 	perf_acc = 0.0
@@ -1528,22 +1528,22 @@ func start_gate(idx: int) -> void:
 	if selected_gate == 6 and not tower:
 		bump_event("trial_enter")
 	if tower:
-		print("[GATES] TOWER_START %d" % tower_cur)
+		_dbg("[GATES] TOWER_START %d" % tower_cur)
 	if challenge_mode != "":
-		print("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
-	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
+		_dbg("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
+	_dbg("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 	if extra_mode != "":
-		print("[GATES] EXTRA %s %s" % [extra_mode, str(gate["name"])])
+		_dbg("[GATES] EXTRA %s %s" % [extra_mode, str(gate["name"])])
 	if endless:
-		print("[GATES] ENDLESS %d" % endless_floor)
+		_dbg("[GATES] ENDLESS %d" % endless_floor)
 		if not endless_curse.is_empty():
 			if ui != null:
 				ui.toast("CURSE: %s - %s" % [str(endless_curse.get("name", "")), str(endless_curse.get("desc", ""))], Color(1.0, 0.6, 0.45))
 	if boss_rush:
-		print("[GATES] BOSS_RUSH")
+		_dbg("[GATES] BOSS_RUSH")
 	var gel: String = Combat.gate_element(selected_gate)
 	if gel != "none" and not tutorial_practice:
-		print("[GATES] GATE_ELEM %s weak=%s resist=%s" % [gel, Combat.weak_of(gel), Combat.resist_of(gel)])
+		_dbg("[GATES] GATE_ELEM %s weak=%s resist=%s" % [gel, Combat.weak_of(gel), Combat.resist_of(gel)])
 		if ui != null and not endless:
 			ui.toast("GATE ELEMENT %s  -  WEAK TO %s  -  RESISTS %s" % [Combat.element_name(gel), Combat.element_name(Combat.weak_of(gel)), Combat.element_name(Combat.resist_of(gel))], Combat.element_color(gel))
 	# 4.0 Part 2: the tutorial is its own practice dungeon from the hub, never inside Gate E
@@ -1649,7 +1649,7 @@ func add_xp(amount: int) -> int:
 		save["level"] = int(save["level"]) + 1
 		save["stat_points"] = int(save["stat_points"]) + 1
 		ups += 1
-		print("[GATES] LEVELUP %d" % int(save["level"]))
+		_dbg("[GATES] LEVELUP %d" % int(save["level"]))
 		set_event_value("level_up", int(save["level"]))
 	if ups > 0:
 		apply_player_stats(true)
@@ -1711,19 +1711,19 @@ func add_camera_look(dx: float, dy: float) -> void:
 	cam_pitch = clamp(cam_pitch + dy * 0.004, 0.02, 1.0)
 	if not look_marked and absf(dx) > 0.5:
 		look_marked = true
-		print("[GATES] CAM_LOOK")
+		_dbg("[GATES] CAM_LOOK")
 
 func add_hub_rot(dx: float) -> void:
 	hub_cam_yaw = wrapf(hub_cam_yaw + dx * 0.01, -PI, PI)
 	if not hub_rot_marked and absf(dx) > 0.5:
 		hub_rot_marked = true
-		print("[GATES] HUB_ROTATE")
+		_dbg("[GATES] HUB_ROTATE")
 
 func hub_tap_rotate() -> void:
 	hub_cam_yaw = wrapf(hub_cam_yaw + PI * 0.25, -PI, PI)
 	if not hub_rot_marked:
 		hub_rot_marked = true
-	print("[GATES] HUB_ROTATE")
+	_dbg("[GATES] HUB_ROTATE")
 
 func difficulty_index() -> int:
 	return int(clamp(int(save.get("difficulty", 0)), 0, DIFFICULTIES.size() - 1))
@@ -1802,7 +1802,7 @@ func cycle_ng_plus() -> void:
 			ui.toast("NEW GAME+ %d  -  %s" % [ng_plus(), ", ".join(ng_plus_mods())], Color(1.0, 0.86, 0.45))
 		else:
 			ui.toast("NEW GAME+ OFF", Color(0.72, 0.96, 1.0))
-	print("[GATES] NG_PLUS %d" % ng_plus())
+	_dbg("[GATES] NG_PLUS %d" % ng_plus())
 
 func _ch_key(kind: String) -> String:
 	if kind == "daily":
@@ -1949,7 +1949,7 @@ func _challenge_complete() -> String:
 		bump_event(kind + "_clear")
 		line += "\n+%d gold  +%d EXP" % [bg, bx]
 	SaveData.save_data(save)
-	print("[GATES] CHALLENGE_DONE %s score=%d best=%d first=%s" % [kind, score, int(cd.get(kind + "_best", 0)), str(first)])
+	_dbg("[GATES] CHALLENGE_DONE %s score=%d best=%d first=%s" % [kind, score, int(cd.get(kind + "_best", 0)), str(first)])
 	return line
 
 func _challenge_fail() -> void:
@@ -1974,7 +1974,7 @@ func _challenge_fail() -> void:
 		cd[kind + "_best"] = score
 	save["challenge"] = cd
 	SaveData.save_data(save)
-	print("[GATES] CHALLENGE_FAIL %s score=%d" % [kind, score])
+	_dbg("[GATES] CHALLENGE_FAIL %s score=%d" % [kind, score])
 
 func shadow_evo(rec: Dictionary) -> int:
 	return int(clamp(int(rec.get("evo", 0)), 0, 2))
@@ -2052,7 +2052,7 @@ func evolve_shadow_idx(idx: int) -> bool:
 		ui.refresh_panels()
 	if audio != null:
 		audio.play("levelup", 0.85, 0.85)
-	print("[GATES] SHADOW_EVO %d %d" % [idx, e + 1])
+	_dbg("[GATES] SHADOW_EVO %d %d" % [idx, e + 1])
 	return true
 
 func evolved_count() -> int:
@@ -2074,7 +2074,7 @@ func set_language(l: String) -> void:
 	if v == "ar":
 		bump_event("lang_ar")
 	SaveData.save_data(save)
-	print("[GATES] LANG %s" % v)
+	_dbg("[GATES] LANG %s" % v)
 	if ui != null:
 		ui.apply_language()
 
@@ -2086,7 +2086,7 @@ func cycle_difficulty() -> void:
 	if ui != null:
 		ui.refresh_menu()
 		ui.toast("DIFFICULTY: %s" % difficulty_name(), Color(1.0, 0.86, 0.45))
-	print("[GATES] DIFFICULTY %s" % difficulty_name())
+	_dbg("[GATES] DIFFICULTY %s" % difficulty_name())
 
 func toggle_endless() -> void:
 	save["endless"] = not bool(save.get("endless", false))
@@ -2098,7 +2098,7 @@ func toggle_endless() -> void:
 	if ui != null:
 		ui.refresh_menu()
 		ui.toast("ENDLESS MODE %s" % ("ON" if endless else "OFF"), Color(0.72, 0.96, 1.0))
-	print("[GATES] ENDLESS_MODE %s" % ("on" if endless else "off"))
+	_dbg("[GATES] ENDLESS_MODE %s" % ("on" if endless else "off"))
 
 func endless_scale() -> float:
 	if tower:
@@ -2158,7 +2158,7 @@ func _finish_tower() -> void:
 	tower = false
 	bump_event("tower_run")
 	SaveData.save_data(save)
-	print("[GATES] TOWER_END next=%d best=%d" % [int(save.get("tower_floor", 1)), int(save.get("tower_best", 0))])
+	_dbg("[GATES] TOWER_END next=%d best=%d" % [int(save.get("tower_floor", 1)), int(save.get("tower_best", 0))])
 
 func _tower_floor_clear() -> void:
 	if state != "gate" or player == null:
@@ -2193,20 +2193,21 @@ func _tower_floor_clear() -> void:
 			save["stat_points"] = int(save["stat_points"]) + 1
 			milestone_line += "  +1 STAT"
 		bump_event("tower_milestone")
-		print("[GATES] TOWER_MILESTONE %d" % stage_m)
+		_dbg("[GATES] TOWER_MILESTONE %d" % stage_m)
 	var lvls: int = add_xp(xp_gain)
 	if audio != null:
 		audio.play("clear", 1.0 + float(floor_n) * 0.01, 0.8)
 	if ui != null:
 		ui.banner("TOWER FLOOR %d CLEARED%s" % [floor_n, milestone_line], Color(1.0, 0.86, 0.45), 2.0)
-	print("[GATES] TOWER_FLOOR %d lvls=%d" % [floor_n, lvls])
+	_dbg("[GATES] TOWER_FLOOR %d lvls=%d" % [floor_n, lvls])
 	if floor_n >= TOWER_MAX:
 		save["tower_floor"] = TOWER_MAX
 		save["tower_cleared"] = true
 		SaveData.save_data(save)
+		SaveData.write_backup(save)
 		if ui != null:
 			ui.banner("TOWER CONQUERED", Color(1.0, 0.86, 0.45), 3.0)
-		print("[GATES] TOWER_CONQUERED")
+		_dbg("[GATES] TOWER_CONQUERED")
 		_to_hub_common()
 		return
 	for e in enemies:
@@ -2231,7 +2232,8 @@ func _tower_floor_clear() -> void:
 	if player != null and player.alive:
 		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.15)
 	SaveData.save_data(save)
-	print("[GATES] TOWER_NEXT %d" % tower_cur)
+	SaveData.write_backup(save)
+	_dbg("[GATES] TOWER_NEXT %d" % tower_cur)
 
 
 func _endless_waves(floor_n: int) -> Array:
@@ -2318,7 +2320,7 @@ func skip_tutorial() -> void:
 			ui.hide_tutorial_card()
 		if ui != null and ui.has_method("set_tutorial"):
 			ui.set_tutorial("")
-		print("[GATES] TUTORIAL_SKIPPED")
+		_dbg("[GATES] TUTORIAL_SKIPPED")
 		_end_practice()
 		return
 	if tutorial_active and tutorial_mode == "hub":
@@ -2334,7 +2336,7 @@ func skip_tutorial() -> void:
 			ui.hide_tour_card()
 		if ui != null:
 			ui.toast("TOUR SKIPPED - HAPPY HUNTING", Color(1.0, 0.86, 0.45))
-		print("[GATES] TOUR_SKIPPED")
+		_dbg("[GATES] TOUR_SKIPPED")
 
 func _end_practice() -> void:
 	tutorial_practice = false
@@ -2357,7 +2359,7 @@ func _end_practice() -> void:
 		if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
 			tutorial_hub_step = 1
 		_start_hub_tour()
-	print("[GATES] PRACTICE_DONE")
+	_dbg("[GATES] PRACTICE_DONE")
 
 func _migrate_p41() -> void:
 	if typeof(save.get("tut2")) != TYPE_DICTIONARY:
@@ -2403,7 +2405,7 @@ func _start_combat_tutorial() -> void:
 	qte_cd = 0.0
 	_tut_spawn_demo()
 	_tut_set_step(0)
-	print("[GATES] TUTORIAL_START")
+	_dbg("[GATES] TUTORIAL_START")
 
 func _tut_spawn_demo() -> void:
 	_tut_free_demo()
@@ -2523,7 +2525,7 @@ func _tut_set_step(step: int) -> void:
 	if audio != null:
 		audio.play("quest", 1.35, 0.5)
 	_tut_speak("%s. %s" % [str(d["title"]), str(d["text"])])
-	print("[GATES] TUTORIAL %d %s" % [step, id])
+	_dbg("[GATES] TUTORIAL %d %s" % [step, id])
 
 func _tut_event(ev: String) -> void:
 	if not tutorial_active or tutorial_mode != "combat":
@@ -2534,7 +2536,7 @@ func _tut_event(ev: String) -> void:
 	if ev == id:
 		tutorial_ev += 1
 		if tutorial_practice:
-			print("[GATES] TUT_EVENT %s" % ev)
+			_dbg("[GATES] TUT_EVENT %s" % ev)
 
 func _tut_advance() -> void:
 	if tutorial_step >= TUT_COMBAT.size() - 1:
@@ -2560,7 +2562,7 @@ func _tut_combat_finish() -> void:
 		ui.toast("PRACTICE COMPLETE - THE GATE IS YOURS", Color(1.0, 0.86, 0.45))
 	if audio != null:
 		audio.play("clear", 1.0, 0.7)
-	print("[GATES] TUTORIAL_DONE")
+	_dbg("[GATES] TUTORIAL_DONE")
 	if tutorial_practice:
 		_end_practice()
 	else:
@@ -2589,7 +2591,7 @@ func _show_hub_tour_step() -> void:
 	if ui != null and ui.has_method("set_tour_card"):
 		ui.set_tour_card(str(d["text"]), str(d["btn"]), tutorial_hub_step + 1, TUT_HUB.size())
 	_tut_speak(str(d["text"]))
-	print("[GATES] TOUR %d %s" % [tutorial_hub_step, str(d["panel"])])
+	_dbg("[GATES] TOUR %d %s" % [tutorial_hub_step, str(d["panel"])])
 
 func tut_hub_open(panel_name: String) -> void:
 	if not tutorial_active or tutorial_mode != "hub":
@@ -2622,7 +2624,7 @@ func _finish_hub_tour() -> void:
 		ui.toast("HUB TOUR COMPLETE - HAPPY HUNTING", Color(1.0, 0.86, 0.45))
 	if audio != null:
 		audio.play("clear", 1.0, 0.7)
-	print("[GATES] TOUR_DONE")
+	_dbg("[GATES] TOUR_DONE")
 
 func tutorial_highlight() -> String:
 	if not tutorial_active:
@@ -2637,7 +2639,7 @@ func _show_tutorial() -> void:
 	if ui != null and ui.has_method("set_tutorial"):
 		ui.set_tutorial(tutorial_text(tutorial_step))
 	bump_event("tutorial_step")
-	print("[GATES] TUTORIAL %d" % tutorial_step)
+	_dbg("[GATES] TUTORIAL %d" % tutorial_step)
 
 func _tutorial_update(delta: float) -> void:
 	if not tutorial_active:
@@ -2935,7 +2937,7 @@ func cycle_weapon_slot(slot_i: int) -> void:
 		apply_player_weapon_visual()
 	if ui != null:
 		ui.refresh_panels()
-	print("[GATES] LOADOUT %s %s" % [str(lo[0]), str(lo[1])])
+	_dbg("[GATES] LOADOUT %s %s" % [str(lo[0]), str(lo[1])])
 
 func swap_weapon() -> bool:
 	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive or ult_seq_active:
@@ -2962,7 +2964,7 @@ func swap_weapon() -> bool:
 		if audio != null:
 			audio.play("dash", 1.2, 0.5)
 	_tut_event("swap")
-	print("[GATES] SWAP %s" % newcls)
+	_dbg("[GATES] SWAP %s" % newcls)
 	return true
 
 func _weapon_skill(wcls: String) -> void:
@@ -3040,7 +3042,7 @@ func _weapon_skill(wcls: String) -> void:
 	if audio != null:
 		audio.play("slam" if wcls == "scythe" else "crit", 1.1, 0.7)
 	bump_event("weapon_skill")
-	print("[GATES] WEAPON_SKILL %s" % wcls)
+	_dbg("[GATES] WEAPON_SKILL %s" % wcls)
 
 func cur_skill_rune(sid: String) -> Dictionary:
 	var arr: Array = Combat.runes_for(sid)
@@ -3101,7 +3103,7 @@ func ascend_rune(id: String) -> bool:
 		ui.banner("RUNE ASCENDED - %s" % str(SKILL_INFO[id]["name"]).to_upper(), Combat.rune_rarity_color(r + 1), 1.6)
 		ui.refresh_menu()
 		ui.refresh_panels()
-	print("[GATES] RUNE_ASCEND %s %s" % [id, str(Combat.RUNE_RAR_NAMES[r + 1])])
+	_dbg("[GATES] RUNE_ASCEND %s %s" % [id, str(Combat.RUNE_RAR_NAMES[r + 1])])
 	return true
 
 func skill_element(id: String) -> String:
@@ -3127,7 +3129,7 @@ func cycle_skill_rune(id: String) -> void:
 	var r: Dictionary = arr[i]
 	if ui != null:
 		ui.toast("RUNE: %s" % str(r["name"]), Combat.element_color(str(r["el"])))
-	print("[GATES] RUNE %s %s" % [id, str(r["name"])])
+	_dbg("[GATES] RUNE %s %s" % [id, str(r["name"])])
 
 func dmg_element_for(source: String) -> String:
 	if source == "skill":
@@ -3302,7 +3304,7 @@ func _apply_gear(item: Dictionary) -> void:
 			bump_event("set_bonus")
 		if ui != null:
 			ui.toast("%s equipped: %s" % [slot.to_upper(), str(item["name"])], rarity_color(int(item["rarity"])))
-		print("[GATES] LOOT %s %s" % [slot, str(item["name"])])
+		_dbg("[GATES] LOOT %s %s" % [slot, str(item["name"])])
 	else:
 		_inv_add(item)
 		if ui != null:
@@ -3332,7 +3334,7 @@ func equip_inventory(i: int) -> bool:
 	if ui != null:
 		ui.toast("Equipped %s" % str(item["name"]), rarity_color(int(item["rarity"])))
 		ui.refresh_menu()
-	print("[GATES] EQUIP %s %s" % [slot, str(item["name"])])
+	_dbg("[GATES] EQUIP %s %s" % [slot, str(item["name"])])
 	return true
 
 func item_name(it: Dictionary) -> String:
@@ -3380,7 +3382,7 @@ func forge_item(it: Dictionary) -> bool:
 		ui.refresh_panels()
 	if audio != null:
 		audio.play("levelup", 0.95, 0.7)
-	print("[GATES] FORGE %s +%d" % [str(it.get("name", "?")), int(it["plus"])])
+	_dbg("[GATES] FORGE %s +%d" % [str(it.get("name", "?")), int(it["plus"])])
 	return true
 
 func sell_inventory(i: int) -> int:
@@ -3396,7 +3398,7 @@ func sell_inventory(i: int) -> int:
 	SaveData.save_data(save)
 	if ui != null:
 		ui.toast("Sold %s (+%d gold)" % [str(item["name"]), sold], Color(0.8, 0.85, 0.9))
-	print("[GATES] SELL %s +%d" % [str(item["name"]), sold])
+	_dbg("[GATES] SELL %s +%d" % [str(item["name"]), sold])
 	return sold
 
 func sell_commons() -> int:
@@ -3421,7 +3423,7 @@ func sell_commons() -> int:
 	SaveData.save_data(save)
 	if ui != null:
 		ui.toast("Sold %d common items (+%d gold)" % [n, total], Color(0.8, 0.85, 0.9))
-	print("[GATES] SELL_COMMONS %d %d" % [n, total])
+	_dbg("[GATES] SELL_COMMONS %d %d" % [n, total])
 	return total
 
 func _spawn_pickup(kind: String, value: int, gear_item: Dictionary, pos: Vector3) -> void:
@@ -3600,28 +3602,28 @@ func _spawn_wave() -> void:
 		if test_mode and wave_idx == 1 and i == count - 1:
 			is_elite = true
 		if kind == "assassin":
-			print("[GATES] ASSASSIN")
+			_dbg("[GATES] ASSASSIN")
 		if kind == "wraith":
-			print("[GATES] WRAITH")
+			_dbg("[GATES] WRAITH")
 		if kind == "knight":
-			print("[GATES] KNIGHT")
+			_dbg("[GATES] KNIGHT")
 		if kind == "specter":
-			print("[GATES] SPECTER")
+			_dbg("[GATES] SPECTER")
 		if kind == "seer":
-			print("[GATES] SEER")
+			_dbg("[GATES] SEER")
 		if kind == "summoner":
-			print("[GATES] SUMMONER")
+			_dbg("[GATES] SUMMONER")
 		if kind == "serpent":
-			print("[GATES] SERPENT")
+			_dbg("[GATES] SERPENT")
 		if kind == "wyvern":
-			print("[GATES] WYVERN")
+			_dbg("[GATES] WYVERN")
 		if kind == "reaper":
-			print("[GATES] REAPER")
+			_dbg("[GATES] REAPER")
 		if is_elite:
-			print("[GATES] ELITE")
+			_dbg("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
 	ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
-	print("[GATES] WAVE %d" % (wave_idx + 1))
+	_dbg("[GATES] WAVE %d" % (wave_idx + 1))
 
 func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false) -> Node3D:
 	if is_boss:
@@ -3649,10 +3651,10 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false
 			Fx.ring_pulse(world, pos, Color(1.0, 0.62, 0.35), 5.5, 0.55)
 		if audio != null:
 			audio.play("boss", 1.0, 0.9)
-		print("[GATES] BOSS_INTRO")
-		print("[GATES] BOSS")
+		_dbg("[GATES] BOSS_INTRO")
+		_dbg("[GATES] BOSS")
 		var bel: String = Combat.gate_element(selected_gate)
-		print("[GATES] BOSS_ELEM %s weak=%s resist=%s" % [bel, Combat.element_name(Combat.weak_of(bel)), Combat.element_name(Combat.resist_of(bel))])
+		_dbg("[GATES] BOSS_ELEM %s weak=%s resist=%s" % [bel, Combat.element_name(Combat.weak_of(bel)), Combat.element_name(Combat.resist_of(bel))])
 	return e
 
 func get_enemy_target(e) -> Node3D:
@@ -3790,7 +3792,7 @@ func _add_ult(amount: float) -> void:
 	ult_charge = min(ULT_MAX, ult_charge + amount * (1.0 + set_bonus_val("ult_gain")))
 	if ult_charge >= ULT_MAX and not ult_ready_marked:
 		ult_ready_marked = true
-		print("[GATES] ULT_READY")
+		_dbg("[GATES] ULT_READY")
 
 func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 	if e == null or not is_instance_valid(e) or not e.model.has("height"):
@@ -3822,7 +3824,7 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 		_quest_max("combo_best", combo_hits)
 		for th in [5, 10, 25, 50, 100]:
 			if combo_hits == int(th):
-				print("[GATES] COMBO %d" % int(th))
+				_dbg("[GATES] COMBO %d" % int(th))
 				if audio != null:
 					audio.play("combo", 1.0 + float(th) * 0.004, 0.8)
 				if int(th) >= 25 and ui != null:
@@ -3845,7 +3847,7 @@ func on_enemy_died(e, source: String) -> void:
 				audio.play("kill", 1.0, 0.6)
 			if not temp_ready_marked:
 				temp_ready_marked = true
-				print("[GATES] TEMP_READY")
+				_dbg("[GATES] TEMP_READY")
 		return
 	if not e.boss:
 		hitstop(0.05)
@@ -3863,14 +3865,14 @@ func on_enemy_died(e, source: String) -> void:
 	if not e.boss:
 		if not kill_marked:
 			kill_marked = true
-			print("[GATES] KILL")
+			_dbg("[GATES] KILL")
 		var pos: Vector3 = e.global_position
 		if bool(e.get("is_elite")):
 			bump_event("elite_kill")
 			_spawn_pickup("gold", 18 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
 			_spawn_pickup("xp", 20 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
 			Fx.burst(world, pos + Vector3(0, 1.2, 0), Color(1.0, 0.82, 0.32, 1.0), 20, 2.2, 6.0, 2.6, 0.6, -3.0)
-			print("[GATES] ELITE_KILL")
+			_dbg("[GATES] ELITE_KILL")
 		_spawn_pickup("xp", 10 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
 		if rng.randf() < 0.85:
 			_spawn_pickup("gold", 4 + selected_gate * 3 + rng.randi_range(0, 4), {}, pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
@@ -3920,7 +3922,7 @@ func on_enemy_died(e, source: String) -> void:
 			temp_queue.pop_front()
 		if not temp_ready_marked:
 			temp_ready_marked = true
-			print("[GATES] TEMP_READY")
+			_dbg("[GATES] TEMP_READY")
 	else:
 		save["bosses"] = int(save["bosses"]) + 1
 		bump_event("boss_kill")
@@ -3949,8 +3951,8 @@ func on_enemy_died(e, source: String) -> void:
 		hitstop(0.1)
 		if audio != null:
 			audio.play("arise", 0.85, 0.8)
-		print("[GATES] BOSS_DOWN")
-		print("[GATES] ARISE_SHOWN")
+		_dbg("[GATES] BOSS_DOWN")
+		_dbg("[GATES] ARISE_SHOWN")
 
 # ---------------- 4.0: perfect dash, shadow step, break gauge ----------------
 
@@ -3989,7 +3991,7 @@ func check_perfect_dash(p) -> void:
 		ui.toast("PERFECT DASH - TAP SHADOW STEP", Color(0.82, 0.97, 1.0))
 	bump_event("perfect_dash")
 	_tut_event("perfect_dash")
-	print("[GATES] PERFECT_DASH")
+	_dbg("[GATES] PERFECT_DASH")
 
 func on_shadow_step_tapped() -> void:
 	if shadow_step_t <= 0.0 or player == null or not player.alive or state != "gate":
@@ -4030,7 +4032,7 @@ func on_shadow_step_tapped() -> void:
 	open_counter(e, 1.4, "shadow_step")
 	_tut_event("shadow_step")
 	bump_event("shadow_step")
-	print("[GATES] SHADOW_STEP")
+	_dbg("[GATES] SHADOW_STEP")
 
 func on_enemy_break(e) -> void:
 	if e == null or not is_instance_valid(e):
@@ -4045,7 +4047,7 @@ func on_enemy_break(e) -> void:
 	if audio != null:
 		audio.play("break", 1.2, 0.8)
 	_tut_event("break")
-	print("[GATES] BREAK")
+	_dbg("[GATES] BREAK")
 
 # ---------------- Counter QTE ----------------
 
@@ -4064,7 +4066,7 @@ func open_counter(e, dur: float, kind: String) -> void:
 	qte_target = e
 	qte_kind = kind
 	qte_cd = 5.5
-	print("[GATES] QTE_SHOW %s" % kind)
+	_dbg("[GATES] QTE_SHOW %s" % kind)
 
 func cancel_qte() -> void:
 	qte_active = false
@@ -4144,7 +4146,7 @@ func on_qte_tapped() -> void:
 	if audio != null:
 		audio.play("crit", 0.95, 0.95)
 		audio.play("ruler", 1.2, 0.7)
-	print("[GATES] QTE_HIT %s" % qk)
+	_dbg("[GATES] QTE_HIT %s" % qk)
 
 # ---------------- Player events ----------------
 
@@ -4193,7 +4195,7 @@ func on_player_attack(p) -> void:
 	_tut_event("attack")
 	if not attack_marked:
 		attack_marked = true
-		print("[GATES] ATTACK")
+		_dbg("[GATES] ATTACK")
 	var power: float = float(derived_stats()["power"])
 	var mult: float = 1.0
 	if p.combo == 1:
@@ -4288,13 +4290,13 @@ func on_player_dodge(p) -> void:
 	Fx.dust_puff(world, p.global_position, 8)
 	if audio != null:
 		audio.play("dodge", 1.0, 0.7)
-	print("[GATES] DODGE")
+	_dbg("[GATES] DODGE")
 	check_perfect_dash(p)
 
 func on_player_hit(p, dmg: float) -> void:
 	if challenge_mode == "nohit" and not nohit_broken and not gate_cleared:
 		nohit_broken = true
-		print("[GATES] NOHIT_BROKEN")
+		_dbg("[GATES] NOHIT_BROKEN")
 		if ui != null:
 			ui.toast("NO-HIT FAILED", Color(1.0, 0.5, 0.4))
 	if not test_mode and bool(settings().get("haptics", true)):
@@ -4307,7 +4309,7 @@ func on_player_hit(p, dmg: float) -> void:
 	punch_fov(1.2)
 	if audio != null:
 		audio.play("hurt", 1.0, 0.85)
-	print("[GATES] PLAYER_HIT %d" % int(round(dmg)))
+	_dbg("[GATES] PLAYER_HIT %d" % int(round(dmg)))
 
 func on_player_dead() -> void:
 	if not test_mode and bool(settings().get("haptics", true)):
@@ -4323,7 +4325,7 @@ func on_player_dead() -> void:
 	_extra_fail()
 	if audio != null:
 		audio.play("defeat", 1.0, 0.9)
-	print("[GATES] DEFEAT")
+	_dbg("[GATES] DEFEAT")
 	if ui != null:
 		ui.show_defeat()
 
@@ -4372,7 +4374,7 @@ func _check_skill_unlocks(announce: bool = true) -> int:
 					ui.toast("SKILL UNLOCKED: %s" % str(SKILL_INFO[id]["name"]), Color(0.72, 0.95, 1.0))
 				if audio != null:
 					audio.play("levelup", 1.2, 0.75)
-			print("[GATES] SKILL_UNLOCKED %s" % id)
+			_dbg("[GATES] SKILL_UNLOCKED %s" % id)
 	if found > 0:
 		SaveData.save_data(save)
 	_check_hunters(announce)
@@ -4428,7 +4430,7 @@ func upgrade_skill(id: String) -> bool:
 		ui.refresh_menu()
 	if audio != null:
 		audio.play("rune" if lv + 1 >= SKILL_LV_MAX else "levelup", 1.15, 0.7)
-	print("[GATES] SKILLUP %s %d" % [id, lv + 1])
+	_dbg("[GATES] SKILLUP %s %d" % [id, lv + 1])
 	return true
 
 func use_ultimate() -> bool:
@@ -4514,7 +4516,7 @@ func use_ultimate() -> bool:
 	ult_seq_step = 1
 	bump_event("ult_use")
 	_tut_event("ult")
-	print("[GATES] ULT_SEQ %d" % ult_seq_points.size())
+	_dbg("[GATES] ULT_SEQ %d" % ult_seq_points.size())
 	return true
 
 func _ult_blink(idx: int) -> void:
@@ -4566,7 +4568,7 @@ func _ult_blink(idx: int) -> void:
 	cam_shake = max(cam_shake, 0.22 + 0.05 * float(idx))
 	if tgt != null and is_instance_valid(tgt) and tgt.alive:
 		damage_enemy(tgt, slash_dmg, false, player.global_position, "ult", false)
-	print("[GATES] ULT_SLASH %d x%.2f dmg=%d" % [idx + 1, ramp, int(round(slash_dmg))])
+	_dbg("[GATES] ULT_SLASH %d x%.2f dmg=%d" % [idx + 1, ramp, int(round(slash_dmg))])
 
 func _ult_seq_tick(delta: float) -> void:
 	if player == null or not is_instance_valid(player) or not player.alive or state != "gate":
@@ -4602,7 +4604,7 @@ func _ult_seq_tick(delta: float) -> void:
 			Fx.ring_pulse(world, ult_seq_center, Color(0.62, 0.3, 1.0), 5.2, 0.5)
 			if audio != null:
 				audio.play("ruler", 0.7, 0.8)
-			print("[GATES] ULT_FINISHER")
+			_dbg("[GATES] ULT_FINISHER")
 		return
 	if ult_phase == 1:
 		ult_fin_timer += delta
@@ -4658,7 +4660,7 @@ func _ult_finisher_hit() -> void:
 	for s in shadows:
 		if is_instance_valid(s) and s.alive and not s.rising:
 			s.issue_command(get_shadow_target(s), 6.0, 1.5)
-	print("[GATES] ULT %d" % hit_n)
+	_dbg("[GATES] ULT %d" % hit_n)
 
 func _end_ult_seq() -> void:
 	ult_seq_active = false
@@ -4676,7 +4678,7 @@ func use_skill(id: String) -> void:
 			ui.toast("LOCKED - %s" % skill_unlock_text(id), Color(1.0, 0.72, 0.45))
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
-		print("[GATES] SKILL_LOCKED %s" % id)
+		_dbg("[GATES] SKILL_LOCKED %s" % id)
 		return
 	if ult_seq_active or pending_skill_id != "":
 		return
@@ -4719,7 +4721,7 @@ func use_skill(id: String) -> void:
 	Fx.aura_ring(world, player.global_position, cast_col, 1.7, cdur + 0.16)
 	if audio != null:
 		audio.play("dash", 1.3, 0.3)
-	print("[GATES] SKILL_CAST %s" % id)
+	_dbg("[GATES] SKILL_CAST %s" % id)
 
 func _apply_skill(id: String) -> void:
 	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive:
@@ -4775,7 +4777,7 @@ func _apply_skill(id: String) -> void:
 				if d < rad and d > 0.5:
 					e.knock += to.normalized() * 16.0
 					damage_enemy(e, (18.0 + ip * 1.5 + float(lv - 1) * 7.0 + (6.0 if maxed else 0.0)) * power, false, player.global_position, "skill", true)
-		print("[GATES] SKILL ruler")
+		_dbg("[GATES] SKILL ruler")
 	elif id == "stealth":
 		var sdur: float = 4.0 + 0.8 * float(lv - 1) + (1.6 if maxed else 0.0)
 		player.start_stealth(sdur)
@@ -4786,7 +4788,7 @@ func _apply_skill(id: String) -> void:
 			Fx.afterimage(world, player.global_position, player.rotation.y, Color(1.0, 0.86, 0.45), 0.55)
 		if audio != null:
 			audio.play("stealth", 1.0, 0.8)
-		print("[GATES] SKILL stealth")
+		_dbg("[GATES] SKILL stealth")
 	elif id == "dash":
 		var dir: Vector3 = player.facing()
 		var from: Vector3 = player.global_position
@@ -4820,7 +4822,7 @@ func _apply_skill(id: String) -> void:
 		Fx.wind_lines(world, from, dir, Color(0.55, 0.95, 1.0), 0.28, 6)
 		Fx.dust_puff(world, from, 8)
 		punch_fov(0.9)
-		print("[GATES] SKILL dash")
+		_dbg("[GATES] SKILL dash")
 	elif id == "bloodlust":
 		player.bloodlust_t = 6.0 + 1.0 * float(lv - 1) + (2.0 if maxed else 0.0)
 		for e in enemies:
@@ -4835,7 +4837,7 @@ func _apply_skill(id: String) -> void:
 		punch_fov(1.4)
 		if audio != null:
 			audio.play("bloodlust", 1.0, 0.85)
-		print("[GATES] SKILL bloodlust")
+		_dbg("[GATES] SKILL bloodlust")
 	elif id == "rush":
 		var base_dir: Vector3 = player.facing()
 		var cnt: int = mini(6 + (lv - 1) + (3 if rfx0 == "multi" else 0) + (2 if maxed else 0), 15)
@@ -4847,7 +4849,7 @@ func _apply_skill(id: String) -> void:
 		Fx.star_flash(world, player.global_position + base_dir * 0.8 + Vector3(0.0, 1.1, 0.0), Color(0.7, 0.95, 1.0), 0.6, 0.2)
 		if audio != null:
 			audio.play("rush", 1.0, 0.8)
-		print("[GATES] SKILL rush")
+		_dbg("[GATES] SKILL rush")
 	elif id == "domain":
 		if domain_node != null and is_instance_valid(domain_node):
 			domain_node.queue_free()
@@ -4864,7 +4866,7 @@ func _apply_skill(id: String) -> void:
 			Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), domain_radius * 1.08, 0.6)
 		if audio != null:
 			audio.play("domain", 1.0, 0.85)
-		print("[GATES] SKILL domain")
+		_dbg("[GATES] SKILL domain")
 	elif id == "command":
 		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1) + (2.0 if maxed else 0.0)
 		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1) + (0.15 if maxed else 0.0)
@@ -4890,8 +4892,8 @@ func _apply_skill(id: String) -> void:
 				if e.global_position.distance_to(player.global_position) < 5.6:
 					e.apply_slow(0.8)
 					damage_enemy(e, (10.0 + ip * 0.8 + float(lv - 1) * 4.0) * power, false, player.global_position, "skill", true)
-		print("[GATES] COMMAND %d" % commanded)
-		print("[GATES] SKILL command")
+		_dbg("[GATES] COMMAND %d" % commanded)
+		_dbg("[GATES] SKILL command")
 	elif id == "frost":
 		# 3.9: Frost Nova - ice ring that damages and chills everything nearby
 		var frad: float = 4.6 + 0.5 * float(lv - 1) + (1.2 if maxed else 0.0)
@@ -4914,7 +4916,7 @@ func _apply_skill(id: String) -> void:
 					damage_enemy(e, (24.0 + ip * 1.2 + float(lv - 1) * 6.0) * power, false, player.global_position, "skill", true)
 		if audio != null:
 			audio.play("skill", 1.15, 0.85)
-		print("[GATES] SKILL frost")
+		_dbg("[GATES] SKILL frost")
 	cur_skill_id = ""
 	bump_event("skill_" + id)
 
@@ -5001,7 +5003,7 @@ func _extract_shadow_at(pos: Vector3) -> void:
 		ui.banner("ARISE - %s" % str(last_boss_name).to_upper(), Combat.SHADOW_QUAL_COLORS[qi], 1.6)
 		ui.toast("SHADOW QUALITY: %s" % str(Combat.SHADOW_QUAL_NAMES[qi]).to_upper(), Combat.SHADOW_QUAL_COLORS[qi])
 	save["shades"] = int(save.get("shades", 0)) + 4 + selected_gate
-	print("[GATES] ARISE_QUALITY %s" % str(Combat.SHADOW_QUAL_NAMES[qi]))
+	_dbg("[GATES] ARISE_QUALITY %s" % str(Combat.SHADOW_QUAL_NAMES[qi]))
 	arr.append(rec)
 	_normalize_shadows()
 	SaveData.save_data(save)
@@ -5024,11 +5026,11 @@ func _extract_shadow_at(pos: Vector3) -> void:
 		Fx.smoke_rise(world, pos, 26)
 
 func on_shadow_ready(s) -> void:
-	print("[GATES] SHADOW_READY")
+	_dbg("[GATES] SHADOW_READY")
 
 func on_shadow_died(s) -> void:
 	Fx.smoke_rise(world, s.global_position, 12)
-	print("[GATES] SHADOW_DOWN")
+	_dbg("[GATES] SHADOW_DOWN")
 
 func shadow_hit(s, e, atk_v: float, crit: bool = false) -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
@@ -5052,7 +5054,7 @@ func shadow_leap_fx(s) -> void:
 	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 	Fx.smoke_rise(world, s.global_position, 6)
 	Fx.ring_pulse(world, s.global_position, acc, 1.7, 0.28)
-	print("[GATES] SHADOW_LEAP")
+	_dbg("[GATES] SHADOW_LEAP")
 
 func shadow_leap_land(s, target) -> void:
 	if s == null or not is_instance_valid(s):
@@ -5095,10 +5097,10 @@ func shadow_cast(s, target, dmg_v: float, cls: String) -> void:
 				if is_instance_valid(o) and o.alive:
 					if o.global_position.distance_to(target.global_position) <= 2.8:
 						damage_enemy(o, dmg_v * mult * 0.9, false, s.global_position, "shadow", true, "dark")
-		print("[GATES] SHADOW_CAST mage")
+		_dbg("[GATES] SHADOW_CAST mage")
 	else:
 		spawn_player_projectile(from, dir * 27.0, dmg_v * mult, dir, "wind")
-		print("[GATES] SHADOW_CAST ranger")
+		_dbg("[GATES] SHADOW_CAST ranger")
 
 func upgrade_shadow_idx(idx: int) -> bool:
 	var arr: Array = save["shadows"]
@@ -5128,14 +5130,14 @@ func upgrade_shadow_idx(idx: int) -> bool:
 				ui.toast("%s: %s" % [str(rec.get("name", "Shadow")), sk], Color(1.0, 0.86, 0.45))
 		if audio != null:
 			audio.play("milestone", 1.0, 0.8)
-		print("[GATES] SHADOW_PROMO %d %s" % [idx, str(Combat.SHADOW_PROMOS[new_promo])])
+		_dbg("[GATES] SHADOW_PROMO %d %s" % [idx, str(Combat.SHADOW_PROMOS[new_promo])])
 	SaveData.save_data(save)
 	if ui != null:
 		ui.toast("%s upgraded to tier %d" % [str(rec.get("name", "Shadow")), int(rec["tier"])], Color(0.65, 0.95, 1.0))
 		ui.refresh_menu()
 	if audio != null:
 		audio.play("levelup", 1.1, 0.7)
-	print("[GATES] SHADOWUP %d %d" % [idx, int(rec["tier"])])
+	_dbg("[GATES] SHADOWUP %d %d" % [idx, int(rec["tier"])])
 	return true
 
 func upgrade_shadow() -> bool:
@@ -5164,7 +5166,7 @@ func toggle_shadow_active(idx: int) -> bool:
 		rec["active"] = 0
 		bump_event("shadow_toggle")
 		SaveData.save_data(save)
-		print("[GATES] SHADOW_REST %d" % idx)
+		_dbg("[GATES] SHADOW_REST %d" % idx)
 		return true
 	var act: int = 0
 	for r in arr:
@@ -5179,7 +5181,7 @@ func toggle_shadow_active(idx: int) -> bool:
 	rec["active"] = 1
 	bump_event("shadow_toggle")
 	SaveData.save_data(save)
-	print("[GATES] SHADOW_ACTIVE %d" % idx)
+	_dbg("[GATES] SHADOW_ACTIVE %d" % idx)
 	return true
 
 func shadow_train_lv() -> int:
@@ -5225,7 +5227,7 @@ func upgrade_shadow_train() -> bool:
 		ui.refresh_menu()
 	if audio != null:
 		audio.play("levelup", 1.25, 0.7)
-	print("[GATES] SHADOW_TRAIN lv%d" % (lv + 1))
+	_dbg("[GATES] SHADOW_TRAIN lv%d" % (lv + 1))
 	return true
 
 func upgrade_squad() -> bool:
@@ -5251,7 +5253,7 @@ func upgrade_squad() -> bool:
 		ui.refresh_menu()
 	if audio != null:
 		audio.play("levelup", 1.2, 0.7)
-	print("[GATES] SQUAD lv%d" % (lv + 1))
+	_dbg("[GATES] SQUAD lv%d" % (lv + 1))
 	return true
 
 func on_boss_phase(e, phase_n: int) -> void:
@@ -5268,7 +5270,7 @@ func on_boss_phase(e, phase_n: int) -> void:
 			ui.banner("FINAL STAND", Color(1.0, 0.42, 0.3), 1.8)
 		if audio != null:
 			audio.play("boss", 1.05, 0.9)
-		print("[GATES] BOSS_PHASE3")
+		_dbg("[GATES] BOSS_PHASE3")
 
 func on_boss_enrage(e) -> void:
 	if e == null or not is_instance_valid(e):
@@ -5283,7 +5285,7 @@ func on_boss_enrage(e) -> void:
 		ui.banner("BOSS ENRAGED", Color(1.0, 0.45, 0.35), 1.6)
 	if audio != null:
 		audio.play("boss", 1.15, 0.85)
-	print("[GATES] BOSS_PHASE2")
+	_dbg("[GATES] BOSS_PHASE2")
 
 # ---------------- Projectiles ----------------
 
@@ -5359,13 +5361,13 @@ func on_arise_tapped() -> void:
 	if not test_mode:
 		slow_motion(0.5, 1.4)
 	_start_arise_cine(arise_pos)
-	print("[GATES] ARISE_CINE")
+	_dbg("[GATES] ARISE_CINE")
 	cam_shake = max(cam_shake, 0.7)
 	_extract_shadow_at(arise_pos)
 	bump_event("arise")
 	if audio != null:
 		audio.play("rise", 0.9, 0.85)
-	print("[GATES] ARISE_DONE")
+	_dbg("[GATES] ARISE_DONE")
 	await get_tree().create_timer(2.6).timeout
 	if state == "gate" and not result_pending and not gate_cleared and player != null and player.alive:
 		_complete_gate(true)
@@ -5474,7 +5476,7 @@ func on_temp_arise_tapped() -> void:
 	if audio != null:
 		audio.play("rise", 1.25, 0.7)
 	bump_event("temp_arise")
-	print("[GATES] TEMP_ARISE")
+	_dbg("[GATES] TEMP_ARISE")
 
 func _finish_endless() -> void:
 	if not endless:
@@ -5485,6 +5487,7 @@ func _finish_endless() -> void:
 		save["endless_best"] = endless_floor
 	endless = false
 	SaveData.save_data(save)
+	SaveData.write_backup(save)
 
 func _endless_floor_clear(with_shadow: bool) -> void:
 	if state != "gate" or player == null:
@@ -5507,7 +5510,7 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 		audio.play("clear", 1.0 + float(floor_n) * 0.03, 0.8)
 	if ui != null:
 		ui.banner("FLOOR %d CLEARED  +%d GOLD" % [floor_n, gold_gain], Color(1.0, 0.86, 0.45), 2.0)
-	print("[GATES] ENDLESS_FLOOR %d lvls=%d" % [floor_n, lvls])
+	_dbg("[GATES] ENDLESS_FLOOR %d lvls=%d" % [floor_n, lvls])
 	for e in enemies:
 		if is_instance_valid(e):
 			e.queue_free()
@@ -5532,7 +5535,8 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 		var heal_frac: float = 0.05 if endless_curse_id() == "leech" else 0.12
 		player.hp = min(player.max_hp, player.hp + player.max_hp * heal_frac)
 	SaveData.save_data(save)
-	print("[GATES] ENDLESS %d" % endless_floor)
+	SaveData.write_backup(save)
+	_dbg("[GATES] ENDLESS %d" % endless_floor)
 
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
@@ -5573,7 +5577,7 @@ func _complete_gate(with_shadow: bool) -> void:
 		first_xp = int(round(float(xp_gain) * 0.5))
 		gold_gain += first_gold
 		xp_gain += first_xp
-		print("[GATES] FIRST_CLEAR %d" % selected_gate)
+		_dbg("[GATES] FIRST_CLEAR %d" % selected_gate)
 	save["gold"] = int(save["gold"]) + gold_gain
 	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
 	ensure_daily()
@@ -5609,7 +5613,7 @@ func _complete_gate(with_shadow: bool) -> void:
 		audio.play("clear", 1.0, 0.85)
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
-	print("[GATES] GATE_CLEAR")
+	_dbg("[GATES] GATE_CLEAR")
 
 func return_to_hub() -> void:
 	if state != "gate":
@@ -5668,7 +5672,7 @@ func _to_hub_common() -> void:
 		save["ending_seen"] = true
 		bump_event("ending")
 	SaveData.save_data(save)
-	print("[GATES] MENU")
+	_dbg("[GATES] MENU")
 	hub_near = -1
 	hub_move = Vector2.ZERO
 	hub_locked_marked = -1
@@ -5697,7 +5701,7 @@ func _check_rank_up_and_show() -> void:
 			audio.play("rankup", 1.0, 0.9)
 		if ui != null:
 			ui.show_rankup(seen, cur)
-		print("[GATES] RANKUP %s" % cur)
+		_dbg("[GATES] RANKUP %s" % cur)
 
 # ---------------- Save / daily ----------------
 
@@ -5823,7 +5827,7 @@ func ensure_login_streak() -> void:
 	bump_event("login_day")
 	set_event_value("login_streak", cur)
 	SaveData.save_data(save)
-	print("[GATES] LOGIN_STREAK %d" % cur)
+	_dbg("[GATES] LOGIN_STREAK %d" % cur)
 
 # ---------------- ACTIVITY HUB (idle rewards) ----------------
 
@@ -5876,7 +5880,7 @@ func activity_claim() -> bool:
 		ui.toast("ACTIVITY REWARD  +%d GOLD  +%d EXP" % [gold, xp], Color(1.0, 0.84, 0.45))
 	if audio != null:
 		audio.play("quest", 0.95, 0.7)
-	print("[GATES] ACTIVITY_CLAIM %d %d %d" % [int(r["sec"]), gold, xp])
+	_dbg("[GATES] ACTIVITY_CLAIM %d %d %d" % [int(r["sec"]), gold, xp])
 	return true
 
 func _roll_daily(today: String) -> Dictionary:
@@ -5924,7 +5928,7 @@ func _quest_sync() -> void:
 			q["ready"] = true
 			if audio != null:
 				audio.play("quest", 1.0, 0.8)
-			print("[GATES] QUESTS_READY")
+			_dbg("[GATES] QUESTS_READY")
 
 func _quest_add(ev: String, amount: int) -> void:
 	if amount <= 0:
@@ -5947,7 +5951,7 @@ func _quest_add(ev: String, amount: int) -> void:
 			d["prog"] = int(d.get("need", 1))
 			if ui != null:
 				ui.toast("QUEST DONE: %s" % str(d.get("text", "")), Color(1.0, 0.86, 0.45))
-			print("[GATES] QUEST_DONE %s" % str(d.get("id", "")))
+			_dbg("[GATES] QUEST_DONE %s" % str(d.get("id", "")))
 	_quest_sync()
 
 func _quest_max(ev: String, value: int) -> void:
@@ -5966,7 +5970,7 @@ func _quest_max(ev: String, value: int) -> void:
 			d["done"] = true
 			if ui != null:
 				ui.toast("QUEST DONE: %s" % str(d.get("text", "")), Color(1.0, 0.86, 0.45))
-			print("[GATES] QUEST_DONE %s" % str(d.get("id", "")))
+			_dbg("[GATES] QUEST_DONE %s" % str(d.get("id", "")))
 	_quest_sync()
 
 func claim_daily() -> bool:
@@ -5996,7 +6000,7 @@ func claim_daily() -> bool:
 	SaveData.write_backup(save)
 	if audio != null:
 		audio.play("quest", 1.1, 0.9)
-	print("[GATES] QUEST_CLAIMED lvls=%d" % lvls)
+	_dbg("[GATES] QUEST_CLAIMED lvls=%d" % lvls)
 	if ui != null:
 		ui.refresh_menu()
 		ui.refresh_panels()
@@ -6082,7 +6086,7 @@ func _check_achievements() -> void:
 			var c: Dictionary = save["counters"]
 			if int(save["total_gold_earned"]) > int(c.get("gold", 0)):
 				c["gold"] = int(save["total_gold_earned"])
-			print("[GATES] ACHIEVEMENT %s" % aid)
+			_dbg("[GATES] ACHIEVEMENT %s" % aid)
 			if audio != null:
 				audio.play("ach", 1.0, 0.8)
 			if ui != null:
@@ -6132,7 +6136,7 @@ func backup_save() -> bool:
 		save["backup_date"] = Time.get_datetime_string_from_system()
 		SaveData.save_data(save)
 		bump_event("save_backup")
-		print("[GATES] BACKUP")
+		_dbg("[GATES] BACKUP")
 		if ui != null:
 			ui.toast("Backup saved", Color(0.7, 0.95, 1.0))
 	return ok
@@ -6148,13 +6152,16 @@ func restore_backup() -> bool:
 	save = b
 	if typeof(save.get("quests")) != TYPE_DICTIONARY:
 		save["quests"] = {}
+	# Same migration import_save_text runs: an older backup is missing every
+	# 4.0 key, and the next direct read of one of them would throw.
+	_migrate_p41()
 	ensure_daily()
 	selected_gate = int(clamp(int(save.get("selected_gate", 0)), 0, GATES.size() - 1))
 	endless = false
 	SaveData.save_data(save)
 	apply_graphics()
 	apply_audio()
-	print("[GATES] RESTORE")
+	_dbg("[GATES] RESTORE")
 	if ui != null:
 		ui.toast("Backup restored", Color(0.7, 0.95, 1.0))
 		ui.refresh_menu()
@@ -6355,13 +6362,13 @@ func pause_game() -> void:
 	get_tree().paused = true
 	set_joy(Vector2.ZERO)
 	bump_event("pause_open")
-	print("[GATES] PAUSE")
+	_dbg("[GATES] PAUSE")
 
 func resume_game() -> void:
 	if not get_tree().paused:
 		return
 	get_tree().paused = false
-	print("[GATES] RESUME")
+	_dbg("[GATES] RESUME")
 
 func settings() -> Dictionary:
 	if typeof(save.get("settings")) != TYPE_DICTIONARY:
@@ -6479,7 +6486,7 @@ func set_acc_option(key: String, val: Variant) -> void:
 		st["captions"] = true
 	apply_accessibility()
 	SaveData.save_data(save)
-	print("[GATES] ACC %s=%s" % [key, str(val)])
+	_dbg("[GATES] ACC %s=%s" % [key, str(val)])
 	if ui != null:
 		ui.refresh_settings()
 
@@ -6499,7 +6506,7 @@ func step_acc_option(key: String, d: int) -> void:
 		st["contrast"] = str(carr[(max(j, 0) + d + carr.size()) % carr.size()])
 	apply_accessibility()
 	SaveData.save_data(save)
-	print("[GATES] ACC %s=%s" % [key, str(st.get(key, ""))])
+	_dbg("[GATES] ACC %s=%s" % [key, str(st.get(key, ""))])
 	if ui != null:
 		ui.refresh_settings()
 
@@ -6524,7 +6531,7 @@ func set_quality(q: String) -> void:
 		bump_event("quality_low")
 	apply_graphics()
 	SaveData.save_data(save)
-	print("[GATES] QUALITY %s" % q)
+	_dbg("[GATES] QUALITY %s" % q)
 	if ui != null:
 		ui.refresh_settings()
 
@@ -6536,17 +6543,17 @@ func toggle_setting(key: String) -> void:
 		var idx: int = caps.find(cur)
 		st["fps_cap"] = int(caps[(idx + 1) % caps.size()])
 		apply_graphics()
-		print("[GATES] FPS_CAP %d" % int(st["fps_cap"]))
+		_dbg("[GATES] FPS_CAP %d" % int(st["fps_cap"]))
 	elif key == "camera":
 		st["camera"] = "first" if str(st.get("camera", "third")) != "first" else "third"
 		bump_event("camera_toggle")
 		apply_camera_mode()
-		print("[GATES] CAMERA %s" % str(st["camera"]))
+		_dbg("[GATES] CAMERA %s" % str(st["camera"]))
 	elif key == "fp_view":
 		st["fp_view"] = not bool(st.get("fp_view", true))
 		bump_event("fp_toggle")
 		apply_camera_mode()
-		print("[GATES] FPVIEW %s" % ("blade" if bool(st["fp_view"]) else "clean"))
+		_dbg("[GATES] FPVIEW %s" % ("blade" if bool(st["fp_view"]) else "clean"))
 	elif key == "reduce_motion" or key == "captions" or key == "screen_reader" or key == "left_handed" or key == "hold_attack" or key == "haptics":
 		if key == "haptics":
 			st[key] = not bool(st.get(key, true))
@@ -6555,12 +6562,12 @@ func toggle_setting(key: String) -> void:
 		if key == "screen_reader" and bool(st[key]):
 			st["captions"] = true
 		apply_accessibility()
-		print("[GATES] SETTING %s %s" % [key, str(st[key])])
+		_dbg("[GATES] SETTING %s %s" % [key, str(st[key])])
 	else:
 		st[key] = not bool(st.get(key, true))
 		bump_event("graphics_change")
 		apply_graphics()
-		print("[GATES] SETTING %s %s" % [key, str(st[key])])
+		_dbg("[GATES] SETTING %s %s" % [key, str(st[key])])
 	if audio != null:
 		audio.play("click", 1.0, 0.5)
 	SaveData.save_data(save)
@@ -6683,6 +6690,14 @@ func on_back_pressed() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		on_back_pressed()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# Android can kill a backgrounded app without any other warning.
+		_save_on_pause()
+
+func _save_on_pause() -> void:
+	if save.is_empty():
+		return
+	SaveData.save_data(save)
 
 # ---------------- Time effects ----------------
 
@@ -6822,7 +6837,7 @@ func story_stage_open(ch_idx: int) -> void:
 	story_fov_target = 52.0
 	if story_active:
 		story_stage_line("NARRATOR", 0, 0)
-	print("[GATES] STORY_STAGE %d %s" % [story_chapter, story_scene_kind])
+	_dbg("[GATES] STORY_STAGE %d %s" % [story_chapter, story_scene_kind])
 
 func _stage_box(size_v: Vector3, m: Material, pos_v: Vector3) -> MeshInstance3D:
 	return Models.add_box(world, size_v, m, pos_v)
@@ -7696,7 +7711,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(tpos.x * 0.5, 2.6, tpos.z * 0.5)
 		if audio != null:
 			audio.play("crit", 0.7, 0.8)
-		print("[GATES] STORY_CUT_STATUE %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_STATUE %d" % story_chapter)
 	elif cut == "qualify":
 		slow_motion(0.4, 0.5)
 		Fx.ring_pulse(world, Vector3(-1.5, 1.4, 0.8), Color(0.55, 0.85, 1.0), 5.0, 0.8)
@@ -7705,13 +7720,13 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(0.0, 2.0, -0.6)
 		if ui != null:
 			ui.show_system_message("You have met the qualifications to be a Player.", 2.2)
-		print("[GATES] STORY_CUT_QUALIFY %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_QUALIFY %d" % story_chapter)
 	elif cut == "wake":
 		slow_motion(0.5, 0.4)
 		Fx.ring_pulse(world, Vector3(-1.5, 1.2, 0.8), Color(0.6, 0.86, 1.0), 4.0, 0.6)
 		story_cam_tpos = Vector3(0.0, 2.6, 6.2)
 		story_cam_tlook = Vector3(0.0, 1.7, 0.0)
-		print("[GATES] STORY_CUT_WAKE %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_WAKE %d" % story_chapter)
 	elif cut == "heal":
 		slow_motion(0.55, 0.5)
 		Fx.ring_pulse(world, tpos, Color(1.0, 0.86, 0.5), 4.5, 0.8)
@@ -7720,10 +7735,10 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(tpos.x, 1.5, tpos.z)
 		if audio != null:
 			audio.play("rankup", 0.8, 0.9)
-		print("[GATES] STORY_CUT_HEAL %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_HEAL %d" % story_chapter)
 	elif cut == "dagger":
 		_story_start_sword_throw()
-		print("[GATES] STORY_CUT_DAGGER %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_DAGGER %d" % story_chapter)
 	elif cut == "smash":
 		slow_motion(0.35, 0.35)
 		cam_shake = max(cam_shake, 0.8)
@@ -7733,7 +7748,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		punch_fov(2.4)
 		if audio != null:
 			audio.play("crit", 0.8, 0.9)
-		print("[GATES] STORY_CUT_SMASH %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_SMASH %d" % story_chapter)
 	elif cut == "finish":
 		slow_motion(0.35, 0.5)
 		cam_shake = max(cam_shake, 0.7)
@@ -7746,7 +7761,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		punch_fov(2.6)
 		if audio != null:
 			audio.play("crit", 0.85, 0.95)
-		print("[GATES] STORY_CUT_FINISH %d %s" % [story_chapter, w])
+		_dbg("[GATES] STORY_CUT_FINISH %d %s" % [story_chapter, w])
 	elif cut == "arise":
 		slow_motion(0.35, 0.55)
 		Fx.pillar_burst(world, tpos, Color(0.55, 0.85, 1.0), 2.0, 9.0, 0.9)
@@ -7760,7 +7775,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 			audio.play("rise", 0.95, 0.85)
 		if ui != null:
 			ui.show_system_message("ARISE", 1.8)
-		print("[GATES] STORY_ARISE %d" % story_chapter)
+		_dbg("[GATES] STORY_ARISE %d" % story_chapter)
 	elif cut == "arise_try":
 		slow_motion(0.4, 0.4)
 		for i in range(3):
@@ -7770,7 +7785,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(tpos.x, 1.0, tpos.z)
 		if ui != null:
 			ui.show_system_message("SHADOW EXTRACTION FAILED", 1.8)
-		print("[GATES] STORY_ARISE_FAIL %d" % story_chapter)
+		_dbg("[GATES] STORY_ARISE_FAIL %d" % story_chapter)
 	elif cut == "summon":
 		slow_motion(0.4, 0.45)
 		Fx.ring_pulse(world, Vector3(-1.5, 0.1, 0.8), Color(0.45, 0.72, 1.0), 7.0, 0.75)
@@ -7780,14 +7795,14 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(0.0, 1.3, 0.4)
 		if audio != null:
 			audio.play("rise", 0.8, 0.7)
-		print("[GATES] STORY_CUT_SUMMON %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_SUMMON %d" % story_chapter)
 	elif cut == "domain":
 		slow_motion(0.45, 0.45)
 		Fx.ground_crack(world, Vector3(-1.5, 0.0, 0.8), Color(0.5, 0.36, 0.9), 6.5, 1.0)
 		Fx.ring_pulse(world, Vector3(-1.5, 0.1, 0.8), Color(0.55, 0.4, 1.0), 8.0, 0.9)
 		story_cam_tpos = Vector3(0.0, 3.4, 7.8)
 		story_cam_tlook = Vector3(0.0, 0.6, 0.2)
-		print("[GATES] STORY_CUT_DOMAIN %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_DOMAIN %d" % story_chapter)
 	elif cut == "lightning":
 		slow_motion(0.4, 0.35)
 		cam_shake = max(cam_shake, 0.6)
@@ -7798,7 +7813,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(tpos.x, 2.0, tpos.z)
 		if audio != null:
 			audio.play("crit", 0.7, 0.8)
-		print("[GATES] STORY_CUT_LIGHTNING %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_LIGHTNING %d" % story_chapter)
 	elif cut == "cup":
 		slow_motion(0.3, 0.9)
 		Fx.ring_pulse(world, Vector3(0.0, 2.4, -0.6), Color(1.0, 0.86, 0.5), 9.0, 1.4)
@@ -7808,7 +7823,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tlook = Vector3(0.0, 2.2, -0.4)
 		if ui != null:
 			ui.show_system_message("CUP OF REINCARNATION", 2.0)
-		print("[GATES] STORY_CUT_CUP %d" % story_chapter)
+		_dbg("[GATES] STORY_CUT_CUP %d" % story_chapter)
 
 func _story_start_sword_throw() -> void:
 	if story_sword_node != null and is_instance_valid(story_sword_node):
@@ -7856,7 +7871,7 @@ func _update_story(delta: float) -> void:
 				audio.play("crit", 0.85, 0.9)
 			if ui != null:
 				ui.show_system_message("TARGET ELIMINATED", 1.8)
-			print("[GATES] STORY_CUT_COLLAPSE")
+			_dbg("[GATES] STORY_CUT_COLLAPSE")
 
 func _update_story_camera(delta: float) -> void:
 	var rm: bool = acc_reduce_motion()
@@ -7911,7 +7926,7 @@ func _start_finisher(pos_v: Vector3, nm: String, kind_s: String) -> void:
 		ui.show_system_message("BOSS ELIMINATED", 1.6)
 	finisher_style = Modes.finisher_style(kind_s)
 	_extra_finisher_fx(pos_v, finisher_style)
-	print("[GATES] BOSS_FINISHER %s" % nm)
+	_dbg("[GATES] BOSS_FINISHER %s" % nm)
 
 func _update_finisher() -> void:
 	if not finisher_active:
@@ -7973,13 +7988,13 @@ func _process(delta: float) -> void:
 					set_quality("MEDIUM")
 					if ui != null:
 						ui.toast("AUTO QUALITY: MEDIUM", Color(1.0, 0.86, 0.45))
-					print("[GATES] AUTO_QUALITY MEDIUM fps=%.1f" % avg_fps)
+					_dbg("[GATES] AUTO_QUALITY MEDIUM fps=%.1f" % avg_fps)
 				elif cq == "MEDIUM" and not perf_downgraded:
 					perf_downgraded = true
 					set_quality("LOW")
 					if ui != null:
 						ui.toast("AUTO QUALITY: LOW", Color(1.0, 0.86, 0.45))
-					print("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
+					_dbg("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
 	if tutorial_active:
 		_tutorial_update(delta)
 	if not tutorial_demo.is_empty():
@@ -8031,7 +8046,7 @@ func _process(delta: float) -> void:
 			qte_t -= delta
 			if qte_t <= 0.0:
 				cancel_qte()
-				print("[GATES] QTE_MISS")
+				_dbg("[GATES] QTE_MISS")
 	if shadow_focus_t > 0.0:
 		shadow_focus_t -= delta
 		if shadow_focus_t <= 0.0:
@@ -8054,13 +8069,13 @@ func _process(delta: float) -> void:
 			domain_node = null
 	if player.alive and not move_marked and player.moved_total > 2.0:
 		move_marked = true
-		print("[GATES] MOVE")
+		_dbg("[GATES] MOVE")
 	if not player.alive:
 		return
 	if challenge_mode == "blitz" and not gate_cleared and player.alive:
 		var blitz_secs: float = float(Time.get_ticks_msec() - run_start_ms) / 1000.0
 		if blitz_secs >= float(BLITZ_LIMIT):
-			print("[GATES] BLITZ_TIMEOUT")
+			_dbg("[GATES] BLITZ_TIMEOUT")
 			if ui != null:
 				ui.toast("TIME UP", Color(1.0, 0.5, 0.4))
 			player.hp = 0.0
@@ -8447,7 +8462,7 @@ func grant_weapon_copy(cls: String, n: int = 1, announce: bool = true) -> void:
 			ui.toast("WEAPON UNLOCKED: %s  (W1/W2 ready)" % nm, Combat.element_color(str(Combat.weapon(cls)["element"])))
 		else:
 			ui.toast("%s copy +%d  (now x%d)" % [nm, n, int(wc[cls])], Color(0.85, 0.95, 1.0))
-	print("[GATES] WEAPON_COPY %s x%d" % [cls, int(wc[cls])])
+	_dbg("[GATES] WEAPON_COPY %s x%d" % [cls, int(wc[cls])])
 
 func _weapon_boss_drop() -> void:
 	# first clear of the D / B / A gates unlocks a weapon class; every boss keeps dropping copies
@@ -8496,7 +8511,7 @@ func grant_artifact(piece_id: String, announce: bool = true) -> bool:
 		ui.toast("ARTIFACT: %s" % Combat.artifact_name(piece_id), Color(1.0, 0.84, 0.42))
 	if audio != null:
 		audio.play("artifact", 1.0, 0.7)
-	print("[GATES] ARTIFACT %s" % piece_id)
+	_dbg("[GATES] ARTIFACT %s" % piece_id)
 	return true
 
 func set_bonus_val(key: String) -> float:
@@ -8601,7 +8616,7 @@ func upgrade_army() -> bool:
 		ui.refresh_menu()
 	if audio != null:
 		audio.play("levelup", 1.2, 0.7)
-	print("[GATES] ARMY_LV %d" % (lv + 1))
+	_dbg("[GATES] ARMY_LV %d" % (lv + 1))
 	return true
 
 func shadow_general_bonus() -> float:
@@ -8641,7 +8656,7 @@ func cycle_shadow_leader() -> void:
 	SaveData.save_data(save)
 	if ui != null:
 		ui.refresh_panels()
-	print("[GATES] SHADOW_LEADER %d" % int(save.get("shadow_leader", -1)))
+	_dbg("[GATES] SHADOW_LEADER %d" % int(save.get("shadow_leader", -1)))
 
 func leader_buffs() -> Dictionary:
 	var out: Dictionary = {}
@@ -8719,7 +8734,7 @@ func squad_summon() -> bool:
 	if ui != null:
 		ui.toast("SQUAD SUMMON - 3 SHADOWS AT YOUR SIDE", Color(0.7, 0.95, 1.0))
 	bump_event("squad_summon")
-	print("[GATES] SQUAD_SUMMON %d" % n)
+	_dbg("[GATES] SQUAD_SUMMON %d" % n)
 	return true
 
 # ---- hunters ----
@@ -8760,7 +8775,7 @@ func _check_hunters(announce: bool = true) -> int:
 					ui.toast("HUNTER JOINED: %s" % str(hd["name"]), Color(0.85, 0.95, 1.0))
 				if audio != null:
 					audio.play("hunter", 1.0, 0.75)
-			print("[GATES] HUNTER_JOINED %s" % hid)
+			_dbg("[GATES] HUNTER_JOINED %s" % hid)
 	if got > 0:
 		_ensure_hunter_team()
 		SaveData.save_data(save)
@@ -8814,7 +8829,7 @@ func cycle_hunter_slot(slot_i: int) -> void:
 	SaveData.save_data(save)
 	if ui != null:
 		ui.refresh_panels()
-	print("[GATES] HUNTER_TEAM %s" % str(team))
+	_dbg("[GATES] HUNTER_TEAM %s" % str(team))
 
 func cycle_hunter_mode() -> void:
 	var owned: Array = save.get("hunters", [])
@@ -8835,7 +8850,7 @@ func cycle_hunter_mode() -> void:
 		apply_player_weapon_visual()
 	if ui != null:
 		ui.refresh_panels()
-	print("[GATES] HUNTER_MODE %s" % str(save.get("hunter_mode", "")))
+	_dbg("[GATES] HUNTER_MODE %s" % str(save.get("hunter_mode", "")))
 
 func hunter_mode_def() -> Dictionary:
 	var hid: String = str(save.get("hunter_mode", ""))
@@ -8956,7 +8971,7 @@ func use_support() -> bool:
 		ui.banner("%s - %s" % [nm.to_upper(), sk.to_upper()], col, 1.4)
 		ui.toast("SUPPORT: %s" % sk, col)
 	bump_event("support_use")
-	print("[GATES] SUPPORT %s" % hid)
+	_dbg("[GATES] SUPPORT %s" % hid)
 	return true
 
 func _apply_hunter_look() -> void:
@@ -9105,7 +9120,7 @@ func claim_milestones() -> int:
 		done[mid] = true
 		_grant_reward(md.get("reward", {}))
 		got += 1
-		print("[GATES] MILESTONE %s" % mid)
+		_dbg("[GATES] MILESTONE %s" % mid)
 	if got > 0:
 		SaveData.save_data(save)
 		if ui != null:
@@ -9261,7 +9276,7 @@ func buy_shop_item(id: String) -> bool:
 	if ui != null:
 		ui.refresh_menu()
 		ui.refresh_panels()
-	print("[GATES] SHOP %s" % id)
+	_dbg("[GATES] SHOP %s" % id)
 	return true
 
 # ---- save export / import ----
@@ -9273,7 +9288,7 @@ func export_save_text() -> String:
 		f.store_string(txt)
 		f.close()
 	DisplayServer.clipboard_set(txt)
-	print("[GATES] EXPORT %d chars" % txt.length())
+	_dbg("[GATES] EXPORT %d chars" % txt.length())
 	return txt
 
 func import_save_text(txt: String) -> bool:
@@ -9313,7 +9328,7 @@ func import_save_text(txt: String) -> bool:
 	SaveData.save_data(save)
 	apply_graphics()
 	apply_audio()
-	print("[GATES] IMPORT_OK")
+	_dbg("[GATES] IMPORT_OK")
 	if ui != null:
 		ui.toast("SAVE IMPORTED", Color(0.7, 0.95, 1.0))
 		ui.refresh_menu()
@@ -9358,7 +9373,7 @@ func toggle_reverse() -> void:
 	if ui != null:
 		ui.toast("REVERSE MODE %s  -  controls flipped, rewards +50%%" % ("ON" if reverse_on() else "OFF"), Color(1.0, 0.86, 0.45))
 		ui.refresh_panels()
-	print("[GATES] REVERSE %s" % str(reverse_on()))
+	_dbg("[GATES] REVERSE %s" % str(reverse_on()))
 
 func extra_best(id: String) -> float:
 	var m: Dictionary = m4()
@@ -9757,7 +9772,7 @@ func start_extra_mode(id: String) -> void:
 	start_gate(int(d.get("gate", 0)))
 	if ui != null and state == "gate":
 		ui.toast("%s  -  %s" % [str(d.get("name", id)), str(d.get("desc", ""))], Color(0.72, 0.95, 1.0))
-	print("[GATES] EXTRA_START %s gate=%d" % [id, int(d.get("gate", 0))])
+	_dbg("[GATES] EXTRA_START %s gate=%d" % [id, int(d.get("gate", 0))])
 
 func _extra_gate_setup(base: Dictionary) -> Dictionary:
 	var id: String = extra_mode
@@ -9829,7 +9844,7 @@ func _extra_tick(delta: float) -> void:
 				_spawn_enemy("boss", Vector3(0, 0, -5.0), true)
 				if ui != null:
 					ui.banner("GUILD BOSS REVIVED  Lv %d" % extra_guild_lv, Color(1.0, 0.55, 0.4), 1.8)
-				print("[GATES] GUILD_REVIVE %d" % extra_guild_lv)
+				_dbg("[GATES] GUILD_REVIVE %d" % extra_guild_lv)
 
 func extra_on_wave_cleared() -> void:
 	if extra_mode == "" or state != "gate":
@@ -9864,7 +9879,7 @@ func extra_chaos_roll() -> void:
 		names.append(str((x as Dictionary).get("name", "")))
 	if ui != null:
 		ui.toast("CHAOS RULE: " + ", ".join(names), Color(1.0, 0.6, 0.45))
-	print("[GATES] CHAOS_ROLL %s" % ", ".join(names))
+	_dbg("[GATES] CHAOS_ROLL %s" % ", ".join(names))
 
 func extra_open_blessings() -> void:
 	if extra_hold:
@@ -9882,7 +9897,7 @@ func extra_open_blessings() -> void:
 		pool.remove_at(k)
 	if ui != null and ui.has_method("show_blessings"):
 		ui.show_blessings(extra_choice)
-	print("[GATES] BLESSINGS %d" % extra_choice.size())
+	_dbg("[GATES] BLESSINGS %d" % extra_choice.size())
 
 func pick_blessing(i: int) -> void:
 	if extra_choice.is_empty() or i < 0 or i >= extra_choice.size():
@@ -9899,7 +9914,7 @@ func pick_blessing(i: int) -> void:
 	if ui != null and ui.has_method("hide_blessings"):
 		ui.hide_blessings()
 		ui.toast("%s  -  %s" % [str(b.get("name", "")), str(b.get("desc", ""))], Color(0.72, 0.95, 1.0))
-	print("[GATES] BLESSING_PICK %s" % str(b.get("id", "")))
+	_dbg("[GATES] BLESSING_PICK %s" % str(b.get("id", "")))
 
 func _extra_show_result(txt: String) -> void:
 	gate_cleared = true
@@ -9925,7 +9940,7 @@ func _extra_show_result(txt: String) -> void:
 		audio.play("clear", 1.0, 0.8)
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
-	print("[GATES] EXTRA_DONE %s score=%d" % [extra_mode, int(round(extra_score))])
+	_dbg("[GATES] EXTRA_DONE %s score=%d" % [extra_mode, int(round(extra_score))])
 
 func _extra_time_up() -> void:
 	if extra_done:
@@ -10048,6 +10063,7 @@ func _complete_extra(with_shadow: bool) -> void:
 	bump_event("gate_clear")
 	bump_event("extra_clear")
 	SaveData.save_data(save)
+	SaveData.write_backup(save)
 	_check_skill_unlocks(false)
 	var txt: String = "%s CLEARED\n\n+%d gold\n+%d EXP" % [str(d.get("name", id)), gold_gain, xp_gain]
 	if lvls > 0:
@@ -10065,7 +10081,7 @@ func _complete_extra(with_shadow: bool) -> void:
 		audio.play("clear", 1.0, 0.85)
 	Engine.time_scale = 1.0
 	base_time_scale = 1.0
-	print("[GATES] EXTRA_DONE %s gold=%d xp=%d" % [id, gold_gain, xp_gain])
+	_dbg("[GATES] EXTRA_DONE %s gold=%d xp=%d" % [id, gold_gain, xp_gain])
 
 func _extra_fail() -> void:
 	if extra_mode == "":
@@ -10075,7 +10091,7 @@ func _extra_fail() -> void:
 	extra_done = true
 	if extra_kind == "guild":
 		extra_set_best(extra_mode, float(max(1, extra_guild_lv - 1)))
-	print("[GATES] EXTRA_FAIL %s t=%.1f score=%d" % [extra_mode, extra_t, int(round(extra_score))])
+	_dbg("[GATES] EXTRA_FAIL %s t=%.1f score=%d" % [extra_mode, extra_t, int(round(extra_score))])
 
 func _extra_reset() -> void:
 	extra_mode = ""
@@ -10225,7 +10241,7 @@ func _board_add(ev: String, amount: int) -> void:
 			if cur >= need:
 				if ui != null:
 					ui.toast("BOARD: %s DONE" % str(d.get("text", "")), Color(1.0, 0.86, 0.45))
-				print("[GATES] BOARD_DONE %s" % str(d.get("id", "")))
+				_dbg("[GATES] BOARD_DONE %s" % str(d.get("id", "")))
 
 func board_claim(group: String, idx: int) -> bool:
 	board_ensure()
@@ -10248,7 +10264,7 @@ func board_claim(group: String, idx: int) -> bool:
 	if ui != null:
 		ui.toast("BOARD REWARD: +%d gold  +%d EXP" % [g, x], Color(1.0, 0.86, 0.45))
 		ui.refresh_panels()
-	print("[GATES] BOARD_CLAIM %s %d" % [group, idx])
+	_dbg("[GATES] BOARD_CLAIM %s %d" % [group, idx])
 	return true
 
 # ---------------- 4.0 Part 3: HUNTER ARCHIVE ----------------
@@ -10283,5 +10299,9 @@ func archive_read(id: String) -> bool:
 			add_xp(xp_v)
 			break
 	SaveData.save_data(save)
-	print("[GATES] ARCHIVE_READ %s" % id)
+	_dbg("[GATES] ARCHIVE_READ %s" % id)
 	return true
+
+func _dbg(line: String) -> void:
+	if OS.is_debug_build():
+		print(line)

@@ -1388,7 +1388,7 @@ func show_ending() -> void:
 	tw.tween_property(ending_root, "modulate:a", 1.0, 0.35)
 	if main != null and main.audio != null:
 		main.audio.play("rankup", 1.0, 0.85)
-	print("[GATES] ENDING")
+	_dbg("[GATES] ENDING")
 
 func _on_ending_continue() -> void:
 	if ending_root == null:
@@ -2096,7 +2096,7 @@ func _open_panel(name_key: String) -> void:
 		modal_root.visible = true
 		_anim_panel(panels[name_key])
 	refresh_panels()
-	print("[GATES] PANEL %s" % name_key)
+	_dbg("[GATES] PANEL %s" % name_key)
 	if main.has_method("tut_hub_open"):
 		main.tut_hub_open(name_key)
 	if name_key == "settings":
@@ -2137,14 +2137,14 @@ func _close_panels() -> void:
 	if modal_root != null:
 		modal_root.visible = false
 	if was_gates:
-		print("[GATES] GATES_CLOSE")
+		_dbg("[GATES] GATES_CLOSE")
 
 func _on_gates_btn() -> void:
 	if menu_shield > 0.0 or main == null:
 		return
 	if main.state != "menu":
 		return
-	print("[GATES] GATES_MENU")
+	_dbg("[GATES] GATES_MENU")
 	_open_panel("gates")
 
 func _on_hub_rotate() -> void:
@@ -2649,7 +2649,7 @@ func _on_gate_select(i: int) -> void:
 	if main == null:
 		return
 	if main.has_method("gate_unlocked") and not main.gate_unlocked(i):
-		print("[GATES] GATE_LOCKED %d" % i)
+		_dbg("[GATES] GATE_LOCKED %d" % i)
 		toast("LOCKED - " + main.gate_lock_reason(i), Color(1.0, 0.72, 0.45))
 		return
 	main.selected_gate = i
@@ -2662,7 +2662,7 @@ func _on_enter() -> void:
 	if main == null:
 		return
 	if not main.gate_unlocked(main.selected_gate):
-		print("[GATES] GATE_LOCKED %d" % main.selected_gate)
+		_dbg("[GATES] GATE_LOCKED %d" % main.selected_gate)
 		toast("LOCKED - " + main.gate_lock_reason(main.selected_gate), Color(1.0, 0.72, 0.45))
 		return
 	_close_panels()
@@ -3562,3 +3562,7 @@ func _on_archive_read() -> void:
 	if main.archive_read(str(ad.get("id", ""))):
 		toast("ARCHIVE: +%d gold  +%d EXP" % [int(ad.get("gold", 0)), int(ad.get("xp", 0))], GOLD)
 	_refresh_m4()
+
+func _dbg(line: String) -> void:
+	if OS.is_debug_build():
+		print(line)
