@@ -207,7 +207,7 @@ const TUT_HUB: Array = [
 	{"panel": "gates", "btn": "GATES", "text": "GATES: thirteen ranked gates, plus TOWER (100 floors, every 5th a boss), CHALLENGES, and the new MODES, SIDE GATES, BOARD and ARCHIVE buttons inside this menu."},
 	{"panel": "story", "btn": "STORY", "text": "STORY: the Solo Leveling manhwa, all 58 chapters, chapter by chapter."},
 	{"panel": "skills", "btn": "SKILLS", "text": "SKILLS: spend gold to level skills to Lv 5. At max level they awaken, and you can switch runes and ascend rune rarity with Traces."},
-	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on ATK, DEF, HP and CRIT, and pick a playable hunter."},
+	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on STR, AGI, VIT and INT, and pick a playable hunter."},
 	{"panel": "shadows", "btn": "SQUAD", "text": "SQUAD: ARISE shadows fight beside you (3 per fight). Upgrade, evolve, promote, set a leader and raise your army level here."},
 	{"panel": "shop", "btn": "SHOP", "text": "SHOP: buy weapon copies, artifact pieces, hunters and resources with gold, Shades, Traces and Abyssal shards."},
 	{"panel": "settings", "btn": "SETTINGS", "text": "SETTINGS: graphics, accessibility, audio and save export / import. That is the whole hub!"}
