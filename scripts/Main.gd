@@ -15,6 +15,7 @@ const AudioScript = preload("res://scripts/Audio.gd")
 const Story = preload("res://scripts/Story.gd")
 const Anim = preload("res://scripts/Anim.gd")
 const Combat = preload("res://scripts/Combat.gd")
+const Modes = preload("res://scripts/Modes.gd")
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
@@ -78,7 +79,7 @@ const ENDLESS_CURSES: Array = [
 	{"id": "onslaught", "name": "ONSLAUGHT", "desc": "boss skills cool down 20% faster"},
 	{"id": "leech", "name": "LEECH", "desc": "floor-clear healing is halved"}
 ]
-const TOWER_MAX: int = 50
+const TOWER_MAX: int = 100
 const TOWER_STEP: int = 5
 const TOWER_BOSSES: Array = [
 	{"floor": 5, "kind": "serpent", "name": "Giant Serpent"},
@@ -90,7 +91,17 @@ const TOWER_BOSSES: Array = [
 	{"floor": 35, "kind": "emperor", "name": "The First Monarch"},
 	{"floor": 40, "kind": "cardinal", "name": "Drowned Cardinal"},
 	{"floor": 45, "kind": "architect", "name": "The Architect"},
-	{"floor": 50, "kind": "absolute", "name": "The Absolute Being"}
+	{"floor": 50, "kind": "absolute", "name": "The Absolute Being"},
+	{"floor": 55, "kind": "serpent", "name": "Abyssal Serpent"},
+	{"floor": 60, "kind": "behemoth", "name": "Magma Behemoth"},
+	{"floor": 65, "kind": "sovereign", "name": "Tempest Sovereign"},
+	{"floor": 70, "kind": "monarch", "name": "Eclipse Monarch Reborn"},
+	{"floor": 75, "kind": "emperor", "name": "The First Monarch Reborn"},
+	{"floor": 80, "kind": "cardinal", "name": "Drowned Cardinal Reborn"},
+	{"floor": 85, "kind": "tyrant", "name": "Winter's Tyrant Reborn"},
+	{"floor": 90, "kind": "architect", "name": "The Architect Reborn"},
+	{"floor": 95, "kind": "seraph", "name": "Void Seraph Reborn"},
+	{"floor": 100, "kind": "absolute", "name": "The Absolute Being Reborn"}
 ]
 const GATE_RANK_REQS: Array = ["E", "D", "C", "B", "A", "S", "S", "SS", "SS", "SSS", "SSS", "SSS", "NATIONAL"]
 const DIFFICULTIES: Array = [
@@ -161,6 +172,7 @@ const ACHIEVEMENTS: Array = [
 	{"id": "tower10", "name": "Tower Climber", "desc": "Clear Trial Tower floor 10.", "ev": "tower_floor", "n": 10, "gold": 150},
 	{"id": "tower25", "name": "Spire Ascendant", "desc": "Clear Trial Tower floor 25.", "ev": "tower_floor", "n": 25, "gold": 300},
 	{"id": "tower50", "name": "Tower Conqueror", "desc": "Clear Trial Tower floor 50.", "ev": "tower_floor", "n": 50, "gold": 600},
+	{"id": "tower100", "name": "Tower Eternal", "desc": "Clear Trial Tower floor 100.", "ev": "tower_floor", "n": 100, "gold": 1500},
 	{"id": "knight10", "name": "Armor Breaker", "desc": "Defeat 10 gate knights.", "ev": "knight_kill", "n": 10, "gold": 120},
 	{"id": "story10", "name": "Reader of the System", "desc": "Read 10 story chapters.", "ev": "story_read", "n": 10, "gold": 150},
 	{"id": "story20", "name": "Lore Keeper", "desc": "Read 20 story chapters.", "ev": "story_read", "n": 20, "gold": 400},
@@ -192,7 +204,7 @@ const TUT_COMBAT: Array = [
 
 const TUT_HUB: Array = [
 	{"panel": "tutorial", "btn": "TUTORIAL", "text": "TUTORIAL: the training ground teaches every control step by step in a practice dungeon. Tap it now to start."},
-	{"panel": "gates", "btn": "GATES", "text": "GATES: thirteen ranked gates, plus TOWER (50 floors, every 5th a boss) and CHALLENGES inside this menu."},
+	{"panel": "gates", "btn": "GATES", "text": "GATES: thirteen ranked gates, plus TOWER (100 floors, every 5th a boss), CHALLENGES, and the new MODES, SIDE GATES, BOARD and ARCHIVE buttons inside this menu."},
 	{"panel": "story", "btn": "STORY", "text": "STORY: the Solo Leveling manhwa, all 58 chapters, chapter by chapter."},
 	{"panel": "skills", "btn": "SKILLS", "text": "SKILLS: spend gold to level skills to Lv 5. At max level they awaken, and you can switch runes and ascend rune rarity with Traces."},
 	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on ATK, DEF, HP and CRIT, and pick a playable hunter."},
@@ -465,6 +477,23 @@ const IDLE_BASE_GOLD: int = 25
 const IDLE_BASE_XP: int = 10
 
 var STORY_CAMPAIGN: Array = Story.CHAPTERS
+var MODES_LIST: Array = Modes.MODES
+var SIDE_LIST: Array = Modes.all_side()
+var ARCHIVE_LIST: Array = Modes.ARCHIVE
+# 4.0 Part 3: extra modes state
+var extra_mode: String = ""
+var extra_kind: String = ""
+var extra_t: float = 0.0
+var extra_score: float = 0.0
+var extra_stage: int = 0
+var extra_limit: float = 0.0
+var extra_hold: bool = false
+var extra_done: bool = false
+var extra_kills: int = 0
+var extra_guild_lv: int = 1
+var extra_choice: Array = []
+var extra_bleed_t: float = 0.0
+var finisher_style: String = "shadow_parade"
 
 func story_read_map() -> Dictionary:
 	if typeof(save.get("story_read")) != TYPE_DICTIONARY:
@@ -1365,6 +1394,7 @@ func show_menu() -> void:
 	arise_cine_t = 0.0
 	arise_cine_active = false
 	_cleanup_arise_cine()
+	_extra_reset()
 	cam_yaw = 0.0
 	cam_pitch = 0.30
 	activity_touch()
@@ -1391,6 +1421,11 @@ func start_gate(idx: int) -> void:
 	if challenge_mode != "":
 		endless = false
 		boss_rush = false
+	if extra_mode != "":
+		endless = false
+		boss_rush = false
+		tower = false
+		challenge_mode = ""
 	endless_curse = {}
 	if tutorial_practice:
 		gate = (GATES[0] as Dictionary).duplicate(true)
@@ -1422,6 +1457,8 @@ func start_gate(idx: int) -> void:
 		if challenge_mode != "":
 			gate = (GATES[selected_gate] as Dictionary).duplicate(true)
 			gate["waves"] = challenge_waves(gate)
+		if extra_mode != "":
+			gate = _extra_gate_setup(gate)
 		endless_floor = 0
 	get_tree().paused = false
 	_clear_world()
@@ -1495,6 +1532,8 @@ func start_gate(idx: int) -> void:
 	if challenge_mode != "":
 		print("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
 	print("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
+	if extra_mode != "":
+		print("[GATES] EXTRA %s %s" % [extra_mode, str(gate["name"])])
 	if endless:
 		print("[GATES] ENDLESS %d" % endless_floor)
 		if not endless_curse.is_empty():
@@ -1522,6 +1561,8 @@ func start_gate(idx: int) -> void:
 			ui.set_tutorial("")
 
 func _spawn_active_shadows_at_start() -> void:
+	if extra_no_shadows():
+		return
 	var actives: Array = _active_shadow_records()
 	if actives.is_empty() or player == null:
 		return
@@ -1656,9 +1697,9 @@ func get_move_input() -> Vector2:
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 			kz += 1.0
 		if kx != 0.0 or kz != 0.0:
-			return cam_relative(Vector2(kx, kz).normalized())
+			return cam_relative(Vector2(kx, kz).normalized() * reverse_sign())
 		return Vector2.ZERO
-	return cam_relative(joy_vec)
+	return cam_relative(joy_vec * reverse_sign())
 
 func set_joy(v: Vector2) -> void:
 	joy_vec = v.limit_length(1.0)
@@ -1759,7 +1800,7 @@ func cycle_ng_plus() -> void:
 	if ui != null:
 		ui.refresh_menu()
 		if ng_plus() > 0:
-			ui.toast("NEW GAME+ %d  -  ENEMIES +%d%% HP" % [ng_plus(), int(round((ng_plus_hp_mult() - 1.0) * 100.0))], Color(1.0, 0.86, 0.45))
+			ui.toast("NEW GAME+ %d  -  %s" % [ng_plus(), ", ".join(ng_plus_mods())], Color(1.0, 0.86, 0.45))
 		else:
 			ui.toast("NEW GAME+ OFF", Color(0.72, 0.96, 1.0))
 	print("[GATES] NG_PLUS %d" % ng_plus())
@@ -3740,6 +3781,8 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 		apply_rune_fx(e, from_pos)
 	if source == "player" or source == "skill":
 		_add_ult(1.5 if crit else 0.8)
+	if extra_mode != "" and extra_kind == "dps":
+		extra_score += final_dmg
 	e.take_damage(final_dmg, crit, from_pos, source)
 
 func _add_ult(amount: float) -> void:
@@ -3808,6 +3851,8 @@ func on_enemy_died(e, source: String) -> void:
 	if not e.boss:
 		hitstop(0.05)
 	run_kills += 1
+	if extra_mode != "":
+		extra_kills += 1
 	save["total_kills"] = int(save["total_kills"]) + 1
 	bump_event("kills")
 	if source == "shadow":
@@ -4276,6 +4321,7 @@ func on_player_dead() -> void:
 	_finish_endless()
 	_finish_tower()
 	_challenge_fail()
+	_extra_fail()
 	if audio != null:
 		audio.play("defeat", 1.0, 0.9)
 	print("[GATES] DEFEAT")
@@ -5492,6 +5538,9 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
 		return
+	if extra_mode != "":
+		_complete_extra(with_shadow)
+		return
 	if endless:
 		_endless_floor_clear(with_shadow)
 		return
@@ -5511,6 +5560,8 @@ func _complete_gate(with_shadow: bool) -> void:
 	if boss_rush:
 		dr *= 1.25
 		bump_event("boss_rush_clear")
+	if reverse_on():
+		dr *= 1.5
 	var gold_gain: int = int(round(float(g["reward_gold"]) * dr))
 	var xp_gain: int = int(round(float(g["reward_xp"]) * dr))
 	var clears: Array = save["clears"]
@@ -5534,6 +5585,7 @@ func _complete_gate(with_shadow: bool) -> void:
 		bump_event("nightmare_clear")
 	if ng_plus() > 0:
 		bump_event("ng_clear")
+		save["stat_points"] = int(save["stat_points"]) + ng_plus()
 	if selected_gate == 5 and not bool(save.get("ending_seen", false)):
 		ending_pending = true
 	bump_event("clear_g%d" % selected_gate)
@@ -5545,6 +5597,8 @@ func _complete_gate(with_shadow: bool) -> void:
 	var txt: String = "Rewards\n+%d gold\n+%d EXP\n%d level up(s)\n%s\n\nGold: %d   Level: %d" % [gold_gain, xp_gain, lvls, shadow_msg, int(save["gold"]), int(save["level"])]
 	if was_first:
 		txt += "\n\nFIRST CLEAR BONUS: +%d gold  +%d EXP" % [first_gold, first_xp]
+	if extra_quote() != "":
+		txt += "\n\n" + extra_quote()
 	var chal_line: String = _challenge_complete()
 	if chal_line != "":
 		txt += "\n\n" + chal_line
@@ -5576,6 +5630,7 @@ func _to_hub_common() -> void:
 	challenge_mods = []
 	challenge_failed_done = false
 	nohit_broken = false
+	_extra_reset()
 	ult_ready_marked = false
 	state = "menu"
 	get_tree().paused = false
@@ -5875,6 +5930,7 @@ func _quest_sync() -> void:
 func _quest_add(ev: String, amount: int) -> void:
 	if amount <= 0:
 		return
+	_board_add(ev, amount)
 	var items: Array = quest_items()
 	if items.is_empty():
 		return
@@ -7854,6 +7910,8 @@ func _start_finisher(pos_v: Vector3, nm: String, kind_s: String) -> void:
 	if ui != null:
 		ui.banner("FINAL BLOW - " + nm.to_upper(), Color(1.0, 0.86, 0.45), 1.7)
 		ui.show_system_message("BOSS ELIMINATED", 1.6)
+	finisher_style = Modes.finisher_style(kind_s)
+	_extra_finisher_fx(pos_v, finisher_style)
 	print("[GATES] BOSS_FINISHER %s" % nm)
 
 func _update_finisher() -> void:
@@ -8010,6 +8068,8 @@ func _process(delta: float) -> void:
 			player.alive = false
 			on_player_dead()
 			return
+	if extra_mode != "":
+		_extra_tick(delta)
 	_update_hazards(delta)
 	prune_t -= delta
 	if prune_t <= 0.0:
@@ -8029,7 +8089,9 @@ func _process(delta: float) -> void:
 			wave_active = false
 			wave_idx += 1
 			wave_delay = 1.2
-		if not wave_active and wave_delay > 0.0:
+			if extra_mode != "":
+				extra_on_wave_cleared()
+		if not wave_active and wave_delay > 0.0 and not extra_hold:
 			wave_delay -= delta
 			if wave_delay <= 0.0:
 				if wave_idx >= wave_total():
@@ -9260,3 +9322,969 @@ func import_save_text(txt: String) -> bool:
 		ui.apply_language()
 	return true
 
+
+# ---------------- 4.0 Part 3: EXTRA MODES, BOARD, ARCHIVE ----------------
+
+func m4() -> Dictionary:
+	if typeof(save.get("m4")) != TYPE_DICTIONARY:
+		save["m4"] = {}
+	return save["m4"]
+
+func extra_seed(k: String) -> int:
+	var n: int = 7
+	for i in range(k.length()):
+		n = (n * 31 + k.unicode_at(i)) % 1000003
+	return n
+
+func extra_rng(k: String) -> RandomNumberGenerator:
+	var r: RandomNumberGenerator = RandomNumberGenerator.new()
+	r.seed = extra_seed(k)
+	return r
+
+func _week_index() -> int:
+	return int(Time.get_unix_time_from_system() / 604800.0)
+
+func reverse_on() -> bool:
+	return bool(m4().get("reverse", false))
+
+func reverse_sign() -> float:
+	if reverse_on():
+		return -1.0
+	return 1.0
+
+func toggle_reverse() -> void:
+	var m: Dictionary = m4()
+	m["reverse"] = not bool(m.get("reverse", false))
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("REVERSE MODE %s  -  controls flipped, rewards +50%%" % ("ON" if reverse_on() else "OFF"), Color(1.0, 0.86, 0.45))
+		ui.refresh_panels()
+	print("[GATES] REVERSE %s" % str(reverse_on()))
+
+func extra_best(id: String) -> float:
+	var m: Dictionary = m4()
+	if typeof(m.get("best")) != TYPE_DICTIONARY:
+		return 0.0
+	return float((m["best"] as Dictionary).get(id, 0.0))
+
+func extra_set_best(id: String, v: float) -> bool:
+	var m: Dictionary = m4()
+	if typeof(m.get("best")) != TYPE_DICTIONARY:
+		m["best"] = {}
+	var b: Dictionary = m["best"]
+	if v > float(b.get(id, 0.0)):
+		b[id] = v
+		return true
+	return false
+
+func extra_week_best_put(id: String, v: float) -> bool:
+	var m: Dictionary = m4()
+	if typeof(m.get("wb")) != TYPE_DICTIONARY:
+		m["wb"] = {}
+	var wb: Dictionary = m["wb"]
+	var wk: String = _ch_key("weekly")
+	var cur: Dictionary = {}
+	if typeof(wb.get(id)) == TYPE_DICTIONARY:
+		cur = wb[id]
+	var prev: float = 0.0
+	if str(cur.get("key", "")) == wk:
+		prev = float(cur.get("best", 0.0))
+	if v > prev:
+		wb[id] = {"key": wk, "best": v}
+		return true
+	return false
+
+func waves_with_mods(waves: Array, mods: Array) -> Array:
+	var swarm: int = 0
+	for m in mods:
+		if (m as Dictionary).has("swarm"):
+			swarm += int((m as Dictionary)["swarm"])
+	var out: Array = []
+	for w in waves:
+		var row: Array = [int((w as Array)[0]) + swarm]
+		for i in range(1, (w as Array).size()):
+			row.append(int((w as Array)[i]))
+		out.append(row)
+	return out
+
+func extra_survival_waves(start: int, n: int) -> Array:
+	var out: Array = []
+	for i in range(n):
+		var f: int = start + i
+		var m: int = min(3 + int(f / 3), 7)
+		var rr: int = min(1 + int(f / 5), 4)
+		var b: int = min(1 + int(f / 7), 3)
+		out.append([m, rr, b])
+	return out
+
+func extra_safe_gate(gi: int) -> int:
+	if gi >= 0 and gi < GATES.size() and gate_unlocked(gi):
+		return gi
+	var best: int = 0
+	for i in range(GATES.size()):
+		if gate_unlocked(i):
+			best = i
+	return best
+
+func extra_side_def(id: String) -> Dictionary:
+	var src: Array = Modes.all_side()
+	for x in src:
+		var d: Dictionary = x
+		if str(d.get("id", "")) != id:
+			continue
+		var r: Dictionary = {"id": id, "kind": "waves"}
+		var gi: int = int(d.get("gate", 0))
+		r["gate"] = gi
+		r["name"] = str(d.get("name", id))
+		r["boss"] = str(d.get("boss", "Gate Boss"))
+		r["boss_kind"] = str(d.get("boss_kind", "chief"))
+		r["waves"] = (d.get("waves", [[3, 2]]) as Array).duplicate(true)
+		r["gold"] = int(d.get("gold", 100))
+		r["xp"] = int(d.get("xp", 100))
+		r["mods"] = (d.get("mods", []) as Array).duplicate(true)
+		r["bonus"] = (d.get("bonus", {}) as Dictionary).duplicate(true)
+		r["desc"] = str(d.get("desc", ""))
+		if not gate_unlocked(gi):
+			r["locked"] = "CLEAR THE BASE GATE FIRST"
+		elif rank_index(rank_letter()) < int(d.get("need_rank", 0)):
+			r["locked"] = "NEEDS RANK " + str(RANKS[int(d.get("need_rank", 0))])
+		return r
+	return {}
+
+func extra_mode_def(id: String) -> Dictionary:
+	if id.begins_with("side") or id == "throne" or id == "edge":
+		return extra_side_def(id)
+	var base: Dictionary = {}
+	for x in Modes.MODES:
+		if str((x as Dictionary).get("id", "")) == id:
+			base = (x as Dictionary).duplicate(true)
+	if base.is_empty():
+		return {}
+	var day: String = Time.get_date_string_from_system()
+	var r: Dictionary = base
+	if id == "daily_dungeon":
+		var dg: Array = Modes.DAILY_GATES
+		var idx: int = int(Time.get_unix_time_from_system() / 86400.0) % dg.size()
+		var gi: int = extra_safe_gate(int(dg[idx]))
+		var gb: Dictionary = GATES[gi]
+		r["gate"] = gi
+		r["name"] = "DAILY DUNGEON - " + str(gb["name"])
+		r["boss"] = str(gb["boss"])
+		r["boss_kind"] = str(gb["boss_kind"])
+		r["waves"] = [[3, 2], [3, 2], [4, 2]]
+		r["gold"] = 180 + gi * 40
+		r["xp"] = 150 + gi * 30
+		r["mods"] = []
+		r["bonus"] = {"traces": 2}
+	elif id == "instant":
+		r["gate"] = 0
+		r["boss"] = "Goblin Chief"
+		r["boss_kind"] = "chief"
+		r["waves"] = [[4, 1], [3, 1, 1]]
+		r["gold"] = 70
+		r["xp"] = 60
+		r["mods"] = []
+	elif id == "red_gate":
+		var rg_arr: Array = [5, 4, 3, 6, 7, 8]
+		var rg: int = extra_safe_gate(int(rg_arr[extra_seed("red:" + day) % rg_arr.size()]))
+		var rb: Dictionary = GATES[rg]
+		r["gate"] = rg
+		r["name"] = "RED GATE - " + str(rb["name"])
+		r["gate_name"] = str(rb["name"])
+		r["boss"] = str(rb["boss"])
+		r["boss_kind"] = str(rb["boss_kind"])
+		r["waves"] = (rb["waves"] as Array).duplicate(true)
+		r["gold"] = int(round(float(rb["reward_gold"]) * 2.5))
+		r["xp"] = int(round(float(rb["reward_xp"]) * 2.5))
+		r["mods"] = [{"ehp": 1.2}]
+		r["bonus"] = {"traces": 1}
+		r["gate_patch"] = {"accent": Color(1.0, 0.32, 0.26), "fog": Color(0.14, 0.02, 0.02), "floor": Color(0.13, 0.045, 0.045)}
+	elif id == "unstable":
+		var rr: RandomNumberGenerator = extra_rng("unstable:" + str(int(Time.get_unix_time_from_system() / 3600.0)))
+		var pool: Array = CH_MODS.duplicate()
+		var picks: Array = []
+		for i in range(3):
+			var k: int = rr.randi_range(0, pool.size() - 1)
+			picks.append((pool[k] as Dictionary).duplicate(true))
+			pool.remove_at(k)
+		var ug: int = extra_safe_gate(rr.randi_range(2, 9))
+		var ub: Dictionary = GATES[ug]
+		r["gate"] = ug
+		r["name"] = "UNSTABLE DUNGEON - " + str(ub["name"])
+		r["boss"] = str(ub["boss"])
+		r["boss_kind"] = str(ub["boss_kind"])
+		r["waves"] = waves_with_mods(ub["waves"], picks)
+		r["gold"] = int(round(float(ub["reward_gold"]) * 1.6))
+		r["xp"] = int(round(float(ub["reward_xp"]) * 1.6))
+		r["mods"] = picks
+	elif id == "mind_rift":
+		r["gate"] = extra_safe_gate(4)
+		r["boss"] = "Rift Echo"
+		r["boss_kind"] = "echo"
+		r["waves"] = [[3, 3], [3, 4], [4, 4]]
+		r["gold"] = 150
+		r["xp"] = 130
+		r["mods"] = [{"espd": 1.08}]
+		r["bonus"] = {"shades": 8}
+	elif id == "simulation":
+		r["gate"] = 0
+		r["boss"] = "Simulation Construct"
+		r["boss_kind"] = "architect"
+		r["waves"] = []
+		r["gold"] = 0
+		r["xp"] = 0
+		r["mods"] = [{"ehp": 15.0, "eatk": 0.05}]
+		r["limit"] = 20.0
+	elif id == "calamity":
+		var els: Array = ["fire", "water", "wind", "light", "dark"]
+		var gmap: Array = [1, 2, 3, 5, 4]
+		var wi: int = _week_index() % els.size()
+		var cg: int = extra_safe_gate(int(gmap[wi]))
+		r["gate"] = cg
+		r["name"] = "POWER OF CALAMITY - " + str(els[wi]).to_upper()
+		r["boss"] = "Calamity Incarnation"
+		r["boss_kind"] = str(GATES[cg]["boss_kind"])
+		r["waves"] = []
+		r["gold"] = 0
+		r["xp"] = 0
+		r["mods"] = [{"ehp": 20.0, "eatk": 0.05}]
+		r["limit"] = 20.0
+	elif id == "battle_time":
+		var tw: int = _week_index()
+		var tgates: Array = [5, 6, 7, 8, 9, 10, 11]
+		var tg: int = extra_safe_gate(int(tgates[tw % tgates.size()]))
+		var rules: Array = [
+			{"name": "NO SHADOWS", "desc": "Your shadows cannot enter this gate.", "mods": [{"ehp": 0.9}]},
+			{"name": "FRAGILE HUNTER", "desc": "Your max health is 30% lower.", "mods": [{"php": 0.7}]},
+			{"name": "NO MERCY", "desc": "Boss has +70% HP.", "mods": [{"ehp": 1.7}]}
+		]
+		var rl: Dictionary = rules[tw % rules.size()]
+		r["gate"] = tg
+		r["name"] = "BATTLEFIELD OF TIME - " + str(rl["name"])
+		r["boss"] = str(GATES[tg]["boss"])
+		r["boss_kind"] = str(GATES[tg]["boss_kind"])
+		r["waves"] = []
+		r["gold"] = 350
+		r["xp"] = 300
+		r["mods"] = (rl["mods"] as Array).duplicate(true)
+		r["limit"] = 90.0
+		r["desc"] = "Rule: " + str(rl["desc"]) + " Kill it fast - best time wins."
+	elif id == "battle_trials":
+		r["gate"] = extra_safe_gate(4)
+		r["boss"] = "Trial Warden"
+		r["boss_kind"] = "warden"
+		r["waves"] = extra_survival_waves(1, 40)
+		r["gold"] = 200
+		r["xp"] = 180
+		r["mods"] = [{"ehp": 0.85}]
+		r["limit"] = 60.0
+	elif id == "battle_chaos":
+		r["gate"] = extra_safe_gate(6)
+		r["boss"] = "Chaos Incarnate"
+		r["boss_kind"] = "sovereign"
+		r["waves"] = extra_survival_waves(2, 40)
+		r["gold"] = 260
+		r["xp"] = 240
+		r["mods"] = []
+		r["limit"] = 75.0
+	elif id == "workshop":
+		r["gate"] = extra_safe_gate(6)
+		r["boss"] = "Monarch of the Workshop"
+		r["boss_kind"] = "monarch"
+		r["waves"] = [[3, 2], [4, 2, 1], [4, 3, 1], [5, 3, 1], [5, 3, 2]]
+		r["gold"] = 500
+		r["xp"] = 450
+		r["mods"] = []
+		r["bonus"] = {"traces": 2}
+	elif id == "guild_boss":
+		var wk_n: int = _week_index()
+		var gnames: Array = ["GUILD BOSS - ASHEN TYRANT", "GUILD BOSS - DROWNED KING", "GUILD BOSS - STORM ARCHITECT", "GUILD BOSS - ECLIPSE EMPEROR"]
+		var gkinds: Array = ["tyrant", "cardinal", "architect", "emperor"]
+		var ggates: Array = [9, 8, 10, 5]
+		var gg: int = extra_safe_gate(int(ggates[wk_n % 4]))
+		r["gate"] = gg
+		r["name"] = str(gnames[wk_n % 4])
+		r["boss"] = str(gnames[wk_n % 4]).replace("GUILD BOSS - ", "")
+		r["boss_kind"] = str(gkinds[wk_n % 4])
+		r["waves"] = []
+		r["gold"] = 300
+		r["xp"] = 280
+		r["mods"] = [{"ehp": 0.8, "eatk": 0.75}]
+		r["max_stage"] = 6
+	elif id == "rematch":
+		var beaten: Array = []
+		var cl: Array = save.get("clears", [])
+		for i in range(GATES.size()):
+			if i < cl.size() and int(cl[i]) > 0 and gate_unlocked(i):
+				beaten.append(i)
+		if beaten.is_empty():
+			r["locked"] = "CLEAR A GATE FIRST"
+			return r
+		var mg: int = int(beaten[extra_seed("rematch:" + day) % beaten.size()])
+		var mb: Dictionary = GATES[mg]
+		var conds: Array = [
+			{"name": "SHARPENED", "mods": [{"ehp": 1.35, "eatk": 1.3}]},
+			{"name": "NO MERCY", "mods": [{"eatk": 1.5}]},
+			{"name": "SWIFT FANG", "mods": [{"espd": 1.25}]}
+		]
+		var cnd: Dictionary = conds[extra_seed("rematchc:" + day) % conds.size()]
+		r["gate"] = mg
+		r["name"] = "BOSS REMATCH - " + str(mb["boss"])
+		r["boss"] = str(mb["boss"])
+		r["boss_kind"] = str(mb["boss_kind"])
+		r["waves"] = []
+		r["gold"] = 200 + mg * 30
+		r["xp"] = 180 + mg * 25
+		r["mods"] = (cnd["mods"] as Array).duplicate(true)
+		r["desc"] = "Back again with a condition: " + str(cnd["name"]) + "."
+	elif id == "encore":
+		var ec: Array = []
+		var cl2: Array = save.get("clears", [])
+		for i in range(GATES.size()):
+			if i < cl2.size() and int(cl2[i]) > 0 and gate_unlocked(i):
+				ec.append(i)
+		if ec.is_empty():
+			r["locked"] = "CLEAR A GATE FIRST"
+			return r
+		var eg: int = int(ec[extra_seed("encore:" + day) % ec.size()])
+		var eb: Dictionary = GATES[eg]
+		r["gate"] = eg
+		r["name"] = "ENCORE - " + str(eb["name"])
+		r["boss"] = str(eb["boss"])
+		r["boss_kind"] = str(eb["boss_kind"])
+		r["waves"] = (eb["waves"] as Array).duplicate(true)
+		r["gold"] = int(round(float(eb["reward_gold"]) * 1.5))
+		r["xp"] = int(round(float(eb["reward_xp"]) * 1.5))
+		r["mods"] = [{"ehp": 1.2}]
+	return r
+
+func mode_row_title(id: String) -> String:
+	var d: Dictionary = extra_mode_def(id)
+	if d.is_empty():
+		return id.to_upper()
+	return str(d.get("name", id.to_upper()))
+
+func mode_row_desc(id: String) -> String:
+	var d: Dictionary = extra_mode_def(id)
+	if d.is_empty():
+		return ""
+	var out: String = str(d.get("desc", ""))
+	if id == "endless_tower":
+		return out + "  Best floor: %d." % int(save.get("endless_best", 0))
+	if id == "reverse":
+		return out + "  Now: %s." % ("ON" if reverse_on() else "OFF")
+	if not str(d.get("locked", "")).is_empty():
+		return out + "  [" + str(d.get("locked", "")) + "]"
+	var day: String = Time.get_date_string_from_system()
+	if id == "daily_dungeon":
+		if str(m4().get("dd_day", "")) == day:
+			out += "  Cleared today."
+	elif id == "red_gate":
+		out += "  Today's red gate: %s." % str(d.get("gate_name", ""))
+		if str(m4().get("red_day", "")) == day:
+			out += "  Daily Trace claimed."
+	elif id == "instant":
+		var left: float = float(m4().get("instant_until", 0.0)) - Time.get_unix_time_from_system()
+		if left > 0.0:
+			out += "  Ready in %s." % fmt_time(left)
+	elif id == "simulation" or id == "calamity":
+		out += "  Best damage: %d." % int(round(extra_best(id)))
+	elif id == "battle_trials" or id == "battle_chaos":
+		out += "  Best score: %d." % int(round(extra_best(id)))
+	elif id == "guild_boss":
+		out += "  Best level: %d / 6." % int(round(extra_best(id)))
+	elif id == "battle_time":
+		if str(m4().get("speed_week", "")) == _ch_key("weekly") and float(m4().get("speed_sec", 0.0)) > 0.0:
+			out += "  Best time this week: %.1fs." % float(m4().get("speed_sec", 0.0))
+		else:
+			out += "  No time set this week."
+	elif id == "throne" or id == "edge":
+		out += "  Clears: %d." % int(round(extra_best(id)))
+	return out
+
+func mode_row_btn(id: String) -> String:
+	if id == "reverse":
+		return "ON" if reverse_on() else "OFF"
+	if not mode_available(id):
+		return "LOCKED"
+	if id == "daily_dungeon" and str(m4().get("dd_day", "")) == Time.get_date_string_from_system():
+		return "REPLAY"
+	return "START"
+
+func mode_available(id: String) -> bool:
+	if id == "reverse":
+		return true
+	var d: Dictionary = extra_mode_def(id)
+	if d.is_empty():
+		return false
+	if not str(d.get("locked", "")).is_empty():
+		return false
+	if id == "instant":
+		return float(m4().get("instant_until", 0.0)) <= Time.get_unix_time_from_system()
+	return true
+
+func extra_no_shadows() -> bool:
+	if extra_mode == "battle_time":
+		return (_week_index() % 3) == 0
+	return false
+
+func start_extra_mode(id: String) -> void:
+	if state != "menu":
+		return
+	if id == "reverse":
+		toggle_reverse()
+		return
+	if id == "endless_tower":
+		save["endless"] = true
+		boss_rush = false
+		extra_mode = ""
+		challenge_mode = ""
+		challenge_mods = []
+		start_gate(selected_gate)
+		if ui != null:
+			ui.toast("ENDLESS TOWER  -  BEST FLOOR %d" % int(save.get("endless_best", 0)), Color(0.72, 0.95, 1.0))
+		return
+	if not mode_available(id):
+		if ui != null:
+			ui.toast(str(extra_mode_def(id).get("locked", "NOT READY")), Color(1.0, 0.7, 0.45))
+		return
+	var d: Dictionary = extra_mode_def(id)
+	if d.is_empty():
+		return
+	extra_mode = id
+	challenge_mode = ""
+	endless = false
+	tower = false
+	boss_rush = false
+	challenge_mods = (d.get("mods", []) as Array).duplicate(true)
+	start_gate(int(d.get("gate", 0)))
+	if ui != null and state == "gate":
+		ui.toast("%s  -  %s" % [str(d.get("name", id)), str(d.get("desc", ""))], Color(0.72, 0.95, 1.0))
+	print("[GATES] EXTRA_START %s gate=%d" % [id, int(d.get("gate", 0))])
+
+func _extra_gate_setup(base: Dictionary) -> Dictionary:
+	var id: String = extra_mode
+	var d: Dictionary = extra_mode_def(id)
+	var g: Dictionary = base.duplicate(true)
+	if d.is_empty():
+		return g
+	g["name"] = str(d.get("name", g.get("name", "GATE")))
+	g["boss"] = str(d.get("boss", g.get("boss", "Gate Boss")))
+	g["boss_kind"] = str(d.get("boss_kind", g.get("boss_kind", "chief")))
+	g["waves"] = (d.get("waves", []) as Array).duplicate(true)
+	g["reward_gold"] = int(d.get("gold", g.get("reward_gold", 40)))
+	g["reward_xp"] = int(d.get("xp", g.get("reward_xp", 50)))
+	var gp: Variant = d.get("gate_patch", {})
+	if typeof(gp) == TYPE_DICTIONARY:
+		for k in (gp as Dictionary).keys():
+			g[k] = (gp as Dictionary)[k]
+	extra_t = 0.0
+	extra_score = 0.0
+	extra_stage = 0
+	extra_done = false
+	extra_hold = false
+	extra_kills = 0
+	extra_guild_lv = 1
+	extra_choice = []
+	extra_limit = float(d.get("limit", 0.0))
+	extra_kind = str(d.get("kind", "waves"))
+	extra_bleed_t = 0.0
+	return g
+
+func _extra_tick(delta: float) -> void:
+	if extra_mode == "" or state != "gate" or player == null:
+		return
+	if extra_done:
+		return
+	if extra_kind == "speed" and boss_spawned and boss == null and not gate_cleared:
+		return
+	extra_t += delta
+	if extra_mode == "red_gate":
+		extra_bleed_t -= delta
+		if extra_bleed_t <= 0.0:
+			extra_bleed_t = 2.0
+			if player.alive:
+				var bd: float = player.max_hp * 0.012
+				player.hp = max(1.0, player.hp - bd)
+				if not test_mode:
+					Fx.damage_number(world, player.global_position + Vector3(0, 1.9, 0), "-%d" % int(round(bd)), Color(1.0, 0.35, 0.3), false)
+		return
+	if extra_kind == "dps":
+		if extra_t >= extra_limit:
+			_extra_time_up()
+		return
+	if extra_kind == "survival" or extra_kind == "chaos":
+		if extra_t >= extra_limit:
+			_extra_time_up()
+		return
+	if extra_kind == "speed":
+		if extra_t >= extra_limit:
+			_extra_time_up()
+		return
+	if extra_kind == "guild":
+		if boss_spawned and boss == null and not gate_cleared:
+			var max_s: int = int(extra_mode_def(extra_mode).get("max_stage", 6))
+			if extra_guild_lv < max_s:
+				extra_guild_lv += 1
+				arise_pending = false
+				arise_timer = 0.0
+				challenge_mods.append({"ehp": 1.4, "eatk": 1.22})
+				_spawn_enemy("boss", Vector3(0, 0, -5.0), true)
+				if ui != null:
+					ui.banner("GUILD BOSS REVIVED  Lv %d" % extra_guild_lv, Color(1.0, 0.55, 0.4), 1.8)
+				print("[GATES] GUILD_REVIVE %d" % extra_guild_lv)
+
+func extra_on_wave_cleared() -> void:
+	if extra_mode == "" or state != "gate":
+		return
+	var k: String = extra_kind
+	if k == "survival" or k == "chaos":
+		if wave_idx >= wave_total():
+			var cur: Array = gate["waves"]
+			var nxt: int = cur.size() + 1
+			var m: int = min(3 + int(nxt / 3), 8)
+			var rr: int = min(1 + int(nxt / 5), 4)
+			var b: int = min(1 + int(nxt / 7), 3)
+			cur.append([m, rr, b])
+		if k == "chaos" and wave_idx > 0 and (wave_idx % 4) == 0:
+			extra_chaos_roll()
+	elif k == "roguelike":
+		if wave_idx < wave_total():
+			extra_open_blessings()
+
+func extra_chaos_roll() -> void:
+	var pool: Array = CH_MODS.duplicate()
+	var rr: RandomNumberGenerator = RandomNumberGenerator.new()
+	rr.seed = int(hash("chaos:%s:%d:%d" % [extra_mode, wave_idx, int(extra_t)]))
+	challenge_mods = []
+	for i in range(2):
+		var k: int = rr.randi_range(0, pool.size() - 1)
+		challenge_mods.append((pool[k] as Dictionary).duplicate(true))
+		pool.remove_at(k)
+	apply_player_stats(false)
+	var names: Array = []
+	for x in challenge_mods:
+		names.append(str((x as Dictionary).get("name", "")))
+	if ui != null:
+		ui.toast("CHAOS RULE: " + ", ".join(names), Color(1.0, 0.6, 0.45))
+	print("[GATES] CHAOS_ROLL %s" % ", ".join(names))
+
+func extra_open_blessings() -> void:
+	if extra_hold:
+		return
+	extra_hold = true
+	var pool: Array = Modes.BLESSINGS.duplicate()
+	extra_choice = []
+	var rr: RandomNumberGenerator = RandomNumberGenerator.new()
+	rr.seed = int(hash("bless:%s:%d" % [extra_mode, wave_idx]))
+	for i in range(3):
+		if pool.is_empty():
+			break
+		var k: int = rr.randi_range(0, pool.size() - 1)
+		extra_choice.append((pool[k] as Dictionary).duplicate(true))
+		pool.remove_at(k)
+	if ui != null and ui.has_method("show_blessings"):
+		ui.show_blessings(extra_choice)
+	print("[GATES] BLESSINGS %d" % extra_choice.size())
+
+func pick_blessing(i: int) -> void:
+	if extra_choice.is_empty() or i < 0 or i >= extra_choice.size():
+		return
+	var b: Dictionary = extra_choice[i]
+	var mod: Variant = b.get("mod", {})
+	if typeof(mod) == TYPE_DICTIONARY:
+		challenge_mods.append((mod as Dictionary).duplicate(true))
+	extra_choice = []
+	extra_hold = false
+	apply_player_stats(false)
+	if player != null and player.alive:
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.15)
+	if ui != null and ui.has_method("hide_blessings"):
+		ui.hide_blessings()
+		ui.toast("%s  -  %s" % [str(b.get("name", "")), str(b.get("desc", ""))], Color(0.72, 0.95, 1.0))
+	print("[GATES] BLESSING_PICK %s" % str(b.get("id", "")))
+
+func _extra_show_result(txt: String) -> void:
+	gate_cleared = true
+	result_pending = true
+	get_tree().paused = false
+	set_joy(Vector2.ZERO)
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
+	for pr in projectiles:
+		if is_instance_valid(pr):
+			pr.queue_free()
+	projectiles.clear()
+	boss = null
+	boss_spawned = false
+	arise_pending = false
+	apply_player_stats(false)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.show_result(txt)
+	if audio != null:
+		audio.play("clear", 1.0, 0.8)
+	Engine.time_scale = 1.0
+	base_time_scale = 1.0
+	print("[GATES] EXTRA_DONE %s score=%d" % [extra_mode, int(round(extra_score))])
+
+func _extra_time_up() -> void:
+	if extra_done:
+		return
+	extra_done = true
+	var k: String = extra_kind
+	if k == "dps":
+		var id: String = extra_mode
+		var dmg_total: float = extra_score
+		var dps: float = dmg_total / max(extra_limit, 1.0)
+		var rec: bool = extra_set_best(id, dmg_total)
+		var wrec: bool = extra_week_best_put(id, dmg_total)
+		var tx: String = "DAMAGE TEST COMPLETE\n\nTotal damage: %d\nDPS: %d\nBest: %d%s%s" % [int(round(dmg_total)), int(round(dps)), int(round(extra_best(id))), "\nNEW RECORD!" if rec else "", "\nNEW WEEKLY RECORD!" if wrec else ""]
+		if rec:
+			save["gold"] = int(save["gold"]) + 80
+			save["total_gold_earned"] = int(save["total_gold_earned"]) + 80
+			tx += "\n+80 gold for the new record"
+		tx += "\n\n" + extra_quote()
+		_extra_show_result(tx)
+	elif k == "survival" or k == "chaos":
+		var id2: String = extra_mode
+		var sc: float = float(wave_idx) * 10.0 + float(extra_kills) * 2.0
+		var rec2: bool = extra_set_best(id2, sc)
+		extra_week_best_put(id2, sc)
+		var g: int = int(round(sc * 2.0))
+		var xp_v: int = int(round(sc * 1.6))
+		save["gold"] = int(save["gold"]) + g
+		save["total_gold_earned"] = int(save["total_gold_earned"]) + g
+		add_xp(xp_v)
+		bump_event("gate_clear")
+		var tx2: String = "%s COMPLETE\n\nScore: %d\nWaves: %d   Kills: %d\n+%d gold  +%d EXP\nBest: %d%s" % [str(extra_mode_def(id2).get("name", "")), int(round(sc)), wave_idx, extra_kills, g, xp_v, int(round(extra_best(id2))), "\nNEW RECORD!" if rec2 else ""]
+		tx2 += "\n\n" + extra_quote()
+		_extra_show_result(tx2)
+	elif k == "speed":
+		var tx3: String = "TOO SLOW  -  the Battlefield of Time closed.\n\nTime limit: %ds\nNo rewards." % int(extra_limit)
+		tx3 += "\n\n" + extra_quote()
+		_extra_show_result(tx3)
+	else:
+		_extra_show_result("TIME UP\n\n" + extra_quote())
+
+func _complete_extra(with_shadow: bool) -> void:
+	if gate_cleared or state != "gate":
+		return
+	if extra_done:
+		return
+	extra_done = true
+	var id: String = extra_mode
+	var d: Dictionary = extra_mode_def(id)
+	var k: String = extra_kind
+	var dr: float = difficulty_reward_mult()
+	if reverse_on():
+		dr *= 1.5
+	for m in challenge_mods:
+		if (m as Dictionary).has("gold"):
+			dr *= float((m as Dictionary)["gold"])
+	var gold_gain: int = int(round(float(d.get("gold", 0)) * dr))
+	var xp_gain: int = int(round(float(d.get("xp", 0)) * dr))
+	var lines: Array = []
+	var day: String = Time.get_date_string_from_system()
+	var mm: Dictionary = m4()
+	if id == "daily_dungeon":
+		if str(mm.get("dd_day", "")) != day:
+			mm["dd_day"] = day
+			var db: Dictionary = d.get("bonus", {})
+			save["traces"] = int(save.get("traces", 0)) + int(db.get("traces", 0))
+			lines.append("DAILY BONUS: +%d Traces" % int(db.get("traces", 0)))
+			bump_event("extra_daily")
+	elif id == "red_gate":
+		if str(mm.get("red_day", "")) != day:
+			mm["red_day"] = day
+			save["traces"] = int(save.get("traces", 0)) + 1
+			lines.append("FIRST RED GATE TODAY: +1 Trace")
+		extra_set_best(id, float(gold_gain))
+	elif k == "guild":
+		var lv: int = extra_guild_lv
+		var rec: bool = extra_set_best(id, float(lv))
+		gold_gain = int(round(float(150 + lv * 90) * dr))
+		xp_gain = int(round(float(120 + lv * 80) * dr))
+		lines.append("Guild boss levels cleared: %d" % lv)
+		if rec:
+			lines.append("NEW RECORD LEVEL %d" % lv)
+	elif k == "roguelike":
+		lines.append("Workshop of Brilliant Light cleared.")
+	elif k == "speed":
+		var t_sec: float = max(extra_t, 1.0)
+		if str(mm.get("speed_week", "")) != _ch_key("weekly"):
+			mm["speed_week"] = _ch_key("weekly")
+			mm["speed_sec"] = 0.0
+		var prev_t: float = float(mm.get("speed_sec", 0.0))
+		var rec2: bool = prev_t <= 0.0 or t_sec < prev_t
+		if rec2:
+			mm["speed_sec"] = t_sec
+		lines.append("Time: %.1fs   Best this week: %.1fs%s" % [t_sec, float(mm.get("speed_sec", t_sec)), "  NEW RECORD!" if rec2 else ""])
+	elif id == "throne" or id == "edge":
+		var ncl: int = int(round(extra_best(id))) + 1
+		extra_set_best(id, float(ncl))
+		lines.append("Endgame clears: %d" % ncl)
+	var bonus: Dictionary = d.get("bonus", {})
+	if id != "daily_dungeon" and id != "red_gate" and not bonus.is_empty():
+		if int(bonus.get("shades", 0)) > 0:
+			save["shades"] = int(save.get("shades", 0)) + int(bonus.get("shades", 0))
+			lines.append("+%d Shades" % int(bonus.get("shades", 0)))
+		if int(bonus.get("traces", 0)) > 0:
+			save["traces"] = int(save.get("traces", 0)) + int(bonus.get("traces", 0))
+			lines.append("+%d Traces" % int(bonus.get("traces", 0)))
+		if int(bonus.get("abyssal", 0)) > 0:
+			save["abyssal"] = int(save.get("abyssal", 0)) + int(bonus.get("abyssal", 0))
+			lines.append("+%d Abyssal shards" % int(bonus.get("abyssal", 0)))
+	if id == "instant":
+		mm["instant_until"] = Time.get_unix_time_from_system() + 600.0
+	var lvls: int = 0
+	if gold_gain > 0:
+		save["gold"] = int(save["gold"]) + gold_gain
+		save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
+		ensure_daily()
+		set_event_value("gold", int(save["total_gold_earned"]))
+		_quest_add("gold_day", gold_gain)
+	if xp_gain > 0:
+		lvls = add_xp(xp_gain)
+	bump_event("gate_clear")
+	bump_event("extra_clear")
+	SaveData.save_data(save)
+	_check_skill_unlocks(false)
+	var txt: String = "%s CLEARED\n\n+%d gold\n+%d EXP" % [str(d.get("name", id)), gold_gain, xp_gain]
+	if lvls > 0:
+		txt += "\n%d level up(s)" % lvls
+	for ln in lines:
+		txt += "\n" + str(ln)
+	if with_shadow:
+		txt += "\nShadow extracted: %s" % last_boss_name
+	txt += "\n\n" + extra_quote()
+	apply_player_stats(false)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.show_result(txt)
+	if audio != null:
+		audio.play("clear", 1.0, 0.85)
+	Engine.time_scale = 1.0
+	base_time_scale = 1.0
+	print("[GATES] EXTRA_DONE %s gold=%d xp=%d" % [id, gold_gain, xp_gain])
+
+func _extra_fail() -> void:
+	if extra_mode == "":
+		return
+	if extra_done:
+		return
+	extra_done = true
+	if extra_kind == "guild":
+		extra_set_best(extra_mode, float(max(1, extra_guild_lv - 1)))
+	print("[GATES] EXTRA_FAIL %s t=%.1f score=%d" % [extra_mode, extra_t, int(round(extra_score))])
+
+func _extra_reset() -> void:
+	extra_mode = ""
+	extra_kind = ""
+	extra_t = 0.0
+	extra_score = 0.0
+	extra_stage = 0
+	extra_limit = 0.0
+	extra_hold = false
+	extra_done = false
+	extra_kills = 0
+	extra_guild_lv = 1
+	extra_choice = []
+	if ui != null and ui.has_method("hide_blessings"):
+		ui.hide_blessings()
+
+func extra_quote() -> String:
+	var tips: Array = Modes.TIPS
+	if tips.is_empty():
+		return ""
+	var i: int = int(Time.get_unix_time_from_system() / 25.0) % tips.size()
+	return str(tips[i])
+
+func _extra_finisher_fx(pos_v: Vector3, st: String) -> void:
+	var col: Color = Color(0.62, 0.88, 1.0)
+	if st == "shadow_parade":
+		col = Color(0.58, 0.42, 1.0)
+		for i in range(6):
+			var ang: float = float(i) / 6.0 * TAU
+			Fx.pillar_burst(world, pos_v + Vector3(cos(ang) * 2.4, 0, sin(ang) * 2.4), col, 1.4, 7.0, 0.7)
+	elif st == "monarch_verdict":
+		col = Color(1.0, 0.82, 0.35)
+		Fx.pillar_burst(world, pos_v, col, 3.4, 14.0, 1.1)
+		Fx.ring_pulse(world, pos_v, col, 11.0, 0.85)
+	elif st == "dragon_fall":
+		col = Color(1.0, 0.45, 0.2)
+		for i in range(4):
+			Fx.ring_pulse(world, pos_v + Vector3(float(i) * 0.6 - 0.9, 0.3, float(i) * 0.4 - 0.6), col, 6.5 - float(i) * 0.8, 0.6 + float(i) * 0.12)
+	elif st == "frost_shatter":
+		col = Color(0.55, 0.85, 1.0)
+		Fx.ground_crack(world, pos_v, col, 5.6, 0.75)
+		Fx.ring_pulse(world, pos_v, col, 9.5, 0.8)
+	else:
+		Fx.ring_pulse(world, pos_v, col, 6.5, 0.5)
+	if ui != null:
+		ui.toast(Modes.finisher_label(st), col)
+
+func ng_plus_mods() -> Array:
+	var out: Array = []
+	var n: int = ng_plus()
+	if n <= 0:
+		return out
+	out.append("enemies +%d%% HP" % int(round((ng_plus_hp_mult() - 1.0) * 100.0)))
+	out.append("+%d%% attack" % int(round((ng_plus_atk_mult() - 1.0) * 100.0)))
+	out.append("rewards +%d%%" % int(round((ng_plus_reward_mult() - 1.0) * 100.0)))
+	out.append("+%d stat points per clear" % n)
+	out.append("gear carried over")
+	return out
+
+# ---------------- 4.0 Part 3: QUEST BOARD ----------------
+
+func board_day_key() -> String:
+	return "d" + Time.get_date_string_from_system()
+
+func board_week_key2() -> String:
+	return "w%d" % _week_index()
+
+func board_ensure() -> void:
+	var m: Dictionary = m4()
+	var changed: bool = false
+	if typeof(m.get("board")) != TYPE_DICTIONARY:
+		m["board"] = {}
+		changed = true
+	var b: Dictionary = m["board"]
+	if str(b.get("day_key", "")) != board_day_key():
+		var rr: RandomNumberGenerator = extra_rng("bd:" + board_day_key())
+		var pool: Array = Modes.BOARD_DAILY.duplicate()
+		var picks: Array = []
+		for i in range(3):
+			var k: int = rr.randi_range(0, pool.size() - 1)
+			var it: Dictionary = (pool[k] as Dictionary).duplicate(true)
+			it["prog"] = 0
+			it["claimed"] = false
+			picks.append(it)
+			pool.remove_at(k)
+		b["day_key"] = board_day_key()
+		b["daily"] = picks
+		changed = true
+	if str(b.get("week_key", "")) != board_week_key2():
+		var rr2: RandomNumberGenerator = extra_rng("bw:" + board_week_key2())
+		var pool2: Array = Modes.BOARD_WEEKLY.duplicate()
+		var picks2: Array = []
+		for i in range(3):
+			var k2: int = rr2.randi_range(0, pool2.size() - 1)
+			var it2: Dictionary = (pool2[k2] as Dictionary).duplicate(true)
+			it2["prog"] = 0
+			it2["claimed"] = false
+			picks2.append(it2)
+			pool2.remove_at(k2)
+		b["week_key"] = board_week_key2()
+		b["weekly"] = picks2
+		changed = true
+	if changed:
+		SaveData.save_data(save)
+
+func board_rows_data() -> Array:
+	board_ensure()
+	var b: Dictionary = m4()["board"]
+	var out: Array = []
+	for grp in ["daily", "weekly"]:
+		var arr: Array = b.get(grp, [])
+		for i in range(arr.size()):
+			var it: Dictionary = arr[i]
+			var need: int = int(it.get("need", 1))
+			var prog: int = int(it.get("prog", 0))
+			out.append({
+				"group": grp,
+				"idx": i,
+				"title": ("DAILY: " if grp == "daily" else "WEEKLY: ") + str(it.get("text", "")),
+				"prog": prog,
+				"need": need,
+				"done": prog >= need,
+				"claimed": bool(it.get("claimed", false)),
+				"reward": "+%d gold  +%d EXP" % [int(it.get("gold", 0)), int(it.get("xp", 0))]
+			})
+	return out
+
+func _board_add(ev: String, amount: int) -> void:
+	if amount <= 0 or ev == "combo_best":
+		return
+	board_ensure()
+	var b: Dictionary = m4()["board"]
+	for grp in ["daily", "weekly"]:
+		var arr: Array = b.get(grp, [])
+		for it in arr:
+			var d: Dictionary = it
+			if bool(d.get("claimed", false)):
+				continue
+			if str(d.get("ev", "")) != ev:
+				continue
+			var need: int = int(d.get("need", 1))
+			var cur: int = int(d.get("prog", 0))
+			if cur >= need:
+				continue
+			cur = min(need, cur + amount)
+			d["prog"] = cur
+			if cur >= need:
+				if ui != null:
+					ui.toast("BOARD: %s DONE" % str(d.get("text", "")), Color(1.0, 0.86, 0.45))
+				print("[GATES] BOARD_DONE %s" % str(d.get("id", "")))
+
+func board_claim(group: String, idx: int) -> bool:
+	board_ensure()
+	var b: Dictionary = m4()["board"]
+	var arr: Array = b.get(group, [])
+	if idx < 0 or idx >= arr.size():
+		return false
+	var it: Dictionary = arr[idx]
+	if bool(it.get("claimed", false)):
+		return false
+	if int(it.get("prog", 0)) < int(it.get("need", 1)):
+		return false
+	it["claimed"] = true
+	var g: int = int(it.get("gold", 0))
+	var x: int = int(it.get("xp", 0))
+	save["gold"] = int(save["gold"]) + g
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + g
+	add_xp(x)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("BOARD REWARD: +%d gold  +%d EXP" % [g, x], Color(1.0, 0.86, 0.45))
+		ui.refresh_panels()
+	print("[GATES] BOARD_CLAIM %s %d" % [group, idx])
+	return true
+
+# ---------------- 4.0 Part 3: HUNTER ARCHIVE ----------------
+
+func archive_is_read(id: String) -> bool:
+	var m: Dictionary = m4()
+	if typeof(m.get("archive")) != TYPE_DICTIONARY:
+		return false
+	return bool((m["archive"] as Dictionary).get(id, false))
+
+func archive_count() -> int:
+	var m: Dictionary = m4()
+	if typeof(m.get("archive")) != TYPE_DICTIONARY:
+		return 0
+	return (m["archive"] as Dictionary).size()
+
+func archive_read(id: String) -> bool:
+	var m: Dictionary = m4()
+	if typeof(m.get("archive")) != TYPE_DICTIONARY:
+		m["archive"] = {}
+	var a: Dictionary = m["archive"]
+	if bool(a.get(id, false)):
+		return false
+	a[id] = true
+	for x in Modes.ARCHIVE:
+		var d: Dictionary = x
+		if str(d.get("id", "")) == id:
+			var g: int = int(d.get("gold", 0))
+			var xp_v: int = int(d.get("xp", 0))
+			save["gold"] = int(save["gold"]) + g
+			save["total_gold_earned"] = int(save["total_gold_earned"]) + g
+			add_xp(xp_v)
+			break
+	SaveData.save_data(save)
+	print("[GATES] ARCHIVE_READ %s" % id)
+	return true

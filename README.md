@@ -37,3 +37,11 @@ Every push to `main` runs `build.yml`, exports arm64 and arm32 debug APKs and pu
 - `scripts/Icon.gd`: small original gear slot icons drawn from canvas primitives.
 - `scripts/SaveData.gd`: persistence.
 - `scripts/Lang.gd`: the English/Arabic text layer (exact dictionary + pattern rules, right-to-left support, system Arabic font).
+
+## 4.0 FINAL (Part 3: content and modes)
+
+- Extra modes: daily dungeon rotation, instant dungeon, red gate, unstable dungeon, mind rift, simulation gate (DPS test), battlefield of time, battlefield of trials, battlefield of chaos, power of calamity, workshop of brilliant light (roguelike raid with blessing picks), guild boss (revives stronger), boss rematch, encore mission, endless tower record and reverse mode (+50% rewards, controls flipped).
+- Side gates and endgame: Sealed Vault, Whispering Mines, Blood Altar, Frozen Throne, Throne of Destruction and Edge of Illusion and Dreams.
+- Quest board (3 daily + 3 weekly), Hunter Archive side stories, Trial Tower extended to 100 floors with 10 new bosses.
+- New Game+ modifiers, four finisher styles, manhwa lore tips in the lobby and on every result screen, filled-out thin story chapters.
+- scripts/Modes.gd holds the data tables for all of the above.

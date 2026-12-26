@@ -242,6 +242,21 @@ var photo_from_pause: bool = false
 var export_btn: Button = null
 var import_btn: Button = null
 var import_armed: bool = false
+# 4.0 Part 3: extra modes, side gates, quest board, hunter archive, blessings
+var modes_rows: Dictionary = {}
+var side_rows: Dictionary = {}
+var board_rows: Array = []
+var board_head_label: Label = null
+var archive_btns: Array = []
+var archive_title: Label = null
+var archive_text: Label = null
+var archive_reward: Label = null
+var archive_read_btn: Button = null
+var archive_sel: int = 0
+var bless_root: Control = null
+var bless_title: Label = null
+var bless_btns: Array = []
+var menu_tip_label: Label = null
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -253,6 +268,7 @@ func setup(main_ref) -> void:
 	_build_menu()
 	_build_modal()
 	_build_overlays()
+	_build_bless_overlay()
 	_build_story_overlay()
 	_build_fade()
 	_build_caption_layer()
@@ -580,7 +596,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v4.0", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.0 FINAL", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -595,6 +611,7 @@ func _build_menu() -> void:
 	shop_btn = _mk_button(menu_root, "SHOP", Vector2(1092, 322), Vector2(176, 62), 16, Callable(self, "_open_panel").bind("shop"), Color(0.05, 0.16, 0.12, 0.95))
 
 	_mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, Color(0.5, 0.66, 0.82), HORIZONTAL_ALIGNMENT_CENTER)
+	menu_tip_label = _mk_label(menu_root, "", Vector2(240, 94), Vector2(800, 22), 10, Color(0.46, 0.6, 0.76), HORIZONTAL_ALIGNMENT_CENTER)
 	hub_say_label = _mk_label(menu_root, "", Vector2(300, 548), Vector2(760, 56), 15, Color(0.93, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	hub_say_label.modulate.a = 0.0
 	hub_near_label = _mk_label(menu_root, "", Vector2(300, 606), Vector2(760, 28), 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -674,6 +691,10 @@ func _build_modal() -> void:
 	_mk_button(p_gates, "TOWER", Vector2(572, 440), Vector2(120, 42), 10, Callable(self, "_open_panel").bind("tower"))
 	_mk_button(p_gates, "TUTORIAL", Vector2(698, 440), Vector2(126, 42), 10, Callable(self, "_on_tutorial_btn"))
 	_mk_button(p_gates, "CREDITS", Vector2(830, 440), Vector2(144, 42), 10, Callable(self, "_open_panel").bind("credits"))
+	var m4_keys: Array = ["MODES", "SIDE GATES", "BOARD", "ARCHIVE"]
+	var m4_pans: Array = ["modes", "side", "board", "archive"]
+	for mi4 in range(4):
+		_mk_button(p_gates, str(m4_keys[mi4]), Vector2(14 + mi4 * 98, 520), Vector2(92, 30), 8, Callable(self, "_open_panel").bind(str(m4_pans[mi4])), Color(0.06, 0.1, 0.16, 0.95))
 	gate_detail_note = _mk_label(p_gates, "", Vector2(452, 488), Vector2(520, 60), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(gate_detail_note as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(gate_detail_note as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -909,7 +930,7 @@ func _build_modal() -> void:
 
 	# TRIAL TOWER (3.5: 50-floor map grid)
 	var p_tw: Panel = _panel_shell("tower", "TRIAL TOWER")
-	_mk_label(p_tw, "50 floors. Climb as far as you can, fall, come back stronger. Every floor is a checkpoint, every 5th a boss.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_tw, "100 floors. Climb as far as you can, fall, come back stronger. Every floor is a checkpoint, every 5th a boss.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	tower_label = _mk_label(p_tw, "", Vector2(40, 86), Vector2(920, 66), 21, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
 	(tower_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	tower_map = Control.new()
@@ -966,6 +987,90 @@ func _build_modal() -> void:
 	(art_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mk_button(p_art, "BACK TO GEAR", Vector2(790, 14), Vector2(138, 40), 11, Callable(self, "_open_panel").bind("gear"))
 
+	# 4.0 Part 3: EXTRA MODES
+	var p_md: Panel = _panel_shell("modes", "EXTRA MODES")
+	_mk_label(p_md, "Each mode is its own run. Daily and weekly resets, records and cooldowns save automatically.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var msc: ScrollContainer = ScrollContainer.new()
+	msc.position = Vector2(24, 86)
+	msc.size = Vector2(952, 456)
+	p_md.add_child(msc)
+	var mvb: VBoxContainer = VBoxContainer.new()
+	mvb.custom_minimum_size = Vector2(930, 0)
+	mvb.add_theme_constant_override("separation", 5)
+	msc.add_child(mvb)
+	if main != null:
+		for mi2 in range(main.MODES_LIST.size()):
+			var mdef: Dictionary = main.MODES_LIST[mi2]
+			var mid: String = str(mdef.get("id", ""))
+			var mrow: Panel = _mk_panel(mvb, Vector2.ZERO, Vector2(930, 72), 0.72, Color(0.3, 0.8, 1.0, 0.22))
+			mrow.custom_minimum_size = Vector2(930, 72)
+			var mtl: Label = _mk_label(mrow, "", Vector2(14, 4), Vector2(690, 24), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+			var mds: Label = _mk_label(mrow, "", Vector2(14, 26), Vector2(690, 44), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+			mds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			mds.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			var mbt: Button = _mk_button(mrow, "START", Vector2(720, 12), Vector2(196, 48), 13, Callable(self, "_on_mode_go").bind(mid))
+			modes_rows[mid] = {"title": mtl, "desc": mds, "btn": mbt}
+
+	# 4.0 Part 3: SIDE GATES & ENDGAME
+	var p_sd: Panel = _panel_shell("side", "SIDE GATES & ENDGAME")
+	_mk_label(p_sd, "Extra side dungeons and the two endgame tiers. Each one pays its own bonus rewards.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var ssc2: ScrollContainer = ScrollContainer.new()
+	ssc2.position = Vector2(24, 86)
+	ssc2.size = Vector2(952, 456)
+	p_sd.add_child(ssc2)
+	var svb2: VBoxContainer = VBoxContainer.new()
+	svb2.custom_minimum_size = Vector2(930, 0)
+	svb2.add_theme_constant_override("separation", 5)
+	ssc2.add_child(svb2)
+	if main != null:
+		for si2 in range(main.SIDE_LIST.size()):
+			var sdef: Dictionary = main.SIDE_LIST[si2]
+			var sid2: String = str(sdef.get("id", ""))
+			var srow2: Panel = _mk_panel(svb2, Vector2.ZERO, Vector2(930, 76), 0.72, Color(0.3, 0.8, 1.0, 0.22))
+			srow2.custom_minimum_size = Vector2(930, 76)
+			var stl: Label = _mk_label(srow2, "", Vector2(14, 4), Vector2(690, 24), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+			var sds: Label = _mk_label(srow2, "", Vector2(14, 26), Vector2(690, 48), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+			sds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sds.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			var sbt: Button = _mk_button(srow2, "START", Vector2(720, 14), Vector2(196, 48), 13, Callable(self, "_on_mode_go").bind(sid2))
+			side_rows[sid2] = {"title": stl, "desc": sds, "btn": sbt}
+
+	# 4.0 Part 3: QUEST BOARD
+	var p_bd: Panel = _panel_shell("board", "QUEST BOARD")
+	board_head_label = _mk_label(p_bd, "", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	for qi2 in range(6):
+		var brow: Panel = _mk_panel(p_bd, Vector2(30, 88 + qi2 * 78), Vector2(940, 70), 0.72, Color(0.3, 0.8, 1.0, 0.25))
+		var btl: Label = _mk_label(brow, "", Vector2(16, 6), Vector2(520, 26), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+		var bpr: Label = _mk_label(brow, "", Vector2(16, 34), Vector2(520, 26), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+		var brw: Label = _mk_label(brow, "", Vector2(540, 20), Vector2(190, 30), 11, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+		var bbtn: Button = _mk_button(brow, "CLAIM", Vector2(734, 12), Vector2(190, 46), 12, Callable(self, "_on_board_claim").bind(qi2))
+		board_rows.append({"title": btl, "prog": bpr, "reward": brw, "btn": bbtn})
+
+	# 4.0 Part 3: HUNTER ARCHIVE
+	var p_ar: Panel = _panel_shell("archive", "HUNTER ARCHIVE")
+	_mk_label(p_ar, "Side stories from the Solo Leveling manhwa. Read one once for a reward.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var asc2: ScrollContainer = ScrollContainer.new()
+	asc2.position = Vector2(24, 88)
+	asc2.size = Vector2(320, 440)
+	p_ar.add_child(asc2)
+	var avb2: VBoxContainer = VBoxContainer.new()
+	avb2.custom_minimum_size = Vector2(300, 0)
+	avb2.add_theme_constant_override("separation", 4)
+	asc2.add_child(avb2)
+	if main != null:
+		for ai2 in range(main.ARCHIVE_LIST.size()):
+			var adef: Dictionary = main.ARCHIVE_LIST[ai2]
+			var ab: Button = _mk_button(avb2, str(adef.get("who", "")) + " - " + str(adef.get("title", "")), Vector2.ZERO, Vector2(296, 44), 10, Callable(self, "_on_archive_select").bind(ai2), Color(0.045, 0.07, 0.11, 0.95))
+			ab.custom_minimum_size = Vector2(296, 44)
+			ab.clip_text = true
+			archive_btns.append(ab)
+	archive_title = _mk_label(p_ar, "", Vector2(364, 88), Vector2(600, 34), 19, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	archive_text = _mk_label(p_ar, "", Vector2(364, 128), Vector2(600, 296), 13, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	archive_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	archive_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	archive_reward = _mk_label(p_ar, "", Vector2(364, 436), Vector2(600, 24), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	archive_read_btn = _mk_button(p_ar, "READ STORY", Vector2(364, 466), Vector2(300, 56), 17, Callable(self, "_on_archive_read"), Color(0.05, 0.24, 0.36, 0.96))
+
 	# CREDITS
 	var p_cr: Panel = _panel_shell("credits", "CREDITS")
 	credits_body = _mk_label(p_cr, "", Vector2(40, 74), Vector2(920, 450), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
@@ -1020,7 +1125,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 412), Vector2(440, 130), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.0 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.0 FINAL - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1451,6 +1556,7 @@ func show_menu() -> void:
 		sysmsg_panel.visible = false
 	story_scene_active = false
 	story_scene_done = false
+	hide_blessings()
 	hud_root.visible = false
 	vig_layer.visible = false
 	bg_layer.visible = true
@@ -1514,6 +1620,7 @@ func show_hud() -> void:
 		vig_mat.set_shader_parameter("damage", 0.0)
 	if lvl_root != null:
 		lvl_root.visible = false
+	hide_blessings()
 	fade_in()
 
 # ---------------- REFRESH ----------------
@@ -1617,6 +1724,8 @@ func refresh_menu() -> void:
 		activity_btn.text = Lang.t("ACTIVITY  !" if rdy else "ACTIVITY")
 	if milestones_btn != null:
 		milestones_btn.text = Lang.t("MILESTONES  !" if main.milestone_claimable_count() > 0 else "MILESTONES")
+	if menu_tip_label != null:
+		menu_tip_label.text = "TIP: " + main.extra_quote()
 	refresh_settings()
 	refresh_panels()
 
@@ -1968,6 +2077,7 @@ func refresh_panels() -> void:
 		_refresh_story()
 	if tower_label != null:
 		_refresh_tower()
+	_refresh_m4()
 	_refresh_activity()
 	refresh_settings()
 
@@ -2223,7 +2333,7 @@ func _refresh_tower() -> void:
 	if tower_map != null:
 		tower_map.call("set_state", fl, best, main.TOWER_MAX, done)
 	if done:
-		tower_label.text = "TOWER CONQUERED  -  50 / 50\nBEST CLEARED: %d" % best
+		tower_label.text = "TOWER CONQUERED  -  %d / %d\nBEST CLEARED: %d" % [main.TOWER_MAX, main.TOWER_MAX, best]
 	else:
 		tower_label.text = "NEXT FLOOR: %d  /  %d\nBEST CLEARED: %d" % [fl, main.TOWER_MAX, best]
 	var nm: int = main.tower_next_milestone()
@@ -2240,8 +2350,8 @@ func _refresh_tower() -> void:
 	var ms_line: String = "  All milestones claimed."
 	if nm <= main.TOWER_MAX:
 		ms_line = "  Next milestone: floor %d (+%d gold%s)." % [nm, 80 + nm * 18, " and +1 stat point" if nm % 10 == 0 else ""]
-	tower_info.text = "Floor %d: %d gold, %d EXP on clear.  This floor's boss: %s.%s\nEnemies scale +11%% per floor. Boss every 5th floor - all 10 bosses wait in the tower, and the Absolute Being guards floor 50.%s\nCleared floors are saved - if you fall you restart from floor %d." % [fl, 25 + fl * 10, 12 + fl * 9, boss_txt, nb_line, ms_line, fl]
-	tower_enter_btn.text = "REPLAY FLOOR 50" if done else "ENTER FLOOR %d" % fl
+	tower_info.text = "Floor %d: %d gold, %d EXP on clear.  This floor's boss: %s.%s\nEnemies scale +11%% per floor. Boss every 5th floor - all 20 bosses wait in the tower, and the Absolute Being Reborn guards floor 100.%s\nCleared floors are saved - if you fall you restart from floor %d." % [fl, 25 + fl * 10, 12 + fl * 9, boss_txt, nb_line, ms_line, fl]
+	tower_enter_btn.text = ("REPLAY FLOOR %d" % main.TOWER_MAX) if done else "ENTER FLOOR %d" % fl
 
 func _on_story_select(i: int) -> void:
 	if menu_shield > 0.0:
@@ -3317,3 +3427,138 @@ func _touch_up(index: int) -> void:
 		main.set_joy(Vector2.ZERO)
 	if index == look_id:
 		look_id = -1
+
+# ---------------- 4.0 Part 3: EXTRA MODES, BOARD, ARCHIVE, BLESSINGS ----------------
+
+func _build_bless_overlay() -> void:
+	bless_root = _mk_root(self)
+	bless_root.visible = false
+	bless_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var bsc: ColorRect = ColorRect.new()
+	bsc.position = Vector2.ZERO
+	bsc.size = Vector2(1280, 720)
+	bsc.color = Color(0.005, 0.01, 0.02, 0.72)
+	bsc.mouse_filter = Control.MOUSE_FILTER_STOP
+	bless_root.add_child(bsc)
+	bless_title = _mk_label(bless_root, "CHOOSE A BLESSING", Vector2(140, 116), Vector2(1000, 50), 28, Color(0.7, 0.95, 1.0))
+	_mk_label(bless_root, "The Workshop of Brilliant Light: one blessing or curse before the next fight.", Vector2(140, 168), Vector2(1000, 24), 12, TEXT_DIM)
+	bless_btns.clear()
+	for bi in range(3):
+		var bb: Button = _mk_button(bless_root, "", Vector2(160 + bi * 330, 220), Vector2(300, 250), 13, Callable(self, "_on_blessing").bind(bi), Color(0.05, 0.16, 0.24, 0.97))
+		bless_btns.append(bb)
+
+func show_blessings(choices: Array) -> void:
+	if bless_root == null:
+		return
+	for i in range(bless_btns.size()):
+		var b: Button = bless_btns[i]
+		if i < choices.size():
+			var c: Dictionary = choices[i]
+			b.text = str(c.get("name", "")) + "\n\n" + str(c.get("desc", ""))
+			b.visible = true
+			b.disabled = false
+		else:
+			b.visible = false
+	bless_root.visible = true
+
+func hide_blessings() -> void:
+	if bless_root != null:
+		bless_root.visible = false
+
+func _on_blessing(i: int) -> void:
+	if main == null:
+		return
+	main.pick_blessing(i)
+	hide_blessings()
+
+func _refresh_m4() -> void:
+	if main == null:
+		return
+	for mid in modes_rows.keys():
+		var id: String = str(mid)
+		var row: Dictionary = modes_rows[mid]
+		(row["title"] as Label).text = main.mode_row_title(id)
+		(row["desc"] as Label).text = main.mode_row_desc(id)
+		var mb: Button = row["btn"]
+		mb.text = main.mode_row_btn(id)
+		mb.disabled = not main.mode_available(id)
+	for sid in side_rows.keys():
+		var sid_s: String = str(sid)
+		var srow: Dictionary = side_rows[sid]
+		(srow["title"] as Label).text = main.mode_row_title(sid_s)
+		(srow["desc"] as Label).text = main.mode_row_desc(sid_s)
+		var sb: Button = srow["btn"]
+		sb.text = "START" if main.mode_available(sid_s) else "LOCKED"
+		sb.disabled = not main.mode_available(sid_s)
+	if board_head_label != null:
+		var brd: Array = main.board_rows_data()
+		board_head_label.text = "Daily resets at midnight. Weekly resets every Monday. Progress counts every gate you clear."
+		for i in range(board_rows.size()):
+			var rw: Dictionary = board_rows[i]
+			if i < brd.size():
+				var it: Dictionary = brd[i]
+				(rw["title"] as Label).text = str(it.get("title", ""))
+				(rw["prog"] as Label).text = "Progress: %d / %d" % [int(it.get("prog", 0)), int(it.get("need", 1))]
+				(rw["reward"] as Label).text = str(it.get("reward", ""))
+				var cb: Button = rw["btn"]
+				cb.disabled = not (bool(it.get("done", false)) and not bool(it.get("claimed", false)))
+				cb.text = "CLAIMED" if bool(it.get("claimed", false)) else ("CLAIM" if bool(it.get("done", false)) else "IN PROGRESS")
+			else:
+				(rw["title"] as Label).text = ""
+				(rw["prog"] as Label).text = ""
+				(rw["reward"] as Label).text = ""
+				(rw["btn"] as Button).disabled = true
+	if archive_title != null:
+		var alist: Array = main.ARCHIVE_LIST
+		if alist.size() > 0:
+			if archive_sel >= alist.size() or archive_sel < 0:
+				archive_sel = 0
+			var ad: Dictionary = alist[archive_sel]
+			archive_title.text = str(ad.get("who", "")) + "  -  " + str(ad.get("title", ""))
+			archive_text.text = str(ad.get("text", ""))
+			var is_rd: bool = main.archive_is_read(str(ad.get("id", "")))
+			archive_reward.text = "+%d gold  +%d EXP" % [int(ad.get("gold", 0)), int(ad.get("xp", 0))]
+			archive_read_btn.text = "READ AGAIN" if is_rd else "READ STORY"
+			archive_read_btn.disabled = is_rd
+		for i in range(archive_btns.size()):
+			if i < alist.size():
+				var ad2: Dictionary = alist[i]
+				var mark: String = "  [READ]" if main.archive_is_read(str(ad2.get("id", ""))) else ""
+				(archive_btns[i] as Button).text = str(ad2.get("who", "")) + " - " + str(ad2.get("title", "")) + mark
+
+func _on_mode_go(id: String) -> void:
+	if menu_shield > 0.0 or main == null:
+		return
+	if main.state != "menu":
+		return
+	if id == "reverse":
+		main.start_extra_mode(id)
+		refresh_panels()
+		return
+	_close_panels()
+	main.start_extra_mode(id)
+
+func _on_board_claim(i: int) -> void:
+	if main == null:
+		return
+	var brd: Array = main.board_rows_data()
+	if i < 0 or i >= brd.size():
+		return
+	var it: Dictionary = brd[i]
+	main.board_claim(str(it.get("group", "daily")), int(it.get("idx", 0)))
+	refresh_panels()
+
+func _on_archive_select(i: int) -> void:
+	archive_sel = i
+	_refresh_m4()
+
+func _on_archive_read() -> void:
+	if main == null:
+		return
+	var alist: Array = main.ARCHIVE_LIST
+	if archive_sel < 0 or archive_sel >= alist.size():
+		return
+	var ad: Dictionary = alist[archive_sel]
+	if main.archive_read(str(ad.get("id", ""))):
+		toast("ARCHIVE: +%d gold  +%d EXP" % [int(ad.get("gold", 0)), int(ad.get("xp", 0))], GOLD)
+	_refresh_m4()

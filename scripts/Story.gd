@@ -30,7 +30,9 @@ const CHAPTERS: Array = [
 			["KIM SANGSHIK", "And leave whatever is behind that door? That's not treasure. That's a tomb."],
 			["LEE JOOHEE", "Something's wrong with this place. I can't feel any mana at all in here."],
 			["PARK BEOM-SHIK", "Then it's empty. Easy money. Let's go."],
-			["NARRATOR", "They walked into the Cartenon Temple. Behind them, the entrance they came through was gone."]
+			["NARRATOR", "They walked into the Cartenon Temple. Behind them, the entrance they came through was gone."],
+			["SONG CHI-YUL", "Stay close to the wall and keep your eyes on the floor. Nobody touches anything in here."],
+			["NARRATOR", "The temple hall was lined with stone statues, all of them bowing toward the far end."],
 		], "gold": 8, "xp": 6},
 	{"n": 3, "arc": "D-RANK DUNGEON", "src": "ch 7-9", "title": "KNEEL BEFORE GOD", "rank": "E",
 		"mission": "Begin the story as an E-rank hunter", "scene": "temple", "cast": ["STATUE OF GOD", "SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK"],
@@ -55,7 +57,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "Shut up and keep moving. When it swings, we go left."],
 			["NARRATOR", "The hall came down. The party's healer lived because an E-rank she never spoke to refused to let go of her arm."],
 			["SYSTEM", "You have met the qualifications to be a Player. Will you accept?", "qualify"],
-			["JINWOO", "If it means I get to stand up again... yes. I accept."]
+			["JINWOO", "If it means I get to stand up again... yes. I accept."],
+			["KIM SANGSHIK", "Jinwoo, behind you! The ceiling is coming down!"],
+			["NARRATOR", "Song Chi-Yul's arm was broken and Joo-Hee's leg was pinned under the stone. In the dark, the only light left was a blue window."],
 		], "gold": 9, "xp": 6},
 	{"n": 5, "arc": "REAWAKENING", "src": "ch 11-12", "title": "REAWAKENING", "rank": "E",
 		"mission": "Reach E rank", "scene": "hospital", "cast": ["JINAH", "WOO JINCHUL"],
@@ -67,7 +71,8 @@ const CHAPTERS: Array = [
 			["JINWOO", "How many came out?"],
 			["WOO JINCHUL", "Three others. Lee Joo-Hee, Song Chi-Yul, Kim Sangshik. The rest we are still counting."],
 			["NARRATOR", "The inspector from the Hunters Association left a card. On the nightstand, a window followed Jinwoo's eyes when they moved."],
-			["SYSTEM", "[ SYSTEM ]  Daily quest, Preparation to Become Strong, will begin shortly.", "wake"]
+			["SYSTEM", "[ SYSTEM ]  Daily quest, Preparation to Become Strong, will begin shortly.", "wake"],
+			["JINAH", "The Association called the house. They want to know what you saw in there. What do I tell them?"],
 		], "gold": 9, "xp": 7},
 	{"n": 6, "arc": "REAWAKENING", "src": "ch 12-13", "title": "THE DAILY QUEST", "rank": "E",
 		"mission": "Reach E rank", "scene": "park", "cast": ["JINAH"],
@@ -92,7 +97,8 @@ const CHAPTERS: Array = [
 			["SYSTEM", "Penalty Zone. Time remaining: 4:00:00."],
 			["JINWOO", "Four hours. Keep moving. Count them as they come."],
 			["NARRATOR", "He ran until his lungs burned, crawled into a crevice, and watched the centipedes eat one another when the sand settled."],
-			["SYSTEM", "Penalty Zone complete. Reward: experience points. Daily quest reset. Do not fail again."]
+			["SYSTEM", "Penalty Zone complete. Reward: experience points. Daily quest reset. Do not fail again."],
+			["NARRATOR", "When the timer hit zero the desert folded up like a page. He woke on his own floor with sand still in his hair."],
 		], "gold": 9, "xp": 7},
 	{"n": 8, "arc": "INSTANT DUNGEON", "src": "ch 13-14", "title": "THE INSTANT DUNGEON KEY", "rank": "E",
 		"mission": "Reach E rank", "scene": "subway", "cast": [],
@@ -104,7 +110,8 @@ const CHAPTERS: Array = [
 			["NARRATOR", "The stairs went down under Hapjeong Station to a platform that was never built. Grey light, broken tiles, and the sound of claws on concrete."],
 			["NARRATOR", "Steel-Fanged Raikans came out of the dark in a pack. Grey wolves with steel teeth, faster than any E-rank gate monster he had seen."],
 			["JINWOO", "Come on then. You're the first things that are slower than me."],
-			["SYSTEM", "Title acquired: Wolf Slayer. Level up. You are no longer what you were."]
+			["SYSTEM", "Title acquired: Wolf Slayer. Level up. You are no longer what you were."],
+			["NARRATOR", "The key burned up in his inventory the second he accepted it. One dungeon, nobody else invited, no one in front of him."],
 		], "gold": 10, "xp": 7},
 	{"n": 9, "arc": "INSTANT DUNGEON", "src": "ch 15-16", "title": "KASAKA", "rank": "E",
 		"mission": "Reach E rank", "scene": "subway", "cast": ["KASAKA"],
@@ -129,7 +136,8 @@ const CHAPTERS: Array = [
 			["JINWOO", "Buy me ten seconds."],
 			["NARRATOR", "He met its fist with his dagger. The blade broke in his hand. The golem raised its arm again."],
 			["JINWOO", "Then I only need half of it.", "dagger"],
-			["NARRATOR", "The broken half went into its eye. The golem came apart like a wall being pulled down.", "finish"]
+			["NARRATOR", "The broken half went into its eye. The golem came apart like a wall being pulled down.", "finish"],
+			["LEE JOOHEE", "The core, Jinwoo! The armour's empty inside - the core is the only thing holding it up!"],
 		], "gold": 10, "xp": 8},
 	{"n": 11, "arc": "DUNGEON & LIZARDS", "src": "ch 18-19", "title": "THE C-RANK STRIKE SQUAD", "rank": "D",
 		"mission": "Reach D rank", "scene": "insects", "cast": ["YOO JINHO", "HWANG DONGSUK", "CHO KYUHWAN"],
@@ -141,7 +149,8 @@ const CHAPTERS: Array = [
 			["JINWOO", "In front. Sure."],
 			["CHO KYUHWAN", "Boss, this one's a walking lottery ticket. Might be worth more dead?"],
 			["JINHO", "He's my hired hand. Don't talk about him like that."],
-			["NARRATOR", "The gate was an insect nest: tunnels egged with cocoons, and something enormous moving behind the walls."]
+			["NARRATOR", "The gate was an insect nest: tunnels egged with cocoons, and something enormous moving behind the walls."],
+			["NARRATOR", "The contract said C-rank strike squad. Nobody told the E-rank what the bait gets when the squad never planned on sharing."],
 		], "gold": 11, "xp": 8},
 	{"n": 12, "arc": "DUNGEON & LIZARDS", "src": "ch 20-22", "title": "BURYURA", "rank": "D",
 		"mission": "Reach D rank", "scene": "insects", "cast": ["YOO JINHO", "HWANG DONGSUK", "GIANT ARACHNID BURYURA"],
@@ -153,7 +162,8 @@ const CHAPTERS: Array = [
 			["HWANG DONGSUK", "Let the bait work first. We'll pick up what's left."],
 			["SYSTEM", "Skill acquired: Sprint Lv.1. Skill acquired: Bloodlust Lv.1."],
 			["JINWOO", "Don't look at them. Look at me."],
-			["NARRATOR", "He went up its own web and opened its throat with Kasaka's Fang. Level 21.", "finish"]
+			["NARRATOR", "He went up its own web and opened its throat with Kasaka's Fang. Level 21.", "finish"],
+			["JINWOO", "That's the boss. Keep the rest off me and I'll take it."],
 		], "gold": 11, "xp": 8},
 	{"n": 13, "arc": "DUNGEON & LIZARDS", "src": "ch 23-24", "title": "THE LIZARDS", "rank": "D",
 		"mission": "Reach D rank", "scene": "cave", "cast": ["YOO JINHO", "HWANG DONGSUK", "CHO KYUHWAN"],
@@ -178,7 +188,8 @@ const CHAPTERS: Array = [
 			["KANG TAESHIK", "Stay in front of the prisoners, E-rank. You're the one that catches the deaths."],
 			["NARRATOR", "Goblins came out of the dark in a pack. Jinwoo cleared the hall without getting a scratch."],
 			["SYSTEM", "Hidden quest complete: Preparation to Become Strong. Reward: Demon Castle Key."],
-			["NARRATOR", "Behind him, the prisoners had stopped walking. The supervisor had drawn his blades."]
+			["NARRATOR", "Behind him, the prisoners had stopped walking. The supervisor had drawn his blades."],
+			["LEE JOOHEE", "Kang Taeshik - what are you doing with those blades? The goblins are already dead!"],
 		], "gold": 11, "xp": 8},
 	{"n": 15, "arc": "DUNGEON & PRISONERS", "src": "ch 28-30", "title": "CERBERUS", "rank": "C",
 		"mission": "Reach C rank", "scene": "castle", "cast": ["CERBERUS"],
@@ -659,6 +670,9 @@ const CHAPTERS: Array = [
 			["ANTARES", "Shadow Monarch. I burned worlds before your kind learned to walk."],
 			["JINWOO", "You burned enough of mine."],
 			["NARRATOR", "Beru went at Bellion to prove who was the stronger general and Bellion put him down in one blow. Thomas Andre crushed Tarnak's skull with both hands."],
+			["BELLION", "Beru. You learned to serve a king late. I have served one for a thousand years."],
+			["BERU", "BERU WILL EAT THE OLD ONE. THE SHADOW MONARCH IS BERU'S KING."],
+			["NARRATOR", "Beru went at Bellion again and again, and Bellion put him down in the dust. Then the Shadow Monarch rose alone to meet the Dragon Emperor."],
 			["JINWOO", "Beru, take the wings. Bellion, keep him on the ground. The rest is mine."]
 		], "gold": 22, "xp": 17},
 	{"n": 54, "arc": "FINAL BATTLE", "src": "ch 173-176", "title": "THE DRAGON KING", "rank": "SEALED",

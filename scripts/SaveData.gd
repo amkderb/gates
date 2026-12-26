@@ -110,6 +110,7 @@ static func default_data() -> Dictionary:
 		"hub_last": 0.0,
 		"idle_bank": 0.0,
 		"activity_claimed_once": false,
+		"m4": {},
 		"settings": default_settings()
 	}
 
