@@ -14,8 +14,8 @@ const COL_SYSTEM: Color = Color(0.45, 0.85, 1.0)     # cyan - System windows, bo
 const COL_GATE: Color = Color(0.72, 0.52, 1.0)       # purple - gates, portals, rank badges and entrances
 const COL_DANGER: Color = Color(1.0, 0.45, 0.4)      # red - danger static text and borders only
 const COL_CURRENCY: Color = Color(1.0, 0.84, 0.45)   # gold - currency amounts, prices and shop
-const TEXT_MAIN: Color = Color(0.88, 0.94, 1.0)
-const TEXT_DIM: Color = Color(0.55, 0.68, 0.82)
+const TEXT_MAIN: Color = Color(0.95, 0.97, 1.0)
+const TEXT_DIM: Color = Color(0.72, 0.80, 0.91)
 const NEUTRAL_FILL: Color = Color(0.82, 0.88, 0.94)
 const NEUTRAL_BORDER: Color = Color(0.32, 0.4, 0.48, 0.55)
 const BTN_BG: Color = Color(0.06, 0.12, 0.19, 0.95)
@@ -281,11 +281,7 @@ func setup(main_ref) -> void:
 	_build_caption_layer()
 	_reflow_wrap(self)
 	lang_roots = [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
-	if Lang.is_ar():
-		var th: Theme = Lang.ar_theme()
-		for r in lang_roots:
-			if r != null:
-				(r as Control).theme = th
+	_apply_ui_theme()
 	show_menu()
 
 # ---------------- helpers ----------------
@@ -397,6 +393,21 @@ func _mk_root(parent_node: Node) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent_node.add_child(c)
 	return c
+
+func _theme_roots() -> Array:
+	return [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label]
+
+func _apply_ui_theme() -> void:
+	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
+	var th: Theme = Lang.ui_theme()
+	for r in _theme_roots():
+		if r != null and is_instance_valid(r):
+			(r as Control).theme = th
+
+func _bold_number(l: Label) -> void:
+	# 4.5: the numbers that matter (HP, gold, level, damage) take the heaviest serif weight.
+	if l != null:
+		l.add_theme_font_override("font", Lang.serif_font(true))
 
 func _add_brackets(p: Control, sz: Vector2, col: Color) -> void:
 	var L: float = 18.0
@@ -513,7 +524,7 @@ func _mk_button(parent: Control, txt: String, pos: Vector2, sz: Vector2, fs: int
 	b.add_theme_color_override("font_color", TEXT_MAIN)
 	b.add_theme_color_override("font_pressed_color", TEXT_MAIN)
 	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
-	b.add_theme_color_override("font_disabled_color", Color(0.42, 0.5, 0.58))
+	b.add_theme_color_override("font_disabled_color", Color(0.6, 0.68, 0.78))
 	_style_btn(b, col, NEUTRAL_BORDER, 1)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(Callable(self, "_play_click"))
@@ -570,6 +581,7 @@ func _build_hud() -> void:
 	hud_canvas.set("main", main)
 	gate_label = _mk_label(hud_root, "", Vector2(20, 10), Vector2(560, 24), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	level_label = _mk_label(hud_root, "", Vector2(20, 34), Vector2(560, 22), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	_bold_number(level_label)
 	hp_bar = _mk_bar(hud_root, Vector2(20, 646), Vector2(330, 24), NEUTRAL_FILL)
 	xp_bar = _mk_bar(hud_root, Vector2(20, 676), Vector2(330, 8), NEUTRAL_FILL)
 	boss_bar = _mk_bar(hud_root, Vector2(380, 14), Vector2(520, 20), NEUTRAL_FILL)
@@ -579,6 +591,7 @@ func _build_hud() -> void:
 	boss_label = _mk_label(hud_root, "", Vector2(380, 36), Vector2(520, 24), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	boss_label.visible = false
 	gold_label = _mk_label(hud_root, "", Vector2(960, 12), Vector2(128, 40), 14, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
+	_bold_number(gold_label)
 	_mk_button(hud_root, "II", Vector2(1202, 10), Vector2(58, 44), 17, Callable(self, "_on_pause"))
 	wave_label = _mk_label(hud_root, "", Vector2(240, 170), Vector2(800, 88), 48, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	wave_label.modulate.a = 0.0
@@ -615,11 +628,13 @@ func _build_menu() -> void:
 	rank_btn.add_theme_color_override("font_color", COL_GATE)
 	_style_btn(rank_btn, BTN_BG, Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.7), 1)
 	level_menu_label = _mk_label(menu_root, "LEVEL 1", Vector2(152, 7), Vector2(260, 24), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	_bold_number(level_menu_label)
 	menu_xp_bar = _mk_bar(menu_root, Vector2(152, 38), Vector2(260, 8), NEUTRAL_FILL)
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v4.4", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.48, 0.56, 0.66), HORIZONTAL_ALIGNMENT_RIGHT)
+	_bold_number(menu_gold_label)
+	_mk_label(menu_root, "v4.5", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -1221,7 +1236,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.4 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.5 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1341,7 +1356,7 @@ func _build_overlays() -> void:
 	ph_bg.color = Color(0, 0, 0, 0.0)
 	ph_bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	photo_root.add_child(ph_bg)
-	var ph_lbl: Label = _mk_label(photo_root, "PHOTO MODE  -  TAP TO EXIT", Vector2(340, 676), Vector2(600, 28), 13, Color(TEXT_MAIN.r, TEXT_MAIN.g, TEXT_MAIN.b, 0.75))
+	var ph_lbl: Label = _mk_label(photo_root, "PHOTO MODE  -  TAP TO EXIT", Vector2(340, 676), Vector2(600, 28), 13, Color(TEXT_MAIN.r, TEXT_MAIN.g, TEXT_MAIN.b, 0.92))
 	ph_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_settings_panel = _mk_panel(pause_root, Vector2(PANEL_X, PANEL_Y), Vector2(PANEL_W, PANEL_H), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.45))
 	pause_settings_panel.visible = false
@@ -1423,6 +1438,7 @@ func _build_overlays() -> void:
 	_add_brackets(lvl_panel, Vector2(360, 88), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
 	_mk_label(lvl_root, "[ SYSTEM ]  LEVEL UP", Vector2(44, 112), Vector2(330, 20), 12, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
 	lvl_label = _mk_label(lvl_root, "LEVEL 2", Vector2(44, 132), Vector2(330, 34), 26, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	_bold_number(lvl_label)
 	lvl_sub_label = _mk_label(lvl_root, "", Vector2(44, 166), Vector2(330, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# RESULT
@@ -1765,8 +1781,8 @@ func refresh_menu() -> void:
 	if ng_btn != null:
 		if not main.ng_plus_unlocked():
 			ng_btn.text = Lang.t("NEW GAME+: LOCKED")
-			ng_btn.add_theme_color_override("font_color", Color(0.5, 0.58, 0.66))
-			ng_btn.add_theme_color_override("font_pressed_color", Color(0.5, 0.58, 0.66))
+			ng_btn.add_theme_color_override("font_color", Color(0.68, 0.76, 0.85))
+			ng_btn.add_theme_color_override("font_pressed_color", Color(0.68, 0.76, 0.85))
 		else:
 			var ngn: int = main.ng_plus()
 			ng_btn.text = Lang.t("NEW GAME+ %d" % ngn) if ngn > 0 else Lang.t("NEW GAME+: OFF")
@@ -1788,9 +1804,9 @@ func refresh_menu() -> void:
 		if not unlocked:
 			b.text = Lang.t(label + "  [LOCKED]")
 			_style_btn(b, Color(0.03, 0.04, 0.06, 0.92), Color(0.2, 0.26, 0.32, 0.5), 1)
-			b.add_theme_color_override("font_color", Color(0.42, 0.5, 0.58))
-			b.add_theme_color_override("font_pressed_color", Color(0.42, 0.5, 0.58))
-			b.add_theme_color_override("font_disabled_color", Color(0.42, 0.5, 0.58))
+			b.add_theme_color_override("font_color", Color(0.6, 0.68, 0.78))
+			b.add_theme_color_override("font_pressed_color", Color(0.6, 0.68, 0.78))
+			b.add_theme_color_override("font_disabled_color", Color(0.6, 0.68, 0.78))
 			continue
 		b.text = Lang.t(label)
 		var bg: Color = Color(0.11, 0.08, 0.19, 0.95) if sel else Color(0.04, 0.065, 0.1, 0.92)
@@ -1798,7 +1814,7 @@ func refresh_menu() -> void:
 		_style_btn(b, bg, bd, 3 if sel else 1)
 		b.add_theme_color_override("font_color", Color(1, 1, 1) if sel else TEXT_MAIN)
 		b.add_theme_color_override("font_pressed_color", COL_GATE)
-		b.add_theme_color_override("font_disabled_color", Color(0.42, 0.5, 0.58))
+		b.add_theme_color_override("font_disabled_color", Color(0.6, 0.68, 0.78))
 	var g: Dictionary = main.GATES[main.selected_gate]
 	var acc2: Color = COL_GATE
 	gate_detail_rank.text = Lang.t(str(g["rank"]))
@@ -1880,12 +1896,11 @@ func apply_language() -> void:
 	if main == null:
 		return
 	var ar: bool = Lang.is_ar()
-	var th: Theme = Lang.ar_theme() if ar else null
 	for r in lang_roots:
 		if r == null:
 			continue
 		_walk_lang(r, ar)
-		(r as Control).theme = th
+	_apply_ui_theme()
 	refresh_menu()
 	refresh_settings()
 	refresh_panels()
@@ -1894,7 +1909,7 @@ func apply_language() -> void:
 
 func _fmt_toggle(b: Button, label: String, on: bool) -> void:
 	b.text = Lang.t(label) + ": " + Lang.t("ON" if on else "OFF")
-	var col: Color = TEXT_MAIN if on else Color(0.58, 0.68, 0.8)
+	var col: Color = TEXT_MAIN if on else Color(0.74, 0.82, 0.92)
 	b.add_theme_color_override("font_color", col)
 	b.add_theme_color_override("font_pressed_color", col)
 	_style_btn(b, BTN_BG if on else Color(0.04, 0.055, 0.075, 0.95), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.8) if on else Color(0.28, 0.38, 0.46, 0.6), 1)
@@ -2038,10 +2053,10 @@ func refresh_panels() -> void:
 		if skill_row_name.has(sid):
 			var nlbl: Label = skill_row_name[sid]
 			nlbl.text = Lang.t(str(main.SKILL_INFO[sid]["name"]))
-			nlbl.add_theme_color_override("font_color", TEXT_MAIN if unlocked else Color(0.46, 0.54, 0.64))
+			nlbl.add_theme_color_override("font_color", TEXT_MAIN if unlocked else Color(0.64, 0.72, 0.82))
 			var lvlbl: Label = skill_row_lv[sid]
 			lvlbl.text = Lang.t("Lv %d / %d" % [lv, main.SKILL_LV_MAX]) if unlocked else Lang.t("LOCKED")
-			lvlbl.add_theme_color_override("font_color", TEXT_MAIN if unlocked else Color(0.55, 0.62, 0.72))
+			lvlbl.add_theme_color_override("font_color", TEXT_MAIN if unlocked else Color(0.72, 0.79, 0.88))
 			(skill_row_cd[sid] as Label).text = Lang.t("CD %.1fs" % main.effective_skill_cd(sid)) if unlocked else ""
 			(skill_row_desc[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["desc"])) if unlocked else (Lang.t("LOCKED") + " - " + Lang.t(main.skill_unlock_text(sid)))
 			var sbar = skill_row_bar[sid]
@@ -2369,7 +2384,7 @@ func _story_speaker_color(who: String) -> Color:
 	if who == "SYSTEM":
 		return COL_SYSTEM
 	if who == "NARRATOR":
-		return Color(0.66, 0.74, 0.86)
+		return Color(0.80, 0.86, 0.95)
 	return TEXT_MAIN
 
 func _refresh_story() -> void:
@@ -2402,7 +2417,7 @@ func _refresh_story() -> void:
 		var sel: bool = i == story_sel
 		var bd: Color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95) if sel else (Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.7) if i == next_unread else Color(0.3, 0.36, 0.44, 0.5))
 		_style_btn(b, BTN_BG if sel else Color(0.045, 0.07, 0.11, 0.95), bd, 2 if sel else 1)
-		b.add_theme_color_override("font_color", Color(1, 1, 1) if sel else (TEXT_MAIN if unlocked else Color(0.42, 0.5, 0.58)))
+		b.add_theme_color_override("font_color", Color(1, 1, 1) if sel else (TEXT_MAIN if unlocked else Color(0.6, 0.68, 0.78)))
 		b.add_theme_color_override("font_pressed_color", COL_SYSTEM)
 	var ch2: Dictionary = arr[story_sel]
 	var unlocked2: bool = main.story_chapter_unlocked(ch2)

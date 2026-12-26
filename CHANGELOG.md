@@ -1,5 +1,18 @@
 # Gates CHANGELOG
 
+## 4.5 (vc37) - typography, BUILD 3 of the nine-build plan - 2026-12-27
+- What changed (type, weight and contrast only; nothing moved, resized, renamed or removed; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):
+  - Serif: Godot `SystemFont` with the device's generic serif family (`["serif", "Noto Serif", "Noto Serif Arabic", "Noto Naskh Arabic", "Roboto"]`, `allow_system_fallback = true`), weight 700, built once in `Lang.serif_font()` / `Lang.ui_theme()` and set as the theme on every UI root (HUD, menu, modal panels, pause, photo mode, result, defeat, rank up, daily quest, level up, ending, story, System message banner, blessings, tour card, caption). No font file is added to the repo.
+  - Titles, System windows and body text all use the serif face: Labels, Buttons and canvas-drawn HUD text (`HudCanvas.gd`, `Bar.gd`, `TowerMap.gd` read the theme font) inherit it from their root.
+  - 3D text: System screens, gate rank badges, NPC names and bubbles (`Models.make_label`), the selected-gate title (`Main.gd`) and floating damage numbers (`Fx.damage_number`) use the same serif font; the name-plate pill width factor went 0.62 -> 0.68 so bold serif text stays inside it.
+  - Bold: base serif is weight 700 everywhere; the numbers that matter take weight 900 through `Lang.serif_font(true)`: HP on the HP bar (`Bar.gd`), HUD gold, menu gold, HUD level line, menu level, the level-up toast line and floating damage numbers.
+  - Higher contrast: `TEXT_DIM` 0.55/0.68/0.82 -> 0.72/0.80/0.91 and `TEXT_MAIN` 0.88/0.94/1.0 -> 0.95/0.97/1.0 in `UI.gd`; disabled/locked button text 0.42/0.50/0.58 -> 0.60/0.68/0.78; off toggles 0.58/0.68/0.80 -> 0.74/0.82/0.92; version label 0.48/0.56/0.66 -> 0.68/0.76/0.86; story narrator 0.66/0.74/0.86 -> 0.80/0.86/0.95; photo-mode label alpha 0.75 -> 0.92; HUD skill-slot numbers, lock labels, skill short names, WAIT/cooldown labels, DMG bonus line, ARISE tap line and joystick MOVE label brightened; Trial Tower floor numbers 0.45/0.55/0.65 -> 0.68/0.77/0.88.
+  - Stale hint fixed: ultimate tutorial step is now "Tap the ULTIMATE bar to unleash MONARCH'S WRATH." (`Main.gd`) and the HUD highlight reads "TAP THE ULTIMATE BAR  -  KEY 8" (`HudCanvas.gd`) — the bar is neutral, not gold since 4.4. `Lang.gd` gained EN/AR entries for both strings and for the Settings version line.
+  - No layout changes; no font size lowered anywhere (a bold-serif width check on every literal label and button shows no single-line string clips its box).
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Lang.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Bar.gd, scripts/TowerMap.gd, scripts/Fx.gd, scripts/Models.gd, scripts/Main.gd, scripts/SaveData.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 4.4 (vc36) - palette, BUILD 2 of the nine-build plan - 2026-12-27
 - What changed (colour only; nothing moved, resized, renamed or removed; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):
   - One job per colour, defined as `COL_SYSTEM`, `COL_GATE`, `COL_DANGER` and `COL_CURRENCY` at the top of scripts/UI.gd and referenced in scripts/UI.gd, scripts/HudCanvas.gd and scripts/Bar.gd.
@@ -12,7 +25,7 @@
   - Dim grey labels keep their existing values and every recoloured text uses a brighter or equal value.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Bar.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52022501165 (commit 5783f7d); Build APK run 52022553464. arm64 gates-arm64-5783f7d.apk 28,561,623 B sha256 677151823a0a0cab7dc97898f765cefb67cb16097d4234a566b7d942f4b65c75; arm32 gates-arm32-5783f7d.apk 31,494,363 B sha256 15aaa5ed…
 
 ## 4.3 (vc35) - silence pass, BUILD 1 of the nine-build plan - 2026-12-27
 - What changed (text only; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):

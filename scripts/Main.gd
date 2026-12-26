@@ -198,7 +198,7 @@ const TUT_COMBAT: Array = [
 	{"id": "swap", "title": "WEAPON SWAP", "text": "Tap SWAP (or R) to switch weapons.", "btn": "swap", "key": "R"},
 	{"id": "counter", "title": "COUNTER", "text": "When a heavy attack glows, tap the COUNTER circle to break it and fill the BREAK gauge.", "btn": "qte", "key": "Q / E"},
 	{"id": "break", "title": "BREAK GAUGE", "text": "Land a combo finisher to crack its BREAK gauge (x1.5 damage).", "btn": "attack", "key": "SPACE / J"},
-	{"id": "ult", "title": "ULTIMATE", "text": "Tap the gold ULTIMATE bar to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
+	{"id": "ult", "title": "ULTIMATE", "text": "Tap the ULTIMATE bar to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
 	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE to raise it as your shadow.", "btn": "arise", "key": "tap ARISE"},
 	{"id": "done", "title": "PRACTICE COMPLETE", "text": "Next: the hub tour.", "btn": "", "key": "", "auto": 3.0}
 ]
@@ -1232,6 +1232,7 @@ func _build_hub_world() -> void:
 	hub_sel_label = Label3D.new()
 	hub_sel_label.text = ""
 	hub_sel_label.pixel_size = 0.0050
+	hub_sel_label.font = Lang.serif_font()
 	hub_sel_label.font_size = 48
 	hub_sel_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	hub_sel_label.no_depth_test = true

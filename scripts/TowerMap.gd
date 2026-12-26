@@ -46,7 +46,7 @@ func _draw() -> void:
 		var is_cur: bool = (n == cur_floor) and not cleared_all
 		var bg: Color = Color(0.035, 0.05, 0.07, 0.92)
 		var bd: Color = Color(0.2, 0.28, 0.36, 0.6)
-		var tc: Color = Color(0.45, 0.55, 0.65, 0.9)
+		var tc: Color = Color(0.68, 0.77, 0.88, 0.95)
 		if cleared:
 			bg = Color(0.04, 0.13, 0.16, 0.95)
 			bd = Color(0.35, 0.8, 0.85, 0.7)

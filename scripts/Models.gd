@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Lang = preload("res://scripts/Lang.gd")
+
 # Original low-poly art built from primitives. Every character builds its own materials.
 
 # 3.3: small procedural textures generated at boot so floors, stone, metal and cloth read less flat.
@@ -513,6 +515,7 @@ static func make_label(parent: Node3D, txt: String, pos: Vector3, size: float = 
 	l.text = txt
 	l.position = pos
 	l.pixel_size = size
+	l.font = Lang.serif_font()
 	l.font_size = 48
 	l.modulate = col
 	l.outline_size = 10
@@ -528,7 +531,7 @@ static func make_pill(parent: Node3D, txt: String, pos: Vector3, size: float = 0
 	var root: Node3D = Node3D.new()
 	root.position = pos
 	parent.add_child(root)
-	var tw: float = float(txt.length()) * 48.0 * 0.62 * size + 0.26
+	var tw: float = float(txt.length()) * 48.0 * 0.68 * size + 0.26
 	var pm: StandardMaterial3D = StandardMaterial3D.new()
 	pm.albedo_color = Color(0.02, 0.03, 0.06, 0.78)
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

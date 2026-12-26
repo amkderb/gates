@@ -51,7 +51,7 @@ func _draw() -> void:
 	var jk: Vector2 = ui.joy_knob
 	draw_circle(jc + jk, 36.0 * sc, _a(Color(0.55, 0.62, 0.7, 0.6), al))
 	draw_arc(jc + jk, 36.0 * sc, 0.0, TAU, 36, _a(Color(0.92, 0.95, 0.98, 0.85), al), 2.0 * sc)
-	_draw_ctext("MOVE", jc + Vector2(0, jr * 0.0), 12, _a(Color(0.8, 0.86, 0.9, 0.55), al))
+	_draw_ctext("MOVE", jc + Vector2(0, jr * 0.0), 12, _a(Color(0.88, 0.92, 0.96, 0.75), al))
 
 	# attack button (big)
 	var ac: Vector2 = lay["attack"]
@@ -136,17 +136,17 @@ func _draw() -> void:
 			draw_rect(r, _a(Color(0.03, 0.04, 0.055, 0.85), al))
 			draw_rect(r, Color(0.32, 0.4, 0.48, 0.55), false, 2.0 * sc)
 		var slot_lbl: String = "9" if i == 7 else str(i + 1)
-		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13.0 * sc), slot_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, max(8, int(round(9.0 * sc * main.acc_text_mult()))), Color(0.55, 0.64, 0.74, 0.75 if unlocked else 0.4))
+		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13.0 * sc), slot_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, max(8, int(round(9.0 * sc * main.acc_text_mult()))), Color(0.74, 0.82, 0.91, 0.95 if unlocked else 0.6))
 		if not unlocked:
 			_draw_lock(c + Vector2(0, -6), 20.0 * sc, Color(0.55, 0.62, 0.7, 0.9))
-			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.62, 0.7, 0.8, 0.9))
+			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.78, 0.85, 0.93, 0.95))
 		elif cd > 0.0:
 			SkillArt.draw_icon(self, id, c + Vector2(0, -4), 34.0 * sc, Color(0.45, 0.62, 0.75), 0.35)
 			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, box - 4.0, box - 4.0), Color(0.0, 0.0, 0.0, 0.5))
 			_draw_ctext(str(int(ceil(cd))), c + Vector2(0, -4), int(22.0 * sc), Color(0.95, 0.97, 1.0, 1))
 		else:
 			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0 * sc, Color(0.82, 0.9, 0.95), 1.0)
-			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.85, 0.91, 0.96, 0.85))
+			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.93, 0.96, 0.99, 0.95))
 
 	# 4.0: weapon swap button and current weapon / element
 	var swc: Vector2 = lay["swap"]
@@ -168,12 +168,12 @@ func _draw() -> void:
 		var nhid: String = main.hunter_next_ready()
 		draw_circle(suc, sur, _a(Color(0.04, 0.1, 0.14, 0.82) if nrd > 0 else Color(0.03, 0.04, 0.05, 0.7), al))
 		draw_arc(suc, sur - 1.0 * sc, 0.0, TAU, 36, Color(0.82, 0.88, 0.94, 0.9) if nrd > 0 else Color(0.4, 0.45, 0.5, 0.7), 3.0 * sc)
-		_draw_ctext("SUPPORT", suc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(0.92, 0.95, 0.98, 1) if nrd > 0 else Color(0.6, 0.65, 0.7, 0.9))
+		_draw_ctext("SUPPORT", suc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(0.92, 0.95, 0.98, 1) if nrd > 0 else Color(0.78, 0.83, 0.89, 0.95))
 		if nrd > 0 and nhid != "":
 			var hd_n: Dictionary = Combat.hunter_def(nhid)
 			_draw_ctext(str(hd_n.get("name", "")).split(" ")[0].to_upper(), suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95))
 		else:
-			_draw_ctext("WAIT", suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.6, 0.65, 0.7, 0.8))
+			_draw_ctext("WAIT", suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.78, 0.83, 0.89, 0.9))
 	if lay.has("squad"):
 		var sqc: Vector2 = lay["squad"]
 		var sqr: float = float(lay["squad_r"])
@@ -184,15 +184,15 @@ func _draw() -> void:
 		if not sready:
 			var sf2: float = clamp(1.0 - scd / max(float(main.squad_summon_cd_max()), 0.1), 0.0, 1.0)
 			draw_arc(sqc, sqr - 6.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * sf2, 32, Color(0.82, 0.88, 0.94, 0.95), 4.0 * sc)
-		_draw_ctext("SQUAD", sqc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(0.92, 0.95, 0.98, 1) if sready else Color(0.6, 0.65, 0.7, 0.9))
-		_draw_ctext("%s" % ("SUMMON" if sready else "%ds" % int(ceil(scd))), sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95) if sready else Color(0.7, 0.75, 0.8, 0.85))
+		_draw_ctext("SQUAD", sqc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(0.92, 0.95, 0.98, 1) if sready else Color(0.78, 0.83, 0.89, 0.95))
+		_draw_ctext("%s" % ("SUMMON" if sready else "%ds" % int(ceil(scd))), sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95) if sready else Color(0.84, 0.88, 0.92, 0.95))
 
 	# combo counter
 	if main.combo_hits >= 3:
 		var cm: float = main.combo_mult()
 		_draw_ctext("COMBO x%d" % main.combo_hits, Vector2(1110, 108), 24, Color(0.9, 0.94, 0.98, 0.95))
 		if cm > 1.001:
-			_draw_ctext("DMG +%d%%" % int(round((cm - 1.0) * 100.0)), Vector2(1110, 136), 13, Color(0.8, 0.86, 0.9, 0.9))
+			_draw_ctext("DMG +%d%%" % int(round((cm - 1.0) * 100.0)), Vector2(1110, 136), 13, Color(0.9, 0.94, 0.97, 0.95))
 
 	# off-screen enemy arrows
 	if main.camera != null and main.player != null:
@@ -245,7 +245,7 @@ func _draw() -> void:
 		draw_rect(Rect2(ar2.end.x + 22, ar2.end.y - 16, 3, 22), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
 		_draw_ctext("ARISE", Vector2(640, 92), 48, COL_SYSTEM)
 		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 130), 13, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85))
-		_draw_ctext("tap", Vector2(640, 154), 11, Color(0.6, 0.72, 0.82, 0.85))
+		_draw_ctext("tap", Vector2(640, 154), 11, Color(0.78, 0.87, 0.95, 0.95))
 
 	# QTE counter prompt on enemy heavy attacks
 	if main.qte_active:
@@ -310,7 +310,7 @@ func _draw_tut_highlight(hl: String, lay: Dictionary, pulse: float) -> void:
 	elif hl == "ult":
 		var ur: Rect2 = lay["ult"]
 		draw_rect(Rect2(ur.position.x - 8, ur.position.y - 8, ur.size.x + 16, ur.size.y + 16), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), false, 6.0)
-		_draw_ctext("TAP THE GOLD BAR  -  KEY 8", Vector2(ur.position.x + ur.size.x * 0.5, ur.position.y - 26.0), 17, Color(0.85, 0.95, 1.0, 1.0))
+		_draw_ctext("TAP THE ULTIMATE BAR  -  KEY 8", Vector2(ur.position.x + ur.size.x * 0.5, ur.position.y - 26.0), 17, Color(0.85, 0.95, 1.0, 1.0))
 	elif hl == "arise":
 		var tc: Vector2 = lay["arise"]
 		draw_arc(tc, float(lay["arise_r"]) + 16.0, 0.0, TAU, 48, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), 6.0)

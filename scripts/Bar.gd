@@ -1,5 +1,7 @@
 extends Control
 
+const Lang = preload("res://scripts/Lang.gd")
+
 # 4.4 palette roles (same values as UI.gd): cyan = System borders only, purple = gates/portals/ranks,
 # red = danger static text and borders only, gold = currency only; bar fills are neutral grey.
 const COL_SYSTEM: Color = Color(0.45, 0.85, 1.0)
@@ -32,5 +34,6 @@ func _draw() -> void:
 			var sx: float = 3.0 + (size.x - 6.0) * float(i) / float(segments)
 			draw_rect(Rect2(sx - 1.0, 3, 2.0, size.y - 6), Color(0.01, 0.02, 0.04, 0.7))
 	if label_text != "":
-		var font: Font = get_theme_default_font()
-		draw_string(font, Vector2(10, size.y - 9), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.96))
+		# 4.5: HP numbers use the heavy serif face and stay bright white for contrast.
+		var font: Font = Lang.serif_font(true)
+		draw_string(font, Vector2(10, size.y - 9), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.98))

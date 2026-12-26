@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Models = preload("res://scripts/Models.gd")
+const Lang = preload("res://scripts/Lang.gd")
 
 # Scale for particle counts (set by Main from the quality setting). 0 means skip.
 static var fx_scale: float = 1.0
@@ -22,6 +23,7 @@ static func damage_number(world: Node3D, pos: Vector3, txt: String, col: Color, 
 		return
 	var l: Label3D = Label3D.new()
 	l.text = txt
+	l.font = Lang.serif_font(true)
 	l.font_size = 84 if big else 62
 	l.pixel_size = 0.011
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

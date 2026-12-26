@@ -6,6 +6,8 @@ extends RefCounted
 static var lang: String = "en"
 static var _rx: Array = []
 static var _theme: Theme = null
+static var _serif_font: SystemFont = null
+static var _serif_heavy: SystemFont = null
 
 static func is_ar() -> bool:
 	return lang == "ar"
@@ -203,6 +205,9 @@ const D: Dictionary = {
 	"BOSS DOWN": "سقط الزعيم",
 	"BOSS ENRAGED": "الزعيم استشاط غضباً",
 	"MONARCH'S WRATH": "غضب الملك",
+	"TAP THE ULTIMATE BAR  -  KEY 8": "اضغط شريط غضب الملك  -  زر 8",
+	"Tap the ULTIMATE bar to unleash MONARCH'S WRATH.": "اضغط شريط غضب الملك لإطلاق غضب الملك.",
+	"GATES v4.5 - changes save the moment you tap them.": "GATES v4.5 - التغييرات تُحفظ لحظة الضغط.",
 	"SHADOWS, STRIKE": "أيها الظلال، اهجموا",
 	"NEW GAME+ OFF": "نيو جيم+ إيقاف",
 	"CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+": "نظّف بوابة الرتبة S لفتح نيو جيم+",
@@ -576,12 +581,29 @@ static func squad_help_text() -> String:
 		return "3 ظلال  ·  100 ذهب لكل رتبة  ·  ارتقاء رتبة 4 ثم 7  ·  قيادة الفرقة +8% هجوم لكل مستوى"
 	return "3 shadows  ·  100 gold per tier  ·  evolve tier 4 then 7  ·  Squad Command +8% ATK per level"
 
-static func ar_theme() -> Theme:
+static func _make_serif(weight: int) -> SystemFont:
+	# 4.5 typography: the device's generic serif family, no font file bundled in the repo.
+	var sf: SystemFont = SystemFont.new()
+	sf.font_names = PackedStringArray(["serif", "Noto Serif", "Noto Serif Arabic", "Noto Naskh Arabic", "Roboto"])
+	sf.font_weight = weight
+	sf.allow_system_fallback = true
+	return sf
+
+static func serif_font(heavy: bool = false) -> SystemFont:
+	if heavy:
+		if _serif_heavy == null:
+			_serif_heavy = _make_serif(900)
+		return _serif_heavy
+	if _serif_font == null:
+		_serif_font = _make_serif(700)
+	return _serif_font
+
+static func ui_theme() -> Theme:
 	if _theme != null:
 		return _theme
-	var sf: SystemFont = SystemFont.new()
-	sf.font_names = PackedStringArray(["sans-serif", "Noto Naskh Arabic", "Noto Sans Arabic", "Roboto"])
-	sf.allow_system_fallback = true
 	_theme = Theme.new()
-	_theme.default_font = sf
+	_theme.default_font = serif_font()
 	return _theme
+
+static func ar_theme() -> Theme:
+	return ui_theme()

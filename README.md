@@ -1,3 +1,20 @@
+## 4.5 - typography (BUILD 3)
+
+Type, weight and contrast only: no layout, sizes, text content (apart from one stale hint),
+gameplay, balance or save changes.
+- Serif: Godot `SystemFont` using the device's generic serif family (no font file in the
+  repo), weight 700, applied through one shared theme (`Lang.ui_theme()`) to every UI root
+  so titles, System windows, body text, buttons and canvas-drawn HUD text all use it.
+- Bold: the numbers that matter use a heavier weight (900): HP on the HP bar, gold
+  (HUD and menu), level (HUD, menu and level-up toast) and floating damage numbers.
+- Higher contrast: dim grey labels brightened (TEXT_DIM, disabled/locked text, HUD slot
+  and wait labels, Trial Tower floor numbers, story narrator, off toggles).
+- Stale hint fixed: the ultimate tutorial hint no longer says gold; it reads
+  "Tap the ULTIMATE bar to unleash MONARCH'S WRATH." / "TAP THE ULTIMATE BAR  -  KEY 8"
+  (EN + AR entries in Lang.gd).
+- Version 4.5 / versionCode 37 (project.godot, export_presets.cfg x3, SaveData, UI menu
+  label and Settings info line). No Gauntlet, no eggs, no Google Play.
+
 ## 4.4 - palette (BUILD 2)
 
 Colour-only pass: one job per colour across `scripts/UI.gd`, `scripts/HudCanvas.gd` and
@@ -105,7 +122,7 @@ Every push to `main` runs `build.yml`, exports arm64 and arm32 debug APKs and pu
 - `scripts/Fx.gd`: damage numbers, particle bursts, hit sparks and shock rings (scaled by the quality setting).
 - `scripts/Icon.gd`: small original gear slot icons drawn from canvas primitives.
 - `scripts/SaveData.gd`: persistence.
-- `scripts/Lang.gd`: the English/Arabic text layer (exact dictionary + pattern rules, right-to-left support, system Arabic font).
+- `scripts/Lang.gd`: the English/Arabic text layer (exact dictionary + pattern rules, right-to-left support, system serif bold font and shared UI theme).
 
 ## 4.0 FINAL (Part 3: content and modes)
 

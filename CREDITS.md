@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 4.5 - Typography pass (type only): serif bold system font on titles, System windows, body text and key numbers (HP, gold, level, damage); dim grey labels brightened; ultimate tutorial hint reworded. No gameplay changes.
+
 Version 4.4 - Palette pass (colour only): one job per colour - cyan for the System, purple for gates/portals/rank badges, red for danger text and borders only, gold for currency, everything else neutral grey.
 
 Version 4.3 - Silence pass (text only): lore tips, panel blurbs and repeated explanations removed; quest complete, level up, rank up windows and the result screen shortened to numbers. No gameplay changes.
