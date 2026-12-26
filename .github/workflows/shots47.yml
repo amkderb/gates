@@ -1,0 +1,71 @@
+name: Gates 4.7 screenshots
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Xvfb and software GL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libegl1 libgles2
+      - name: Install Godot 4.8
+        run: |
+          mkdir -p godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q -o godot.zip -d godot
+          BIN=$(find godot -maxdepth 2 -name 'Godot_v4.8-stable_linux.x86_64' | head -1)
+          cp "$BIN" godot/godot
+          chmod +x godot/godot
+          ./godot/godot --version || true
+      - name: Prepare shot driver (runner only, not committed)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots
+          gh release download latest --pattern shotdriver47.txt --dir /tmp/drv --clobber
+          cp /tmp/drv/shotdriver47.txt scripts/ShotDriver.gd
+          python3 - <<'PY'
+          import io
+          p = 'project.godot'
+          s = io.open(p, encoding='utf-8').read()
+          if '[autoload]' not in s:
+              s += '\n[autoload]\n\nShotDriver="*res://scripts/ShotDriver.gd"\n'
+          io.open(p, 'w', encoding='utf-8').write(s)
+          PY
+          ./godot/godot --headless --path . --import 2>&1 | tail -15 || true
+      - name: Run 16x9 1280x720
+        run: |
+          timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24" env LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GATES_TEST=1 SHOT_PREFIX=16x9 SHOT_W=1280 SHOT_H=720 SHOT_OUT="$PWD/shots" ./godot/godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --position 0,0 2>&1 | grep -E "SHOT|GATES|ERROR|error" | tail -80 || true
+      - name: Run 20x9 1600x720
+        run: |
+          timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24" env LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GATES_TEST=1 SHOT_PREFIX=20x9 SHOT_W=1600 SHOT_H=720 SHOT_OUT="$PWD/shots" ./godot/godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --position 0,0 2>&1 | grep -E "SHOT|GATES|ERROR|error" | tail -80 || true
+      - name: Run 20x9 with 100px left cutout
+        run: |
+          timeout 150 xvfb-run -a -s "-screen 0 1920x1080x24" env LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe GATES_TEST=1 GATES_SAFE_INSET=100,0,0,0 SHOT_PREFIX=20x9_notch SHOT_W=1600 SHOT_H=720 SHOT_OUT="$PWD/shots" ./godot/godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --resolution 1600x720 --position 0,0 2>&1 | grep -E "SHOT|GATES|ERROR|error" | tail -80 || true
+      - name: List shots
+        if: always()
+        run: ls -la shots && (cat shots/*_layout.log || true)
+      - name: Upload shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gates-4.7-shots
+          path: shots/
+      - name: Remove this temporary workflow from main
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git checkout -- project.godot
+          rm -f scripts/ShotDriver.gd scripts/ShotDriver.gd.uid
+          git rm --ignore-unmatch .github/workflows/shots47.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to remove"; exit 0; fi
+          git commit -m "Remove temporary Gates 4.7 screenshot workflow [skip ci]"
+          git push origin HEAD:main
