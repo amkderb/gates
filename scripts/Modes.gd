@@ -1,6 +1,6 @@
 extends RefCounted
 
-# 4.0 Part 3: extra modes, side gates, endgame tiers, quest board, hunter archive, tips.
+# 4.0 Part 3: extra modes, side gates, endgame tiers, quest board, hunter archive.
 # Original data only (no copied assets).
 
 const MODES: Array = [
@@ -96,23 +96,6 @@ const ARCHIVE: Array = [
 		"text": "Kaisel is the shadow wyvern, a rider's mount with wings as wide as a gate's ceiling. When the army marches, Kaisel carries the Shadow Monarch above the battlefield while the shadows run underneath. A wyvern in the sky over a gate means the Monarch has stopped watching."},
 	{"id": "ar_gunhee", "who": "GO GUNHEE", "title": "THE CHAIRMAN", "gold": 100, "xp": 80,
 		"text": "Go Gunhee is the chairman of the Korean Hunters Association, an old hunter who has watched more gates open than anyone alive. He sees something in the E-rank Jinwoo long before the rankings catch up, and he keeps a seat open for him when the rest of the Association would not. In the war against the Monarchs he makes his last stand."}
-]
-
-const TIPS: Array = [
-	"\"Arise.\" The first word every shadow hears.",
-	"\"I alone level up.\" The weakest hunter rose alone.",
-	"Every shadow in the army was once an enemy standing in the way.",
-	"The System only wakes for those it judges qualified.",
-	"A double dungeon is a gate inside a gate. The old rule: walk out.",
-	"The Penalty Zone sends a failed quest to the desert for four hours.",
-	"The Red Gate does not open again until the boss inside is dead.",
-	"The Shadow Monarch's army starts with one knight who knelt first.",
-	"Rank is what the Association writes down. Power is what the gate finds out.",
-	"Igris, Beru, Kaisel: the first names the shadows answer to.",
-	"Cha Hae-In can smell mana the way other hunters smell blood.",
-	"Jeju Island belonged to the ants until the hunters took it back.",
-	"A hunter keeps three things: a weapon, a party, and a way home.",
-	"The tower has no ceiling. It only has the next floor."
 ]
 
 static func finisher_style(kind_s: String) -> String:

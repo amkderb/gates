@@ -1,3 +1,28 @@
+## 4.3 - silence pass (BUILD 1)
+
+Text-only pass: no new systems, screens, files, gameplay, balance, numbers, save data
+or cinematics changed.
+- Lore tips removed: the 14-quote `Modes.TIPS` rotation, the lobby TIP line
+  (`menu_tip_label`) and every result-screen quote (`extra_quote()`).
+- Panel blurbs that only restated their title removed: Activity Hub, Skills, Quests,
+  Challenges, Story Campaign tagline and footer, Trial Tower intro, Extra Modes, Side
+  Gates, Hunter Archive; the Story locked System box is one line; the gate detail note
+  is one line.
+- Result screens are numbers only: no "Rewards" header, no "No shadow extracted.",
+  no "for the new record", no "the Battlefield of Time closed" (DPS, survival and
+  time-up results keep their numbers).
+- Quest complete, level up and rank up System windows are one short line each
+  (quest: `+90 GOLD · +50 EXP · STREAK n`; level up: `LEVEL n · +1 STAT POINT`;
+  rank up: big new-rank letter + `REWARD: +1 STAT POINT` + tap prompt).
+- Tutorial: control steps kept; trimmed the explanations that repeat the HUD
+  (combo, runes, skill name, weapon swap, break gauge, ultimate, done step) and the
+  hub tour descriptions to terse lists. Codex story chapters (58) and the Hunter
+  Archive texts are untouched.
+- Version 4.3 / versionCode 35 (project.godot, export_presets.cfg x3, SaveData,
+  UI menu label and Settings info line). Lang.gd: dropped entries for deleted strings,
+  added the `LEVEL n  ·  +1 STAT POINT` rule; squad help is one line in EN/AR.
+- No Gauntlet, no eggs, no Google Play.
+
 ## 4.2 - animation and rig pack (Instinct)
 
 Jointed rig: every `_humanoid` now builds two-segment arms and legs (`fore_l/fore_r`
@@ -42,7 +67,7 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - 7 gates (E goblin, D ice, C fire, B shadow, A storm, S eclipse, and the S+ Monarch's Trial unlocked after the ending), each with 5-6 waves of enemies and a boss with its own model and attack patterns (slam, frost nova, charge, blink + adds, storm ring, gold summons), telegraph ground rings before every strike.
 - Combat: touch joystick, 3-hit attack combo, dodge with i-frames, seven skills (Ruler's Hand, Stealth, Dash, Bloodlust, Dagger Rush, Monarch's Domain, Shadow Command), crits, combo damage bonus, hit stop, soft hit tints and damage numbers (no harsh flashes).
 - ARISE: every fallen enemy can be raised mid-gate as a temporary shadow soldier (up to 2 at once, this run only). Fell a gate boss, tap ARISE and its shadow rises permanently (up to 3 active, upgradeable and evolvable with gold, Squad Command bonus).
-- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities and sets, spare-gear inventory with equip/sell/forge to +5, rank E to S with rank-up System window, seven upgradeable skills, daily quests with streak, daily login streak reward, 43 achievements, daily/weekly/blitz/no-hit challenges, endless mode with floor scaling and curses, Boss Rush, New Game+ 1-9, 11 story chapters in the Codex, profile record.
+- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities and sets, spare-gear inventory with equip/sell/forge to +5, rank E to S with rank-up System window, seven upgradeable skills, daily quests with streak, daily login streak reward, 43 achievements, daily/weekly/blitz/no-hit challenges, endless mode with floor scaling and curses, Boss Rush, New Game+ 1-9, 58 story chapters in the Codex, profile record.
 - Graphics presets LOW / MEDIUM / HIGH for low-end phones, per-effect toggles, resolution scale, camera mode (third person / first person), FOV, Arabic UI with right-to-left text, save backup/restore, Settings.
 - Sound: every hit, crit, skill, ARISE, boss roar, menu tap and reward is a synthesized sound plus an ambient loop; SFX and music sliders.
 
@@ -69,5 +94,5 @@ Every push to `main` runs `build.yml`, exports arm64 and arm32 debug APKs and pu
 - Extra modes: daily dungeon rotation, instant dungeon, red gate, unstable dungeon, mind rift, simulation gate (DPS test), battlefield of time, battlefield of trials, battlefield of chaos, power of calamity, workshop of brilliant light (roguelike raid with blessing picks), guild boss (revives stronger), boss rematch, encore mission, endless tower record and reverse mode (+50% rewards, controls flipped).
 - Side gates and endgame: Sealed Vault, Whispering Mines, Blood Altar, Frozen Throne, Throne of Destruction and Edge of Illusion and Dreams.
 - Quest board (3 daily + 3 weekly), Hunter Archive side stories, Trial Tower extended to 100 floors with 10 new bosses.
-- New Game+ modifiers, four finisher styles, manhwa lore tips in the lobby and on every result screen, filled-out thin story chapters.
+- New Game+ modifiers, four finisher styles, filled-out thin story chapters. (The manhwa lore tips added here were removed in 4.3.)
 - scripts/Modes.gd holds the data tables for all of the above.

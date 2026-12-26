@@ -2,9 +2,11 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 4.3 - Silence pass (text only): lore tips, panel blurbs and repeated explanations removed; quest complete, level up, rank up windows and the result screen shortened to numbers. No gameplay changes.
+
 Version 3.0 - Redesign: clean hub menu with gate list, gate detail card and bottom navigation; modal sub-screens over a dimmed scrim; clean HUD (HP bottom-left, skill row bottom-center, ultimate gauge, attack/dodge bottom-right); easter eggs removed completely; rebalanced difficulty (tougher, faster enemies, 5-6 waves per gate, three boss phases, gates unlocked by level, lower rewards, less healing, dodge i-frames only); close third-person camera, ultimate cut-in, ARISE cinematic, walkable hub with gate portals, System windows only for key moments.
 
-Earlier versions: 1.0-2.0 (3D gates, bosses, ARISE, gear, skills, endless, achievements, Arabic UI, New Game+), 2.1-2.5 (Monarch's Wrath, forge, Monarch's Trial, challenges, shadow evolution, login streak, elites, assassins, storm wraiths, blitz and no-hit challenges).
+Earlier versions: 4.0-4.2 (story campaign, extra modes, ARISE cinematic, animation/rig pack), 1.0-2.0 (3D gates, bosses, ARISE, gear, skills, endless, achievements, Arabic UI, New Game+), 2.1-2.5 (Monarch's Wrath, forge, Monarch's Trial, challenges, shadow evolution, login streak, elites, assassins, storm wraiths, blitz and no-hit challenges).
 
 - Engine: Godot Engine 4.8 (MIT license), GL Compatibility renderer.
 - All 3D characters, enemies, bosses, arena props, particles, UI and icons are original and generated at runtime from Godot primitive meshes and shaders in `scripts/Models.gd` and `scripts/Fx.gd`.

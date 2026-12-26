@@ -189,29 +189,29 @@ const ACHIEVEMENTS: Array = [
 const TUT_COMBAT: Array = [
 	{"id": "move", "title": "MOVE", "text": "Drag the left area to walk (or WASD / arrow keys).", "btn": "joystick", "key": "WASD"},
 	{"id": "look", "title": "LOOK", "text": "Drag the right side to turn the camera (or , and . keys).", "btn": "look", "key": ",  ."},
-	{"id": "attack", "title": "ATTACK COMBO", "text": "Tap ATTACK three times to chain the full 3-hit combo. The finisher hits hardest.", "btn": "attack", "key": "SPACE / J"},
+	{"id": "attack", "title": "ATTACK COMBO", "text": "Tap ATTACK three times for the 3-hit combo.", "btn": "attack", "key": "SPACE / J"},
 	{"id": "dodge", "title": "DODGE", "text": "Tap DODGE to roll through an attack. You are invincible mid-roll.", "btn": "dodge", "key": "SHIFT / K"},
 	{"id": "perfect_dash", "title": "PERFECT DASH", "text": "When the training brute winds up, DODGE glows gold. Dodge inside that window for a PERFECT DASH.", "btn": "dodge", "key": "SHIFT / K"},
 	{"id": "shadow_step", "title": "SHADOW STEP", "text": "The SHADOW STEP button appears above DODGE for a moment. Tap it to blink behind the enemy.", "btn": "step", "key": "F"},
-	{"id": "rune", "title": "ELEMENTAL RUNES", "text": "Every skill carries an elemental rune. In the hub, open SKILLS to switch runes and ascend their rarity: Rare, Heroic, Legendary, Transcendent.", "btn": "", "key": "", "auto": 5.0},
-	{"id": "skill", "title": "SKILL", "text": "Tap your first skill button: RULER'S HAND pulls enemies in.", "btn": "skill0", "key": "1"},
-	{"id": "swap", "title": "WEAPON SWAP", "text": "Tap SWAP (or R) to switch between the weapons in your W1 / W2 slots. You can only equip weapons you own.", "btn": "swap", "key": "R"},
+	{"id": "rune", "title": "ELEMENTAL RUNES", "text": "Switch runes and ascend rarity in SKILLS.", "btn": "", "key": "", "auto": 5.0},
+	{"id": "skill", "title": "SKILL", "text": "Tap your first skill button.", "btn": "skill0", "key": "1"},
+	{"id": "swap", "title": "WEAPON SWAP", "text": "Tap SWAP (or R) to switch weapons.", "btn": "swap", "key": "R"},
 	{"id": "counter", "title": "COUNTER", "text": "When a heavy attack glows, tap the COUNTER circle to break it and fill the BREAK gauge.", "btn": "qte", "key": "Q / E"},
-	{"id": "break", "title": "BREAK GAUGE", "text": "Land a full combo finisher on the brute to crack its BREAK gauge. A broken enemy takes x1.5 damage.", "btn": "attack", "key": "SPACE / J"},
-	{"id": "ult", "title": "ULTIMATE", "text": "The gold ULTIMATE bar is charged. Tap it to unleash MONARCH'S WRATH - every slash hits harder than the last.", "btn": "ult", "key": "8"},
+	{"id": "break", "title": "BREAK GAUGE", "text": "Land a combo finisher to crack its BREAK gauge (x1.5 damage).", "btn": "attack", "key": "SPACE / J"},
+	{"id": "ult", "title": "ULTIMATE", "text": "Tap the gold ULTIMATE bar to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
 	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE to raise it as your shadow.", "btn": "arise", "key": "tap ARISE"},
-	{"id": "done", "title": "PRACTICE COMPLETE", "text": "Next: the hub tour covers gates, story, tower, skills, stats, squad, shop and settings.", "btn": "", "key": "", "auto": 3.0}
+	{"id": "done", "title": "PRACTICE COMPLETE", "text": "Next: the hub tour.", "btn": "", "key": "", "auto": 3.0}
 ]
 
 const TUT_HUB: Array = [
-	{"panel": "tutorial", "btn": "TUTORIAL", "text": "TUTORIAL: the training ground teaches every control step by step in a practice dungeon. Tap it now to start."},
-	{"panel": "gates", "btn": "GATES", "text": "GATES: thirteen ranked gates, plus TOWER (100 floors, every 5th a boss), CHALLENGES, and the new MODES, SIDE GATES, BOARD and ARCHIVE buttons inside this menu."},
-	{"panel": "story", "btn": "STORY", "text": "STORY: the Solo Leveling manhwa, all 58 chapters, chapter by chapter."},
-	{"panel": "skills", "btn": "SKILLS", "text": "SKILLS: spend gold to level skills to Lv 5. At max level they awaken, and you can switch runes and ascend rune rarity with Traces."},
-	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on STR, AGI, VIT and INT, and pick a playable hunter."},
-	{"panel": "shadows", "btn": "SQUAD", "text": "SQUAD: ARISE shadows fight beside you (3 per fight). Upgrade, evolve, promote, set a leader and raise your army level here."},
-	{"panel": "shop", "btn": "SHOP", "text": "SHOP: buy weapon copies, artifact pieces, hunters and resources with gold, Shades, Traces and Abyssal shards."},
-	{"panel": "settings", "btn": "SETTINGS", "text": "SETTINGS: graphics, accessibility, audio and save export / import. That is the whole hub!"}
+	{"panel": "tutorial", "btn": "TUTORIAL", "text": "Practice dungeon: every control, step by step."},
+	{"panel": "gates", "btn": "GATES", "text": "13 gates  ·  TOWER 100 floors  ·  CHALLENGES  ·  MODES  ·  SIDE GATES  ·  BOARD  ·  ARCHIVE"},
+	{"panel": "story", "btn": "STORY", "text": "58 chapters, in order."},
+	{"panel": "skills", "btn": "SKILLS", "text": "Level to Lv 5  ·  runes  ·  rarity."},
+	{"panel": "character", "btn": "CHARACTER", "text": "STR  ·  AGI  ·  VIT  ·  INT  ·  hunters."},
+	{"panel": "shadows", "btn": "SQUAD", "text": "3 shadows per fight  ·  upgrade  ·  evolve  ·  promote  ·  leader  ·  army level."},
+	{"panel": "shop", "btn": "SHOP", "text": "Weapons  ·  artifacts  ·  hunters  ·  resources."},
+	{"panel": "settings", "btn": "SETTINGS", "text": "Graphics  ·  accessibility  ·  audio  ·  save."}
 ]
 
 const MILESTONES: Array = [
@@ -5692,14 +5692,12 @@ func _complete_gate(with_shadow: bool) -> void:
 	bump_event("clear_g%d" % selected_gate)
 	var lvls: int = add_xp(xp_gain)
 	_check_skill_unlocks(true)
-	var shadow_msg: String = "No shadow extracted."
+	var txt: String = "+%d gold\n+%d EXP\n%d level up(s)" % [gold_gain, xp_gain, lvls]
 	if with_shadow:
-		shadow_msg = "Shadow extracted: %s" % last_boss_name
-	var txt: String = "Rewards\n+%d gold\n+%d EXP\n%d level up(s)\n%s\n\nGold: %d   Level: %d" % [gold_gain, xp_gain, lvls, shadow_msg, int(save["gold"]), int(save["level"])]
+		txt += "\nShadow extracted: %s" % last_boss_name
+	txt += "\n\nGold: %d   Level: %d" % [int(save["gold"]), int(save["level"])]
 	if was_first:
 		txt += "\n\nFIRST CLEAR BONUS: +%d gold  +%d EXP" % [first_gold, first_xp]
-	if extra_quote() != "":
-		txt += "\n\n" + extra_quote()
 	var chal_line: String = _challenge_complete()
 	if chal_line != "":
 		txt += "\n\n" + chal_line
@@ -6122,17 +6120,10 @@ func daily_quest_text() -> String:
 	return "\n".join(lines)
 
 func daily_reward_text() -> String:
-	var lines: Array = []
-	var items: Array = quest_items()
 	var ar: bool = Lang.is_ar()
-	for it in items:
-		var d: Dictionary = it
-		lines.append(("%s  %s" if ar else "DONE  %s") % (Lang.t(str(d.get("text", ""))) if ar else str(d.get("text", ""))))
-	lines.append("")
-	lines.append(("+%d ذهب" if ar else "+%d GOLD") % DAILY_REWARD_GOLD)
-	lines.append(("+%d خبرة" if ar else "+%d EXP") % DAILY_REWARD_XP)
-	lines.append(("سلسلة: %d يوم" if ar else "STREAK: %d day(s)") % int(save["streak"]))
-	return "\n".join(lines)
+	if ar:
+		return "+%d ذهب  ·  +%d خبرة  ·  سلسلة %d" % [DAILY_REWARD_GOLD, DAILY_REWARD_XP, int(save["streak"])]
+	return "+%d GOLD  ·  +%d EXP  ·  STREAK %d" % [DAILY_REWARD_GOLD, DAILY_REWARD_XP, int(save["streak"])]
 
 func bump_event(ev: String, amount: int = 1) -> void:
 	var c: Dictionary = save["counters"]
@@ -10051,12 +10042,11 @@ func _extra_time_up() -> void:
 		var dps: float = dmg_total / max(extra_limit, 1.0)
 		var rec: bool = extra_set_best(id, dmg_total)
 		var wrec: bool = extra_week_best_put(id, dmg_total)
-		var tx: String = "DAMAGE TEST COMPLETE\n\nTotal damage: %d\nDPS: %d\nBest: %d%s%s" % [int(round(dmg_total)), int(round(dps)), int(round(extra_best(id))), "\nNEW RECORD!" if rec else "", "\nNEW WEEKLY RECORD!" if wrec else ""]
+		var tx: String = "%d damage\n%d DPS\nBest: %d%s%s" % [int(round(dmg_total)), int(round(dps)), int(round(extra_best(id))), "\nNEW RECORD!" if rec else "", "\nNEW WEEKLY RECORD!" if wrec else ""]
 		if rec:
 			save["gold"] = int(save["gold"]) + 80
 			save["total_gold_earned"] = int(save["total_gold_earned"]) + 80
-			tx += "\n+80 gold for the new record"
-		tx += "\n\n" + extra_quote()
+			tx += "\n+80 gold"
 		_extra_show_result(tx)
 	elif k == "survival" or k == "chaos":
 		var id2: String = extra_mode
@@ -10069,15 +10059,13 @@ func _extra_time_up() -> void:
 		save["total_gold_earned"] = int(save["total_gold_earned"]) + g
 		add_xp(xp_v)
 		bump_event("gate_clear")
-		var tx2: String = "%s COMPLETE\n\nScore: %d\nWaves: %d   Kills: %d\n+%d gold  +%d EXP\nBest: %d%s" % [str(extra_mode_def(id2).get("name", "")), int(round(sc)), wave_idx, extra_kills, g, xp_v, int(round(extra_best(id2))), "\nNEW RECORD!" if rec2 else ""]
-		tx2 += "\n\n" + extra_quote()
+		var tx2: String = "Score: %d\nWaves: %d   Kills: %d\n+%d gold  +%d EXP\nBest: %d%s" % [int(round(sc)), wave_idx, extra_kills, g, xp_v, int(round(extra_best(id2))), "\nNEW RECORD!" if rec2 else ""]
 		_extra_show_result(tx2)
 	elif k == "speed":
-		var tx3: String = "TOO SLOW  -  the Battlefield of Time closed.\n\nTime limit: %ds\nNo rewards." % int(extra_limit)
-		tx3 += "\n\n" + extra_quote()
+		var tx3: String = "TIME UP\nTime limit: %ds\nNo rewards." % int(extra_limit)
 		_extra_show_result(tx3)
 	else:
-		_extra_show_result("TIME UP\n\n" + extra_quote())
+		_extra_show_result("TIME UP")
 
 func _complete_extra(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
@@ -10170,7 +10158,6 @@ func _complete_extra(with_shadow: bool) -> void:
 		txt += "\n" + str(ln)
 	if with_shadow:
 		txt += "\nShadow extracted: %s" % last_boss_name
-	txt += "\n\n" + extra_quote()
 	apply_player_stats(false)
 	SaveData.save_data(save)
 	if ui != null:
@@ -10205,13 +10192,6 @@ func _extra_reset() -> void:
 	extra_choice = []
 	if ui != null and ui.has_method("hide_blessings"):
 		ui.hide_blessings()
-
-func extra_quote() -> String:
-	var tips: Array = Modes.TIPS
-	if tips.is_empty():
-		return ""
-	var i: int = int(Time.get_unix_time_from_system() / 25.0) % tips.size()
-	return str(tips[i])
 
 func _extra_finisher_fx(pos_v: Vector3, st: String) -> void:
 	var col: Color = Color(0.62, 0.88, 1.0)

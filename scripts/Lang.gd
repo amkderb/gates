@@ -177,7 +177,6 @@ const D: Dictionary = {
 	"DAILY QUEST COMPLETE": "اكتملت مهام اليوم",
 	"CLAIM": "استلام",
 	"[ SYSTEM ]  LEVEL UP": "[ النظام ]  مستوى جديد",
-	"+1 stat point  -  full restore": "+1 نقطة قوة  -  استرجاع كامل",
 	"GATE CLEARED": "تم تنظيف البوابة",
 	"RETURN TO HUB": "العودة للقاعدة",
 	"YOU FELL": "سقطت",
@@ -386,8 +385,6 @@ const D: Dictionary = {
 	"ASCENDANT": "مُرتقي",
 	"✔": "✔",
 	# result window
-	"Rewards": "المكافآت",
-	"No shadow extracted.": "لم يُستخرج ظل."
 }
 
 const R: Array = [
@@ -426,6 +423,7 @@ const R: Array = [
 	["^BOSS - (.+)$", "الزعيم - %s"],
 	["^LEVEL UP - LEVEL (\\d+)$", "مستوى جديد - %s"],
 	["^LEVEL (\\d+)$", "المستوى %s"],
+	["^LEVEL (\\d+)  ·  \\+1 STAT POINT$", "المستوى %s  ·  +1 نقطة قوة"],
 	["^FLOOR (\\d+) CLEARED  \\+(\\d+) GOLD$", "الطابق %s انتهى  +%s ذهب"],
 	["^MONARCH'S WRATH: (\\d+)%%$", "غضب الملك: %s%%"],
 	["^Need (\\d+) gold to upgrade$", "تحتاج %s ذهب للترقية"],
@@ -482,14 +480,14 @@ const RAW: Dictionary = {
 	"@ctl": "Touch: left stick moves, ATK attacks, DODGE rolls, and the eight buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, 8 fires the ultimate, 9 fires Frost Nova, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed.",
 	"@credits": "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects, UI art, sound and music are original and generated at runtime from Godot 4 primitives, shaders and synthesized sound waves.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace.",
 	"@ending": "The goblin chief fell first. Then the frost, the flame, the shadow's echo and the storm. At the end, the Eclipse itself.\n\nYou were rank E when the first blue window opened. You stand now at the top of the dark, and every shadow you raised is still standing behind you.\n\nNEW GAME+ IS UNLOCKED - run any gate again at a higher level: every NG+ raises enemy health and attack, and every reward rises with it.\n\nThe first story ends here. The next gate is already forming.\n\n[ CREDITS ]\nGATES - designed, coded and built for Ace.\nEngine: Godot 4.8, GL Compatibility renderer.\nCharacters, arena, effects, UI art, sound and music are original and generated at runtime from Godot primitives, shaders and synthesised sound. No third-party art or audio is bundled.",
-	"@squad": "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nEvolution needs tier 4, then tier 7.\nSquad Command gives +8% shadow ATK per level."
+	"@squad": "3 shadows  ·  100 gold per tier  ·  evolve tier 4 then 7  ·  Squad Command +8% ATK per level"
 }
 
 const AR_SPECIAL: Dictionary = {
 	"@ctl": "اللمس: العصا اليسرى للحركة، هجوم للضرب، مراوغة للانقلاب، والأزرار السبعة أسفل الشاشة تشغّل مهاراتك (أمر يأمر الظلال).\nالكيبورد: WASD أو الأسهم للحركة، SPACE أو J للهجوم، SHIFT أو K للمراوغة، الأرقام 1 إلى 7 للمهارات، ESC أو P للإيقاف المؤقت.\nإيقاف اهتزاز الشاشة يوقف اندفاع عدسة الكاميرا أيضاً، وإيقاف أرقام الضرر يخفي الأرقام الطائرة لسرعة أعلى.",
 	"@credits": "GATES - لعبة أكشن ثلاثية الأبعاد مستوحاة من Solo Leveling.\n\nالكود والعالم والشخصيات والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل من عناصر Godot 4 الأولية والشيدرز والموجات الصوتية المُصنَّعة.\n\nالمحرك: Godot 4.8 (GL Compatibility).\nلا توجد أي أصول أو فنون أو صوتيات من طرف ثالث.\n\nصُنعت لأجل Ace.",
 	"@ending": "سقط زعيم الغوبلن أولاً. ثم الجليد، ثم اللهب، ثم صدى الظل والعاصفة. وفي النهاية الكسوف نفسه.\n\nكنت رتبة E حين انفتحت أول نافذة زرقاء. وأنت الآن تقف على قمة الظلام، وكل ظل أقمته ما زال واقفاً خلفك.\n\nنيو جيم+ مفتوح - أعد أي بوابة على مستوى أعلى: كل مستوى يرفع صحة الأعداء وهجومهم، وترتفع معه كل المكافآت.\n\nتنتهي القصة الأولى هنا. والبوابة التالية تتشكل بالفعل.\n\n[ الفريق ]\nGATES - صُممت وكُتبت وبُنيت لأجل Ace.\nالمحرك: Godot 4.8، GL Compatibility.\nالشخصيات والساحة والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل. لا توجد أي أصول أو صوتيات من طرف ثالث.",
-	"@squad": "حتى 3 ظلال تقاتل بجانبك.\nالترقية تكلف 100 ذهب لكل رتبة.\nالارتقاء يحتاج رتبة 4 ثم 7.\nقيادة الفرقة تعطي +8% هجوم للظلال لكل مستوى."
+	"@squad": "3 ظلال  ·  100 ذهب لكل رتبة  ·  ارتقاء رتبة 4 ثم 7  ·  قيادة الفرقة +8% هجوم لكل مستوى"
 }
 
 static func raw(s: String) -> String:
@@ -575,8 +573,8 @@ static func ending_body() -> String:
 
 static func squad_help_text() -> String:
 	if lang == "ar":
-		return "حتى 3 ظلال تقاتل بجانبك.\nالترقية تكلف 100 ذهب لكل رتبة.\nالارتقاء يحتاج رتبة 4 ثم 7.\nقيادة الفرقة تعطي +8% هجوم للظلال لكل مستوى."
-	return "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nEvolution needs tier 4, then tier 7.\nSquad Command gives +8% shadow ATK per level."
+		return "3 ظلال  ·  100 ذهب لكل رتبة  ·  ارتقاء رتبة 4 ثم 7  ·  قيادة الفرقة +8% هجوم لكل مستوى"
+	return "3 shadows  ·  100 gold per tier  ·  evolve tier 4 then 7  ·  Squad Command +8% ATK per level"
 
 static func ar_theme() -> Theme:
 	if _theme != null:

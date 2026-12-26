@@ -149,7 +149,6 @@ var act_time_label: Label = null
 var act_reward_label: Label = null
 var act_cap_label: Label = null
 var act_claim_btn: Button = null
-var act_info_label: Label = null
 var act_bar = null
 # 3.4: story campaign + trial tower
 var story_ch_btns: Array = []
@@ -260,7 +259,6 @@ var archive_sel: int = 0
 var bless_root: Control = null
 var bless_title: Label = null
 var bless_btns: Array = []
-var menu_tip_label: Label = null
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -336,7 +334,7 @@ func show_levelup(level: int) -> void:
 	if lvl_root == null or lvl_panel == null:
 		return
 	if lvl_label != null:
-		lvl_label.text = Lang.t("LEVEL %d" % level)
+		lvl_label.text = Lang.t("LEVEL %d  ·  +1 STAT POINT" % level)
 	if lvl_tw != null and lvl_tw.is_valid():
 		lvl_tw.kill()
 	lvl_root.visible = true
@@ -615,7 +613,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v4.2", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.3", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -630,7 +628,6 @@ func _build_menu() -> void:
 	shop_btn = _mk_button(menu_root, "SHOP", Vector2(1092, 322), Vector2(176, 62), 16, Callable(self, "_open_panel").bind("shop"), Color(0.05, 0.16, 0.12, 0.95))
 
 	_mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, Color(0.5, 0.66, 0.82), HORIZONTAL_ALIGNMENT_CENTER)
-	menu_tip_label = _mk_label(menu_root, "", Vector2(240, 94), Vector2(800, 22), 10, Color(0.46, 0.6, 0.76), HORIZONTAL_ALIGNMENT_CENTER)
 	hub_say_label = _mk_label(menu_root, "", Vector2(300, 548), Vector2(760, 56), 15, Color(0.93, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	hub_say_label.modulate.a = 0.0
 	hub_near_label = _mk_label(menu_root, "", Vector2(300, 606), Vector2(760, 28), 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -721,7 +718,6 @@ func _build_modal() -> void:
 
 	# ACTIVITY HUB (idle rewards; replaced the daily login gift)
 	var p_act: Panel = _panel_shell("activity", "ACTIVITY HUB")
-	_mk_label(p_act, "Time away turns into gold and EXP. Capped at 3 days.", Vector2(30, 64), Vector2(1140, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var act_box: Panel = _mk_panel(p_act, Vector2(230, 96), Vector2(740, 258), 0.72, Color(0.3, 0.8, 1.0, 0.25))
 	_mk_label(act_box, "TIME ACCUMULATED", Vector2(0, 16), Vector2(740, 22), 13, TEXT_DIM)
 	act_time_label = _mk_label(act_box, "0m", Vector2(0, 40), Vector2(740, 74), 56, Color(0.72, 0.95, 1.0))
@@ -730,8 +726,6 @@ func _build_modal() -> void:
 	act_cap_label = _mk_label(act_box, "20 gold + 10 EXP an hour  ·  up to 3 days", Vector2(0, 202), Vector2(740, 24), 12, TEXT_DIM)
 	act_claim_btn = _mk_button(p_act, "CLAIM REWARD", Vector2(400, 378), Vector2(400, 70), 22, Callable(self, "_on_activity_claim"), Color(0.18, 0.14, 0.04, 0.95))
 	act_claim_btn.add_theme_color_override("font_color", GOLD)
-	act_info_label = _mk_label(p_act, "Every hour you are away pays out here, up to three days. The Activity Hub replaced the old daily login gift.", Vector2(160, 462), Vector2(880, 56), 12, TEXT_DIM)
-	(act_info_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	# CHARACTER
 	var p_char: Panel = _panel_shell("character", "CHARACTER")
@@ -834,7 +828,6 @@ func _build_modal() -> void:
 
 	# SKILLS
 	var p_sk: Panel = _panel_shell("skills", "SKILLS")
-	_mk_label(p_sk, "Unlock skills as you level up and clear gates. Spend gold to level them up.", Vector2(30, 62), Vector2(1140, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var sk_sc: ScrollContainer = ScrollContainer.new()
 	sk_sc.position = Vector2(24, 84)
 	sk_sc.size = Vector2(1156, 556)
@@ -907,7 +900,6 @@ func _build_modal() -> void:
 
 	# QUESTS
 	var p_qu: Panel = _panel_shell("quests", "DAILY QUESTS")
-	_mk_label(p_qu, "Three objectives a day. Clear them all for the reward.", Vector2(30, 64), Vector2(1140, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	for qi in range(3):
 		var qr: Panel = _mk_panel(p_qu, Vector2(30, 90 + qi * 98), Vector2(1140, 84), 0.72, Color(0.3, 0.8, 1.0, 0.25))
 		var qn: Label = _mk_label(qr, "", Vector2(18, 6), Vector2(700, 28), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
@@ -922,7 +914,6 @@ func _build_modal() -> void:
 
 	# CHALLENGES
 	var p_ch: Panel = _panel_shell("challenges", "CHALLENGES")
-	_mk_label(p_ch, "Fixed modifiers chosen for today or this week. First clear pays gold and EXP.", Vector2(30, 64), Vector2(1140, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var kinds: Array = ["daily", "weekly", "blitz", "nohit"]
 	for ci in range(kinds.size()):
 		var kind: String = str(kinds[ci])
@@ -958,7 +949,7 @@ func _build_modal() -> void:
 
 	# STORY CAMPAIGN (manhwa chapters: mission -> scene -> reward)
 	var p_story: Panel = _panel_shell("story", "STORY CAMPAIGN")
-	story_hint_label = _mk_label(p_story, "Solo Leveling, the manhwa route: chapter by chapter, in order, gated by your hunter rank.", Vector2(28, 62), Vector2(760, 18), 10, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	story_hint_label = _mk_label(p_story, "", Vector2(28, 62), Vector2(760, 18), 10, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
 	story_prog_label = _mk_label(p_story, "", Vector2(800, 62), Vector2(370, 18), 10, CYAN, HORIZONTAL_ALIGNMENT_RIGHT)
 	var ssc: ScrollContainer = ScrollContainer.new()
 	ssc.position = Vector2(22, 86)
@@ -988,7 +979,6 @@ func _build_modal() -> void:
 	story_detail_reward = _mk_label(p_story, "", Vector2(464, 390), Vector2(706, 26), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	story_play_btn = _mk_button(p_story, "PLAY SCENE", Vector2(464, 420), Vector2(706, 70), 20, Callable(self, "_on_story_play"), Color(0.05, 0.24, 0.36, 0.96))
 	story_prog_bar = _mk_bar(p_story, Vector2(464, 500), Vector2(706, 8), Color(0.45, 0.85, 1.0))
-	_mk_label(p_story, "The whole manhwa in order, 58 chapters: the double dungeon, the System, Job Change, the Red Gate, the Demon Castle, Jeju Island, the Monarchs' war, Antares and the new timeline.", Vector2(464, 514), Vector2(706, 56), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# STORY SCENE READER (3.5: scene art panel, typewriter text, chapter complete card)
 	var p_scene: Panel = _panel_shell("storyscene", "STORY")
@@ -1010,7 +1000,6 @@ func _build_modal() -> void:
 
 	# TRIAL TOWER (3.5: 50-floor map grid)
 	var p_tw: Panel = _panel_shell("tower", "TRIAL TOWER")
-	_mk_label(p_tw, "100 floors. Climb as far as you can, fall, come back stronger. Every floor is a checkpoint, every 5th a boss.", Vector2(30, 62), Vector2(1140, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	tower_label = _mk_label(p_tw, "", Vector2(60, 86), Vector2(1080, 66), 21, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
 	(tower_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	tower_map = Control.new()
@@ -1069,7 +1058,6 @@ func _build_modal() -> void:
 
 	# 4.0 Part 3: EXTRA MODES
 	var p_md: Panel = _panel_shell("modes", "EXTRA MODES")
-	_mk_label(p_md, "Each mode is its own run. Daily and weekly resets, records and cooldowns save automatically.", Vector2(30, 62), Vector2(1140, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var msc: ScrollContainer = ScrollContainer.new()
 	msc.position = Vector2(24, 86)
 	msc.size = Vector2(1152, 556)
@@ -1093,7 +1081,6 @@ func _build_modal() -> void:
 
 	# 4.0 Part 3: SIDE GATES & ENDGAME
 	var p_sd: Panel = _panel_shell("side", "SIDE GATES & ENDGAME")
-	_mk_label(p_sd, "Extra side dungeons and the two endgame tiers. Each one pays its own bonus rewards.", Vector2(30, 62), Vector2(1140, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var ssc2: ScrollContainer = ScrollContainer.new()
 	ssc2.position = Vector2(24, 86)
 	ssc2.size = Vector2(1152, 556)
@@ -1128,7 +1115,6 @@ func _build_modal() -> void:
 
 	# 4.0 Part 3: HUNTER ARCHIVE
 	var p_ar: Panel = _panel_shell("archive", "HUNTER ARCHIVE")
-	_mk_label(p_ar, "Side stories from the Solo Leveling manhwa. Read one once for a reward.", Vector2(30, 62), Vector2(1140, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var asc2: ScrollContainer = ScrollContainer.new()
 	asc2.position = Vector2(24, 88)
 	asc2.size = Vector2(336, 540)
@@ -1209,7 +1195,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.2 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.3 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1375,7 +1361,7 @@ func _build_overlays() -> void:
 	rankup_letter_label.add_theme_color_override("font_shadow_color", Color(0.12, 0.5, 0.85, 0.5))
 	rankup_letter_label.add_theme_constant_override("shadow_offset_y", 5)
 	rankup_letter_label.add_theme_constant_override("shadow_outline_size", 12)
-	rankup_sub_label = _mk_label(rankup_root, "E  ->  D", Vector2(340, 438), Vector2(600, 40), 22, Color(0.88, 0.96, 1.0))
+	rankup_sub_label = _mk_label(rankup_root, "", Vector2(340, 438), Vector2(600, 40), 22, Color(0.88, 0.96, 1.0))
 	_mk_label(rankup_root, "REWARD: +1 STAT POINT", Vector2(340, 480), Vector2(600, 30), 16, GOLD)
 	_mk_label(rankup_root, "tap to continue", Vector2(340, 524), Vector2(600, 24), 13, TEXT_DIM)
 	rankup_root.gui_input.connect(Callable(self, "_rankup_input"))
@@ -1409,7 +1395,7 @@ func _build_overlays() -> void:
 	_add_brackets(lvl_panel, Vector2(360, 88), Color(0.55, 0.9, 1.0, 0.95))
 	_mk_label(lvl_root, "[ SYSTEM ]  LEVEL UP", Vector2(44, 112), Vector2(330, 20), 12, Color(0.55, 0.88, 1.0, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
 	lvl_label = _mk_label(lvl_root, "LEVEL 2", Vector2(44, 132), Vector2(330, 34), 26, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	lvl_sub_label = _mk_label(lvl_root, "+1 stat point  -  full restore", Vector2(44, 166), Vector2(330, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	lvl_sub_label = _mk_label(lvl_root, "", Vector2(44, 166), Vector2(330, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# RESULT
 	result_root = _mk_root(self)
@@ -1804,7 +1790,7 @@ func refresh_menu() -> void:
 	if locked:
 		note = "LOCKED - " + main.gate_lock_reason(main.selected_gate)
 	else:
-		note = "Clear %d waves, then fell %s. Dodge has i-frames - everything else hurts." % [(g["waves"] as Array).size(), str(g["boss"])]
+		note = "Clear %d waves, then fell %s." % [(g["waves"] as Array).size(), str(g["boss"])]
 	gate_detail_note.text = Lang.t(note)
 	enter_btn.disabled = locked
 	enter_btn.text = Lang.t("LOCKED" if locked else "ENTER GATE")
@@ -1820,8 +1806,6 @@ func refresh_menu() -> void:
 		activity_btn.text = Lang.t("ACTIVITY  !" if rdy else "ACTIVITY")
 	if milestones_btn != null:
 		milestones_btn.text = Lang.t("MILESTONES  !" if main.milestone_claimable_count() > 0 else "MILESTONES")
-	if menu_tip_label != null:
-		menu_tip_label.text = "TIP: " + main.extra_quote()
 	refresh_settings()
 	refresh_panels()
 
@@ -2408,7 +2392,7 @@ func _refresh_story() -> void:
 		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
 	else:
 		story_detail_mission.text = "%s\nMISSION: %s   (%d / %d)" % [str(ch2.get("arc", "")), str(ch2.get("mission", "")), main.story_mission_progress(ch2), main.story_mission_need(ch2)]
-		story_detail_sys.text = "[ SYSTEM ]  Chapter locked. Complete the mission to unlock this scene.\n%s" % main.rank_next_text()
+		story_detail_sys.text = "[ SYSTEM ]  Chapter locked."
 		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
 	story_play_btn.disabled = not unlocked2
 	story_play_btn.text = "READ SCENE" if read2 else ("PLAY SCENE" if unlocked2 else "LOCKED")
@@ -2935,7 +2919,6 @@ func _on_quest_claim() -> void:
 
 func show_rankup(from_r: String, to_r: String) -> void:
 	var disp_to: String = main.rank_display(to_r) if main != null else to_r
-	var disp_from: String = main.rank_display(from_r) if main != null else from_r
 	rankup_letter_label.text = disp_to
 	var fsz: int = 150
 	if disp_to.length() > 14:
@@ -2945,7 +2928,6 @@ func show_rankup(from_r: String, to_r: String) -> void:
 	elif disp_to.length() > 4:
 		fsz = 100
 	rankup_letter_label.add_theme_font_size_override("font_size", fsz)
-	rankup_sub_label.text = "%s  ->  %s" % [disp_from, disp_to]
 	rankup_root.visible = true
 	rankup_active = true
 	rankup_timer = 3.0
