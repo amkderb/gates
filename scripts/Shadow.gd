@@ -51,8 +51,11 @@ var sclass: String = "knight"
 var cast_anim: float = 0.0
 var shield_hp: float = 0.0
 var shield_max: float = 0.0
+# 4.0 Part 2: promotion rank (0 Common .. 4 General) and extraction quality (0..3)
+var promo: int = 0
+var qual: int = 0
 
-func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight") -> void:
+func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight", promo_v: int = 0, qual_v: int = 0) -> void:
 	main = main_ref
 	tier = tier_v
 	atk = atk_v
@@ -60,6 +63,12 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	kind = kind_str
 	evo = evo_v
 	sclass = sclass_v
+	promo = clampi(promo_v, 0, 4)
+	qual = clampi(qual_v, 0, 3)
+	if promo > 0:
+		atk *= float(Combat.SHADOW_PROMO_ATK[promo])
+	if main != null and main.has_method("army_bonus"):
+		atk *= float(main.army_bonus())
 	var gl: Color = Color(0.35, 0.9, 1.0)
 	if main != null and main.gate.has("accent"):
 		gl = main.gate["accent"]
@@ -79,8 +88,14 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 		max_hp = 38.0 + float(tier) * 12.0
 	if evo > 0:
 		max_hp *= 1.0 + 0.35 * float(evo)
+	if promo > 0:
+		max_hp *= 1.0 + 0.12 * float(promo)
 	if main != null and main.has_method("shadow_train_hp_bonus"):
 		max_hp *= float(main.shadow_train_hp_bonus())
+	if main != null and main.has_method("army_bonus"):
+		max_hp *= float(main.army_bonus())
+	if main != null and main.has_method("set_bonus_val"):
+		max_hp *= 1.0 + float(main.set_bonus_val("shadow_hp"))
 	hp = max_hp
 	if sclass == "knight":
 		shield_max = max_hp * 0.55
@@ -90,22 +105,78 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	mark_node = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
 	mark_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if evo >= 1 and model.has("head"):
-		var m_gold: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.6, 0.3, 0.0, 1.0, true)
+		var rootn: Node3D = model["root"]
 		var head_n: Node3D = model["head"]
-		var halo: MeshInstance3D = Models.add_torus(head_n, 0.24, 0.3, m_gold, Vector3(0, 0.38, -0.04))
-		halo.rotation_degrees = Vector3(90, 0, 0)
-		var rs: Vector3 = (model["root"] as Node3D).scale
-		if evo >= 2:
-			Models.add_cone(head_n, 0.1, 0.42, m_gold, Vector3(0, 0.56, 0))
-			for k in range(2):
-				var sx: float = -0.17 if k == 0 else 0.17
-				var ck: MeshInstance3D = Models.add_cone(head_n, 0.06, 0.3, m_gold, Vector3(sx, 0.4, 0))
-				ck.rotation_degrees = Vector3(0, 0, 24.0 if k == 0 else -24.0)
-			(model["root"] as Node3D).scale = rs * 1.3
+		var m_gold: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.6, 0.3, 0.0, 1.0, true)
+		var m_red: StandardMaterial3D = Models.mat(Color(0.85, 0.16, 0.16), Color(1.0, 0.25, 0.2), 2.2, 0.3, 0.2, 1.0, true)
+		var m_ant: StandardMaterial3D = Models.mat(Color(0.32, 0.2, 0.1), Color(1.0, 0.7, 0.3), 1.4, 0.35, 0.4)
+		var rs: Vector3 = rootn.scale
+		if sclass == "knight":
+			# Igris knight form: horned helm, crimson plume and a long red cape
+			var halo: MeshInstance3D = Models.add_torus(head_n, 0.24, 0.3, m_gold, Vector3(0, 0.38, -0.04))
+			halo.rotation_degrees = Vector3(90, 0, 0)
+			var horn_l: MeshInstance3D = Models.add_cone(head_n, 0.06, 0.36, m_gold, Vector3(-0.16, 0.4, 0))
+			horn_l.rotation_degrees = Vector3(0, 0, 26)
+			var horn_r: MeshInstance3D = Models.add_cone(head_n, 0.06, 0.36, m_gold, Vector3(0.16, 0.4, 0))
+			horn_r.rotation_degrees = Vector3(0, 0, -26)
+			var plume: MeshInstance3D = Models.add_cone(head_n, 0.09, 0.52, m_red, Vector3(0, 0.58, -0.06))
+			if evo >= 2:
+				# Igris, Blood-Red Commander: taller crest, shoulder spikes, larger frame
+				plume.scale = Vector3(1.3, 1.5, 1.3)
+				for k2 in [-1.0, 1.0]:
+					var spike: MeshInstance3D = Models.add_cone(head_n, 0.07, 0.4, m_red, Vector3(0.3 * float(k2), 0.2, 0))
+					spike.rotation_degrees = Vector3(0, 0, 48.0 * float(k2))
+				rootn.scale = rs * 1.34
+			else:
+				rootn.scale = rs * 1.18
+		elif sclass == "assassin":
+			# Beru ant king form: antennae, golden carapace and wings
+			var ant_l: MeshInstance3D = Models.add_cone(head_n, 0.035, 0.4, m_ant, Vector3(-0.1, 0.46, 0.06))
+			ant_l.rotation_degrees = Vector3(-18, 0, 22)
+			var ant_r: MeshInstance3D = Models.add_cone(head_n, 0.035, 0.4, m_ant, Vector3(0.1, 0.46, 0.06))
+			ant_r.rotation_degrees = Vector3(-18, 0, -22)
+			var carapace: MeshInstance3D = Models.add_box(head_n, Vector3(0.36, 0.12, 0.3), m_gold, Vector3(0, 0.24, -0.02))
+			carapace.rotation_degrees = Vector3(18, 0, 0)
+			if evo >= 2:
+				var m_wing: StandardMaterial3D = Models.mat(Color(0.3, 0.14, 0.08, 0.72), Color(0.9, 0.55, 0.2), 1.6, 0.4, 0.0, 0.72, true)
+				for k3 in [-1.0, 1.0]:
+					for w in range(2):
+						var wing: MeshInstance3D = Models.add_box(rootn, Vector3(0.62, 0.05, 0.34), m_wing, Vector3(0.42 * float(k3) + 0.2 * float(k3) * float(w), 1.7 + 0.22 * float(w), -0.22))
+						wing.rotation_degrees = Vector3(12.0 - 10.0 * float(w), 24.0 * float(k3), -18.0 * float(k3))
+				rootn.scale = rs * 1.42
+			else:
+				rootn.scale = rs * 1.22
 		else:
-			(model["root"] as Node3D).scale = rs * 1.16
+			# ranger / mage: arcane crown and floating rune halo
+			var halo2: MeshInstance3D = Models.add_torus(head_n, 0.24, 0.3, m_gold, Vector3(0, 0.38, -0.04))
+			halo2.rotation_degrees = Vector3(90, 0, 0)
+			if evo >= 2:
+				Models.add_cone(head_n, 0.1, 0.42, m_gold, Vector3(0, 0.56, 0))
+				var orbit: MeshInstance3D = Models.add_torus(rootn, 0.5, 0.56, m_gold, Vector3(0, 1.25, 0))
+				orbit.rotation_degrees = Vector3(14, 0, 10)
+				rootn.scale = rs * 1.32
+			else:
+				rootn.scale = rs * 1.16
 		if mark_node != null:
 			mark_node.material_override = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.8, 0.3, 0.0, 1.0, true)
+	# promotion look: Elite emblem, Knight pauldrons, General crown and aura ring
+	if promo >= 1 and model.has("hips"):
+		var m_pr: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.0, 0.3, 0.0, 1.0, true)
+		var hips_n: Node3D = model["hips"]
+		Models.add_box(hips_n, Vector3(0.1, 0.1, 0.04), m_pr, Vector3(0, 0.5, 0.19))
+	if promo >= 2:
+		var m_pr2: StandardMaterial3D = Models.mat(Color(0.95, 0.78, 0.4), Color(0.95, 0.78, 0.4), 1.6, 0.35, 0.6)
+		var hips_n2: Node3D = model["hips"]
+		for k4 in [-1.0, 1.0]:
+			Models.add_sphere(hips_n2, 0.15, m_pr2, Vector3(0.4 * float(k4), 0.56, 0)).scale = Vector3(1.1, 0.7, 1.0)
+	if promo >= 4:
+		var m_pr3: StandardMaterial3D = Models.mat(Color(1.0, 0.86, 0.42), Color(1.0, 0.86, 0.42), 2.6, 0.25, 0.4, 1.0, true)
+		var head_n3: Node3D = model["head"] if model.has("head") else model["hips"]
+		for k5 in range(3):
+			var ang5: float = -0.55 + 0.55 * float(k5)
+			Models.add_cone(head_n3, 0.05, 0.26, m_pr3, Vector3(sin(ang5) * 0.16, 0.42, 0)).rotation_degrees = Vector3(0, 0, -rad_to_deg(ang5) * 1.4)
+		var ring2: MeshInstance3D = Models.add_torus(self, 0.62, 0.7, m_pr3, Vector3(0, 0.06, 0))
+		ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func facing_vec() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))

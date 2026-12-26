@@ -441,7 +441,7 @@ func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "pl
 			phase = 3
 			_phase3()
 	main.on_enemy_hit(self, dmg, crit, source)
-	if hp > 0.0 and not boss and not death_prompt_done and hp <= max_hp * 0.18 and main != null and main.has_method("open_counter"):
+	if hp > 0.0 and not boss and not passive and not death_prompt_done and hp <= max_hp * 0.18 and main != null and main.has_method("open_counter"):
 		death_prompt_done = true
 		main.open_counter(self, 0.85, "death")
 	if hp <= 0.0:

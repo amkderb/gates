@@ -1071,13 +1071,13 @@ static func build_weapon_class(parent: Node3D, cls: String, m_blade: StandardMat
 		add_cone(parent, 0.07, 0.3, m_ls, Vector3(0, 0, 1.42)).rotation_degrees = Vector3(90, 0, 0)
 		add_box(parent, Vector3(0.024, 0.03, 0.86), m_glow, Vector3(0, 0.02, 0.84))
 	elif cls == "dual":
+		# 4.0 Part 2: ONE blade for the right hand. The second blade is built on the left hand.
 		var m_db: StandardMaterial3D = mat(Color(0.45, 0.16, 0.12), Color(1.0, 0.5, 0.22), 1.6, 0.25, 0.5)
-		for side in [-1.0, 1.0]:
-			add_box(parent, Vector3(0.05, 0.06, 0.18), m_dark, Vector3(0.16 * side, 0, 0.08))
-			add_box(parent, Vector3(0.18, 0.045, 0.045), m_gold, Vector3(0.16 * side, 0, 0.18))
-			add_box(parent, Vector3(0.06, 0.035, 0.5), m_db, Vector3(0.16 * side, 0, 0.44))
-			add_cone(parent, 0.04, 0.22, m_db, Vector3(0.16 * side, 0, 0.8)).rotation_degrees = Vector3(90, 0, 0)
-			add_box(parent, Vector3(0.02, 0.024, 0.46), m_glow, Vector3(0.16 * side, 0.015, 0.44))
+		add_box(parent, Vector3(0.05, 0.06, 0.18), m_dark, Vector3(0, 0, 0.08))
+		add_box(parent, Vector3(0.18, 0.045, 0.045), m_gold, Vector3(0, 0, 0.18))
+		add_box(parent, Vector3(0.06, 0.035, 0.5), m_db, Vector3(0, 0, 0.44))
+		add_cone(parent, 0.04, 0.22, m_db, Vector3(0, 0, 0.8)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.02, 0.024, 0.46), m_glow, Vector3(0, 0.015, 0.44))
 	elif cls == "scythe":
 		var m_sy: StandardMaterial3D = mat(Color(0.14, 0.18, 0.16), Color(0.5, 1.0, 0.62), 1.5, 0.3, 0.5)
 		add_cyl(parent, 0.035, 0.04, 1.5, m_dark, Vector3(0, 0, 0.62)).rotation_degrees = Vector3(90, 0, 0)
@@ -1095,3 +1095,66 @@ static func build_weapon_class(parent: Node3D, cls: String, m_blade: StandardMat
 		add_box(parent, Vector3(0.02, 0.026, 0.4), m_glow, Vector3(0, 0.02, 2.04))
 	else:
 		build_weapon_visual(parent, "worn", m_blade, m_glow, m_dark, m_gold)
+
+# 4.0 Part 2: left-hand blade for dual-wield (one blade in each hand).
+static func build_dual_offhand(parent: Node3D, m_blade: StandardMaterial3D, m_glow: StandardMaterial3D, m_dark: StandardMaterial3D, m_gold: StandardMaterial3D) -> void:
+	if parent == null:
+		return
+	for c in parent.get_children():
+		c.queue_free()
+	parent.scale = Vector3.ONE
+	parent.rotation_degrees = Vector3(-55, 0, 0)
+	var m_db: StandardMaterial3D = mat(Color(0.45, 0.16, 0.12), Color(1.0, 0.5, 0.22), 1.6, 0.25, 0.5)
+	add_box(parent, Vector3(0.05, 0.06, 0.18), m_dark, Vector3(0, 0, 0.08))
+	add_box(parent, Vector3(0.18, 0.045, 0.045), m_gold, Vector3(0, 0, 0.18))
+	add_box(parent, Vector3(0.06, 0.035, 0.5), m_db, Vector3(0, 0, 0.44))
+	add_cone(parent, 0.04, 0.22, m_db, Vector3(0, 0, 0.8)).rotation_degrees = Vector3(90, 0, 0)
+	add_box(parent, Vector3(0.02, 0.024, 0.46), m_glow, Vector3(0, 0.015, 0.44))
+
+# 4.0 Part 2: recolor a hunter model for playable hunter mode and add a signature piece.
+static func style_hunter(model: Dictionary, hid: String, col_in: Color, glow_col: Color) -> void:
+	if model.is_empty() or not model.has("mats"):
+		return
+	var mats: Array = model["mats"]
+	if mats.size() >= 4:
+		(mats[1] as StandardMaterial3D).albedo_color = col_in.darkened(0.45)
+		(mats[3] as StandardMaterial3D).albedo_color = col_in.darkened(0.55)
+	(mats[0] as StandardMaterial3D).albedo_color = Color(0.72, 0.62, 0.54)
+	if model.has("glow") and model["glow"] != null:
+		var gm: StandardMaterial3D = model["glow"]
+		gm.albedo_color = glow_col
+		gm.emission = glow_col
+	if not model.has("hips") or not model.has("head"):
+		return
+	var hips: Node3D = model["hips"]
+	var head: Node3D = model["head"]
+	var m_ha: StandardMaterial3D = mat(col_in.darkened(0.2), Color(0, 0, 0), 0.0, 0.85)
+	if hid == "cha_hae_in":
+		var tail: MeshInstance3D = add_cone(head, 0.12, 0.72, m_ha, Vector3(0, 0.0, -0.32))
+		tail.rotation_degrees = Vector3(-118, 0, 0)
+		add_box(head, Vector3(0.3, 0.05, 0.06), mat(col_in, col_in, 1.0, 0.4, 0.4), Vector3(0, 0.2, 0.16))
+	elif hid == "baek_yoonho":
+		add_sphere(head, 0.24, m_ha, Vector3(0, 0.16, -0.04)).scale = Vector3(1.2, 0.9, 1.2)
+		add_box(hips, Vector3(0.52, 0.16, 0.36), mat(col_in, col_in, 0.5, 0.5, 0.3), Vector3(0, 0.62, 0.02))
+	elif hid == "choi_jong_in":
+		add_box(hips, Vector3(0.07, 0.34, 0.05), mat(Color(0.85, 0.15, 0.15), Color(0.85, 0.15, 0.15), 0.6, 0.4), Vector3(0, 0.36, 0.2))
+	elif hid == "min_byung_gu":
+		add_sphere(head, 0.26, mat(Color(0.85, 0.95, 1.0), Color(0.5, 0.9, 1.0), 0.8, 0.6), Vector3(0, 0.2, -0.03)).scale = Vector3(1.05, 0.9, 1.05)
+	elif hid == "yoo_jinho":
+		add_box(hips, Vector3(0.14, 0.14, 0.05), mat(col_in, col_in, 1.0, 0.4, 0.5), Vector3(0, 0.5, 0.19))
+
+# 4.0 Part 2: boss-set armor look on the hunter (tints armor and cape, optional crown).
+static func tint_armor(model: Dictionary, armor_col: Color, cape_col: Color, crown_col: Color) -> void:
+	if model.is_empty() or not model.has("mats"):
+		return
+	var mats: Array = model["mats"]
+	if mats.size() >= 4:
+		(mats[1] as StandardMaterial3D).albedo_color = armor_col
+		(mats[3] as StandardMaterial3D).albedo_color = cape_col
+	if crown_col.a > 0.0 and model.has("head"):
+		var head: Node3D = model["head"]
+		var cm: StandardMaterial3D = mat(crown_col, crown_col, 1.6, 0.3, 0.5)
+		for k in range(3):
+			var ang: float = -0.55 + 0.55 * float(k)
+			var sp: MeshInstance3D = add_cone(head, 0.045, 0.26, cm, Vector3(sin(ang) * 0.16, 0.34, 0.0))
+			sp.rotation_degrees = Vector3(0, 0, -rad_to_deg(ang) * 1.3)

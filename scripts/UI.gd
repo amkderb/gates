@@ -221,6 +221,27 @@ var tour_card_text: Label = null
 var tour_card_step: Label = null
 var tour_hl: Array = []
 var tour_pulse: float = 0.0
+# 4.0 Part 2: hub buttons, new panels, photo mode, save import
+var tutorial_btn: Button = null
+var shop_btn: Button = null
+var hunters_btn: Button = null
+var milestones_btn: Button = null
+var shop_labels: Array = []
+var shop_btns: Array = []
+var hunters_label: Label = null
+var team_btns: Array = []
+var hunter_play_btn: Button = null
+var milestones_label: Label = null
+var milestone_claim_btn: Button = null
+var art_label: Label = null
+var squad_army_btn: Button = null
+var squad_leader_btn: Button = null
+var photo_root: Control = null
+var photo_on: bool = false
+var photo_from_pause: bool = false
+var export_btn: Button = null
+var import_btn: Button = null
+var import_armed: bool = false
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -542,7 +563,9 @@ func _build_hud() -> void:
 	tut_card_text = _mk_label(tut_card, "", Vector2(18, 62), Vector2(644, 48), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(tut_card_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	(tut_card_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	tut_card_key = _mk_label(tut_card, "", Vector2(18, 116), Vector2(644, 26), 13, Color(0.75, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	tut_card_key = _mk_label(tut_card, "", Vector2(18, 116), Vector2(520, 26), 13, Color(0.75, 0.95, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var tut_skip: Button = _mk_button(tut_card, "SKIP", Vector2(594, 8), Vector2(72, 26), 10, Callable(self, "_on_skip_tut"), Color(0.12, 0.07, 0.05, 0.95))
+	tut_skip.add_theme_color_override("font_color", GOLD)
 
 # ---------------- MENU ----------------
 
@@ -565,6 +588,11 @@ func _build_menu() -> void:
 	activity_btn = _mk_button(menu_root, "ACTIVITY", Vector2(1092, 436), Vector2(176, 70), 17, Callable(self, "_open_panel").bind("activity"), Color(0.09, 0.075, 0.03, 0.95))
 	activity_btn.add_theme_color_override("font_color", GOLD)
 	rot_btn = _mk_button(menu_root, "VIEW", Vector2(1196, 70), Vector2(68, 40), 12, Callable(self, "_on_hub_rotate"))
+	# 4.0 Part 2: hub shortcuts (tutorial, milestones, hunters, shop)
+	tutorial_btn = _mk_button(menu_root, "TUTORIAL", Vector2(1092, 112), Vector2(176, 62), 15, Callable(self, "_on_tutorial_btn"), Color(0.05, 0.2, 0.28, 0.95))
+	milestones_btn = _mk_button(menu_root, "MILESTONES", Vector2(1092, 182), Vector2(176, 62), 13, Callable(self, "_open_panel").bind("milestones"), Color(0.09, 0.075, 0.03, 0.95))
+	hunters_btn = _mk_button(menu_root, "HUNTERS", Vector2(1092, 252), Vector2(176, 62), 16, Callable(self, "_open_panel").bind("hunters"), Color(0.05, 0.12, 0.2, 0.95))
+	shop_btn = _mk_button(menu_root, "SHOP", Vector2(1092, 322), Vector2(176, 62), 16, Callable(self, "_open_panel").bind("shop"), Color(0.05, 0.16, 0.12, 0.95))
 
 	_mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, Color(0.5, 0.66, 0.82), HORIZONTAL_ALIGNMENT_CENTER)
 	hub_say_label = _mk_label(menu_root, "", Vector2(300, 548), Vector2(760, 56), 15, Color(0.93, 0.97, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
@@ -702,20 +730,24 @@ func _build_modal() -> void:
 	loadout_btns.clear()
 	loadout_btns.append(_mk_button(p_gear, "W1: DAGGER", Vector2(790, 272), Vector2(180, 46), 11, Callable(self, "_on_loadout_cycle").bind(0)))
 	loadout_btns.append(_mk_button(p_gear, "W2: LONGSWORD", Vector2(790, 324), Vector2(180, 46), 11, Callable(self, "_on_loadout_cycle").bind(1)))
+	_mk_button(p_gear, "ARTIFACT SETS", Vector2(790, 378), Vector2(180, 44), 12, Callable(self, "_open_panel").bind("artifacts"), Color(0.14, 0.1, 0.03, 0.95))
 
 	# SQUAD
 	var p_sh: Panel = _panel_shell("shadows", "SQUAD")
 	shadows_label = _mk_label(p_sh, "", Vector2(30, 74), Vector2(580, 460), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(shadows_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(shadows_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mk_button(p_sh, "SELECT NEXT", Vector2(640, 76), Vector2(330, 46), 13, Callable(self, "_on_squad_next"))
-	_mk_button(p_sh, "UPGRADE", Vector2(640, 128), Vector2(330, 46), 13, Callable(self, "_on_squad_upgrade"))
-	_mk_button(p_sh, "ACTIVE / REST", Vector2(640, 180), Vector2(330, 46), 13, Callable(self, "_on_squad_toggle"))
-	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(640, 232), Vector2(330, 46), 13, Callable(self, "_on_squad_up"))
-	squad_evo_btn = _mk_button(p_sh, "EVOLVE", Vector2(640, 284), Vector2(330, 46), 13, Callable(self, "_on_squad_evolve"), Color(0.16, 0.12, 0.04, 0.95))
+	_mk_button(p_sh, "SELECT NEXT", Vector2(640, 72), Vector2(330, 40), 12, Callable(self, "_on_squad_next"))
+	_mk_button(p_sh, "UPGRADE", Vector2(640, 116), Vector2(330, 40), 12, Callable(self, "_on_squad_upgrade"))
+	_mk_button(p_sh, "ACTIVE / REST", Vector2(640, 160), Vector2(330, 40), 12, Callable(self, "_on_squad_toggle"))
+	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(640, 204), Vector2(330, 40), 12, Callable(self, "_on_squad_up"))
+	squad_evo_btn = _mk_button(p_sh, "EVOLVE", Vector2(640, 248), Vector2(330, 40), 12, Callable(self, "_on_squad_evolve"), Color(0.16, 0.12, 0.04, 0.95))
 	squad_evo_btn.add_theme_color_override("font_color", GOLD)
-	squad_train_btn = _mk_button(p_sh, "TRAIN SHADOWS", Vector2(640, 336), Vector2(330, 46), 13, Callable(self, "_on_squad_train"), Color(0.05, 0.16, 0.22, 0.95))
-	squad_help_label = _mk_label(p_sh, "", Vector2(640, 392), Vector2(330, 150), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_train_btn = _mk_button(p_sh, "TRAIN SHADOWS", Vector2(640, 292), Vector2(330, 40), 12, Callable(self, "_on_squad_train"), Color(0.05, 0.16, 0.22, 0.95))
+	squad_army_btn = _mk_button(p_sh, "ARMY LEVEL", Vector2(640, 336), Vector2(330, 40), 12, Callable(self, "_on_squad_army"), Color(0.05, 0.16, 0.22, 0.95))
+	squad_leader_btn = _mk_button(p_sh, "SET LEADER", Vector2(640, 380), Vector2(330, 40), 12, Callable(self, "_on_squad_leader"), Color(0.14, 0.1, 0.03, 0.95))
+	squad_leader_btn.add_theme_color_override("font_color", GOLD)
+	squad_help_label = _mk_label(p_sh, "", Vector2(640, 426), Vector2(330, 120), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(squad_help_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(squad_help_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -891,6 +923,49 @@ func _build_modal() -> void:
 	(tower_info as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tower_enter_btn = _mk_button(p_tw, "ENTER TOWER", Vector2(340, 478), Vector2(320, 66), 22, Callable(self, "_on_tower_enter"), Color(0.05, 0.24, 0.36, 0.96))
 
+	# 4.0 Part 2: SHOP
+	var p_shop: Panel = _panel_shell("shop", "SHOP")
+	_mk_label(p_shop, "Spend gold, Shades, Traces and Abyssal shards. Two copies of a weapon let you equip it in both W1 and W2.", Vector2(30, 62), Vector2(940, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	for si in range(6):
+		var srow: Panel = _mk_panel(p_shop, Vector2(30, 86 + si * 72), Vector2(940, 64), 0.72, Color(0.3, 0.8, 1.0, 0.22))
+		var slbl: Label = _mk_label(srow, "", Vector2(14, 6), Vector2(690, 52), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+		(slbl as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		(slbl as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		shop_labels.append(slbl)
+		shop_btns.append(_mk_button(srow, "BUY", Vector2(724, 12), Vector2(200, 40), 12, Callable(self, "_on_shop_buy").bind(si), Color(0.05, 0.16, 0.12, 0.95)))
+
+	# 4.0 Part 2: HUNTERS
+	var p_hu: Panel = _panel_shell("hunters", "HUNTERS")
+	hunters_label = _mk_label(p_hu, "", Vector2(30, 72), Vector2(590, 470), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(hunters_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(hunters_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	team_btns.clear()
+	for ti in range(3):
+		team_btns.append(_mk_button(p_hu, "TEAM %d" % (ti + 1), Vector2(640, 76 + ti * 56), Vector2(330, 46), 12, Callable(self, "_on_hunter_team").bind(ti)))
+	hunter_play_btn = _mk_button(p_hu, "PLAY AS: JINWOO", Vector2(640, 250), Vector2(330, 50), 13, Callable(self, "_on_hunter_play"), Color(0.12, 0.09, 0.03, 0.95))
+	hunter_play_btn.add_theme_color_override("font_color", GOLD)
+	var hu_help: Label = _mk_label(p_hu, "Team members give you a SUPPORT skill in a gate (SUPPORT button on the right, or key H). Playing as a hunter changes your look, weapon and element, and turns weapon swap off for that run.", Vector2(640, 316), Vector2(330, 200), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	hu_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hu_help.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+	# 4.0 Part 2: MILESTONES
+	var p_ms: Panel = _panel_shell("milestones", "MONARCH MILESTONES")
+	milestones_label = _mk_label(p_ms, "", Vector2(30, 72), Vector2(650, 470), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(milestones_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(milestones_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	milestone_claim_btn = _mk_button(p_ms, "CLAIM REWARDS", Vector2(700, 90), Vector2(260, 58), 15, Callable(self, "_on_claim_milestones"), Color(0.18, 0.14, 0.04, 0.95))
+	milestone_claim_btn.add_theme_color_override("font_color", GOLD)
+	var ms_help: Label = _mk_label(p_ms, "Milestones track your whole career: shadows, weapons, hunters, gates, tower, rank and the ultimate. Rewards pay in gold, Shades, Traces, Abyssal shards and artifact pieces.", Vector2(700, 166), Vector2(260, 240), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	ms_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ms_help.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+	# 4.0 Part 2: ARTIFACTS
+	var p_art: Panel = _panel_shell("artifacts", "ARTIFACT SETS")
+	art_label = _mk_label(p_art, "", Vector2(30, 72), Vector2(940, 470), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(art_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(art_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mk_button(p_art, "BACK TO GEAR", Vector2(790, 14), Vector2(138, 40), 11, Callable(self, "_open_panel").bind("gear"))
+
 	# CREDITS
 	var p_cr: Panel = _panel_shell("credits", "CREDITS")
 	credits_body = _mk_label(p_cr, "", Vector2(40, 74), Vector2(920, 450), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
@@ -937,10 +1012,12 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["music_val"] = _mk_label(p_parent, "45", Vector2(830, 200), Vector2(80, 28), 13, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(p_parent, "SYSTEM", Vector2(520, 250), Vector2(300, 24), 13, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	if extras:
-		backup_btn = _mk_button(p_parent, "BACKUP SAVE", Vector2(520, 280), Vector2(210, 40), 11, Callable(self, "_on_backup"))
-		restore_btn = _mk_button(p_parent, "RESTORE BACKUP", Vector2(740, 280), Vector2(210, 40), 11, Callable(self, "_on_restore"))
-		reset_btn = _mk_button(p_parent, "RESET SAVE", Vector2(520, 330), Vector2(210, 40), 11, Callable(self, "_on_reset"), Color(0.16, 0.05, 0.06, 0.95))
-	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		backup_btn = _mk_button(p_parent, "BACKUP SAVE", Vector2(520, 278), Vector2(210, 38), 11, Callable(self, "_on_backup"))
+		restore_btn = _mk_button(p_parent, "RESTORE BACKUP", Vector2(740, 278), Vector2(210, 38), 11, Callable(self, "_on_restore"))
+		export_btn = _mk_button(p_parent, "EXPORT SAVE", Vector2(520, 322), Vector2(210, 38), 11, Callable(self, "_on_export"), Color(0.05, 0.16, 0.22, 0.95))
+		import_btn = _mk_button(p_parent, "IMPORT SAVE", Vector2(740, 322), Vector2(210, 38), 11, Callable(self, "_on_import"), Color(0.05, 0.16, 0.22, 0.95))
+		reset_btn = _mk_button(p_parent, "RESET SAVE", Vector2(520, 366), Vector2(210, 38), 11, Callable(self, "_on_reset"), Color(0.16, 0.05, 0.06, 0.95))
+	w["info"] = _mk_label(p_parent, "", Vector2(520, 412), Vector2(440, 130), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	(w["info"] as Label).text = Lang.t("GATES v4.0 - changes save the moment you tap them.")
@@ -1014,8 +1091,10 @@ func _build_tour_ui() -> void:
 	tour_card = _mk_panel(tour_root, Vector2(330, 62), Vector2(620, 112), 0.92, Color(1.0, 0.84, 0.45, 0.85))
 	tour_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tour_card.visible = false
-	tour_card_step = _mk_label(tour_card, "", Vector2(16, 8), Vector2(588, 20), 11, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
+	tour_card_step = _mk_label(tour_card, "", Vector2(16, 8), Vector2(500, 20), 11, CYAN, HORIZONTAL_ALIGNMENT_LEFT)
 	tour_card_text = _mk_label(tour_card, "", Vector2(16, 28), Vector2(588, 74), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	var tour_skip: Button = _mk_button(tour_card, "SKIP", Vector2(544, 6), Vector2(64, 24), 10, Callable(self, "_on_skip_tour"), Color(0.12, 0.07, 0.05, 0.95))
+	tour_skip.add_theme_color_override("font_color", GOLD)
 	(tour_card_text as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	(tour_card_text as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	# highlight frame pieces sit on the menu layer so they hug the real buttons
@@ -1041,13 +1120,26 @@ func _build_overlays() -> void:
 	pscrim.color = Color(0.005, 0.01, 0.02, 0.78)
 	pscrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	pause_root.add_child(pscrim)
-	pause_panel = _mk_panel(pause_root, Vector2(430, 140), Vector2(420, 420), 0.98, Color(CYAN.r, CYAN.g, CYAN.b, 0.5))
-	_mk_label(pause_root, "PAUSED", Vector2(430, 158), Vector2(420, 44), 28, Color(0.7, 0.95, 1.0))
-	_mk_label(pause_root, "The gate waits for you.", Vector2(430, 202), Vector2(420, 24), 12, TEXT_DIM)
-	_mk_button(pause_root, "RESUME", Vector2(490, 244), Vector2(300, 58), 21, Callable(self, "_on_resume"), Color(0.05, 0.22, 0.34, 0.96))
-	_mk_button(pause_root, "SETTINGS", Vector2(490, 314), Vector2(300, 50), 16, Callable(self, "_on_pause_settings"))
-	_mk_button(pause_root, "ABANDON GATE", Vector2(490, 378), Vector2(300, 50), 16, Callable(self, "_on_abandon"), Color(0.2, 0.07, 0.09, 0.95))
-	_mk_label(pause_root, "Abandoning returns you to the hub with no rewards.", Vector2(430, 444), Vector2(420, 40), 11, TEXT_DIM)
+	pause_panel = _mk_panel(pause_root, Vector2(430, 108), Vector2(420, 504), 0.98, Color(CYAN.r, CYAN.g, CYAN.b, 0.5))
+	_mk_label(pause_root, "PAUSED", Vector2(430, 124), Vector2(420, 44), 28, Color(0.7, 0.95, 1.0))
+	_mk_label(pause_root, "The gate waits for you.", Vector2(430, 168), Vector2(420, 24), 12, TEXT_DIM)
+	_mk_button(pause_root, "RESUME", Vector2(490, 204), Vector2(300, 56), 21, Callable(self, "_on_resume"), Color(0.05, 0.22, 0.34, 0.96))
+	_mk_button(pause_root, "SETTINGS", Vector2(490, 270), Vector2(300, 48), 16, Callable(self, "_on_pause_settings"))
+	_mk_button(pause_root, "PHOTO MODE", Vector2(490, 328), Vector2(300, 48), 16, Callable(self, "_on_photo_mode"), Color(0.05, 0.16, 0.2, 0.95))
+	_mk_button(pause_root, "ABANDON GATE", Vector2(490, 386), Vector2(300, 48), 16, Callable(self, "_on_abandon"), Color(0.2, 0.07, 0.09, 0.95))
+	_mk_label(pause_root, "Abandoning returns you to the hub with no rewards.", Vector2(430, 448), Vector2(420, 40), 11, TEXT_DIM)
+	# 4.0 Part 2: photo mode overlay (hides the HUD and UI; tap to exit)
+	photo_root = _mk_root(self)
+	photo_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	photo_root.visible = false
+	var ph_bg: ColorRect = ColorRect.new()
+	ph_bg.position = Vector2.ZERO
+	ph_bg.size = Vector2(1280, 720)
+	ph_bg.color = Color(0, 0, 0, 0.0)
+	ph_bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	photo_root.add_child(ph_bg)
+	var ph_lbl: Label = _mk_label(photo_root, "PHOTO MODE  -  TAP TO EXIT", Vector2(340, 676), Vector2(600, 28), 13, Color(0.85, 0.95, 1.0, 0.75))
+	ph_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_settings_panel = _mk_panel(pause_root, Vector2(140, 90), Vector2(1000, 560), 0.985, Color(CYAN.r, CYAN.g, CYAN.b, 0.45))
 	pause_settings_panel.visible = false
 	_mk_label(pause_settings_panel, "SETTINGS", Vector2(30, 10), Vector2(760, 46), 25, Color(0.7, 0.93, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
@@ -1367,6 +1459,9 @@ func show_menu() -> void:
 	pause_root.visible = false
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
+	photo_on = false
+	if photo_root != null:
+		photo_root.visible = false
 	result_root.visible = false
 	defeat_root.visible = false
 	rankup_root.visible = false
@@ -1392,6 +1487,9 @@ func show_hud() -> void:
 	modal_root.visible = false
 	bg_layer.visible = false
 	hud_root.visible = true
+	photo_on = false
+	if photo_root != null:
+		photo_root.visible = false
 	vig_layer.visible = true
 	pause_root.visible = false
 	pause_panel.visible = true
@@ -1517,6 +1615,8 @@ func refresh_menu() -> void:
 	if activity_btn != null:
 		var rdy: bool = main.activity_ready() and (main.activity_seconds() >= 45.0 or not bool(s.get("activity_claimed_once", false)))
 		activity_btn.text = Lang.t("ACTIVITY  !" if rdy else "ACTIVITY")
+	if milestones_btn != null:
+		milestones_btn.text = Lang.t("MILESTONES  !" if main.milestone_claimable_count() > 0 else "MILESTONES")
 	refresh_settings()
 	refresh_panels()
 
@@ -1699,8 +1799,14 @@ func refresh_panels() -> void:
 			b.text = Lang.t("LOCKED")
 			b.disabled = true
 		elif lv >= main.SKILL_LV_MAX:
-			b.text = Lang.t("%s  MAX" % main.skill_short(sid))
-			b.disabled = true
+			var rar_cur: int = main.cur_rune_rarity(sid)
+			if rar_cur >= 3:
+				b.text = Lang.t("RUNE TRANSCENDENT (MAX)")
+				b.disabled = true
+			else:
+				var tcost: int = main.ascend_rune_cost(sid)
+				b.text = Lang.t("ASCEND RUNE  (%d Traces)" % tcost)
+				b.disabled = int(s.get("traces", 0)) < tcost
 		else:
 			var cost: int = main.skill_upgrade_cost(sid)
 			b.text = Lang.t("UPGRADE %s  (%dg)" % [main.skill_short(sid), cost])
@@ -1709,6 +1815,9 @@ func refresh_panels() -> void:
 			var rb: Button = skill_rune_btns[sid]
 			if unlocked:
 				rb.text = Lang.t(main.skill_rune_text(sid))
+				var rcol: Color = Combat.rune_rarity_color(main.cur_rune_rarity(sid))
+				rb.add_theme_color_override("font_color", rcol)
+				rb.add_theme_color_override("font_pressed_color", rcol)
 				rb.disabled = false
 			else:
 				rb.text = Lang.t("RUNE")
@@ -1813,7 +1922,48 @@ func refresh_panels() -> void:
 		var lo: Array = main.weapon_loadout()
 		for li in range(2):
 			var ldef: Dictionary = Combat.weapon(str(lo[li]))
-			(loadout_btns[li] as Button).text = Lang.t("W%d: %s" % [li + 1, str(ldef["name"]).to_upper()])
+			var cnt_w: int = main.weapon_owned_count(str(lo[li]))
+			(loadout_btns[li] as Button).text = Lang.t("W%d: %s x%d" % [li + 1, str(ldef["name"]).to_upper(), cnt_w])
+	if squad_army_btn != null:
+		if main.army_level() >= 10:
+			squad_army_btn.text = Lang.t("SHADOW ARMY MAX (Lv 10)")
+			squad_army_btn.disabled = true
+		else:
+			squad_army_btn.text = Lang.t("SHADOW ARMY Lv %d  (%d Shades)" % [main.army_level(), main.army_cost()])
+			squad_army_btn.disabled = int(s.get("shades", 0)) < main.army_cost()
+	if squad_leader_btn != null:
+		var lrec: Dictionary = main.shadow_leader_rec()
+		if lrec.is_empty():
+			squad_leader_btn.text = Lang.t("SET LEADER: NONE")
+		else:
+			squad_leader_btn.text = Lang.t("LEADER: %s" % str(lrec.get("name", "Shadow")).to_upper())
+	if hunters_label != null:
+		hunters_label.text = main.hunters_text()
+	if team_btns.size() == 3:
+		var team: Array = s.get("hunter_team", [])
+		for ti in range(3):
+			var hid_t: String = str(team[ti]) if ti < team.size() else ""
+			var btxt: String = "EMPTY" if hid_t == "" else str(Combat.hunter_def(hid_t).get("name", hid_t)).to_upper()
+			(team_btns[ti] as Button).text = Lang.t("TEAM %d: %s" % [ti + 1, btxt])
+	if hunter_play_btn != null:
+		var hm_def: Dictionary = main.hunter_mode_def()
+		hunter_play_btn.text = Lang.t("PLAY AS: JINWOO" if hm_def.is_empty() else "PLAY AS: %s" % str(hm_def.get("name", "")).to_upper())
+	if milestones_label != null:
+		milestones_label.text = main.milestones_text()
+		if milestone_claim_btn != null:
+			var mc: int = main.milestone_claimable_count()
+			milestone_claim_btn.text = Lang.t("CLAIM REWARDS (%d)" % mc if mc > 0 else "CLAIM REWARDS")
+			milestone_claim_btn.disabled = mc <= 0
+	if art_label != null:
+		art_label.text = main.artifacts_text()
+	if shop_labels.size() == 6:
+		for si in range(6):
+			(shop_labels[si] as Label).text = main.shop_item_text(si)
+			var sb: Button = shop_btns[si]
+			sb.disabled = not main.shop_can_buy(si)
+			var it_s: Dictionary = main.shop_item(si)
+			if not it_s.is_empty():
+				sb.text = Lang.t("BUY  (%d %s)" % [int(it_s["cost"]), str(it_s["cost_key"]).to_upper()])
 	if story_detail_title != null:
 		_refresh_story()
 	if tower_label != null:
@@ -1859,8 +2009,17 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_options")
 	elif name_key == "story":
 		main.bump_event("panel_story")
+	elif name_key == "shop":
+		main.bump_event("panel_shop")
+	elif name_key == "hunters":
+		main.bump_event("panel_hunters")
+	elif name_key == "milestones":
+		main.bump_event("panel_milestones")
 
 func _close_panels() -> void:
+	import_armed = false
+	if import_btn != null:
+		import_btn.text = Lang.t("IMPORT SAVE")
 	story_scene_active = false
 	var was_gates: bool = panels.has("gates") and (panels["gates"] as Control).visible
 	for k in panels.keys():
@@ -1881,6 +2040,102 @@ func _on_gates_btn() -> void:
 func _on_hub_rotate() -> void:
 	if main != null:
 		main.hub_tap_rotate()
+
+func _on_skip_tut() -> void:
+	if main == null:
+		return
+	main.skip_tutorial()
+
+func _on_skip_tour() -> void:
+	if main == null:
+		return
+	main.skip_tutorial()
+
+func _on_squad_army() -> void:
+	if main == null:
+		return
+	if main.upgrade_army():
+		refresh_panels()
+
+func _on_squad_leader() -> void:
+	if main == null:
+		return
+	main.cycle_shadow_leader()
+	refresh_panels()
+
+func _on_shop_buy(i: int) -> void:
+	if main == null:
+		return
+	var it: Dictionary = main.shop_item(i)
+	if it.is_empty():
+		return
+	main.buy_shop_item(str(it["id"]))
+	refresh_menu()
+	refresh_panels()
+
+func _on_hunter_team(slot_i: int) -> void:
+	if main == null:
+		return
+	main.cycle_hunter_slot(slot_i)
+	refresh_panels()
+
+func _on_hunter_play() -> void:
+	if main == null:
+		return
+	main.cycle_hunter_mode()
+	refresh_panels()
+
+func _on_claim_milestones() -> void:
+	if main == null:
+		return
+	main.claim_milestones()
+	refresh_menu()
+	refresh_panels()
+
+func _on_export() -> void:
+	if main == null:
+		return
+	var txt: String = main.export_save_text()
+	toast("SAVE EXPORTED (%d chars) - COPIED TO CLIPBOARD" % txt.length(), Color(0.7, 0.95, 1.0))
+
+func _on_import() -> void:
+	if main == null:
+		return
+	if not import_armed:
+		import_armed = true
+		if import_btn != null:
+			import_btn.text = Lang.t("TAP AGAIN TO IMPORT")
+		toast("IMPORT REPLACES THIS SAVE - TAP AGAIN", Color(1.0, 0.7, 0.45))
+		return
+	import_armed = false
+	if import_btn != null:
+		import_btn.text = Lang.t("IMPORT SAVE")
+	if main.import_save_text(DisplayServer.clipboard_get()):
+		refresh_menu()
+		refresh_panels()
+		refresh_settings()
+
+func _on_photo_mode() -> void:
+	if main == null or main.state != "gate":
+		return
+	photo_from_pause = pause_root.visible
+	pause_root.visible = false
+	hud_root.visible = false
+	photo_on = true
+	photo_root.visible = true
+
+func _exit_photo() -> void:
+	if not photo_on:
+		return
+	photo_on = false
+	photo_root.visible = false
+	if main != null and main.state == "gate":
+		if photo_from_pause:
+			pause_root.visible = true
+			pause_panel.visible = true
+		else:
+			hud_root.visible = true
+	photo_from_pause = false
 
 func _on_activity_claim() -> void:
 	if main == null:
@@ -2811,6 +3066,8 @@ func _process(delta: float) -> void:
 		vig_damage = max(0.0, vig_damage - delta * 0.6)
 		if vig_mat != null:
 			vig_mat.set_shader_parameter("damage", vig_damage)
+	if photo_on:
+		return
 	if hud_root.visible and main.player != null:
 		var p = main.player
 		hp_bar.set_values(p.hp, p.max_hp, Lang.t("HP %d / %d" % [int(ceil(p.hp)), int(ceil(p.max_hp))]))
@@ -2883,6 +3140,18 @@ func _key_action(event: InputEventKey) -> bool:
 	if kc == KEY_R:
 		main.swap_weapon()
 		return true
+	if kc == KEY_H:
+		main.use_support()
+		return true
+	if kc == KEY_G:
+		main.squad_summon()
+		return true
+	if kc == KEY_V:
+		if photo_on:
+			_exit_photo()
+		else:
+			_on_photo_mode()
+		return true
 	if kc == KEY_F and float(main.shadow_step_t) > 0.0:
 		main.on_shadow_step_tapped()
 		return true
@@ -2896,6 +3165,18 @@ func _key_action(event: InputEventKey) -> bool:
 
 func _input(event: InputEvent) -> void:
 	if main == null:
+		return
+	if photo_on:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode == KEY_V or event.keycode == KEY_ESCAPE or event.keycode == KEY_P:
+				_exit_photo()
+			return
+		if event is InputEventScreenTouch and event.pressed:
+			_exit_photo()
+			return
+		if event is InputEventMouseButton and event.pressed:
+			_exit_photo()
+			return
 		return
 	if event is InputEventKey:
 		if main.state == "gate" and hud_root.visible and not pause_root.visible and not result_root.visible and not defeat_root.visible:
@@ -2973,6 +3254,12 @@ func _touch_down(index: int, pos: Vector2) -> void:
 		return
 	if pos.distance_to(lay["swap"]) < float(lay["swap_r"]) + 8.0:
 		main.swap_weapon()
+		return
+	if lay.has("support") and pos.distance_to(lay["support"]) < float(lay["support_r"]) + 8.0:
+		main.use_support()
+		return
+	if lay.has("squad") and pos.distance_to(lay["squad"]) < float(lay["squad_r"]) + 8.0:
+		main.squad_summon()
 		return
 	var jz: Rect2 = lay["joy_zone"]
 	if joy_id == -1 and pos.y > 380.0 and jz.has_point(pos):

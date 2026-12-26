@@ -5,7 +5,7 @@ extends Node
 
 const SFX_RATE: int = 16000
 const MUSIC_RATE: int = 8000
-const POOL: int = 8
+const POOL: int = 12
 
 var main = null
 var streams: Dictionary = {}
@@ -16,6 +16,7 @@ var sfx_vol: float = 0.8
 var music_vol: float = 0.45
 var music_started: bool = false
 var queue: Array = []
+var last_play_ms: Dictionary = {}
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -153,7 +154,7 @@ func _build_music() -> AudioStreamWAV:
 
 func _build_streams() -> void:
 	streams["music"] = _build_music()
-	queue = ["click", "back", "swing", "hit", "crit", "kill", "hurt", "dodge", "skill", "ruler", "stealth", "dash", "bloodlust", "rush", "domain", "arise", "rise", "pickup", "gold", "boss", "slam", "clear", "levelup", "rankup", "quest", "ach", "deny", "combo", "defeat"]
+	queue = ["click", "back", "swing", "hit", "crit", "kill", "hurt", "dodge", "skill", "ruler", "stealth", "dash", "bloodlust", "rush", "domain", "arise", "rise", "pickup", "gold", "boss", "slam", "clear", "levelup", "rankup", "quest", "ach", "deny", "combo", "defeat", "ult", "step", "break", "rune", "summon", "support", "open", "close", "artifact", "milestone", "hunter"]
 	for nm in ["click", "back", "swing", "hit", "pickup", "gold", "hurt", "kill"]:
 		_build_named(nm)
 		queue.erase(nm)
@@ -224,6 +225,28 @@ func _build_named(sname: String) -> void:
 		streams[sname] = _tone(980.0, 1240.0, 0.06, 0.32, "sine", 0.002, 2.0)
 	elif sname == "defeat":
 		streams[sname] = _tone(140.0, 45.0, 1.0, 0.65, "saw", 0.02, 1.2)
+	elif sname == "ult":
+		streams[sname] = _tone(180.0, 58.0, 0.9, 0.62, "tri", 0.05, 1.1, 7.0, 11.0)
+	elif sname == "step":
+		streams[sname] = _tone(1250.0, 300.0, 0.2, 0.46, "sine", 0.002, 1.6)
+	elif sname == "break":
+		streams[sname] = _noise_sweep(0.3, 0.6, 2300.0, 380.0, 1.5)
+	elif sname == "rune":
+		streams[sname] = _tone(880.0, 1480.0, 0.32, 0.4, "tri", 0.01, 1.7)
+	elif sname == "summon":
+		streams[sname] = _tone(150.0, 420.0, 0.5, 0.52, "tri", 0.04, 1.2, 5.0, 8.0)
+	elif sname == "support":
+		streams[sname] = _tone(660.0, 990.0, 0.28, 0.4, "tri", 0.01, 1.5)
+	elif sname == "open":
+		streams[sname] = _tone(520.0, 760.0, 0.09, 0.34, "sine", 0.004, 2.0)
+	elif sname == "close":
+		streams[sname] = _tone(720.0, 480.0, 0.09, 0.32, "sine", 0.004, 2.0)
+	elif sname == "artifact":
+		streams[sname] = _tone(740.0, 1180.0, 0.42, 0.42, "tri", 0.02, 1.8, 4.0, 7.0)
+	elif sname == "milestone":
+		streams[sname] = _tone(523.0, 1046.0, 0.55, 0.42, "tri", 0.02, 1.5)
+	elif sname == "hunter":
+		streams[sname] = _tone(392.0, 784.0, 0.36, 0.4, "tri", 0.02, 1.6)
 
 func _db(v: float) -> float:
 	if v <= 0.001:
@@ -260,6 +283,11 @@ func play(sname: String, pitch: float = 1.0, vol: float = 1.0) -> void:
 		return
 	if players.is_empty():
 		return
+	# audio polish: never stack the same cue within 25 ms (avoids clipping on big hits)
+	var now_ms: int = Time.get_ticks_msec()
+	if int(last_play_ms.get(sname, -1000)) > now_ms - 25:
+		return
+	last_play_ms[sname] = now_ms
 	var p: AudioStreamPlayer = players[next_player]
 	next_player = (next_player + 1) % players.size()
 	if p == null or not is_instance_valid(p):

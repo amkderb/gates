@@ -5,9 +5,20 @@ const Models = preload("res://scripts/Models.gd")
 # Scale for particle counts (set by Main from the quality setting). 0 means skip.
 static var fx_scale: float = 1.0
 static var show_numbers: bool = true
+static var _num_ms: int = 0
+static var _num_count: int = 0
 
 static func damage_number(world: Node3D, pos: Vector3, txt: String, col: Color, big: bool) -> void:
 	if not show_numbers:
+		return
+	if world == null or not is_instance_valid(world):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _num_ms > 200:
+		_num_ms = now_ms
+		_num_count = 0
+	_num_count += 1
+	if not big and _num_count > 14:
 		return
 	var l: Label3D = Label3D.new()
 	l.text = txt
@@ -47,7 +58,7 @@ static func burst(world: Node3D, pos: Vector3, col: Color, amount: int, vmin: fl
 		return
 	if fx_scale <= 0.05:
 		return
-	var amt: int = max(1, int(round(float(amount) * fx_scale)))
+	var amt: int = clampi(int(round(float(amount) * fx_scale)), 1, 26)
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.one_shot = true
 	p.amount = amt
@@ -76,7 +87,7 @@ static func smoke_rise(world: Node3D, pos: Vector3, amount: int = 36) -> void:
 		return
 	if fx_scale <= 0.05:
 		return
-	var amt: int = max(2, int(round(float(amount) * fx_scale)))
+	var amt: int = clampi(int(round(float(amount) * fx_scale)), 2, 40)
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.one_shot = true
 	p.amount = amt
@@ -137,7 +148,7 @@ static func spark_burst(world: Node3D, pos: Vector3, col: Color, dir: Vector3, a
 		return
 	if fx_scale <= 0.05:
 		return
-	var amt: int = max(2, int(round(float(amount) * fx_scale)))
+	var amt: int = clampi(int(round(float(amount) * fx_scale)), 2, 30)
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.one_shot = true
 	p.amount = amt
@@ -672,7 +683,7 @@ static func dust_puff(world: Node3D, pos: Vector3, amount: int = 8, col: Color =
 		return
 	if fx_scale <= 0.05:
 		return
-	var amt: int = max(1, int(round(float(amount) * fx_scale)))
+	var amt: int = clampi(int(round(float(amount) * fx_scale)), 1, 16)
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.one_shot = true
 	p.amount = amt

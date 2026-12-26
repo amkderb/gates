@@ -176,22 +176,54 @@ const ACHIEVEMENTS: Array = [
 const TUT_COMBAT: Array = [
 	{"id": "move", "title": "MOVE", "text": "Drag the left area to walk (or WASD / arrow keys).", "btn": "joystick", "key": "WASD"},
 	{"id": "look", "title": "LOOK", "text": "Drag the right side to turn the camera (or , and . keys).", "btn": "look", "key": ",  ."},
-	{"id": "attack", "title": "ATTACK", "text": "Tap ATTACK three times to chain the 3-hit combo.", "btn": "attack", "key": "SPACE / J"},
+	{"id": "attack", "title": "ATTACK COMBO", "text": "Tap ATTACK three times to chain the full 3-hit combo. The finisher hits hardest.", "btn": "attack", "key": "SPACE / J"},
 	{"id": "dodge", "title": "DODGE", "text": "Tap DODGE to roll through an attack. You are invincible mid-roll.", "btn": "dodge", "key": "SHIFT / K"},
+	{"id": "perfect_dash", "title": "PERFECT DASH", "text": "When the training brute winds up, DODGE glows gold. Dodge inside that window for a PERFECT DASH.", "btn": "dodge", "key": "SHIFT / K"},
+	{"id": "shadow_step", "title": "SHADOW STEP", "text": "The SHADOW STEP button appears above DODGE for a moment. Tap it to blink behind the enemy.", "btn": "step", "key": "F"},
+	{"id": "rune", "title": "ELEMENTAL RUNES", "text": "Every skill carries an elemental rune. In the hub, open SKILLS to switch runes and ascend their rarity: Rare, Heroic, Legendary, Transcendent.", "btn": "", "key": "", "auto": 5.0},
 	{"id": "skill", "title": "SKILL", "text": "Tap your first skill button: RULER'S HAND pulls enemies in.", "btn": "skill0", "key": "1"},
-	{"id": "counter", "title": "COUNTER", "text": "When a heavy attack glows, tap the COUNTER circle to break it.", "btn": "qte", "key": "Q / E"},
-	{"id": "ult", "title": "ULTIMATE", "text": "The gold ULTIMATE bar is charged. Tap it to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
+	{"id": "swap", "title": "WEAPON SWAP", "text": "Tap SWAP (or R) to switch between the weapons in your W1 / W2 slots. You can only equip weapons you own.", "btn": "swap", "key": "R"},
+	{"id": "counter", "title": "COUNTER", "text": "When a heavy attack glows, tap the COUNTER circle to break it and fill the BREAK gauge.", "btn": "qte", "key": "Q / E"},
+	{"id": "break", "title": "BREAK GAUGE", "text": "Land a full combo finisher on the brute to crack its BREAK gauge. A broken enemy takes x1.5 damage.", "btn": "attack", "key": "SPACE / J"},
+	{"id": "ult", "title": "ULTIMATE", "text": "The gold ULTIMATE bar is charged. Tap it to unleash MONARCH'S WRATH - every slash hits harder than the last.", "btn": "ult", "key": "8"},
 	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE to raise it as your shadow.", "btn": "arise", "key": "tap ARISE"},
-	{"id": "done", "title": "TUTORIAL COMPLETE", "text": "The gate is yours, Hunter. Clear the waves, fell the boss, and ARISE.", "btn": "", "key": ""}
+	{"id": "done", "title": "PRACTICE COMPLETE", "text": "Next: the hub tour covers gates, story, tower, skills, stats, squad, shop and settings.", "btn": "", "key": "", "auto": 3.0}
 ]
 
 const TUT_HUB: Array = [
-	{"panel": "quests", "btn": "QUESTS", "text": "QUESTS: three daily objectives. Clear all three for gold and EXP."},
-	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on STR, AGI, VIT and INT."},
-	{"panel": "gear", "btn": "GEAR", "text": "GEAR: equip, forge and sell the gear you find in gates."},
-	{"panel": "shadows", "btn": "SQUAD", "text": "SQUAD: shadows you ARISE fight beside you. Upgrade and evolve them here."},
-	{"panel": "story", "btn": "STORY", "text": "STORY: the Solo Leveling manhwa, chapter by chapter."},
-	{"panel": "tower", "btn": "GATES", "text": "Open GATES, then TOWER: climb 50 floors, every 5th is a boss."}
+	{"panel": "tutorial", "btn": "TUTORIAL", "text": "TUTORIAL: the training ground teaches every control step by step in a practice dungeon. Tap it now to start."},
+	{"panel": "gates", "btn": "GATES", "text": "GATES: thirteen ranked gates, plus TOWER (50 floors, every 5th a boss) and CHALLENGES inside this menu."},
+	{"panel": "story", "btn": "STORY", "text": "STORY: the Solo Leveling manhwa, all 58 chapters, chapter by chapter."},
+	{"panel": "skills", "btn": "SKILLS", "text": "SKILLS: spend gold to level skills to Lv 5. At max level they awaken, and you can switch runes and ascend rune rarity with Traces."},
+	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on ATK, DEF, HP and CRIT, and pick a playable hunter."},
+	{"panel": "shadows", "btn": "SQUAD", "text": "SQUAD: ARISE shadows fight beside you (3 per fight). Upgrade, evolve, promote, set a leader and raise your army level here."},
+	{"panel": "shop", "btn": "SHOP", "text": "SHOP: buy weapon copies, artifact pieces, hunters and resources with gold, Shades, Traces and Abyssal shards."},
+	{"panel": "settings", "btn": "SETTINGS", "text": "SETTINGS: graphics, accessibility, audio and save export / import. That is the whole hub!"}
+]
+
+const MILESTONES: Array = [
+	{"id": "first_shadow", "name": "First Shadow", "desc": "ARISE your first shadow.", "kind": "shadows", "n": 1, "reward": {"shades": 15}},
+	{"id": "shadow_army", "name": "Shadow Army", "desc": "Hold 5 shadows in your army.", "kind": "shadows", "n": 5, "reward": {"shades": 30, "traces": 2}},
+	{"id": "weapon_collector", "name": "Armory", "desc": "Own 5 weapon copies.", "kind": "weapon_copies", "n": 5, "reward": {"gold": 250, "traces": 1}},
+	{"id": "hunter_squad", "name": "Hunter Squad", "desc": "Fill all three hunter team slots.", "kind": "hunter_team", "n": 3, "reward": {"gold": 300, "shades": 20}},
+	{"id": "gate_breaker", "name": "Gate Breaker", "desc": "Clear 10 gates.", "kind": "clears", "n": 10, "reward": {"gold": 250, "abyssal": 2}},
+	{"id": "ult_10", "name": "Wrath Unbound", "desc": "Unleash Monarch's Wrath 10 times.", "kind": "ult", "n": 10, "reward": {"gold": 300}},
+	{"id": "rank_a", "name": "A-Rank Hunter", "desc": "Reach A rank.", "kind": "rank", "n": 4, "reward": {"gold": 400, "shades": 25}},
+	{"id": "rank_s", "name": "S-Rank Hunter", "desc": "Reach S rank.", "kind": "rank", "n": 5, "reward": {"abyssal": 2, "traces": 3}},
+	{"id": "tower_10", "name": "Tower Climber", "desc": "Clear Trial Tower floor 10.", "kind": "tower", "n": 10, "reward": {"shades": 20, "traces": 2}},
+	{"id": "evolved_3", "name": "Shadow Commander", "desc": "Evolve 3 shadows.", "kind": "evolved", "n": 3, "reward": {"abyssal": 2, "traces": 2}},
+	{"id": "tower_30", "name": "Spire Ascendant", "desc": "Clear Trial Tower floor 30.", "kind": "tower", "n": 30, "reward": {"abyssal": 3, "artifact": "regalia_0"}},
+	{"id": "general", "name": "A General Rises", "desc": "Promote a shadow to General (tier 13).", "kind": "promo", "n": 4, "reward": {"abyssal": 4, "traces": 2}},
+	{"id": "monarch", "name": "The Shadow Monarch", "desc": "Reach the Shadow Monarch rank.", "kind": "rank", "n": 10, "reward": {"abyssal": 5, "artifact": "regalia_7"}}
+]
+
+const SHOP_ITEMS: Array = [
+	{"id": "copies", "name": "WEAPON COPY", "cost_key": "gold", "cost": 500, "desc": "Adds a copy of a weapon you own (or unlocks the next weapon class). Two copies let you dual-wield the same weapon in W1 and W2."},
+	{"id": "shades10", "name": "10 SHADES", "cost_key": "gold", "cost": 220, "desc": "Shades raise your Shadow Army level."},
+	{"id": "artifact", "name": "ARTIFACT PIECE", "cost_key": "abyssal", "cost": 4, "desc": "A random artifact piece you do not own yet. Sets pay out at 2, 4 and 8 pieces."},
+	{"id": "trace1", "name": "1 TRACE", "cost_key": "shades", "cost": 25, "desc": "Traces ascend a maxed skill's rune rarity."},
+	{"id": "abyss1", "name": "1 ABYSSAL SHARD", "cost_key": "traces", "cost": 5, "desc": "Abyssal shards buy artifact pieces."},
+	{"id": "hunter", "name": "RECRUIT HUNTER", "cost_key": "gold", "cost": 1200, "desc": "Recruits the next hunter into your roster."}
 ]
 
 const AUDIO_CUES: Dictionary = {
@@ -201,7 +233,11 @@ const AUDIO_CUES: Dictionary = {
 	"arise": "[ARISE roar]", "rise": "[shadow rising]",
 	"boss": "[boss roar - boss approaches]", "slam": "[heavy slam]", "clear": "[victory chime]",
 	"levelup": "[level up]", "rankup": "[rank up]", "quest": "[quest chime]", "ach": "[achievement]",
-	"deny": "[locked]", "defeat": "[defeat]"
+	"deny": "[locked]", "defeat": "[defeat]",
+	"ult": "[Monarch's Wrath unleashes]", "step": "[shadow step]", "break": "[break!]",
+	"rune": "[rune chime]", "summon": "[squad summoned]", "support": "[hunter support]",
+	"open": "[panel open]", "close": "[panel closed]", "artifact": "[artifact obtained]",
+	"milestone": "[milestone claimed]", "hunter": "[hunter joined]"
 }
 
 var GATES: Array = [
@@ -329,6 +365,12 @@ var tutorial_demo: Dictionary = {}
 var tutorial_demo_t: float = 0.0
 var tutorial_dummy = null
 var tutorial_hub_step: int = -1
+# 4.0 Part 2: practice dungeon tutorial, hunters, squad summon
+var tutorial_practice: bool = false
+var tutorial_step_t: float = 0.0
+var hunter_cds: Dictionary = {}
+var squad_summon_cd: float = 0.0
+var ult_slash_base: float = 0.0
 var caption_t: float = 0.0
 var last_captions: Array = []
 var tts_voice: String = ""
@@ -562,6 +604,7 @@ func _ready() -> void:
 		save["rank_seen"] = "E"
 	if typeof(save.get("best_combo", 0)) != TYPE_FLOAT and typeof(save.get("best_combo", 0)) != TYPE_INT:
 		save["best_combo"] = 0
+	_migrate_p41()
 	var st0: Dictionary = settings()
 	if not bool(st0.get("sfx", true)) and not bool(st0.get("sfx_off_migrated", false)):
 		st0["sfx_vol"] = 0
@@ -1341,14 +1384,22 @@ func start_gate(idx: int) -> void:
 	if not tower and idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
 		idx = 0
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
-	save["selected_gate"] = selected_gate
-	endless = bool(save.get("endless", false))
+	if not tutorial_practice:
+		save["selected_gate"] = selected_gate
+	endless = bool(save.get("endless", false)) and not tutorial_practice
 	boss_rush = bool(save.get("boss_rush", false)) and not endless
 	if challenge_mode != "":
 		endless = false
 		boss_rush = false
 	endless_curse = {}
-	if tower:
+	if tutorial_practice:
+		gate = (GATES[0] as Dictionary).duplicate(true)
+		gate["name"] = "TRAINING GROUND"
+		gate["waves"] = []
+		gate["reward_gold"] = 0
+		gate["reward_xp"] = 0
+		endless_floor = 0
+	elif tower:
 		endless = false
 		boss_rush = false
 		gate = (GATES[selected_gate] as Dictionary).duplicate(true)
@@ -1375,8 +1426,9 @@ func start_gate(idx: int) -> void:
 	get_tree().paused = false
 	_clear_world()
 	state = "gate"
-	_build_arena(gate["accent"], gate["floor"], gate["fog"], _weather_for(selected_gate))
-	_spawn_hazards()
+	_build_arena(gate["accent"], gate["floor"], gate["fog"], "" if tutorial_practice else _weather_for(selected_gate))
+	if not tutorial_practice:
+		_spawn_hazards()
 	player = PlayerScript.new()
 	world.add_child(player)
 	player.setup(self)
@@ -1451,15 +1503,19 @@ func start_gate(idx: int) -> void:
 	if boss_rush:
 		print("[GATES] BOSS_RUSH")
 	var gel: String = Combat.gate_element(selected_gate)
-	if gel != "none":
+	if gel != "none" and not tutorial_practice:
 		print("[GATES] GATE_ELEM %s weak=%s resist=%s" % [gel, Combat.weak_of(gel), Combat.resist_of(gel)])
 		if ui != null and not endless:
 			ui.toast("GATE ELEMENT %s  -  WEAK TO %s  -  RESISTS %s" % [Combat.element_name(gel), Combat.element_name(Combat.weak_of(gel)), Combat.element_name(Combat.resist_of(gel))], Combat.element_color(gel))
-	if selected_gate == 0 and not test_mode and not tower and not endless and not boss_rush and challenge_mode == "" and (tutorial_replay or not bool(_tut2().get("combat", false))):
+	# 4.0 Part 2: the tutorial is its own practice dungeon from the hub, never inside Gate E
+	tutorial_active = false
+	tutorial_mode = ""
+	hunter_cds = {}
+	squad_summon_cd = 0.0
+	if tutorial_practice:
 		_start_combat_tutorial()
 	else:
-		tutorial_active = false
-		tutorial_mode = ""
+		tutorial_replay = false
 		if ui != null and ui.has_method("hide_tutorial_card"):
 			ui.hide_tutorial_card()
 		if ui != null and ui.has_method("set_tutorial"):
@@ -1519,16 +1575,18 @@ func derived_stats() -> Dictionary:
 	var pt_crit: float = float(save.get("pt_crit", 0))
 	var def_raw: float = vit * 1.2 + gdef + pt_def * 3.0
 	var set_mult: float = 1.12 if active_set() != "" else 1.0
-	var hp_v: float = (100.0 + vit * 12.0 + ghp + pt_hp * 25.0) * set_mult * challenge_php()
-	var atk_v: float = (14.0 + strv * 3.0 + gatk + pt_atk * 4.0) * set_mult * challenge_patk()
+	var lb: Dictionary = leader_buffs()
+	var hm: float = 1.08 if not hunter_mode_def().is_empty() else 1.0
+	var hp_v: float = (100.0 + vit * 12.0 + ghp + pt_hp * 25.0) * set_mult * (1.0 + set_bonus_val("hp")) * challenge_php()
+	var atk_v: float = (14.0 + strv * 3.0 + gatk + pt_atk * 4.0) * set_mult * (1.0 + set_bonus_val("atk")) * (1.0 + float(lb.get("atk", 0.0))) * hm * challenge_patk()
 	var def_v: float = def_raw / (def_raw + 60.0)
-	var cdef: float = challenge_dr()
+	var cdef: float = challenge_dr() + set_bonus_val("dr")
 	if cdef > 0.0:
-		def_v = 1.0 - (1.0 - def_v) * (1.0 - cdef)
+		def_v = 1.0 - (1.0 - def_v) * (1.0 - clamp(cdef, 0.0, 0.9))
 	return {
 		"max_hp": hp_v,
 		"atk": atk_v,
-		"crit": 0.08 + agi * 0.004 + gcrit + pt_crit * 0.012,
+		"crit": 0.08 + agi * 0.004 + gcrit + pt_crit * 0.012 + set_bonus_val("crit") + float(lb.get("crit", 0.0)),
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_v,
 		"power": 1.0 + float(save["int"]) * 0.03
@@ -2156,10 +2214,10 @@ func tutorial_text(step: int) -> String:
 func _tut2() -> Dictionary:
 	var t: Variant = save.get("tut2")
 	if typeof(t) != TYPE_DICTIONARY:
-		t = {"combat": false, "hub": false, "done": false}
+		t = {"combat": false, "hub": false, "done": false, "skipped": false}
 		save["tut2"] = t
 	var td: Dictionary = t
-	for k in ["combat", "hub", "done"]:
+	for k in ["combat", "hub", "done", "skipped"]:
 		if not td.has(k):
 			td[k] = false
 	return td
@@ -2167,16 +2225,23 @@ func _tut2() -> Dictionary:
 func start_tutorial_gate() -> void:
 	if state != "menu":
 		return
+	if tutorial_active and tutorial_mode == "hub":
+		# the hub tour's first step points at TUTORIAL; starting the practice dungeon counts as that step
+		tutorial_hub_step += 1
+		if ui != null and ui.has_method("hide_tour_card"):
+			ui.hide_tour_card()
+		tutorial_active = false
+		tutorial_mode = ""
 	tutorial_replay = true
+	tutorial_practice = true
 	selected_gate = 0
-	save["selected_gate"] = 0
 	start_gate(0)
 
 func _tut_key_hint(d: Dictionary) -> String:
 	var btn: String = str(d.get("btn", ""))
 	var key: String = str(d.get("key", ""))
 	if btn == "":
-		return ""
+		return "TAP SKIP TO SKIP THIS STEP" if key == "" else str(key)
 	var tn: String = btn.to_upper()
 	if btn == "joystick":
 		tn = "LEFT JOYSTICK"
@@ -2188,9 +2253,103 @@ func _tut_key_hint(d: Dictionary) -> String:
 		tn = "COUNTER CIRCLE"
 	elif btn == "arise":
 		tn = "ARISE BUTTON (TOP)"
+	elif btn == "swap":
+		tn = "SWAP BUTTON (BOTTOM)"
+	elif btn == "step":
+		tn = "SHADOW STEP BUTTON"
 	if key == "":
 		return "TOUCH: %s" % tn
 	return "TOUCH: %s    -    KEYBOARD: %s" % [tn, key]
+
+func skip_tutorial() -> void:
+	if tutorial_practice or (tutorial_active and tutorial_mode == "combat"):
+		var td0: Dictionary = _tut2()
+		td0["combat"] = true
+		td0["skipped"] = true
+		save["tut_done"] = true
+		SaveData.save_data(save)
+		tutorial_active = false
+		tutorial_mode = ""
+		_tut_free_demo()
+		_tut_free_target()
+		cancel_qte()
+		ult_charge = 0.0
+		if ui != null and ui.has_method("hide_tutorial_card"):
+			ui.hide_tutorial_card()
+		if ui != null and ui.has_method("set_tutorial"):
+			ui.set_tutorial("")
+		print("[GATES] TUTORIAL_SKIPPED")
+		_end_practice()
+		return
+	if tutorial_active and tutorial_mode == "hub":
+		var td1: Dictionary = _tut2()
+		td1["hub"] = true
+		td1["done"] = true
+		td1["skipped"] = true
+		SaveData.save_data(save)
+		tutorial_active = false
+		tutorial_mode = ""
+		tutorial_hub_step = -1
+		if ui != null and ui.has_method("hide_tour_card"):
+			ui.hide_tour_card()
+		if ui != null:
+			ui.toast("TOUR SKIPPED - HAPPY HUNTING", Color(1.0, 0.86, 0.45))
+		print("[GATES] TOUR_SKIPPED")
+
+func _end_practice() -> void:
+	tutorial_practice = false
+	tutorial_replay = false
+	tutorial_active = false
+	tutorial_mode = ""
+	state = "menu"
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	base_time_scale = 1.0
+	_tut_free_demo()
+	_tut_free_target()
+	if ui != null and ui.has_method("hide_tutorial_card"):
+		ui.hide_tutorial_card()
+	if ui != null and ui.has_method("set_tutorial"):
+		ui.set_tutorial("")
+	show_menu()
+	var td: Dictionary = _tut2()
+	if not bool(td.get("hub", false)):
+		if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
+			tutorial_hub_step = 1
+		_start_hub_tour()
+	print("[GATES] PRACTICE_DONE")
+
+func _migrate_p41() -> void:
+	if typeof(save.get("tut2")) != TYPE_DICTIONARY:
+		save["tut2"] = {"combat": false, "hub": false, "done": false, "skipped": false}
+	var td: Dictionary = save["tut2"]
+	for k in ["combat", "hub", "done", "skipped"]:
+		if not td.has(k):
+			td[k] = false
+	for key in ["shades", "traces", "abyssal", "army_lv"]:
+		var v: Variant = save.get(key, 0)
+		if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+			save[key] = 0
+	if typeof(save.get("artifacts")) != TYPE_DICTIONARY:
+		save["artifacts"] = {}
+	if typeof(save.get("skill_rune_rar")) != TYPE_DICTIONARY:
+		save["skill_rune_rar"] = {}
+	if typeof(save.get("milestones")) != TYPE_DICTIONARY:
+		save["milestones"] = {}
+	if typeof(save.get("hunters")) != TYPE_ARRAY:
+		save["hunters"] = ["yoo_jinho"]
+	if typeof(save.get("hunter_team")) != TYPE_ARRAY:
+		save["hunter_team"] = ["yoo_jinho", "", ""]
+	if typeof(save.get("hunter_mode", "")) != TYPE_STRING:
+		save["hunter_mode"] = ""
+	var sl: Variant = save.get("shadow_leader", -1)
+	if typeof(sl) != TYPE_FLOAT and typeof(sl) != TYPE_INT:
+		save["shadow_leader"] = -1
+	if typeof(save.get("weapon_copies")) != TYPE_DICTIONARY:
+		save["weapon_copies"] = {"dagger": 1, "longsword": 1}
+	_normalize_weapon_copies()
+	_ensure_hunter_team()
+	_check_hunters(false)
 
 func _start_combat_tutorial() -> void:
 	tutorial_active = true
@@ -2251,9 +2410,9 @@ func _tut_free_target() -> void:
 		tutorial_dummy.queue_free()
 	tutorial_dummy = null
 
-func _tut_spawn_dummy(kind_name: String, hp_val: float, pos_v: Vector3) -> void:
+func _tut_spawn_dummy(kind_name: String, hp_val: float, pos_v: Vector3, ekind: String = "brute") -> void:
 	_tut_free_target()
-	var e = _spawn_enemy("brute", pos_v, false, false)
+	var e = _spawn_enemy(ekind, pos_v, false, false)
 	if e == null:
 		return
 	tutorial_dummy = e
@@ -2261,11 +2420,14 @@ func _tut_spawn_dummy(kind_name: String, hp_val: float, pos_v: Vector3) -> void:
 	e.max_hp = hp_val
 	e.hp = hp_val
 	e.name_str = kind_name
+	if ekind != "brute" and e.model.has("root"):
+		(e.model["root"] as Node3D).scale = Vector3(0.92, 0.92, 0.92)
 
 func _tut_set_step(step: int) -> void:
 	tutorial_step = step
 	tutorial_ev = 0
 	tutorial_t = 0.0
+	tutorial_step_t = 0.0
 	if step < 0 or step >= TUT_COMBAT.size():
 		return
 	var d: Dictionary = TUT_COMBAT[step]
@@ -2276,16 +2438,41 @@ func _tut_set_step(step: int) -> void:
 	elif id == "look":
 		tutorial_mark_yaw = cam_yaw
 	elif id == "counter":
-		_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2))
+		_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
 		qte_cd = 0.0
+		cancel_qte()
+	elif id == "perfect_dash":
+		_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
+		cancel_qte()
+	elif id == "shadow_step":
+		if tutorial_dummy == null or not is_instance_valid(tutorial_dummy) or not tutorial_dummy.alive:
+			_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
+		shadow_step_t = 6.0
+		shadow_step_enemy = tutorial_dummy
+		cancel_qte()
+	elif id == "skill":
+		skill_cds["ruler"] = 0.0
+		if tutorial_dummy == null or not is_instance_valid(tutorial_dummy) or not tutorial_dummy.alive:
+			_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
+	elif id == "swap":
+		swap_cd = 0.0
+	elif id == "break":
+		if tutorial_dummy == null or not is_instance_valid(tutorial_dummy) or not tutorial_dummy.alive:
+			_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
+		tutorial_dummy.brk_max = 40.0
+		tutorial_dummy.brk_val = 0.0
+		tutorial_dummy.broken_t = 0.0
 		cancel_qte()
 	elif id == "ult":
 		ult_charge = ULT_MAX
 		ult_ready_marked = false
+		if tutorial_dummy == null or not is_instance_valid(tutorial_dummy) or not tutorial_dummy.alive:
+			_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
 	elif id == "arise":
 		_tut_free_target()
 		cancel_qte()
-		_tut_spawn_dummy("Training Goblin", 70.0, Vector3(2.6, 0.0, 1.2))
+		temp_queue.clear()
+		_tut_spawn_dummy("Training Goblin", 70.0, Vector3(2.6, 0.0, 1.2), "melee")
 	if step > 0 and world != null and player != null and is_instance_valid(player):
 		# 3.9: step-complete ring, star flash and a small nudge
 		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), 2.2, 0.4)
@@ -2306,6 +2493,8 @@ func _tut_event(ev: String) -> void:
 	var id: String = str((TUT_COMBAT[tutorial_step] as Dictionary)["id"])
 	if ev == id:
 		tutorial_ev += 1
+		if tutorial_practice:
+			print("[GATES] TUT_EVENT %s" % ev)
 
 func _tut_advance() -> void:
 	if tutorial_step >= TUT_COMBAT.size() - 1:
@@ -2314,10 +2503,6 @@ func _tut_advance() -> void:
 	_tut_set_step(tutorial_step + 1)
 
 func _tut_combat_finish() -> void:
-	tutorial_active = false
-	tutorial_mode = ""
-	tutorial_step = TUT_COMBAT.size()
-	tutorial_replay = false
 	var td: Dictionary = _tut2()
 	td["combat"] = true
 	save["tut_done"] = true
@@ -2326,23 +2511,34 @@ func _tut_combat_finish() -> void:
 	_tut_free_target()
 	cancel_qte()
 	ult_charge = 0.0
-	wave_idx = 0
-	wave_active = false
-	wave_delay = 1.0
+	arise_pending = false
 	if ui != null and ui.has_method("hide_tutorial_card"):
 		ui.hide_tutorial_card()
+	if ui != null and ui.has_method("set_tutorial"):
+		ui.set_tutorial("")
 	if ui != null:
-		ui.toast("TUTORIAL COMPLETE - THE GATE IS YOURS", Color(1.0, 0.86, 0.45))
+		ui.toast("PRACTICE COMPLETE - THE GATE IS YOURS", Color(1.0, 0.86, 0.45))
 	if audio != null:
 		audio.play("clear", 1.0, 0.7)
 	print("[GATES] TUTORIAL_DONE")
+	if tutorial_practice:
+		_end_practice()
+	else:
+		tutorial_active = false
+		tutorial_mode = ""
+		tutorial_step = TUT_COMBAT.size()
+		tutorial_replay = false
+		wave_idx = 0
+		wave_active = false
+		wave_delay = 1.0
 
 func _start_hub_tour() -> void:
 	if test_mode:
 		return
 	tutorial_active = true
 	tutorial_mode = "hub"
-	tutorial_hub_step = 0
+	if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
+		tutorial_hub_step = 0
 	_show_hub_tour_step()
 
 func _show_hub_tour_step() -> void:
@@ -2362,6 +2558,9 @@ func tut_hub_open(panel_name: String) -> void:
 		return
 	var d: Dictionary = TUT_HUB[tutorial_hub_step]
 	if panel_name != str(d["panel"]):
+		return
+	if panel_name == "tutorial":
+		# the TUTORIAL button itself starts the practice dungeon and advances the tour
 		return
 	tutorial_hub_step += 1
 	if tutorial_hub_step >= TUT_HUB.size():
@@ -2408,7 +2607,12 @@ func _tutorial_update(delta: float) -> void:
 	tutorial_t += delta
 	if tutorial_step < 0 or tutorial_step >= TUT_COMBAT.size():
 		return
-	var id: String = str((TUT_COMBAT[tutorial_step] as Dictionary)["id"])
+	var d: Dictionary = TUT_COMBAT[tutorial_step]
+	var id: String = str(d["id"])
+	if d.has("auto"):
+		if tutorial_t >= float(d["auto"]):
+			_tut_advance()
+		return
 	if id == "move":
 		if player != null and player.moved_total - tutorial_mark_moved > 3.0:
 			_tut_advance()
@@ -2421,11 +2625,31 @@ func _tutorial_update(delta: float) -> void:
 	elif id == "dodge":
 		if tutorial_ev >= 1:
 			_tut_advance()
+	elif id == "perfect_dash":
+		tutorial_step_t += delta
+		if tutorial_step_t >= 1.4 and tutorial_dummy != null and is_instance_valid(tutorial_dummy) and tutorial_dummy.alive:
+			tutorial_step_t = 0.0
+			notify_enemy_windup(tutorial_dummy, 1.2)
+			Fx.ring_pulse(world, tutorial_dummy.global_position, Color(1.0, 0.45, 0.35), 2.4, 0.4)
+		if tutorial_ev >= 1:
+			_tut_advance()
+	elif id == "shadow_step":
+		tutorial_step_t += delta
+		if shadow_step_t <= 0.0 and tutorial_step_t >= 0.8 and tutorial_dummy != null and is_instance_valid(tutorial_dummy) and tutorial_dummy.alive:
+			shadow_step_t = 6.0
+			shadow_step_enemy = tutorial_dummy
+		if tutorial_ev >= 1:
+			cancel_qte()
+			_tut_advance()
 	elif id == "skill":
+		if tutorial_ev >= 1:
+			_tut_advance()
+	elif id == "swap":
 		if tutorial_ev >= 1:
 			_tut_advance()
 	elif id == "counter":
 		if tutorial_ev >= 1:
+			cancel_qte()
 			_tut_advance()
 		elif tutorial_t > 1.5 and not qte_active:
 			if tutorial_dummy != null and is_instance_valid(tutorial_dummy) and tutorial_dummy.alive:
@@ -2433,13 +2657,18 @@ func _tutorial_update(delta: float) -> void:
 				open_counter(tutorial_dummy, 4.0, "heavy")
 				Fx.ring_pulse(world, tutorial_dummy.global_position, Color(1.0, 0.45, 0.35), 2.6, 0.45)
 				tutorial_t = 0.8
+	elif id == "break":
+		if tutorial_ev >= 1:
+			cancel_qte()
+			_tut_advance()
 	elif id == "ult":
 		if tutorial_ev >= 1 and not ult_seq_active:
 			_tut_advance()
 		elif tutorial_ev == 0 and ult_charge < ULT_MAX and not ult_seq_active:
 			ult_charge = ULT_MAX
 	elif id == "arise":
-		pass
+		if tutorial_ev >= 1:
+			_tut_advance()
 	elif id == "done":
 		if tutorial_t > 3.0:
 			_tut_combat_finish()
@@ -2504,6 +2733,24 @@ func _update_tutorial_demo(delta: float) -> void:
 			Anim.strike(tutorial_demo, (cyc4 - 0.45) / 0.3, 1)
 		else:
 			Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "perfect_dash":
+		root.position = home
+		root.rotation.y = 0.5
+		var cyc5: float = fposmod(tt, 2.4)
+		if cyc5 < 0.45:
+			Anim.roll(tutorial_demo, cyc5 / 0.45)
+		else:
+			Anim.locomotion(tutorial_demo, tt, 0.0, 0.0)
+	elif id == "shadow_step":
+		root.position = home + Vector3(sin(tt * 2.0) * 0.6, 0.0, 0.0)
+		Anim.strike(tutorial_demo, fposmod(tt, 1.0), 0)
+	elif id == "swap":
+		root.position = home
+		root.rotation.y = 0.4 + sin(tt * 1.8) * 0.4
+		Anim.strike(tutorial_demo, fposmod(tt, 0.9), 0)
+	elif id == "break" or id == "rune":
+		root.position = home
+		Anim.gesture(tutorial_demo, "cheer", tt)
 	elif id == "ult":
 		root.position = home
 		root.rotation.y = 0.5
@@ -2609,9 +2856,15 @@ func weapon_idx() -> int:
 	return clampi(int(save.get("weapon_idx", 0)), 0, weapon_loadout().size() - 1)
 
 func weapon_class() -> String:
+	var hd: Dictionary = hunter_mode_def()
+	if not hd.is_empty():
+		return str(hd.get("wclass", "dagger"))
 	return str(weapon_loadout()[weapon_idx()])
 
 func weapon_element() -> String:
+	var hd: Dictionary = hunter_mode_def()
+	if not hd.is_empty():
+		return str(hd.get("el", "none"))
 	return str(Combat.weapon(weapon_class())["element"])
 
 func weapon_swap_text() -> String:
@@ -2624,9 +2877,19 @@ func cycle_weapon_slot(slot_i: int) -> void:
 	var lo: Array = weapon_loadout().duplicate()
 	if slot_i < 0 or slot_i >= lo.size():
 		return
-	var cur: int = Combat.WEAPON_IDS.find(str(lo[slot_i]))
-	lo[slot_i] = str(Combat.WEAPON_IDS[(cur + 1) % Combat.WEAPON_IDS.size()])
+	# 4.0 Part 2: only weapons the player actually owns; copies count (2 copies for both W1 and W2)
+	var opts: Array = []
+	for cls in Combat.WEAPON_IDS:
+		if weapon_slot_available(slot_i, str(cls)):
+			opts.append(str(cls))
+	if opts.is_empty():
+		return
+	var cur: int = opts.find(str(lo[slot_i]))
+	lo[slot_i] = str(opts[(cur + 1) % opts.size()])
+	if str(lo[0]) == str(lo[1]) and weapon_owned_count(str(lo[0])) < 2:
+		return
 	save["loadout"] = lo
+	save["weapon_idx"] = 0
 	SaveData.save_data(save)
 	if player != null and is_instance_valid(player):
 		apply_player_weapon_visual()
@@ -2636,6 +2899,10 @@ func cycle_weapon_slot(slot_i: int) -> void:
 
 func swap_weapon() -> bool:
 	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive or ult_seq_active:
+		return false
+	if not hunter_mode_def().is_empty():
+		if ui != null:
+			ui.toast("HUNTER MODE: %s - SWAP OFF" % str(hunter_mode_def().get("name", "")).to_upper(), Color(0.85, 0.95, 1.0))
 		return false
 	var lo: Array = weapon_loadout()
 	var wi: int = weapon_idx()
@@ -2654,6 +2921,7 @@ func swap_weapon() -> bool:
 			ui.toast("SWAP: %s" % str(Combat.weapon(newcls)["name"]).to_upper(), Combat.element_color(weapon_element()))
 		if audio != null:
 			audio.play("dash", 1.2, 0.5)
+	_tut_event("swap")
 	print("[GATES] SWAP %s" % newcls)
 	return true
 
@@ -2743,6 +3011,59 @@ func cur_skill_rune(sid: String) -> Dictionary:
 	i = clampi(i, 0, arr.size() - 1)
 	return arr[i]
 
+func cur_rune_rarity(id: String) -> int:
+	var arr: Array = Combat.runes_for(id)
+	var sr: Variant = save.get("skill_runes", {})
+	var i: int = 0
+	if typeof(sr) == TYPE_DICTIONARY:
+		i = int((sr as Dictionary).get(id, 0))
+	i = clampi(i, 0, arr.size() - 1)
+	var rr: int = 0
+	var rar: Variant = save.get("skill_rune_rar", {})
+	if typeof(rar) == TYPE_DICTIONARY:
+		rr = int((rar as Dictionary).get(id, 0))
+	return Combat.rune_rarity(i, rr)
+
+func rune_power_mult(id: String) -> float:
+	return Combat.rune_rarity_mult(cur_rune_rarity(id))
+
+func ascend_rune_cost(id: String) -> int:
+	return 1 + cur_rune_rarity(id)
+
+func ascend_rune(id: String) -> bool:
+	if not SKILL_INFO.has(id):
+		return false
+	var r: int = cur_rune_rarity(id)
+	if r >= 3:
+		if ui != null:
+			ui.toast("RUNE TRANSCENDENT (MAX)", Color(1.0, 0.86, 0.45))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	var cost: int = ascend_rune_cost(id)
+	if int(save.get("traces", 0)) < cost:
+		if ui != null:
+			ui.toast("Need %d Traces to ascend this rune" % cost, Color(1.0, 0.6, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["traces"] = int(save.get("traces", 0)) - cost
+	if typeof(save.get("skill_rune_rar")) != TYPE_DICTIONARY:
+		save["skill_rune_rar"] = {}
+	var rrd: Dictionary = save["skill_rune_rar"]
+	rrd[id] = r + 1
+	save["skill_rune_rar"] = rrd
+	bump_event("ascend_rune")
+	bump_event("upgrade_any")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("%s rune ascended: %s" % [str(SKILL_INFO[id]["name"]), str(Combat.RUNE_RAR_NAMES[r + 1])], Combat.rune_rarity_color(r + 1))
+		ui.banner("RUNE ASCENDED - %s" % str(SKILL_INFO[id]["name"]).to_upper(), Combat.rune_rarity_color(r + 1), 1.6)
+		ui.refresh_menu()
+		ui.refresh_panels()
+	print("[GATES] RUNE_ASCEND %s %s" % [id, str(Combat.RUNE_RAR_NAMES[r + 1])])
+	return true
+
 func skill_element(id: String) -> String:
 	return str(cur_skill_rune(id).get("el", "none"))
 
@@ -2751,7 +3072,8 @@ func skill_rune_fx(id: String) -> String:
 
 func skill_rune_text(id: String) -> String:
 	var r: Dictionary = cur_skill_rune(id)
-	return "%s [%s]" % [str(r["name"]), Combat.element_name(str(r["el"]))]
+	var rar: int = cur_rune_rarity(id)
+	return "%s [%s %s x%.2f]" % [str(r["name"]), Combat.element_name(str(r["el"])), str(Combat.RUNE_RAR_NAMES[rar]), Combat.rune_rarity_mult(rar)]
 
 func cycle_skill_rune(id: String) -> void:
 	var arr: Array = Combat.runes_for(id)
@@ -2839,6 +3161,18 @@ func apply_player_weapon_visual() -> void:
 				Models.build_weapon_visual(wk, kind, mats[4], player.model["glow"], mats[2], mats[1])
 			else:
 				Models.build_weapon_class(wk, wcls, mats[4], player.model["glow"], mats[2], mats[1])
+			# 4.0 Part 2: dual blades - one blade in each hand
+			var off: Variant = player.model.get("off_weapon", null)
+			if off != null and typeof(off) == TYPE_OBJECT and is_instance_valid(off):
+				(off as Node3D).queue_free()
+			player.model.erase("off_weapon")
+			if wcls == "dual" and player.model.has("arm_l") and player.model["arm_l"] != null:
+				var offn: Node3D = Node3D.new()
+				offn.position = Vector3(0, -0.5, 0.05)
+				(player.model["arm_l"] as Node3D).add_child(offn)
+				Models.build_dual_offhand(offn, mats[4], player.model["glow"], mats[2], mats[1])
+				player.model["off_weapon"] = offn
+		_apply_hunter_look()
 	if fp_model.has("root") and is_instance_valid(fp_model["root"]):
 		(fp_model["root"] as Node3D).queue_free()
 	fp_model = Models.build_fp_blade(Combat.element_color(weapon_element()))
@@ -2934,6 +3268,8 @@ func _apply_gear(item: Dictionary) -> void:
 		if ui != null:
 			ui.toast("Stored: %s" % str(item["name"]), rarity_color(int(item["rarity"])))
 	apply_player_stats(false)
+	if player != null and is_instance_valid(player) and state == "gate":
+		apply_player_weapon_visual()
 
 func equip_inventory(i: int) -> bool:
 	var inv: Array = save["inventory"]
@@ -2950,6 +3286,8 @@ func equip_inventory(i: int) -> bool:
 	if active_set() != "":
 		bump_event("set_bonus")
 	apply_player_stats(false)
+	if player != null and is_instance_valid(player) and state == "gate":
+		apply_player_weapon_visual()
 	SaveData.save_data(save)
 	if ui != null:
 		ui.toast("Equipped %s" % str(item["name"]), rarity_color(int(item["rarity"])))
@@ -3249,7 +3587,7 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false
 	if is_boss:
 		kind = "boss"
 		elite = false
-	elif enemies.size() >= 34:
+	elif enemies.size() >= (34 if str(settings().get("quality", "MEDIUM")) == "HIGH" else 24):
 		# 3.5: hard cap on simultaneous enemies for low-RAM phones (summons just fizzle)
 		return null
 	var e = EnemyScript.new()
@@ -3391,6 +3729,13 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 				Fx.damage_number(world, e.global_position + Vector3(0.0, float(e.model.get("height", 1.6)) + 0.55, 0.0), "WEAK!", Combat.element_color(el), true)
 		elif em < 0.95:
 			final_dmg *= em
+	if source == "shadow":
+		final_dmg *= 1.0 + set_bonus_val("shadow_dmg") + shadow_general_bonus()
+	if el != "" and el != "none":
+		final_dmg *= 1.0 + set_bonus_val("elem")
+	var lb_dp: float = float(leader_buffs().get("defpen", 0.0))
+	if lb_dp > 0.0:
+		final_dmg *= 1.0 + lb_dp
 	if source == "skill":
 		apply_rune_fx(e, from_pos)
 	if source == "player" or source == "skill":
@@ -3400,7 +3745,7 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 func _add_ult(amount: float) -> void:
 	if state != "gate":
 		return
-	ult_charge = min(ULT_MAX, ult_charge + amount)
+	ult_charge = min(ULT_MAX, ult_charge + amount * (1.0 + set_bonus_val("ult_gain")))
 	if ult_charge >= ULT_MAX and not ult_ready_marked:
 		ult_ready_marked = true
 		print("[GATES] ULT_READY")
@@ -3446,6 +3791,19 @@ func on_enemy_hit(e, dmg: float, crit: bool, source: String) -> void:
 
 func on_enemy_died(e, source: String) -> void:
 	if state != "gate":
+		return
+	if tutorial_practice:
+		if not e.boss:
+			var tp: Vector3 = e.global_position
+			temp_queue.append({"kind": str(e.kind), "pos": Vector3(tp.x, 0.0, tp.z)})
+			if temp_queue.size() > 6:
+				temp_queue.pop_front()
+			Fx.burst(world, tp + Vector3(0, 1.0, 0), Color(0.6, 0.95, 1.0, 1.0), 10, 1.5, 4.5, 1.8, 0.45, -3.0)
+			if audio != null:
+				audio.play("kill", 1.0, 0.6)
+			if not temp_ready_marked:
+				temp_ready_marked = true
+				print("[GATES] TEMP_READY")
 		return
 	if not e.boss:
 		hitstop(0.05)
@@ -3531,6 +3889,11 @@ func on_enemy_died(e, source: String) -> void:
 		_spawn_pickup("xp", 60 + selected_gate * 30, {}, bpos)
 		_spawn_pickup("gold", 30 + selected_gate * 20, {}, bpos + Vector3(0.5, 0, 0.3))
 		_spawn_pickup("gear", 0, _roll_gear(2), bpos + Vector3(-0.5, 0, 0.3))
+		_drop_boss_set(bpos)
+		_weapon_boss_drop()
+		save["shades"] = int(save.get("shades", 0)) + 4 + selected_gate
+		if rng.randf() < 0.25:
+			save["abyssal"] = int(save.get("abyssal", 0)) + 1
 		boss = null
 		arise_pending = true
 		arise_timer = 7.0
@@ -3581,6 +3944,7 @@ func check_perfect_dash(p) -> void:
 	if ui != null:
 		ui.toast("PERFECT DASH - TAP SHADOW STEP", Color(0.82, 0.97, 1.0))
 	bump_event("perfect_dash")
+	_tut_event("perfect_dash")
 	print("[GATES] PERFECT_DASH")
 
 func on_shadow_step_tapped() -> void:
@@ -3620,6 +3984,7 @@ func on_shadow_step_tapped() -> void:
 	cam_shake = max(cam_shake, 0.7)
 	punch_fov(2.0)
 	open_counter(e, 1.4, "shadow_step")
+	_tut_event("shadow_step")
 	bump_event("shadow_step")
 	print("[GATES] SHADOW_STEP")
 
@@ -3634,7 +3999,8 @@ func on_enemy_break(e) -> void:
 	if ui != null:
 		ui.toast("BREAK!", Color(1.0, 0.86, 0.45))
 	if audio != null:
-		audio.play("slam", 1.2, 0.8)
+		audio.play("break", 1.2, 0.8)
+	_tut_event("break")
 	print("[GATES] BREAK")
 
 # ---------------- Counter QTE ----------------
@@ -3793,7 +4159,7 @@ func on_player_attack(p) -> void:
 	var is_crit: bool = rng.randf() < p.crit_chance()
 	var dmg: float = p.atk * mult * power * combo_mult()
 	if is_crit:
-		dmg *= 1.6
+		dmg *= 1.6 + set_bonus_val("critdmg")
 	if audio != null:
 		audio.play("swing", rng.randf_range(0.92, 1.1) - 0.05 * float(p.combo), 0.55)
 	# 3.9: blade trail and wind lines on every swing
@@ -3964,6 +4330,7 @@ func _check_skill_unlocks(announce: bool = true) -> int:
 			print("[GATES] SKILL_UNLOCKED %s" % id)
 	if found > 0:
 		SaveData.save_data(save)
+	_check_hunters(announce)
 	return found
 
 func skill_level(id: String) -> int:
@@ -3979,7 +4346,8 @@ func skill_upgrade_cost(id: String) -> int:
 func effective_skill_cd(id: String) -> float:
 	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
 	var lv: int = skill_level(id)
-	return float(SKILL_INFO[id]["cd"]) * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * challenge_cd()
+	var extra: float = set_bonus_val("cdr") + float(leader_buffs().get("mp", 0.0))
+	return float(SKILL_INFO[id]["cd"]) * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * max(0.4, 1.0 - extra) * challenge_cd()
 
 func upgrade_skill(id: String) -> bool:
 	if not SKILL_INFO.has(id):
@@ -3992,9 +4360,8 @@ func upgrade_skill(id: String) -> bool:
 		return false
 	var lv: int = skill_level(id)
 	if lv >= SKILL_LV_MAX:
-		if ui != null:
-			ui.toast("%s is already max level" % str(SKILL_INFO[id]["name"]), Color(1.0, 0.85, 0.45))
-		return false
+		# 4.0 Part 2: a maxed skill awakens; upgrading again ascends its rune rarity with Traces
+		return ascend_rune(id)
 	var cost: int = skill_upgrade_cost(id)
 	if int(save["gold"]) < cost:
 		if ui != null:
@@ -4011,9 +4378,11 @@ func upgrade_skill(id: String) -> bool:
 	SaveData.save_data(save)
 	if ui != null:
 		ui.toast("%s upgraded to level %d" % [str(SKILL_INFO[id]["name"]), lv + 1], Color(0.65, 0.95, 1.0))
+		if lv + 1 >= SKILL_LV_MAX:
+			ui.banner("SKILL AWAKENED - %s" % str(SKILL_INFO[id]["name"]).to_upper(), Color(1.0, 0.86, 0.45), 1.8)
 		ui.refresh_menu()
 	if audio != null:
-		audio.play("levelup", 1.15, 0.7)
+		audio.play("rune" if lv + 1 >= SKILL_LV_MAX else "levelup", 1.15, 0.7)
 	print("[GATES] SKILLUP %s %d" % [id, lv + 1])
 	return true
 
@@ -4069,11 +4438,12 @@ func use_ultimate() -> bool:
 	ult_fin_timer = 0.0
 	ult_strike_done = false
 	ult_seq_active = true
-	# damage split: 6 shadow slashes + one finisher, 4.2x ATK in total
+	# 4.0 Part 2: 6 ramping shadow slashes + one finisher, 7.5x ATK in total (was 4.2x)
 	var power: float = float(derived_stats()["power"])
-	var total_dmg: float = player.atk * 4.2 * power
-	ult_dmg_slash = total_dmg * 0.09
-	ult_dmg_final = total_dmg * 0.46
+	var total_dmg: float = player.atk * 7.5 * power
+	ult_slash_base = total_dmg * 0.07
+	ult_dmg_slash = ult_slash_base
+	ult_dmg_final = total_dmg * 0.62
 	if player.hp < player.max_hp:
 		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.06)
 	player.ult_lock = true
@@ -4145,10 +4515,13 @@ func _ult_blink(idx: int) -> void:
 	punch_fov(0.6)
 	if audio != null:
 		audio.play("swing", 0.95 + 0.04 * float(idx), 0.7)
-	# damage on every swing; the popup number comes from on_enemy_hit
+	# 4.0 Part 2: the ultimate ramps - every slash in the sequence hits harder than the last
+	var ramp: float = 0.6 + 0.15 * float(idx)
+	var slash_dmg: float = ult_slash_base * ramp
+	cam_shake = max(cam_shake, 0.22 + 0.05 * float(idx))
 	if tgt != null and is_instance_valid(tgt) and tgt.alive:
-		damage_enemy(tgt, ult_dmg_slash, false, player.global_position, "ult", false)
-	print("[GATES] ULT_SLASH %d" % (idx + 1))
+		damage_enemy(tgt, slash_dmg, false, player.global_position, "ult", false)
+	print("[GATES] ULT_SLASH %d x%.2f dmg=%d" % [idx + 1, ramp, int(round(slash_dmg))])
 
 func _ult_seq_tick(delta: float) -> void:
 	if player == null or not is_instance_valid(player) or not player.alive or state != "gate":
@@ -4309,7 +4682,10 @@ func _apply_skill(id: String) -> void:
 	if not SKILL_INFO.has(id):
 		return
 	var lv: int = skill_level(id)
-	var power: float = float(derived_stats()["power"])
+	var maxed: bool = lv >= SKILL_LV_MAX
+	var rar_id: int = cur_rune_rarity(id)
+	var rmult: float = rune_power_mult(id) * (1.2 if maxed else 1.0)
+	var power: float = float(derived_stats()["power"]) * rmult
 	var ip: float = float(save["int"])
 	cur_skill_id = id
 	var rfx0: String = skill_rune_fx(id)
@@ -4327,15 +4703,23 @@ func _apply_skill(id: String) -> void:
 				s.shield_hp = max(float(s.shield_hp), float(s.shield_max))
 	if skill_element(id) != "none":
 		Fx.element_burst(world, player.global_position, Combat.element_color(skill_element(id)), 2.2)
+	var rcol: Color = Combat.rune_rarity_color(rar_id)
+	if maxed:
+		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), 4.4, 0.5)
+		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.8, 0.0), rcol, 1.1, 0.3)
+	if rar_id >= 2:
+		Fx.ring_pulse(world, player.global_position, rcol, 3.2, 0.42)
 	if id == "ruler":
 		cam_shake = 0.4
 		punch_fov(1.6)
-		var rad: float = 11.0 + float(lv - 1) * 1.0
+		var rad: float = 11.0 + float(lv - 1) * 1.0 + (2.5 if maxed else 0.0)
 		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.85, 1.0), rad, 0.5)
 		Fx.ring_pulse(world, player.global_position, Color(0.75, 0.95, 1.0), rad * 0.62, 0.4)
 		Fx.ground_crack(world, player.global_position, Color(0.4, 0.85, 1.0), rad * 0.55, 0.6)
 		Fx.shockwave(world, player.global_position, Color(0.45, 0.88, 1.0), rad * 0.8, 0.42)
 		Fx.impact_star(world, player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.8, 0.96, 1.0), 1.2, 0.22)
+		if maxed:
+			Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), rad * 1.12, 0.55)
 		if audio != null:
 			audio.play("ruler", 1.0, 0.85)
 		for e in enemies:
@@ -4345,21 +4729,23 @@ func _apply_skill(id: String) -> void:
 				var d: float = to.length()
 				if d < rad and d > 0.5:
 					e.knock += to.normalized() * 16.0
-					damage_enemy(e, (18.0 + ip * 1.5 + float(lv - 1) * 7.0) * power, false, player.global_position, "skill", true)
+					damage_enemy(e, (18.0 + ip * 1.5 + float(lv - 1) * 7.0 + (6.0 if maxed else 0.0)) * power, false, player.global_position, "skill", true)
 		print("[GATES] SKILL ruler")
 	elif id == "stealth":
-		var sdur: float = 4.0 + 0.8 * float(lv - 1)
+		var sdur: float = 4.0 + 0.8 * float(lv - 1) + (1.6 if maxed else 0.0)
 		player.start_stealth(sdur)
 		Fx.smoke_rise(world, player.global_position, 14)
 		Fx.ring_pulse(world, player.global_position, Color(0.6, 0.9, 1.0), 2.6, 0.45)
 		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.6, 0.9, 1.0), 0.8, 0.26)
+		if maxed:
+			Fx.afterimage(world, player.global_position, player.rotation.y, Color(1.0, 0.86, 0.45), 0.55)
 		if audio != null:
 			audio.play("stealth", 1.0, 0.8)
 		print("[GATES] SKILL stealth")
 	elif id == "dash":
 		var dir: Vector3 = player.facing()
 		var from: Vector3 = player.global_position
-		var dd: float = 6.5 + 0.5 * float(lv - 1)
+		var dd: float = 6.5 + 0.5 * float(lv - 1) + (1.5 if maxed else 0.0)
 		var to_pos: Vector3 = from + dir * dd
 		if Vector2(to_pos.x, to_pos.z).length() > 14.0:
 			var n: Vector3 = Vector3(to_pos.x, 0, to_pos.z).normalized() * 14.0
@@ -4367,9 +4753,10 @@ func _apply_skill(id: String) -> void:
 		player.global_position = Vector3(to_pos.x, 0.0, to_pos.z)
 		player.invuln = max(player.invuln, 0.55)
 		if not test_mode:
-			for k in range(3):
-				var fp: Vector3 = from.lerp(Vector3(to_pos.x, 0.0, to_pos.z), float(k + 1) / 4.0)
-				Fx.afterimage(world, fp, player.rotation.y, Color(0.35, 0.8, 1.0), 0.34)
+			var nimg: int = 5 if maxed else 3
+			for k in range(nimg):
+				var fp: Vector3 = from.lerp(Vector3(to_pos.x, 0.0, to_pos.z), float(k + 1) / float(nimg + 1))
+				Fx.afterimage(world, fp, player.rotation.y, Color(1.0, 0.86, 0.45) if maxed else Color(0.35, 0.8, 1.0), 0.34)
 			Fx.dash_ribbon(world, from, Vector3(to_pos.x, 0.0, to_pos.z), Color(0.45, 0.9, 1.0), 0.34)
 		if audio != null:
 			audio.play("dash", 1.0, 0.8)
@@ -4380,7 +4767,7 @@ func _apply_skill(id: String) -> void:
 				var along: float = rel.dot(dir)
 				var perp: float = (rel - dir * along).length()
 				if along > -1.0 and along < dd + 1.0 and perp < 2.2:
-					damage_enemy(e, player.atk * (0.8 + 0.2 * float(lv - 1)) * power, false, from, "skill", true)
+					damage_enemy(e, player.atk * (0.8 + 0.2 * float(lv - 1) + (0.3 if maxed else 0.0)) * power, false, from, "skill", true)
 		Fx.ring_pulse(world, from, Color(0.4, 0.9, 1.0), 2.4, 0.3)
 		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.9, 1.0), 2.4, 0.3)
 		Fx.slash_arc(world, from + dir * 2.2, dir, Color(0.55, 0.95, 1.0), 3.0, 55.0, 0.26, 0.0)
@@ -4390,21 +4777,23 @@ func _apply_skill(id: String) -> void:
 		punch_fov(0.9)
 		print("[GATES] SKILL dash")
 	elif id == "bloodlust":
-		player.bloodlust_t = 6.0 + 1.0 * float(lv - 1)
+		player.bloodlust_t = 6.0 + 1.0 * float(lv - 1) + (2.0 if maxed else 0.0)
 		for e in enemies:
 			if is_instance_valid(e) and e.alive:
-				e.apply_fear(6.0 + 1.0 * float(lv - 1))
+				e.apply_fear(6.0 + 1.0 * float(lv - 1) + (2.0 if maxed else 0.0))
 		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.2, 0.25), 8.0, 0.5)
 		Fx.ground_crack(world, player.global_position, Color(1.0, 0.25, 0.3), 3.4, 0.6)
 		Fx.shockwave(world, player.global_position, Color(1.0, 0.24, 0.28), 7.5, 0.5)
 		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.5, 0.0), Color(1.0, 0.45, 0.42), 1.1, 0.3)
+		if maxed:
+			Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), 10.5, 0.55)
 		punch_fov(1.4)
 		if audio != null:
 			audio.play("bloodlust", 1.0, 0.85)
 		print("[GATES] SKILL bloodlust")
 	elif id == "rush":
 		var base_dir: Vector3 = player.facing()
-		var cnt: int = mini(6 + (lv - 1) + (3 if rfx0 == "multi" else 0), 13)
+		var cnt: int = mini(6 + (lv - 1) + (3 if rfx0 == "multi" else 0) + (2 if maxed else 0), 15)
 		for i in range(cnt):
 			var ang: float = (float(i) - float(cnt - 1) * 0.5) * 0.15
 			var d2: Vector3 = base_dir.rotated(Vector3.UP, ang)
@@ -4417,21 +4806,23 @@ func _apply_skill(id: String) -> void:
 	elif id == "domain":
 		if domain_node != null and is_instance_valid(domain_node):
 			domain_node.queue_free()
-		domain_radius = 7.0 + 0.7 * float(lv - 1)
+		domain_radius = 7.0 + 0.7 * float(lv - 1) + (1.5 if maxed else 0.0)
 		domain_node = _make_domain_visual(domain_radius)
 		Fx.pillar_burst(world, player.global_position, Color(0.65, 0.42, 1.0), domain_radius * 0.55, 9.0, 0.9)
 		Fx.ground_crack(world, player.global_position, Color(0.65, 0.42, 1.0), domain_radius * 0.8, 0.9)
 		Fx.shockwave(world, player.global_position, Color(0.66, 0.42, 1.0), domain_radius, 0.55)
 		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.6, 0.0), Color(0.85, 0.72, 1.0), 1.3, 0.34)
 		punch_fov(2.2)
-		domain_timer = 6.0 + 0.8 * float(lv - 1)
+		domain_timer = 6.0 + 0.8 * float(lv - 1) + (1.5 if maxed else 0.0)
 		domain_tick = 0.0
+		if maxed:
+			Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), domain_radius * 1.08, 0.6)
 		if audio != null:
 			audio.play("domain", 1.0, 0.85)
 		print("[GATES] SKILL domain")
 	elif id == "command":
-		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1)
-		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1)
+		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1) + (2.0 if maxed else 0.0)
+		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1) + (0.15 if maxed else 0.0)
 		var acc_c: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 		Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), 6.2, 0.5)
 		Fx.ring_pulse(world, player.global_position, acc_c, 3.6, 0.4)
@@ -4441,7 +4832,7 @@ func _apply_skill(id: String) -> void:
 		punch_fov(1.5)
 		cam_shake = max(cam_shake, 0.35)
 		if ui != null:
-			ui.banner("SHADOWS, STRIKE", Color(0.6, 0.95, 1.0), 1.1)
+			ui.banner("SHADOWS, STRIKE", Color(1.0, 0.86, 0.45) if maxed else Color(0.6, 0.95, 1.0), 1.1)
 		if audio != null:
 			audio.play("ruler", 1.15, 0.8)
 		var commanded: int = 0
@@ -4458,15 +4849,18 @@ func _apply_skill(id: String) -> void:
 		print("[GATES] SKILL command")
 	elif id == "frost":
 		# 3.9: Frost Nova - ice ring that damages and chills everything nearby
-		var frad: float = 4.6 + 0.5 * float(lv - 1)
+		var frad: float = 4.6 + 0.5 * float(lv - 1) + (1.2 if maxed else 0.0)
 		var fcol: Color = Color(0.6, 0.9, 1.0)
 		Fx.frost_burst(world, player.global_position, frad, 0.7)
+		if maxed:
+			Fx.frost_burst(world, player.global_position, frad * 0.68, 0.55, Color(1.0, 0.88, 0.5))
+			Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), frad * 1.05, 0.5)
 		Fx.ground_crack(world, player.global_position, fcol, frad * 0.8, 0.8)
 		Fx.shockwave(world, player.global_position, Color(0.85, 0.96, 1.0), frad, 0.5)
 		Fx.aura_ring(world, player.global_position, fcol, 2.0, 0.5)
 		punch_fov(1.8)
 		cam_shake = max(cam_shake, 0.45)
-		var fslow: float = 2.4 + 0.3 * float(lv - 1)
+		var fslow: float = 2.4 + 0.3 * float(lv - 1) + (0.8 if maxed else 0.0)
 		for e in enemies:
 			if is_instance_valid(e) and e.alive:
 				var fd: float = e.global_position.distance_to(player.global_position)
@@ -4495,7 +4889,7 @@ func _domain_pulse() -> void:
 	if player == null:
 		return
 	Fx.ring_pulse(world, player.global_position, Color(0.7, 0.4, 1.0), domain_radius, 0.45)
-	var dmg: float = (20.0 + 6.0 * float(skill_level("domain") - 1)) * float(derived_stats()["power"])
+	var dmg: float = (20.0 + 6.0 * float(skill_level("domain") - 1)) * (1.2 if skill_level("domain") >= SKILL_LV_MAX else 1.0) * rune_power_mult("domain") * float(derived_stats()["power"])
 	for e in enemies:
 		if is_instance_valid(e) and e.alive:
 			if e.global_position.distance_to(player.global_position) < domain_radius + 0.2:
@@ -4518,7 +4912,8 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 	var sh = ShadowScript.new()
 	world.add_child(sh)
 	var scls: String = Combat.shadow_class(int(rec.get("gate", 0)))
-	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus() * shadow_train_bonus() * 1.25, str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec), scls)
+	var tier_v: int = int(rec.get("tier", 1))
+	sh.setup(self, tier_v, float(rec.get("atk", 12.0)) * squad_bonus() * shadow_train_bonus() * 1.25, str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec), scls, int(Combat.promo_for_tier(tier_v)), int(rec.get("qual", 0)))
 	sh.sid = int(rec.get("sid", 0))
 	var used: Array = []
 	for o in shadows:
@@ -4552,10 +4947,16 @@ func _normalize_shadows() -> void:
 
 func _extract_shadow_at(pos: Vector3) -> void:
 	var tier: int = 1 + selected_gate
-	var atk_v: float = 14.0 + float(selected_gate) * 6.0 + float(save["level"]) * 1.2
+	var qi: int = _roll_shadow_quality()
+	var atk_v: float = (14.0 + float(selected_gate) * 6.0 + float(save["level"]) * 1.2) * float(Combat.SHADOW_QUAL_MULT[qi])
 	sid_counter = int(Time.get_ticks_msec() % 100000) + sid_counter
-	var rec: Dictionary = {"sid": sid_counter, "name": last_boss_name, "tier": tier, "atk": atk_v, "gate": selected_gate, "active": 1}
+	var rec: Dictionary = {"sid": sid_counter, "name": last_boss_name, "tier": tier, "atk": atk_v, "gate": selected_gate, "active": 1, "qual": qi}
 	var arr: Array = save["shadows"]
+	if ui != null:
+		ui.banner("ARISE - %s" % str(last_boss_name).to_upper(), Combat.SHADOW_QUAL_COLORS[qi], 1.6)
+		ui.toast("SHADOW QUALITY: %s" % str(Combat.SHADOW_QUAL_NAMES[qi]).to_upper(), Combat.SHADOW_QUAL_COLORS[qi])
+	save["shades"] = int(save.get("shades", 0)) + 4 + selected_gate
+	print("[GATES] ARISE_QUALITY %s" % str(Combat.SHADOW_QUAL_NAMES[qi]))
 	arr.append(rec)
 	_normalize_shadows()
 	SaveData.save_data(save)
@@ -4667,10 +5068,22 @@ func upgrade_shadow_idx(idx: int) -> bool:
 			audio.play("deny", 1.0, 0.6)
 		return false
 	save["gold"] = int(save["gold"]) - cost
+	var old_promo: int = Combat.promo_for_tier(int(rec.get("tier", 1)))
 	rec["tier"] = int(rec.get("tier", 1)) + 1
-	rec["atk"] = float(rec.get("atk", 10.0)) + 6.0
+	rec["atk"] = roundf(float(rec.get("atk", 10.0)) * 1.08 + 6.0)
 	bump_event("upgrade_shadow")
 	bump_event("upgrade_any")
+	var new_promo: int = Combat.promo_for_tier(int(rec["tier"]))
+	if new_promo > old_promo:
+		bump_event("shadow_promo")
+		if ui != null:
+			ui.banner("PROMOTED - %s" % str(Combat.SHADOW_PROMOS[new_promo]).to_upper(), Color(1.0, 0.86, 0.45), 1.8)
+			var sk: String = str(Combat.SHADOW_PROMO_SKILLS[new_promo])
+			if sk != "":
+				ui.toast("%s: %s" % [str(rec.get("name", "Shadow")), sk], Color(1.0, 0.86, 0.45))
+		if audio != null:
+			audio.play("milestone", 1.0, 0.8)
+		print("[GATES] SHADOW_PROMO %d %s" % [idx, str(Combat.SHADOW_PROMOS[new_promo])])
 	SaveData.save_data(save)
 	if ui != null:
 		ui.toast("%s upgraded to tier %d" % [str(rec.get("name", "Shadow")), int(rec["tier"])], Color(0.65, 0.95, 1.0))
@@ -4993,9 +5406,10 @@ func on_temp_arise_tapped() -> void:
 	var sh = ShadowScript.new()
 	sh.is_temp = true
 	world.add_child(sh)
-	var atk_v: float = (11.0 + float(selected_gate) * 5.0 + float(save["level"]) * 0.9) * squad_bonus()
+	var tq: int = _roll_shadow_quality()
+	var atk_v: float = (11.0 + float(selected_gate) * 5.0 + float(save["level"]) * 0.9) * squad_bonus() * float(Combat.SHADOW_QUAL_MULT[tq])
 	var nm: String = "Risen Shaman" if kind_s == "ranged" else "Risen Goblin"
-	sh.setup(self, 1 + selected_gate, atk_v, nm, kind_s)
+	sh.setup(self, 1 + selected_gate, atk_v, nm, kind_s, 0, 0, "knight", 0, tq)
 	sh.sid = -1 - int(temp_shadows.size())
 	sh.global_position = Vector3(pos.x, 0.0, pos.z)
 	shadows.append(sh)
@@ -5208,7 +5622,9 @@ func _to_hub_common() -> void:
 		ui.show_ending()
 	else:
 		_check_rank_up_and_show()
-	if not show_ending_now and not tutorial_replay and bool(_tut2().get("combat", false)) and not bool(_tut2().get("hub", false)):
+	if not show_ending_now and not tutorial_replay and not bool(_tut2().get("done", false)):
+		if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
+			tutorial_hub_step = 0
 		_start_hub_tour()
 
 func rank_index(letter: String) -> int:
@@ -5710,7 +6126,14 @@ func character_text() -> String:
 	var s: Dictionary = save
 	if Lang.is_ar():
 		return "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
-	return "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
+	var extra: String = ""
+	var hd: Dictionary = hunter_mode_def()
+	if not hd.is_empty():
+		extra = "\n\nPLAYING AS: %s  (%s - %s)" % [str(hd.get("name", "")), str(hd.get("role", "")), str(hd.get("wclass", "")).to_upper()]
+	var lbl: Dictionary = leader_buffs()
+	if not lbl.is_empty():
+		extra += "\nSHADOW LEADER BUFF: %s" % str(lbl.get("label", ""))
+	return "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
 
 func _item_stat_line(it: Dictionary) -> String:
 	var parts: Array = []
@@ -5749,6 +6172,9 @@ func gear_text() -> String:
 			lines.append("مكافأة الطقم: جهّز 3 قطع من نفس الطقم (+12% هجوم وصحة)")
 		else:
 			lines.append("SET BONUS: equip 3 pieces of the same rarity set (+12% ATK and HP)")
+	lines.append("WEAPONS: " + owned_weapons_text())
+	for al in artifact_set_summary():
+		lines.append("ARTIFACT " + str(al))
 	return "\n".join(lines)
 
 func item_stat_line_ar(it: Dictionary) -> String:
@@ -5810,7 +6236,8 @@ func shadows_text(sel: int = -1) -> String:
 	if arr.is_empty():
 		return "لا توجد ظلال بعد.\nأسقط زعيم بوابة ثم اضغط انهض لتستخرج ظله." if ar else "No shadows yet.\nFell a gate boss, then tap ARISE to extract its shadow."
 	var lines: Array = []
-	var lim: int = min(arr.size(), 8)
+	var lim: int = min(arr.size(), 6)
+	var lead_sid: int = int(save.get("shadow_leader", -1))
 	for i in range(lim):
 		var rec: Dictionary = arr[i]
 		var on: bool = int(rec.get("active", 0)) == 1
@@ -5818,34 +6245,32 @@ func shadows_text(sel: int = -1) -> String:
 		var mark: String = ">" if i == sel else " "
 		var tier: int = int(rec.get("tier", 1))
 		var evo: int = shadow_evo(rec)
-		var atk_now: int = int(round(float(rec.get("atk", 0.0)) * squad_bonus()))
-		if ar:
-			var evo_txt: String = ["", "  ارتقاء I", "  ارتقاء II"][evo]
-			lines.append("%s %d. %s%s" % [mark, i + 1, Lang.t(str(rec.get("name", "Shadow"))), evo_txt])
-			lines.append("      %s  رتبة %s  مستوى %d  هجوم %d  (الترقية التالية %d ذهب)" % ["[نشط]" if on else "[راحة]", str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
-		else:
-			var evo_txt_en: String = ["", "  EVO I", "  EVO II"][evo]
-			lines.append("%s %d. %s%s" % [mark, i + 1, str(rec.get("name", "Shadow")), evo_txt_en])
-			var scls_t: String = str(Combat.SHADOW_CLASS_INFO[Combat.shadow_class(gidx)]["name"])
-			lines.append("      %s  %s  rank %s  tier %d  ATK %d  (next %dg)" % ["[ACTIVE]" if on else "[RESTING]", scls_t, str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
+		var qi: int = clampi(int(rec.get("qual", 0)), 0, 3)
+		var pr: int = Combat.promo_for_tier(tier)
+		var atk_now: int = int(round(float(rec.get("atk", 0.0)) * squad_bonus() * army_bonus()))
+		var lead: String = " [LEADER]" if lead_sid == int(rec.get("sid", 0)) else ""
+		var scls_t: String = str(Combat.SHADOW_CLASS_INFO[Combat.shadow_class(gidx)]["name"])
+		lines.append("%s %d. %s%s  %s  -  %s %s" % [mark, i + 1, str(rec.get("name", "Shadow")), lead, "[ACTIVE]" if on else "[RESTING]", str(Combat.SHADOW_PROMOS[pr]), scls_t])
+		lines.append("      tier %d  %s  evo %d/2  ATK %d  (next %dg)" % [tier, str(Combat.SHADOW_QUAL_NAMES[qi]), evo, atk_now, 100 * tier])
 		if i == sel:
-			if ar:
-				lines.append("      التطور: %s" % (Lang.t(evolve_btn_text(i))))
-			else:
-				lines.append("      evolve: %s" % evolve_btn_text(i))
+			var sk_txt: String = str(Combat.SHADOW_PROMO_SKILLS[pr])
+			if sk_txt == "":
+				sk_txt = "next promotion at tier %d" % (4 if pr == 0 else (7 if pr == 1 else (10 if pr == 2 else 13)))
+			lines.append("      evolve: %s" % evolve_btn_text(i))
+			lines.append("      skill: %s" % sk_txt)
 	if arr.size() > lim:
-		lines.append("... و%d أخرى" % (arr.size() - lim) if ar else "... and %d more" % (arr.size() - lim))
+		lines.append("... and %d more" % (arr.size() - lim))
 	lines.append("")
-	if ar:
-		lines.append("قيادة الفرقة  مستوى %d / 10  (+%d%% هجوم الظلال)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
-		lines.append("ترقية الفرقة التالية: %d ذهب" % (150 * (int(save.get("squad_lv", 0)) + 1)))
+	lines.append("SHADOW ARMY  Lv %d / 10  (x%.2f shadow ATK & HP)   next: %d Shades" % [army_level(), army_bonus(), army_cost()])
+	lines.append("SHADES %d   TRACES %d   ABYSSAL %d" % [int(save.get("shades", 0)), int(save.get("traces", 0)), int(save.get("abyssal", 0))])
+	var lb: Dictionary = leader_buffs()
+	if lb.is_empty():
+		lines.append("LEADER: none (or resting) - set an active shadow as leader for a squad buff")
 	else:
-		lines.append("SHADOW AUTHORITY  +25%% base, x%.2f with INT (scales with INT)" % (1.0 + float(save["int"]) * 0.02))
-		lines.append("SQUAD COMMAND  Lv %d / 10  (+%d%% shadow ATK)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
-		lines.append("Next squad upgrade: %dg" % (150 * (int(save.get("squad_lv", 0)) + 1)))
-		lines.append("SHADOW TRAINING  Lv %d / 15  (+%d%% ATK, +%d%% HP)" % [shadow_train_lv(), int(round((shadow_train_bonus() - 1.0) * 100.0)), int(round((shadow_train_hp_bonus() - 1.0) * 100.0))])
-		if shadow_train_lv() < 15:
-			lines.append("Next training: %dg" % shadow_train_cost())
+		lines.append("LEADER BUFF: %s" % str(lb.get("label", "")))
+	lines.append("SHADOW AUTHORITY x%.2f with INT  |  SQUAD COMMAND Lv %d/10  |  TRAINING Lv %d/15" % [1.0 + float(save["int"]) * 0.02, int(save.get("squad_lv", 0)), shadow_train_lv()])
+	lines.append("SQUAD SUMMON cooldown: %ds  (3 shadows fight with you)" % int(squad_summon_cd_max()))
+	lines.append("ARTIFACTS: " + "  |  ".join(artifact_set_summary()))
 	return "\n".join(lines)
 
 func skills_text() -> String:
@@ -5971,6 +6396,8 @@ func touch_layout() -> Dictionary:
 		"dodge": dodge_c, "dodge_r": 54.0 * s,
 		"step": dodge_c + Vector2(0.0, -118.0 * s), "step_r": 44.0 * s,
 		"swap": atk_c + Vector2(0.0, -148.0 * s), "swap_r": 40.0 * s,
+		"support": atk_c + Vector2((122.0 if left else -122.0) * s, -148.0 * s), "support_r": 44.0 * s,
+		"squad": atk_c + Vector2(0.0, -250.0 * s), "squad_r": 44.0 * s,
 		"skill_x0": skill_x0, "skill_y": skill_y, "cell": cell, "box": box,
 		"ult": Rect2(cx - ult_w * 0.5, ult_y, ult_w, ult_h),
 		"arise": Vector2(640.0, 108.0), "arise_r": 50.0 * s,
@@ -7483,7 +7910,7 @@ func _process(delta: float) -> void:
 			var avg_fps: float = float(perf_frames) / max(perf_acc, 0.001)
 			perf_acc = 0.0
 			perf_frames = 0
-			if bool(settings().get("auto_quality", true)) and avg_fps < 23.0:
+			if bool(settings().get("auto_quality", true)) and avg_fps < 26.0:
 				var cq: String = str(settings().get("quality", "MEDIUM"))
 				if cq == "HIGH":
 					set_quality("MEDIUM")
@@ -7533,6 +7960,11 @@ func _process(delta: float) -> void:
 			shadow_step_enemy = null
 	if swap_cd > 0.0:
 		swap_cd = max(0.0, swap_cd - delta)
+	if squad_summon_cd > 0.0:
+		squad_summon_cd = max(0.0, squad_summon_cd - delta)
+	for hk in hunter_cds.keys():
+		if float(hunter_cds[hk]) > 0.0:
+			hunter_cds[hk] = max(0.0, float(hunter_cds[hk]) - delta)
 	if elem_txt_t > 0.0:
 		elem_txt_t = max(0.0, elem_txt_t - delta)
 	if qte_active:
@@ -7581,7 +8013,7 @@ func _process(delta: float) -> void:
 	_update_hazards(delta)
 	prune_t -= delta
 	if prune_t <= 0.0:
-		prune_t = 1.0
+		prune_t = 0.6
 		enemies = enemies.filter(func(x): return is_instance_valid(x))
 		shadows = shadows.filter(func(x): return is_instance_valid(x))
 		projectiles = projectiles.filter(func(x): return is_instance_valid(x))
@@ -7614,8 +8046,10 @@ func _process(delta: float) -> void:
 			if arise_timer <= 0.0:
 				arise_pending = false
 				_complete_gate(false)
-	# soft separation between enemies
+	# soft separation between enemies (skipped on most frames on MEDIUM/LOW for 1.5 GB phones)
 	var n: int = enemies.size()
+	if str(settings().get("quality", "MEDIUM")) != "HIGH" and fposmod(clock_t, 0.12) > 0.04:
+		n = 0
 	for i in range(n):
 		var a = enemies[i]
 		if not is_instance_valid(a) or not a.alive:
@@ -7879,3 +8313,950 @@ func _animate_hub() -> void:
 		hub_sel_label.text = str(gg["name"])
 		hub_sel_label.position = Vector3(hub_portals[selected_gate].x, 4.66, float(hub_portals[selected_gate].z) + 0.15)
 		hub_sel_label.modulate = gc.lerp(Color(1.0, 1.0, 1.0), 0.45)
+
+# ---------------- 4.0 Part 2: weapons owned, artifacts, shadows, hunters, milestones, shop, save import ----------------
+
+func weapon_copies() -> Dictionary:
+	if typeof(save.get("weapon_copies")) != TYPE_DICTIONARY:
+		save["weapon_copies"] = {"dagger": 1, "longsword": 1}
+	return save["weapon_copies"]
+
+func weapon_owned_count(cls: String) -> int:
+	var wc: Dictionary = weapon_copies()
+	return int(wc.get(cls, 0))
+
+func _normalize_weapon_copies() -> void:
+	var wc: Dictionary = weapon_copies()
+	for k in wc.keys():
+		wc[k] = int(wc[k])
+	if int(wc.get("dagger", 0)) <= 0 and int(wc.get("longsword", 0)) <= 0:
+		wc["dagger"] = 1
+		wc["longsword"] = 1
+	var lo: Array = weapon_loadout()
+	for c in lo:
+		var cls: String = str(c)
+		var need: int = 0
+		for c2 in lo:
+			if str(c2) == cls:
+				need += 1
+		if int(wc.get(cls, 0)) < need:
+			wc[cls] = need
+	save["weapon_copies"] = wc
+
+func owns_weapon(cls: String) -> bool:
+	return weapon_owned_count(cls) > 0
+
+func weapon_slot_available(slot_i: int, cls: String) -> bool:
+	var lo: Array = weapon_loadout()
+	var other: String = str(lo[1 - slot_i]) if slot_i >= 0 and slot_i <= 1 else ""
+	var need: int = 1
+	if other == cls:
+		need = 2
+	return weapon_owned_count(cls) >= need
+
+func owned_weapon_ids() -> Array:
+	var out: Array = []
+	for cls in Combat.WEAPON_IDS:
+		if owns_weapon(str(cls)):
+			out.append(str(cls))
+	if out.is_empty():
+		out.append("dagger")
+	return out
+
+func owned_weapons_text() -> String:
+	var parts: Array = []
+	for cls in Combat.WEAPON_IDS:
+		var n: int = weapon_owned_count(str(cls))
+		if n > 0:
+			parts.append("%s x%d" % [str(Combat.weapon(str(cls))["name"]), n])
+	if parts.is_empty():
+		return "none"
+	return ", ".join(parts)
+
+func grant_weapon_copy(cls: String, n: int = 1, announce: bool = true) -> void:
+	if not Combat.WEAPON_IDS.has(cls):
+		return
+	var wc: Dictionary = weapon_copies()
+	var had: int = int(wc.get(cls, 0))
+	wc[cls] = mini(9, had + n)
+	save["weapon_copies"] = wc
+	if announce and ui != null:
+		var nm: String = str(Combat.weapon(cls)["name"])
+		if had <= 0:
+			ui.toast("WEAPON UNLOCKED: %s  (W1/W2 ready)" % nm, Combat.element_color(str(Combat.weapon(cls)["element"])))
+		else:
+			ui.toast("%s copy +%d  (now x%d)" % [nm, n, int(wc[cls])], Color(0.85, 0.95, 1.0))
+	print("[GATES] WEAPON_COPY %s x%d" % [cls, int(wc[cls])])
+
+func _weapon_boss_drop() -> void:
+	# first clear of the D / B / A gates unlocks a weapon class; every boss keeps dropping copies
+	if selected_gate == 1 and not bool(save.get("wdrop_dual", false)):
+		save["wdrop_dual"] = true
+		grant_weapon_copy("dual", 1, true)
+	if selected_gate == 3 and not bool(save.get("wdrop_scythe", false)):
+		save["wdrop_scythe"] = true
+		grant_weapon_copy("scythe", 1, true)
+	if selected_gate == 5 and not bool(save.get("wdrop_spear", false)):
+		save["wdrop_spear"] = true
+		grant_weapon_copy("spear", 1, true)
+	if rng.randf() < 0.45:
+		var pool: Array = []
+		for cls in Combat.WEAPON_IDS:
+			var c: String = str(cls)
+			if not owns_weapon(c):
+				for _k in range(3):
+					pool.append(c)
+			else:
+				pool.append(c)
+				pool.append(c)
+		if not pool.is_empty():
+			grant_weapon_copy(str(pool[rng.randi_range(0, pool.size() - 1)]), 1, true)
+
+# ---- artifacts ----
+func artifact_owned(piece_id: String) -> bool:
+	if typeof(save.get("artifacts")) != TYPE_DICTIONARY:
+		return false
+	return bool((save["artifacts"] as Dictionary).get(piece_id, false))
+
+func artifact_set_count(set_id: String) -> int:
+	var n: int = 0
+	for i in range(8):
+		if artifact_owned("%s_%d" % [set_id, i]):
+			n += 1
+	return n
+
+func grant_artifact(piece_id: String, announce: bool = true) -> bool:
+	if artifact_owned(piece_id):
+		return false
+	if typeof(save.get("artifacts")) != TYPE_DICTIONARY:
+		save["artifacts"] = {}
+	(save["artifacts"] as Dictionary)[piece_id] = true
+	if announce and ui != null:
+		ui.toast("ARTIFACT: %s" % Combat.artifact_name(piece_id), Color(1.0, 0.84, 0.42))
+	if audio != null:
+		audio.play("artifact", 1.0, 0.7)
+	print("[GATES] ARTIFACT %s" % piece_id)
+	return true
+
+func set_bonus_val(key: String) -> float:
+	var total: float = 0.0
+	for a in Combat.ARTIFACT_SETS:
+		var ad: Dictionary = a
+		var sid: String = str(ad["id"])
+		var n: int = artifact_set_count(sid)
+		if n >= 2:
+			total += float((ad["b2"] as Dictionary).get(key, 0.0))
+		if n >= 4:
+			total += float((ad["b4"] as Dictionary).get(key, 0.0))
+		if n >= 8:
+			total += float((ad["b8"] as Dictionary).get(key, 0.0))
+	return total
+
+func artifact_set_perks(set_id: String) -> String:
+	var ad: Dictionary = Combat.artifact_set(set_id)
+	if ad.is_empty():
+		return ""
+	var n: int = artifact_set_count(set_id)
+	var parts: Array = []
+	if n >= 2:
+		parts.append("2pc " + str((ad["b2"] as Dictionary)["desc"]))
+	if n >= 4:
+		parts.append("4pc " + str((ad["b4"] as Dictionary)["desc"]))
+	if n >= 8:
+		parts.append("8pc " + str((ad["b8"] as Dictionary)["desc"]))
+	if parts.is_empty():
+		parts.append("no bonus yet (2 / 4 / 8 pieces)")
+	return " | ".join(parts)
+
+func artifact_set_summary() -> Array:
+	var out: Array = []
+	for a in Combat.ARTIFACT_SETS:
+		var ad: Dictionary = a
+		out.append("%s %d/8" % [str(ad["name"]), artifact_set_count(str(ad["id"]))])
+	return out
+
+func artifacts_text() -> String:
+	var lines: Array = []
+	for a in Combat.ARTIFACT_SETS:
+		var ad: Dictionary = a
+		var sid: String = str(ad["id"])
+		var n: int = artifact_set_count(sid)
+		lines.append("%s  -  %d / 8 pieces" % [str(ad["name"]), n])
+		lines.append("  2pc: %s" % str((ad["b2"] as Dictionary)["desc"]))
+		lines.append("  4pc: %s" % str((ad["b4"] as Dictionary)["desc"]))
+		lines.append("  8pc: %s" % str((ad["b8"] as Dictionary)["desc"]))
+		var own: Array = []
+		for i in range(8):
+			var nm: String = str((ad["pieces"] as Array)[i])
+			own.append(("[X] " if artifact_owned("%s_%d" % [sid, i]) else "[ ] ") + nm)
+		lines.append("  " + "   ".join(own))
+		lines.append("")
+	lines.append("Owned pieces count as equipped. Bosses drop pieces; the SHOP sells pieces for Abyssal shards.")
+	return "\n".join(lines)
+
+# ---- shadows: quality, army, leader, summon ----
+func _roll_shadow_quality() -> int:
+	var bonus: float = min(0.22, float(save.get("army_lv", 0)) * 0.015 + float(save["int"]) * 0.002)
+	var r: float = rng.randf() + bonus
+	if r >= 0.97:
+		return 3
+	if r >= 0.86:
+		return 2
+	if r >= 0.58:
+		return 1
+	return 0
+
+func army_level() -> int:
+	return int(clamp(int(save.get("army_lv", 0)), 0, 10))
+
+func army_bonus() -> float:
+	return 1.0 + 0.06 * float(army_level())
+
+func army_cost() -> int:
+	var lv: int = army_level()
+	if lv >= 10:
+		return 0
+	return 30 + lv * 25
+
+func upgrade_army() -> bool:
+	var lv: int = army_level()
+	if lv >= 10:
+		if ui != null:
+			ui.toast("Shadow army is max level", Color(1.0, 0.85, 0.45))
+		return false
+	var c: int = army_cost()
+	if int(save.get("shades", 0)) < c:
+		if ui != null:
+			ui.toast("Need %d Shades (earn them from bosses, ARISE and the shop)" % c, Color(1.0, 0.65, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	save["shades"] = int(save.get("shades", 0)) - c
+	save["army_lv"] = lv + 1
+	bump_event("upgrade_any")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("SHADOW ARMY Lv %d: shadows +%d%% ATK & HP" % [lv + 1, int(round((army_bonus() - 1.0) * 100.0))], Color(0.65, 0.95, 1.0))
+		ui.refresh_menu()
+	if audio != null:
+		audio.play("levelup", 1.2, 0.7)
+	print("[GATES] ARMY_LV %d" % (lv + 1))
+	return true
+
+func shadow_general_bonus() -> float:
+	for s in shadows:
+		if is_instance_valid(s) and s.alive and not s.is_temp and int(s.promo) >= 4:
+			return 0.10
+	return 0.0
+
+func shadow_leader_rec() -> Dictionary:
+	var want: int = int(save.get("shadow_leader", -1))
+	for rec in save["shadows"]:
+		if int(rec.get("sid", 0)) == want:
+			return rec
+	return {}
+
+func cycle_shadow_leader() -> void:
+	var arr: Array = save["shadows"]
+	if arr.is_empty():
+		if ui != null:
+			ui.toast("No shadows yet", Color(1.0, 0.8, 0.5))
+		return
+	var cur: int = int(save.get("shadow_leader", -1))
+	var idx: int = -1
+	for i in range(arr.size()):
+		if int(arr[i].get("sid", 0)) == cur:
+			idx = i
+			break
+	idx = (idx + 1) % (arr.size() + 1)
+	if idx >= arr.size():
+		save["shadow_leader"] = -1
+		if ui != null:
+			ui.toast("SHADOW LEADER: NONE", Color(0.85, 0.9, 1.0))
+	else:
+		save["shadow_leader"] = int(arr[idx].get("sid", 0))
+		if ui != null:
+			ui.toast("SHADOW LEADER: %s" % str(arr[idx].get("name", "Shadow")).to_upper(), Color(1.0, 0.86, 0.45))
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_panels()
+	print("[GATES] SHADOW_LEADER %d" % int(save.get("shadow_leader", -1)))
+
+func leader_buffs() -> Dictionary:
+	var out: Dictionary = {}
+	var rec: Dictionary = shadow_leader_rec()
+	if rec.is_empty() or int(rec.get("active", 0)) != 1:
+		return out
+	var gidx: int = clamp(int(rec.get("gate", 0)), 0, GATES.size() - 1)
+	var cls: String = Combat.shadow_class(gidx)
+	if cls == "knight":
+		out["defpen"] = 0.10
+		out["label"] = "DEF PEN +10%"
+	elif cls == "assassin":
+		out["crit"] = 0.08
+		out["label"] = "CRIT +8%"
+	elif cls == "ranger":
+		out["atk"] = 0.10
+		out["label"] = "ATK +10%"
+	else:
+		out["elem"] = 0.15
+		out["mp"] = 0.12
+		out["label"] = "ELEMENTAL +15%, COOLDOWN -12%"
+	return out
+
+func squad_summon_cd_max() -> float:
+	return max(14.0, 34.0 - 2.0 * float(int(save.get("squad_lv", 0))))
+
+func squad_summon_available() -> bool:
+	return state == "gate" and player != null and player.alive and not ult_seq_active and tutorial_mode != "combat"
+
+func squad_summon() -> bool:
+	if not squad_summon_available():
+		return false
+	if squad_summon_cd > 0.0:
+		if ui != null:
+			ui.toast("SQUAD SUMMON: %ds" % int(ceil(squad_summon_cd)), Color(1.0, 0.8, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	var actives: Array = _active_shadow_records()
+	if actives.is_empty():
+		if ui != null:
+			ui.toast("NO ACTIVE SHADOWS - SET THEM ACTIVE IN SQUAD", Color(1.0, 0.8, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	squad_summon_cd = squad_summon_cd_max()
+	var live_ids: Array = []
+	for s in shadows:
+		if is_instance_valid(s) and not s.is_temp and s.alive:
+			live_ids.append(int(s.sid))
+	var offs: Array = [Vector3(-2.0, 0, 0.6), Vector3(2.0, 0, 0.6), Vector3(0, 0, 1.8)]
+	var n: int = 0
+	for rec in actives:
+		if n >= 3:
+			break
+		var sid_v: int = int(rec.get("sid", 0))
+		var spot: Vector3 = Vector3(player.global_position.x + offs[n].x, 0.0, player.global_position.z + offs[n].z)
+		if live_ids.has(sid_v):
+			for s in shadows:
+				if is_instance_valid(s) and not s.is_temp and int(s.sid) == sid_v:
+					var p2: Vector3 = s.global_position
+					s.global_position = spot
+					s.hp = s.max_hp
+					if s.has_method("issue_command"):
+						s.issue_command(get_shadow_target(s), 6.0, 1.28)
+					Fx.smoke_rise(world, p2, 8)
+					Fx.ring_pulse(world, spot, Color(0.55, 0.9, 1.0), 2.0, 0.35)
+		else:
+			spawn_shadow_node(rec, spot, true)
+		n += 1
+	Fx.ring_pulse(world, player.global_position, Color(0.55, 0.9, 1.0), 5.0, 0.5)
+	Fx.ground_crack(world, player.global_position, Color(0.5, 0.85, 1.0), 2.6, 0.5)
+	if audio != null:
+		audio.play("summon", 1.0, 0.8)
+	if ui != null:
+		ui.toast("SQUAD SUMMON - 3 SHADOWS AT YOUR SIDE", Color(0.7, 0.95, 1.0))
+	bump_event("squad_summon")
+	print("[GATES] SQUAD_SUMMON %d" % n)
+	return true
+
+# ---- hunters ----
+func hunter_owned(hid: String) -> bool:
+	if typeof(save.get("hunters")) != TYPE_ARRAY:
+		return false
+	return (save["hunters"] as Array).has(hid)
+
+func hunter_unlocked(hid: String) -> bool:
+	var d: Dictionary = Combat.hunter_def(hid)
+	if d.is_empty():
+		return false
+	var u: Dictionary = d.get("unlock", {})
+	var k: String = str(u.get("kind", "start"))
+	var n: int = int(u.get("n", 0))
+	if k == "level":
+		return int(save.get("level", 1)) >= n
+	if k == "clear":
+		var cl: Array = save.get("clears", [])
+		return cl.size() > n and int(cl[n]) > 0
+	return true
+
+func _check_hunters(announce: bool = true) -> int:
+	if typeof(save.get("hunters")) != TYPE_ARRAY:
+		save["hunters"] = []
+	var arr: Array = save["hunters"]
+	var got: int = 0
+	for h in Combat.HUNTERS:
+		var hd: Dictionary = h
+		var hid: String = str(hd["id"])
+		if arr.has(hid):
+			continue
+		if hunter_unlocked(hid):
+			arr.append(hid)
+			got += 1
+			if announce:
+				if ui != null:
+					ui.toast("HUNTER JOINED: %s" % str(hd["name"]), Color(0.85, 0.95, 1.0))
+				if audio != null:
+					audio.play("hunter", 1.0, 0.75)
+			print("[GATES] HUNTER_JOINED %s" % hid)
+	if got > 0:
+		_ensure_hunter_team()
+		SaveData.save_data(save)
+	return got
+
+func _ensure_hunter_team() -> void:
+	if typeof(save.get("hunter_team")) != TYPE_ARRAY or (save["hunter_team"] as Array).size() != 3:
+		save["hunter_team"] = ["", "", ""]
+	var owned: Array = save.get("hunters", []) if typeof(save.get("hunters")) == TYPE_ARRAY else []
+	if owned.is_empty():
+		owned = ["yoo_jinho"]
+		save["hunters"] = owned
+	var raw: Array = save["hunter_team"]
+	var out: Array = ["", "", ""]
+	var used: Array = []
+	for i in range(3):
+		var cur: String = str(raw[i])
+		if cur != "" and owned.has(cur) and not used.has(cur):
+			out[i] = cur
+			used.append(cur)
+	for i in range(3):
+		if out[i] == "":
+			for hid in owned:
+				if not used.has(str(hid)):
+					out[i] = str(hid)
+					used.append(str(hid))
+					break
+	save["hunter_team"] = out
+
+func cycle_hunter_slot(slot_i: int) -> void:
+	if slot_i < 0 or slot_i > 2:
+		return
+	_ensure_hunter_team()
+	var owned: Array = save.get("hunters", [])
+	if owned.is_empty():
+		return
+	var team: Array = (save["hunter_team"] as Array).duplicate()
+	var cur: String = str(team[slot_i])
+	var opts: Array = [""]
+	for hid in owned:
+		opts.append(str(hid))
+	var idx: int = opts.find(cur)
+	idx = (idx + 1) % opts.size()
+	var pick: String = str(opts[idx])
+	if pick != "":
+		for i in range(3):
+			if i != slot_i and str(team[i]) == pick:
+				return
+	team[slot_i] = pick
+	save["hunter_team"] = team
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_panels()
+	print("[GATES] HUNTER_TEAM %s" % str(team))
+
+func cycle_hunter_mode() -> void:
+	var owned: Array = save.get("hunters", [])
+	var opts: Array = [""]
+	for hid in owned:
+		opts.append(str(hid))
+	var cur: String = str(save.get("hunter_mode", ""))
+	var idx: int = opts.find(cur)
+	idx = (idx + 1) % opts.size()
+	save["hunter_mode"] = str(opts[idx])
+	SaveData.save_data(save)
+	if ui != null:
+		var nm: String = "JINWOO"
+		if str(save["hunter_mode"]) != "":
+			nm = str(Combat.hunter_def(str(save["hunter_mode"])).get("name", "?"))
+		ui.toast("PLAY AS: %s" % nm, Color(0.85, 0.95, 1.0))
+	if player != null and is_instance_valid(player):
+		apply_player_weapon_visual()
+	if ui != null:
+		ui.refresh_panels()
+	print("[GATES] HUNTER_MODE %s" % str(save.get("hunter_mode", "")))
+
+func hunter_mode_def() -> Dictionary:
+	var hid: String = str(save.get("hunter_mode", ""))
+	if hid == "" or not hunter_owned(hid):
+		return {}
+	return Combat.hunter_def(hid)
+
+func hunter_ready(hid: String) -> bool:
+	return float(hunter_cds.get(hid, 0.0)) <= 0.0
+
+func hunter_ready_count() -> int:
+	var n: int = 0
+	var team: Array = save.get("hunter_team", [])
+	for hid in team:
+		var id: String = str(hid)
+		if id != "" and hunter_owned(id) and hunter_ready(id):
+			n += 1
+	return n
+
+func hunter_next_ready() -> String:
+	var team: Array = save.get("hunter_team", [])
+	for hid in team:
+		var id: String = str(hid)
+		if id != "" and hunter_owned(id) and hunter_ready(id):
+			return id
+	return ""
+
+func hunter_cd_left(hid: String) -> float:
+	return float(hunter_cds.get(hid, 0.0))
+
+func hunters_text() -> String:
+	var lines: Array = []
+	var owned: Array = save.get("hunters", [])
+	var team: Array = save.get("hunter_team", [])
+	lines.append("TEAM OF 3 (support skills in a gate, tap SUPPORT or key H):")
+	for i in range(3):
+		var hid: String = str(team[i]) if i < team.size() else ""
+		if hid == "":
+			lines.append("  %d. (empty)" % (i + 1))
+		else:
+			var hd: Dictionary = Combat.hunter_def(hid)
+			lines.append("  %d. %s (%s) - %s [%s]  CD %ds" % [i + 1, str(hd.get("name", "?")), str(hd.get("role", "")), str(hd.get("skill", "")), str(hd.get("desc", "")), int(hd.get("cd", 20.0))])
+	var hm: Dictionary = hunter_mode_def()
+	if hm.is_empty():
+		lines.append("PLAY AS: JINWOO (normal)")
+	else:
+		lines.append("PLAY AS: %s - %s, %s element" % [str(hm.get("name", "")), str(hm.get("wclass", "")).to_upper(), Combat.element_name(str(hm.get("el", "none")))])
+	lines.append("")
+	lines.append("ROSTER:")
+	for h in Combat.HUNTERS:
+		var d: Dictionary = h
+		var hid2: String = str(d["id"])
+		var mark: String = "[X]" if owned.has(hid2) else "[ ]"
+		var u: Dictionary = d.get("unlock", {})
+		var ut: String = ""
+		if not owned.has(hid2):
+			ut = "  -  unlock: " + ("reach level %d" % int(u.get("n", 0)) if str(u.get("kind", "")) == "level" else ("clear gate %d" % (int(u.get("n", 0)) + 1) if str(u.get("kind", "")) == "clear" else "shop"))
+		lines.append("%s %s - %s, %s%s" % [mark, str(d["name"]), str(d["role"]), str(d["skill"]), ut])
+	return "\n".join(lines)
+
+func use_support() -> bool:
+	if state != "gate" or player == null or not player.alive or ult_seq_active:
+		return false
+	var hid: String = hunter_next_ready()
+	if hid == "":
+		if ui != null:
+			ui.toast("HUNTER SUPPORTS RECHARGING", Color(1.0, 0.8, 0.5))
+		return false
+	var hd: Dictionary = Combat.hunter_def(hid)
+	var col: Color = hd.get("col", Color(0.8, 0.9, 1.0))
+	var el: String = str(hd.get("el", "none"))
+	var pw: float = float(derived_stats()["power"])
+	var from: Vector3 = player.global_position
+	hunter_cds[hid] = float(hd.get("cd", 20.0)) * (1.0 - clamp(float(save["int"]) * 0.004, 0.0, 0.25))
+	var nm: String = str(hd.get("name", "Hunter"))
+	var sk: String = str(hd.get("skill", "Support"))
+	Fx.ring_pulse(world, from, col, 4.2, 0.45)
+	Fx.star_flash(world, from + Vector3(0.0, 1.5, 0.0), col, 1.0, 0.26)
+	if hid == "yoo_jinho":
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.18)
+		player.invuln = max(player.invuln, 2.5)
+		Fx.ring_pulse(world, from, Color(1.0, 0.86, 0.45), 2.2, 0.5)
+	elif hid == "cha_hae_in":
+		var fdir2: Vector3 = player.facing()
+		for k in range(5):
+			var aa: float = -0.8 + 0.4 * float(k)
+			var dd2: Vector3 = fdir2.rotated(Vector3.UP, aa)
+			Fx.slash_arc(world, from + Vector3(0.0, 1.0, 0.0), dd2, col, 3.2, 160.0, 0.22, 0.25 * float(k - 2))
+		for e in enemies:
+			if is_instance_valid(e) and e.alive and e.global_position.distance_to(from) <= 6.5:
+				damage_enemy(e, player.atk * 0.95 * pw, true, from, "hunter", true, el)
+				if e.has_method("add_break"):
+					e.add_break(18.0)
+	elif hid == "baek_yoonho":
+		Fx.shockwave(world, from, col, 6.4, 0.5)
+		Fx.ground_crack(world, from, col, 3.4, 0.6)
+		for e in enemies:
+			if is_instance_valid(e) and e.alive and e.global_position.distance_to(from) <= 6.5:
+				damage_enemy(e, player.atk * 1.2 * pw, false, from, "hunter", true, el)
+				if e.has_method("apply_stun"):
+					e.apply_stun(1.0)
+				var kd: Vector3 = e.global_position - from
+				kd.y = 0.0
+				if kd.length() > 0.05 and not e.boss:
+					e.knock += kd.normalized() * 9.0
+	elif hid == "choi_jong_in":
+		for k in range(10):
+			var ang: float = float(k) / 10.0 * TAU
+			var dv: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+			spawn_player_projectile(from + Vector3(0, 1.1, 0) + dv * 0.6, dv * 21.0, player.atk * 0.6 * pw, dv, el)
+	elif hid == "min_byung_gu":
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.28)
+		player.chill_t = 0.0
+		Fx.ring_pulse(world, from, col, 3.0, 0.5)
+	if audio != null:
+		audio.play("support", 1.0, 0.8)
+	if ui != null:
+		ui.banner("%s - %s" % [nm.to_upper(), sk.to_upper()], col, 1.4)
+		ui.toast("SUPPORT: %s" % sk, col)
+	bump_event("support_use")
+	print("[GATES] SUPPORT %s" % hid)
+	return true
+
+func _apply_hunter_look() -> void:
+	if player == null or not is_instance_valid(player) or player.model.is_empty():
+		return
+	if not player.model.has("mats") or not player.model.has("head"):
+		return
+	var hd: Dictionary = hunter_mode_def()
+	if not hd.is_empty():
+		var hc: Color = hd.get("col", Color(0.6, 0.85, 1.0))
+		Models.style_hunter(player.model, str(hd["id"]), hc, hc)
+		return
+	var it: Dictionary = save["gear"].get("armor", {})
+	if it == null or it.is_empty():
+		it = save["gear"].get("weapon", {})
+	if it != null and not it.is_empty():
+		var si: Variant = it.get("set_idx", -1)
+		if typeof(si) == TYPE_INT or typeof(si) == TYPE_FLOAT:
+			var sidx: int = int(si)
+			if sidx >= 0:
+				var bs: Dictionary = Combat.boss_set(sidx)
+				if not bs.is_empty():
+					var col: Color = bs.get("col", Color(0.6, 0.8, 1.0))
+					var crown: Color = Color(0.0, 0.0, 0.0, 0.0)
+					if sidx == 6 or sidx == 12:
+						crown = col
+					Models.tint_armor(player.model, col.darkened(0.25), col.darkened(0.55), crown)
+					return
+
+# ---- boss set drops ----
+func _make_boss_item(gate_i: int, slot: String) -> Dictionary:
+	var bs: Dictionary = Combat.boss_set(gate_i)
+	if bs.is_empty():
+		return {}
+	var lv: float = float(save["level"])
+	var rarity: int = 3 if gate_i >= 4 else 2
+	var nm: String = str(bs["armor"]) if slot == "armor" else str(bs["weapon"])
+	var it: Dictionary = {"slot": slot, "rarity": rarity, "name": nm, "atk": 0.0, "def": 0.0, "hp": 0.0, "crit": 0.0, "set_id": str(bs["id"]), "set_idx": gate_i, "set_name": str(bs["name"])}
+	if slot == "weapon":
+		it["atk"] = roundf((5.0 + lv * 1.0) * (1.0 + float(rarity) * 0.5) * 1.15)
+	else:
+		it["def"] = roundf((3.0 + lv * 0.6) * (1.0 + float(rarity) * 0.5) * 1.15)
+		it["hp"] = roundf((20.0 + lv * 2.4) * (1.0 + float(rarity) * 0.4) * 1.15)
+		it["crit"] = 0.02 + float(rarity) * 0.01
+	return it
+
+func _drop_boss_set(bpos: Vector3) -> void:
+	var wi: Dictionary = _make_boss_item(selected_gate, "weapon")
+	if not wi.is_empty():
+		_spawn_pickup("gear", 0, wi, bpos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
+	if rng.randf() < 0.65 or selected_gate <= 1:
+		var ai: Dictionary = _make_boss_item(selected_gate, "armor")
+		if not ai.is_empty():
+			_spawn_pickup("gear", 0, ai, bpos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
+	if rng.randf() < 0.30:
+		var missing: Array = []
+		for a in Combat.ARTIFACT_SETS:
+			var ad: Dictionary = a
+			for i in range(8):
+				var pid: String = "%s_%d" % [str(ad["id"]), i]
+				if not artifact_owned(pid):
+					missing.append(pid)
+		if not missing.is_empty():
+			grant_artifact(str(missing[rng.randi_range(0, missing.size() - 1)]))
+		else:
+			save["abyssal"] = int(save.get("abyssal", 0)) + 2
+			if ui != null:
+				ui.toast("ABYSSAL +2", Color(0.75, 0.6, 1.0))
+
+# ---- monarch milestones ----
+func milestone_progress(m: Dictionary) -> int:
+	var k: String = str(m["kind"])
+	if k == "shadows":
+		return (save["shadows"] as Array).size()
+	if k == "clears":
+		var n: int = 0
+		for c in save["clears"]:
+			n += int(c)
+		return n
+	if k == "weapon_copies":
+		var n2: int = 0
+		var wc: Dictionary = weapon_copies()
+		for kk in wc.keys():
+			n2 += int(wc[kk])
+		return n2
+	if k == "hunter_team":
+		var n3: int = 0
+		var team: Variant = save.get("hunter_team", [])
+		if typeof(team) == TYPE_ARRAY:
+			for hid in (team as Array):
+				if str(hid) != "":
+					n3 += 1
+		return n3
+	if k == "tower":
+		return int(save.get("tower_best", 0))
+	if k == "rank":
+		return rank_index(rank_letter())
+	if k == "ult":
+		return int((save["counters"] as Dictionary).get("ult_use", 0))
+	if k == "evolved":
+		return evolved_count()
+	if k == "promo":
+		var best: int = 0
+		for rec in save["shadows"]:
+			best = max(best, Combat.promo_for_tier(int(rec.get("tier", 1))))
+		return best
+	return 0
+
+func milestone_claimable_count() -> int:
+	var done: Dictionary = save.get("milestones", {})
+	var n: int = 0
+	for m in MILESTONES:
+		var md: Dictionary = m
+		if not bool(done.get(str(md["id"]), false)) and milestone_progress(md) >= int(md["n"]):
+			n += 1
+	return n
+
+func _grant_reward(rw: Dictionary) -> void:
+	if rw.has("gold"):
+		var g: int = int(rw["gold"])
+		save["gold"] = int(save["gold"]) + g
+		save["total_gold_earned"] = int(save["total_gold_earned"]) + g
+	if rw.has("shades"):
+		save["shades"] = int(save.get("shades", 0)) + int(rw["shades"])
+	if rw.has("traces"):
+		save["traces"] = int(save.get("traces", 0)) + int(rw["traces"])
+	if rw.has("abyssal"):
+		save["abyssal"] = int(save.get("abyssal", 0)) + int(rw["abyssal"])
+	if rw.has("artifact"):
+		grant_artifact(str(rw["artifact"]), false)
+	if rw.has("weapon"):
+		grant_weapon_copy(str(rw["weapon"]), 1, false)
+
+func claim_milestones() -> int:
+	if typeof(save.get("milestones")) != TYPE_DICTIONARY:
+		save["milestones"] = {}
+	var done: Dictionary = save["milestones"]
+	var got: int = 0
+	for m in MILESTONES:
+		var md: Dictionary = m
+		var mid: String = str(md["id"])
+		if bool(done.get(mid, false)):
+			continue
+		if milestone_progress(md) < int(md["n"]):
+			continue
+		done[mid] = true
+		_grant_reward(md.get("reward", {}))
+		got += 1
+		print("[GATES] MILESTONE %s" % mid)
+	if got > 0:
+		SaveData.save_data(save)
+		if ui != null:
+			ui.toast("%d MILESTONE REWARD%s CLAIMED" % [got, "" if got == 1 else "S"], Color(1.0, 0.85, 0.45))
+		if audio != null:
+			audio.play("milestone", 1.0, 0.8)
+		if ui != null:
+			ui.refresh_menu()
+			ui.refresh_panels()
+	else:
+		if ui != null:
+			ui.toast("NO MILESTONES READY", Color(0.8, 0.85, 0.9))
+	return got
+
+func milestones_text() -> String:
+	var done: Dictionary = save.get("milestones", {})
+	var lines: Array = []
+	for m in MILESTONES:
+		var md: Dictionary = m
+		var ok: bool = bool(done.get(str(md["id"]), false))
+		var cur: int = mini(milestone_progress(md), int(md["n"]))
+		lines.append("%s %s - %s  (%d/%d)" % ["[X]" if ok else "[ ]", str(md["name"]), str(md["desc"]), cur, int(md["n"])])
+	lines.append("")
+	lines.append("Ready to claim: %d" % milestone_claimable_count())
+	return "\n".join(lines)
+
+# ---- shop ----
+func _res_count(k: String) -> int:
+	if k == "gold":
+		return int(save.get("gold", 0))
+	return int(save.get(k, 0))
+
+func _res_spend(k: String, c: int) -> void:
+	if k == "gold":
+		save["gold"] = int(save.get("gold", 0)) - c
+	else:
+		save[k] = int(save.get(k, 0)) - c
+
+func shop_item(i: int) -> Dictionary:
+	if i < 0 or i >= SHOP_ITEMS.size():
+		return {}
+	return SHOP_ITEMS[i]
+
+func shop_item_text(i: int) -> String:
+	var it: Dictionary = shop_item(i)
+	if it.is_empty():
+		return ""
+	var ck: String = str(it["cost_key"])
+	var c: int = int(it["cost"])
+	var own: int = _res_count(ck)
+	return "%s  (%d %s)  -  %s" % [str(it["name"]), c, ck.to_upper(), str(it["desc"])]
+
+func shop_can_buy(i: int) -> bool:
+	var it: Dictionary = shop_item(i)
+	if it.is_empty():
+		return false
+	if str(it["id"]) == "hunter":
+		for h in Combat.HUNTERS:
+			if not hunter_owned(str((h as Dictionary)["id"])):
+				return _res_count(str(it["cost_key"])) >= int(it["cost"])
+		return false
+	if str(it["id"]) == "artifact":
+		for pid in _missing_artifacts():
+			return _res_count(str(it["cost_key"])) >= int(it["cost"])
+		return false
+	return _res_count(str(it["cost_key"])) >= int(it["cost"])
+
+func _missing_artifacts() -> Array:
+	var out: Array = []
+	for a in Combat.ARTIFACT_SETS:
+		var ad: Dictionary = a
+		for i in range(8):
+			var pid: String = "%s_%d" % [str(ad["id"]), i]
+			if not artifact_owned(pid):
+				out.append(pid)
+	return out
+
+func buy_shop_item(id: String) -> bool:
+	var idx: int = -1
+	for i in range(SHOP_ITEMS.size()):
+		if str((SHOP_ITEMS[i] as Dictionary)["id"]) == id:
+			idx = i
+			break
+	if idx < 0:
+		return false
+	var it: Dictionary = SHOP_ITEMS[idx]
+	if not shop_can_buy(idx):
+		if ui != null:
+			ui.toast("NOT ENOUGH RESOURCES", Color(1.0, 0.65, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	var ck: String = str(it["cost_key"])
+	var c: int = int(it["cost"])
+	if id == "copies":
+		var pick: String = ""
+		for cls in Combat.WEAPON_IDS:
+			if owns_weapon(str(cls)) and weapon_owned_count(str(cls)) < 2:
+				pick = str(cls)
+				break
+		if pick == "":
+			for cls in Combat.WEAPON_IDS:
+				if not owns_weapon(str(cls)):
+					pick = str(cls)
+					break
+		if pick == "":
+			pick = str(Combat.WEAPON_IDS[rng.randi_range(0, Combat.WEAPON_IDS.size() - 1)])
+		_res_spend(ck, c)
+		grant_weapon_copy(pick, 1, true)
+	elif id == "shades10":
+		_res_spend(ck, c)
+		save["shades"] = int(save.get("shades", 0)) + 10
+		if ui != null:
+			ui.toast("+10 SHADES", Color(0.7, 0.9, 1.0))
+	elif id == "trace1":
+		_res_spend(ck, c)
+		save["traces"] = int(save.get("traces", 0)) + 1
+		if ui != null:
+			ui.toast("+1 TRACE", Color(0.6, 0.95, 0.7))
+	elif id == "abyss1":
+		_res_spend(ck, c)
+		save["abyssal"] = int(save.get("abyssal", 0)) + 1
+		if ui != null:
+			ui.toast("+1 ABYSSAL SHARD", Color(0.8, 0.65, 1.0))
+	elif id == "artifact":
+		var miss: Array = _missing_artifacts()
+		if miss.is_empty():
+			return false
+		_res_spend(ck, c)
+		grant_artifact(str(miss[rng.randi_range(0, miss.size() - 1)]), true)
+	elif id == "hunter":
+		var nxt: String = ""
+		for h in Combat.HUNTERS:
+			var hid: String = str((h as Dictionary)["id"])
+			if not hunter_owned(hid):
+				nxt = hid
+				break
+		if nxt == "":
+			return false
+		_res_spend(ck, c)
+		if typeof(save.get("hunters")) != TYPE_ARRAY:
+			save["hunters"] = []
+		(save["hunters"] as Array).append(nxt)
+		_ensure_hunter_team()
+		if ui != null:
+			ui.toast("HUNTER RECRUITED: %s" % str(Combat.hunter_def(nxt).get("name", "?")), Color(0.85, 0.95, 1.0))
+		if audio != null:
+			audio.play("hunter", 1.0, 0.8)
+	SaveData.save_data(save)
+	bump_event("shop_buy")
+	if audio != null:
+		audio.play("gold", 1.0, 0.7)
+	if ui != null:
+		ui.refresh_menu()
+		ui.refresh_panels()
+	print("[GATES] SHOP %s" % id)
+	return true
+
+# ---- save export / import ----
+func export_save_text() -> String:
+	SaveData.save_data(save)
+	var txt: String = JSON.stringify(save)
+	var f: FileAccess = FileAccess.open("user://gates_export.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(txt)
+		f.close()
+	DisplayServer.clipboard_set(txt)
+	print("[GATES] EXPORT %d chars" % txt.length())
+	return txt
+
+func import_save_text(txt: String) -> bool:
+	var t: String = txt.strip_edges()
+	if t.length() < 20:
+		if ui != null:
+			ui.toast("IMPORT: clipboard is empty", Color(1.0, 0.6, 0.5))
+		return false
+	var parsed: Variant = JSON.parse_string(t)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		if ui != null:
+			ui.toast("IMPORT: not a Gates save", Color(1.0, 0.6, 0.5))
+		return false
+	var pd: Dictionary = parsed
+	if not pd.has("level") or not pd.has("gold"):
+		if ui != null:
+			ui.toast("IMPORT: not a Gates save", Color(1.0, 0.6, 0.5))
+		return false
+	var d: Dictionary = SaveData.default_data()
+	for k in pd.keys():
+		d[k] = pd[k]
+	var defs: Dictionary = SaveData.default_settings()
+	if typeof(d.get("settings")) != TYPE_DICTIONARY:
+		d["settings"] = defs
+	else:
+		var st: Dictionary = d["settings"]
+		for k in defs.keys():
+			if not st.has(k):
+				st[k] = defs[k]
+		d["settings"] = st
+	d["version"] = SaveData.VERSION
+	save = d
+	_migrate_p41()
+	_ensure_hunter_team()
+	selected_gate = int(clamp(int(save.get("selected_gate", 0)), 0, GATES.size() - 1))
+	Lang.set_lang(str(settings().get("lang", "en")))
+	SaveData.save_data(save)
+	apply_graphics()
+	apply_audio()
+	print("[GATES] IMPORT_OK")
+	if ui != null:
+		ui.toast("SAVE IMPORTED", Color(0.7, 0.95, 1.0))
+		ui.refresh_menu()
+		ui.refresh_panels()
+		ui.apply_language()
+	return true
+

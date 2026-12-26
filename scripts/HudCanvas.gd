@@ -100,7 +100,10 @@ func _draw() -> void:
 	if uq > 0.0:
 		draw_rect(Rect2(ir.position.x, ir.position.y, ir.size.x * uq, ir.size.y), _acc(Color(0.95, 0.78, 0.36, 0.9) if uq >= 1.0 else Color(0.55, 0.44, 0.18, 0.9)))
 	var ucy: float = ur.position.y + ur.size.y * 0.5
-	if uq >= 1.0:
+	if main.ult_seq_active:
+		draw_rect(ur, Color(1.0, 0.88, 0.5, 0.95), false, 3.0 * sc)
+		_draw_ctext("MONARCH'S WRATH  -  RAMPING SLASH %d" % max(int(main.ult_seq_step) - 1, 0), Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(13.0 * sc), Color(0.95, 0.9, 0.7, 0.95))
+	elif uq >= 1.0:
 		draw_rect(ur, Color(1.0, 0.88, 0.5, 0.95), false, 3.0 * sc)
 		_draw_ctext("ULTIMATE READY  -  TAP", Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(15.0 * sc), Color(0.08, 0.06, 0.02, 0.95))
 	else:
@@ -149,6 +152,33 @@ func _draw() -> void:
 	var elcol: Color = Combat.element_color(elnow)
 	draw_circle(Vector2(40.0, 620.0), 10.0 * sc, elcol)
 	_draw_ctext("%s  -  %s" % [str(main.weapon_class()).to_upper(), Combat.element_name(elnow)], Vector2(190.0, 620.0), int(12.0 * sc), Color(0.85, 0.95, 1.0, 0.95))
+
+	# 4.0 Part 2: hunter SUPPORT button (next ready hunter's skill) + SQUAD SUMMON button
+	if lay.has("support"):
+		var suc: Vector2 = lay["support"]
+		var sur: float = float(lay["support_r"])
+		var nrd: int = main.hunter_ready_count()
+		var nhid: String = main.hunter_next_ready()
+		draw_circle(suc, sur, _a(Color(0.04, 0.1, 0.14, 0.82) if nrd > 0 else Color(0.03, 0.04, 0.05, 0.7), al))
+		draw_arc(suc, sur - 1.0 * sc, 0.0, TAU, 36, Color(0.95, 0.8, 0.45, 0.9) if nrd > 0 else Color(0.4, 0.45, 0.5, 0.7), 3.0 * sc)
+		_draw_ctext("SUPPORT", suc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(1.0, 0.92, 0.7, 1) if nrd > 0 else Color(0.6, 0.65, 0.7, 0.9))
+		if nrd > 0 and nhid != "":
+			var hd_n: Dictionary = Combat.hunter_def(nhid)
+			_draw_ctext(str(hd_n.get("name", "")).split(" ")[0].to_upper(), suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.85, 0.95, 1.0, 0.95))
+		else:
+			_draw_ctext("WAIT", suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.6, 0.65, 0.7, 0.8))
+	if lay.has("squad"):
+		var sqc: Vector2 = lay["squad"]
+		var sqr: float = float(lay["squad_r"])
+		var scd: float = float(main.squad_summon_cd)
+		var sready: bool = scd <= 0.0
+		draw_circle(sqc, sqr, _a(Color(0.04, 0.09, 0.16, 0.82) if sready else Color(0.03, 0.04, 0.05, 0.7), al))
+		draw_arc(sqc, sqr - 1.0 * sc, 0.0, TAU, 36, Color(0.55, 0.9, 1.0, 0.9) if sready else Color(0.4, 0.45, 0.5, 0.7), 3.0 * sc)
+		if not sready:
+			var sf2: float = clamp(1.0 - scd / max(float(main.squad_summon_cd_max()), 0.1), 0.0, 1.0)
+			draw_arc(sqc, sqr - 6.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * sf2, 32, Color(1.0, 0.86, 0.45, 0.95), 4.0 * sc)
+		_draw_ctext("SQUAD", sqc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(0.82, 0.96, 1.0, 1) if sready else Color(0.6, 0.65, 0.7, 0.9))
+		_draw_ctext("%s" % ("SUMMON" if sready else "%ds" % int(ceil(scd))), sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(1.0, 0.86, 0.45, 0.95) if sready else Color(0.7, 0.75, 0.8, 0.85))
 
 	# combo counter
 	if main.combo_hits >= 3:

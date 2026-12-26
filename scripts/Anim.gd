@@ -596,15 +596,20 @@ static func weapon_swing(md: Dictionary, p: float, style: int, cls: String) -> v
 		if leg_r != null:
 			leg_r.rotation = Vector3(-0.3 * swing, 0.0, 0.0)
 	elif cls == "dual":
-		var alt: float = 1.0 if style % 2 == 0 else -1.0
-		hips.rotation = Vector3(0.12 * wind, alt * 0.45 * (hit - wind * 0.6), 0.0)
-		hips.position = Vector3(0.0, base_y - 0.03 * wind + 0.02 * swing, 0.0)
-		arm_r.rotation = Vector3(lerpf(-0.3, -2.0, wind) + 2.3 * hit * alt, 0.0, -0.35)
-		arm_l.rotation = Vector3(lerpf(-0.3, -2.0, wind) - 2.3 * hit * alt, 0.0, 0.35)
+		# 4.0 Part 2: true dual-wield - one blade in each hand, alternating lead with a follow-up slash
+		var lead_r: bool = (style % 2) == 0
+		var sw_a: float = sin(clamp(pp / 0.62, 0.0, 1.0) * PI)
+		var sw_b: float = sin(clamp((pp - 0.2) / 0.66, 0.0, 1.0) * PI)
+		var a_r: float = sw_a if lead_r else sw_b
+		var a_l: float = sw_b if lead_r else sw_a
+		hips.rotation = Vector3(0.12 * wind - 0.14 * a_r, (0.5 if lead_r else -0.5) * (a_r - a_l * 0.75), 0.0)
+		hips.position = Vector3(0.0, base_y - 0.04 * wind + 0.025 * (a_r + a_l), 0.0)
+		arm_r.rotation = Vector3(lerpf(0.2, -1.6, wind) + 2.7 * a_r, 0.0, -0.42 - 0.15 * a_r)
+		arm_l.rotation = Vector3(lerpf(0.2, -1.6, wind) + 2.7 * a_l, 0.0, 0.42 + 0.15 * a_l)
 		if leg_l != null:
-			leg_l.rotation = Vector3(0.24 * swing, 0.0, 0.0)
+			leg_l.rotation = Vector3(0.22 * swing, 0.0, 0.0)
 		if leg_r != null:
-			leg_r.rotation = Vector3(-0.24 * swing, 0.0, 0.0)
+			leg_r.rotation = Vector3(-0.22 * swing, 0.0, 0.0)
 	elif cls == "longsword":
 		var side3: float = 1.0 if style % 2 == 0 else -1.0
 		hips.rotation = Vector3(0.14 * wind - 0.3 * hit, side3 * (0.3 * wind - 0.9 * hit), 0.0)
