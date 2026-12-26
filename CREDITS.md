@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 4.7 - Layout pass: expand stretch with one scaled UI root for the fixed 1280x720 canvas, display-cutout safe-area insets, full-screen scrims and bars at any aspect ratio, and input mapped through the scaled root. No gameplay changes.
+
 Version 4.6 - Run snapshot: a gate run saves its state at the start of every wave in its own file (never touching the save); the hub shows a RESUME GATE prompt with the gate name, wave number and DISCARD option, and restoring starts that wave from its beginning. Snapshot clears on clear, death, discard, abandon and floor clear.
 
 Version 4.5 - Typography pass (type only): serif bold system font on titles, System windows, body text and key numbers (HP, gold, level, damage); dim grey labels brightened; ultimate tutorial hint reworded. No gameplay changes.

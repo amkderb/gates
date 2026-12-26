@@ -1,3 +1,20 @@
+## 4.7 - layout (BUILD 5)
+
+Layout only: no new systems, screens, files, gameplay, balance, numbers, save or cinematics.
+- Stretch aspect `keep` -> `expand`: the 3D view fills the whole display at any aspect ratio.
+- One scaled root holds every UI root: the fixed 1280x720 design canvas is repositioned and
+  uniformly scaled from the real viewport size (recomputed on resize and every 0.25 s), so the
+  relative layout stays the same on 16:9, 20:9 and other aspect ratios.
+- Safe area insets from the display cutout (`DisplayServer.get_display_safe_area`) keep every
+  element out of notches, camera holes and rounded corners; the root shifts/scales into the
+  unobscured area when insets exist.
+- Full-screen scrims, story letterbox bars, the menu backdrop, damage vignette and fade cover
+  the whole display at every aspect ratio.
+- Touch/input mapping (`UI._logical`) is the inverse of the scaled-root transform; off-screen
+  enemy arrows map through `UI.to_design()`.
+- Version 4.7 / versionCode 39 (project.godot, export_presets.cfg x3, SaveData, UI menu
+  label and Settings info line). No Gauntlet, no eggs, no Google Play.
+
 ## 4.6 - run snapshot (resume a gate wave)
 
 A run that dies with the app (kill, crash, low-RAM fatal) can be resumed where the last

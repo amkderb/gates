@@ -206,10 +206,14 @@ func _draw() -> void:
 			if main.camera.is_position_behind(wp):
 				continue
 			var sp: Vector2 = main.camera.unproject_position(wp)
-			var vp: Vector2 = get_viewport().get_visible_rect().size
-			if vp.x <= 1.0 or vp.y <= 1.0:
-				continue
-			sp = Vector2(sp.x / vp.x * 1280.0, sp.y / vp.y * 720.0)
+			# 4.7: viewport logical pixels -> the scaled 1280x720 design canvas
+			if ui != null and ui.has_method("to_design"):
+				sp = ui.to_design(sp)
+			else:
+				var vp: Vector2 = get_viewport().get_visible_rect().size
+				if vp.x <= 1.0 or vp.y <= 1.0:
+					continue
+				sp = Vector2(sp.x / vp.x * 1280.0, sp.y / vp.y * 720.0)
 			if sp.x >= 30.0 and sp.x <= 1250.0 and sp.y >= 30.0 and sp.y <= 690.0:
 				continue
 			var cc: Vector2 = Vector2(640, 360)

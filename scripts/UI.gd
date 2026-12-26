@@ -19,6 +19,8 @@ const TEXT_DIM: Color = Color(0.72, 0.80, 0.91)
 const NEUTRAL_FILL: Color = Color(0.82, 0.88, 0.94)
 const NEUTRAL_BORDER: Color = Color(0.32, 0.4, 0.48, 0.55)
 const BTN_BG: Color = Color(0.06, 0.12, 0.19, 0.95)
+const DESIGN_W: float = 1280.0
+const DESIGN_H: float = 720.0
 const PANEL_X: float = 40.0
 const PANEL_Y: float = 30.0
 const PANEL_W: float = 1200.0
@@ -33,6 +35,15 @@ var panel_host: Control = null
 var panels: Dictionary = {}
 var settings_views: Array = []
 var bg_layer: CanvasLayer = null
+# 4.7 layout: one scaled root holds every UI root on the 1280x720 design canvas
+var scaled_root: Control = null
+var bg_rect: ColorRect = null
+var vig_rect: ColorRect = null
+var fullscreen_rects: Array = []
+var fullwidth_rects: Array = []
+var layout_scale: float = 1.0
+var layout_offset: Vector2 = Vector2.ZERO
+var layout_check_t: float = 0.0
 
 var hp_bar = null
 var xp_bar = null
@@ -221,7 +232,6 @@ var story_hint_label: Label = null
 # 3.8: accessibility, captions, tutorial card, hub tour
 var access_views: Array = []
 var acc_pause_panel: Control = null
-var caption_layer: CanvasLayer = null
 var caption_label: Label = null
 var caption_t: float = 0.0
 var attack_hold_id: int = -1
@@ -230,7 +240,6 @@ var tut_card_title: Label = null
 var tut_card_text: Label = null
 var tut_card_key: Label = null
 var tut_card_step: Label = null
-var tour_layer: CanvasLayer = null
 var tour_root: Control = null
 var tour_card: Panel = null
 var tour_card_text: Label = null
@@ -277,6 +286,13 @@ func setup(main_ref) -> void:
 	main = main_ref
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# 4.7: one scaled root for the whole fixed 1280x720 UI canvas (recomputed on viewport resize)
+	scaled_root = Control.new()
+	scaled_root.name = "ScaledRoot"
+	scaled_root.position = Vector2.ZERO
+	scaled_root.size = Vector2(DESIGN_W, DESIGN_H)
+	scaled_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scaled_root)
 	_build_menu_bg()
 	_build_vignette()
 	_build_hud()
@@ -290,6 +306,10 @@ func setup(main_ref) -> void:
 	_reflow_wrap(self)
 	lang_roots = [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
 	_apply_ui_theme()
+	_collect_fit_rects()
+	_update_layout()
+	if not get_viewport().size_changed.is_connected(Callable(self, "_on_viewport_resized")):
+		get_viewport().size_changed.connect(Callable(self, "_on_viewport_resized"))
 	show_menu()
 
 # ---------------- helpers ----------------
@@ -367,8 +387,9 @@ func _build_menu_bg() -> void:
 	add_child(bg_layer)
 	var rect: ColorRect = ColorRect.new()
 	rect.position = Vector2.ZERO
-	rect.size = Vector2(1280, 720)
+	rect.size = Vector2(DESIGN_W, DESIGN_H)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg_rect = rect
 	var sh: Shader = Shader.new()
 	sh.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.0, 1.18));\n\tfloat edge = smoothstep(0.22, 0.85, d);\n\tfloat a = mix(0.05, 0.62, edge);\n\tCOLOR = vec4(0.01, 0.02, 0.05, a);\n}\n"
 	var m: ShaderMaterial = ShaderMaterial.new()
@@ -383,8 +404,9 @@ func _build_vignette() -> void:
 	add_child(vig_layer)
 	var rect: ColorRect = ColorRect.new()
 	rect.position = Vector2.ZERO
-	rect.size = Vector2(1280, 720)
+	rect.size = Vector2(DESIGN_W, DESIGN_H)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vig_rect = rect
 	var sh: Shader = Shader.new()
 	sh.code = "shader_type canvas_item;\nuniform float damage = 0.0;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.04, 1.12));\n\tfloat edge = smoothstep(0.30, 0.80, d);\n\tfloat a = edge * (0.20 + damage * 0.55);\n\tCOLOR = vec4(vec3(0.02 + 0.08 * damage), a);\n}\n"
 	vig_mat = ShaderMaterial.new()
@@ -397,10 +419,131 @@ func _build_vignette() -> void:
 func _mk_root(parent_node: Node) -> Control:
 	var c: Control = Control.new()
 	c.position = Vector2.ZERO
-	c.size = Vector2(1280, 720)
+	c.size = Vector2(DESIGN_W, DESIGN_H)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent_node.add_child(c)
+	# 4.7: every root lives under the one scaled root so the whole UI moves and scales together
+	if scaled_root != null and is_instance_valid(scaled_root):
+		scaled_root.add_child(c)
+	else:
+		parent_node.add_child(c)
 	return c
+
+# ---------------- 4.7: layout (expand stretch, safe area, scaled root) ----------------
+
+func _safe_rect(vs: Vector2) -> Rect2:
+	# The part of the screen not covered by a display cutout, notch or rounded corner.
+	var full: Rect2 = Rect2(Vector2.ZERO, vs)
+	if DisplayServer.get_name() == "headless":
+		return full
+	# QA hook: GATES_SAFE_INSET="left,top,right,bottom" (viewport px) simulates a cutout on desktop for screenshots.
+	var ovr: String = OS.get_environment("GATES_SAFE_INSET")
+	if ovr != "":
+		var parts: PackedStringArray = ovr.split(",")
+		if parts.size() == 4:
+			var il: float = max(float(parts[0]), 0.0)
+			var it: float = max(float(parts[1]), 0.0)
+			var ir: float = max(float(parts[2]), 0.0)
+			var ib: float = max(float(parts[3]), 0.0)
+			var ow: float = max(vs.x - il - ir, 1.0)
+			var oh: float = max(vs.y - it - ib, 1.0)
+			return Rect2(il, it, ow, oh)
+	if not (OS.has_feature("android") or OS.has_feature("ios")):
+		return full
+	var sa: Rect2i = DisplayServer.get_display_safe_area()
+	if sa.size.x <= 0 or sa.size.y <= 0:
+		return full
+	var ss: Vector2i = DisplayServer.screen_get_size()
+	if ss.x <= 0 or ss.y <= 0:
+		return full
+	var sw: float = float(ss.x)
+	var sh: float = float(ss.y)
+	var ax: float = float(sa.position.x)
+	var ay: float = float(sa.position.y)
+	var aw: float = float(sa.size.x)
+	var ah: float = float(sa.size.y)
+	# some platforms report the safe area in portrait screen pixels while the viewport is landscape (or the reverse)
+	if (sw > sh) != (vs.x > vs.y):
+		var nx: float = ay
+		var ny: float = sw - (ax + aw)
+		var nw: float = ah
+		var nh: float = aw
+		ax = nx
+		ay = ny
+		aw = nw
+		ah = nh
+		var tsw: float = sw
+		sw = sh
+		sh = tsw
+	var fx: float = clamp(ax / sw, 0.0, 1.0)
+	var fy: float = clamp(ay / sh, 0.0, 1.0)
+	var fw: float = clamp(aw / sw, 0.0, 1.0)
+	var fh: float = clamp(ah / sh, 0.0, 1.0)
+	if fw <= 0.05 or fh <= 0.05:
+		return full
+	return Rect2(vs.x * fx, vs.y * fy, vs.x * fw, vs.y * fh)
+
+func _collect_fit_rects() -> void:
+	# Full-screen dim scrims stay at 1280x720 in the design, but must cover the whole screen at any aspect ratio.
+	fullscreen_rects.clear()
+	fullwidth_rects.clear()
+	if scaled_root == null:
+		return
+	for r in scaled_root.get_children():
+		if not (r is Control):
+			continue
+		for ch in (r as Control).get_children():
+			if ch is ColorRect:
+				var cr: ColorRect = ch as ColorRect
+				if cr.position == Vector2.ZERO and cr.size == Vector2(DESIGN_W, DESIGN_H):
+					fullscreen_rects.append(cr)
+	if ov_bar_top != null:
+		fullwidth_rects.append(ov_bar_top)
+	if ov_bar_bot != null:
+		fullwidth_rects.append(ov_bar_bot)
+
+func _update_layout() -> void:
+	if scaled_root == null or not is_instance_valid(scaled_root):
+		return
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	if vs.x <= 1.0 or vs.y <= 1.0:
+		return
+	var safe: Rect2 = _safe_rect(vs)
+	var sc: float = min(safe.size.x / DESIGN_W, safe.size.y / DESIGN_H)
+	if sc <= 0.01:
+		sc = 1.0
+	var off: Vector2 = safe.position + (safe.size - Vector2(DESIGN_W, DESIGN_H) * sc) * 0.5
+	layout_scale = sc
+	layout_offset = off
+	scaled_root.position = off
+	scaled_root.scale = Vector2(sc, sc)
+	scaled_root.size = Vector2(DESIGN_W, DESIGN_H)
+	for ch in fullscreen_rects:
+		if ch != null and is_instance_valid(ch):
+			var cr: ColorRect = ch as ColorRect
+			cr.position = -off / sc
+			cr.size = vs / sc
+	for ch in fullwidth_rects:
+		if ch != null and is_instance_valid(ch):
+			var cr2: ColorRect = ch as ColorRect
+			cr2.position.x = -off.x / sc
+			cr2.size.x = vs.x / sc
+	if bg_rect != null and is_instance_valid(bg_rect):
+		bg_rect.position = Vector2.ZERO
+		bg_rect.size = vs
+	if vig_rect != null and is_instance_valid(vig_rect):
+		vig_rect.position = Vector2.ZERO
+		vig_rect.size = vs
+	if fade_rect != null and is_instance_valid(fade_rect):
+		fade_rect.position = Vector2.ZERO
+		fade_rect.size = vs
+
+func _on_viewport_resized() -> void:
+	_update_layout()
+
+func to_design(vp_pos: Vector2) -> Vector2:
+	# viewport logical pixel -> the fixed 1280x720 design canvas inside the scaled root
+	var sc: float = max(layout_scale, 0.0001)
+	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
 	return [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label]
@@ -642,7 +785,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v4.6", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.7", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -1258,7 +1401,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.6 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.7 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1322,10 +1465,8 @@ func _on_tutorial_btn() -> void:
 	main.start_tutorial_gate()
 
 func _build_tour_ui() -> void:
-	tour_layer = CanvasLayer.new()
-	tour_layer.layer = 19
-	add_child(tour_layer)
-	tour_root = _mk_root(tour_layer)
+	tour_root = _mk_root(self)
+	tour_root.z_index = 20
 	tour_card = _mk_panel(tour_root, Vector2(330, 62), Vector2(620, 112), 0.92, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85))
 	tour_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tour_card.visible = false
@@ -1548,9 +1689,6 @@ func _on_ending_continue() -> void:
 # ---------------- 3.8: captions / tutorial / tour ----------------
 
 func _build_caption_layer() -> void:
-	caption_layer = CanvasLayer.new()
-	caption_layer.layer = 14
-	add_child(caption_layer)
 	caption_label = Label.new()
 	caption_label.position = Vector2(330, 66)
 	caption_label.size = Vector2(620, 34)
@@ -1560,7 +1698,8 @@ func _build_caption_layer() -> void:
 	caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption_label.visible = false
-	caption_layer.add_child(caption_label)
+	caption_label.z_index = 30
+	scaled_root.add_child(caption_label)
 
 func show_caption(txt: String) -> void:
 	if caption_label == null:
@@ -3288,6 +3427,10 @@ func toast(txt: String, col: Color = Color(1, 1, 1)) -> void:
 func _process(delta: float) -> void:
 	if main == null:
 		return
+	layout_check_t -= delta
+	if layout_check_t <= 0.0:
+		layout_check_t = 0.25
+		_update_layout()
 	if menu_shield > 0.0:
 		menu_shield = max(0.0, menu_shield - delta)
 	if rankup_lock > 0.0:
@@ -3373,13 +3516,8 @@ func _process(delta: float) -> void:
 # ---------------- INPUT ----------------
 
 func _logical(pos: Vector2) -> Vector2:
-	if pos.x > 1300.0 or pos.y > 740.0 or pos.x < -20.0 or pos.y < -20.0:
-		var win: Vector2 = Vector2(get_viewport().get_window().size)
-		var sc: float = min(win.x / 1280.0, win.y / 720.0)
-		if sc > 0.01:
-			var off: Vector2 = (win - Vector2(1280, 720) * sc) * 0.5
-			return (pos - off) / sc
-	return pos
+	# 4.7: inverse of the scaled root transform (works at every aspect ratio and safe-area inset)
+	return to_design(pos)
 
 func _key_action(event: InputEventKey) -> bool:
 	if not event.pressed or event.echo:

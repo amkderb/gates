@@ -211,6 +211,7 @@ const D: Dictionary = {
 	"TAP THE ULTIMATE BAR  -  KEY 8": "اضغط شريط غضب الملك  -  زر 8",
 	"Tap the ULTIMATE bar to unleash MONARCH'S WRATH.": "اضغط شريط غضب الملك لإطلاق غضب الملك.",
 	"GATES v4.6 - changes save the moment you tap them.": "GATES v4.6 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v4.7 - changes save the moment you tap them.": "GATES v4.7 - التغييرات تُحفظ لحظة الضغط.",
 	"SHADOWS, STRIKE": "أيها الظلال، اهجموا",
 	"NEW GAME+ OFF": "نيو جيم+ إيقاف",
 	"CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+": "نظّف بوابة الرتبة S لفتح نيو جيم+",

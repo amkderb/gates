@@ -1,5 +1,17 @@
 # Gates CHANGELOG
 
+## 4.7 (vc39) - layout, BUILD 5 of the nine-build plan - 2026-12-27
+- What changed (layout only; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):
+  - Stretch aspect changed from `keep` to `expand` (`project.godot`): the 3D scene now fills the whole display on wider or taller screens instead of being letterboxed.
+  - One scaled root (`UI.scaled_root`) holds every UI root (HUD, menu, modal panels, pause, photo mode, rank up, daily quest, level up, result, defeat, ending, story, System message, blessings, tutorial tour card, caption). Every element keeps its absolute pixel position on the fixed 1280x720 design canvas; the root is repositioned and uniformly scaled from the real viewport size and recomputed on viewport resize (signal) and every 0.25 s, so the same relative layout holds at 16:9, 20:9 or any aspect ratio, centred on the safe area.
+  - Safe area: `UI._safe_rect()` reads the display safe area (`DisplayServer.get_display_safe_area()` on Android/iOS) and converts it to viewport fractions (handling a portrait/landscape mismatch), so nothing sits under a notch, camera hole, display cutout or rounded corner; the root shifts and scales into the unobscured area when insets exist. Desktop/headless uses the full viewport. QA hook: env `GATES_SAFE_INSET="left,top,right,bottom"` (viewport px) simulates a cutout for screenshots.
+  - Full-screen layers cover the whole display: the menu backdrop gradient, damage vignette and fade are sized to the viewport; full-screen dim scrims (modal, pause, photo mode, rank up, daily quest, result, defeat, ending, blessings) and the story letterbox bars stretch to the screen edges past the design canvas.
+  - Input: `UI._logical()` is now the inverse of the scaled-root transform (replaces the old out-of-range guess), so hub drag, camera look, joystick, attack, dodge, skills, QTE and ARISE taps hit the same design positions at every aspect ratio; off-screen enemy arrows in `HudCanvas.gd` map through `UI.to_design()`.
+  - Version 4.7 / versionCode 39 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entry for the v4.7 Settings line. CHANGELOG 4.6 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 4.6 (vc38) - run snapshot: resume a gate wave after the app dies - 2026-12-27
 - What changed:
   - New run snapshot file `user://gates_run.json` (temp `user://gates_run.tmp`), written with the same atomic pattern as the save (write temp file, check it parses, swap it in) at the start of every wave of a gate run. Separate file, separate failure: it never opens, writes or deletes `gates_save.json`.
@@ -10,7 +22,7 @@
   - Version 4.6 / versionCode 38 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line). README and CREDITS updated; Lang.gd gained EN/AR entries for the new prompt.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52024825823 (commit d5acae9); Build APK run 52024896492. arm64 gates-arm64-d5acae9.apk 28,569,815 B sha256 32d9b8c9d7b9cc2d24eb42d26627b3ad3ff7b15b185cbf87a7bdaec1e62d5b04; arm32 gates-arm32-d5acae9.apk 31,502,555 B sha256 27bd0a3e2411781f368151e9b71b75bec5db00ffa20dcf993577ec87a5476447
 
 ## 4.5 (vc37) - typography, BUILD 3 of the nine-build plan - 2026-12-27
 - What changed (type, weight and contrast only; nothing moved, resized, renamed or removed; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):
