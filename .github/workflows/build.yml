@@ -47,7 +47,10 @@ jobs:
           ls "$HOME/.local/share/godot/export_templates/4.8.stable" | head -20
       - name: Keystore and Godot editor settings
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -s ci/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ci/debug.keystore -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -v -keystore ci/debug.keystore -storepass android | grep -E "Alias|SHA256" || true
           for V in 4 4.8; do
             F="$HOME/.config/godot/editor_settings-$V.tres"
             {
@@ -56,14 +59,14 @@ jobs:
               echo '[resource]'
               echo "export/android/android_sdk_path = \"$ANDROID_SDK_ROOT\""
               echo "export/android/java_sdk_path = \"$JAVA_HOME\""
-              echo "export/android/debug_keystore = \"$PWD/debug.keystore\""
+              echo "export/android/debug_keystore = \"$PWD/ci/debug.keystore\""
               echo 'export/android/debug_keystore_user = "androiddebugkey"'
               echo 'export/android/debug_keystore_pass = "android"'
               echo 'export/android/force_system_user = false'
               echo 'export/android/shutdown_adb_on_exit = true'
             } > "$F"
           done
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/ci/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Import project
