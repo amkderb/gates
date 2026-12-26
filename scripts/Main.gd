@@ -14,6 +14,7 @@ const PickupScript = preload("res://scripts/Pickup.gd")
 const AudioScript = preload("res://scripts/Audio.gd")
 const Story = preload("res://scripts/Story.gd")
 const Anim = preload("res://scripts/Anim.gd")
+const Combat = preload("res://scripts/Combat.gd")
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
@@ -401,6 +402,16 @@ var shadow_focus = null
 var shadow_focus_t: float = 0.0
 var hitstop_until: int = 0
 var portal_shader: Shader = null
+# 4.0: perfect dash / shadow step / weapon swap / elements
+var dash_glow_t: float = 0.0
+var dash_glow_max: float = 0.0
+var dash_glow_enemy = null
+var shadow_step_t: float = 0.0
+var shadow_step_enemy = null
+var swap_cd: float = 0.0
+var cur_skill_id: String = ""
+var mage_alt: bool = false
+var elem_txt_t: float = 0.0
 # 3.4: trial tower + story campaign
 var tower: bool = false
 var tower_cur: int = 1
@@ -1386,6 +1397,14 @@ func start_gate(idx: int) -> void:
 	qte_target = null
 	qte_kind = ""
 	qte_cd = 0.0
+	dash_glow_t = 0.0
+	dash_glow_max = 0.0
+	dash_glow_enemy = null
+	shadow_step_t = 0.0
+	shadow_step_enemy = null
+	swap_cd = 0.0
+	cur_skill_id = ""
+	elem_txt_t = 0.0
 	shadow_focus = null
 	shadow_focus_t = 0.0
 	hitstop_until = 0
@@ -1431,6 +1450,11 @@ func start_gate(idx: int) -> void:
 				ui.toast("CURSE: %s - %s" % [str(endless_curse.get("name", "")), str(endless_curse.get("desc", ""))], Color(1.0, 0.6, 0.45))
 	if boss_rush:
 		print("[GATES] BOSS_RUSH")
+	var gel: String = Combat.gate_element(selected_gate)
+	if gel != "none":
+		print("[GATES] GATE_ELEM %s weak=%s resist=%s" % [gel, Combat.weak_of(gel), Combat.resist_of(gel)])
+		if ui != null and not endless:
+			ui.toast("GATE ELEMENT %s  -  WEAK TO %s  -  RESISTS %s" % [Combat.element_name(gel), Combat.element_name(Combat.weak_of(gel)), Combat.element_name(Combat.resist_of(gel))], Combat.element_color(gel))
 	if selected_gate == 0 and not test_mode and not tower and not endless and not boss_rush and challenge_mode == "" and (tutorial_replay or not bool(_tut2().get("combat", false))):
 		_start_combat_tutorial()
 	else:
@@ -1489,10 +1513,14 @@ func derived_stats() -> Dictionary:
 	var vit: float = float(save["vit"])
 	var strv: float = float(save["str"])
 	var agi: float = float(save["agi"])
-	var def_raw: float = vit * 1.2 + gdef
+	var pt_atk: float = float(save.get("pt_atk", 0))
+	var pt_def: float = float(save.get("pt_def", 0))
+	var pt_hp: float = float(save.get("pt_hp", 0))
+	var pt_crit: float = float(save.get("pt_crit", 0))
+	var def_raw: float = vit * 1.2 + gdef + pt_def * 3.0
 	var set_mult: float = 1.12 if active_set() != "" else 1.0
-	var hp_v: float = (100.0 + vit * 12.0 + ghp) * set_mult * challenge_php()
-	var atk_v: float = (14.0 + strv * 3.0 + gatk) * set_mult * challenge_patk()
+	var hp_v: float = (100.0 + vit * 12.0 + ghp + pt_hp * 25.0) * set_mult * challenge_php()
+	var atk_v: float = (14.0 + strv * 3.0 + gatk + pt_atk * 4.0) * set_mult * challenge_patk()
 	var def_v: float = def_raw / (def_raw + 60.0)
 	var cdef: float = challenge_dr()
 	if cdef > 0.0:
@@ -1500,7 +1528,7 @@ func derived_stats() -> Dictionary:
 	return {
 		"max_hp": hp_v,
 		"atk": atk_v,
-		"crit": 0.08 + agi * 0.004 + gcrit,
+		"crit": 0.08 + agi * 0.004 + gcrit + pt_crit * 0.012,
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_v,
 		"power": 1.0 + float(save["int"]) * 0.03
@@ -2569,6 +2597,217 @@ func weapon_name_for(rarity: int) -> String:
 		return "Demon King's Daggers"
 	return str(WEAPON_NAMES[r])
 
+# ---------------- 4.0: weapon loadout, elements, runes ----------------
+
+func weapon_loadout() -> Array:
+	var lo: Variant = save.get("loadout", ["dagger", "longsword"])
+	if typeof(lo) != TYPE_ARRAY or (lo as Array).size() < 2:
+		return ["dagger", "longsword"]
+	return (lo as Array)
+
+func weapon_idx() -> int:
+	return clampi(int(save.get("weapon_idx", 0)), 0, weapon_loadout().size() - 1)
+
+func weapon_class() -> String:
+	return str(weapon_loadout()[weapon_idx()])
+
+func weapon_element() -> String:
+	return str(Combat.weapon(weapon_class())["element"])
+
+func weapon_swap_text() -> String:
+	var lo: Array = weapon_loadout()
+	var a: Dictionary = Combat.weapon(str(lo[0]))
+	var b: Dictionary = Combat.weapon(str(lo[1]))
+	return "%s [%s]  /  %s [%s]" % [str(a["name"]), Combat.element_name(str(a["element"])), str(b["name"]), Combat.element_name(str(b["element"]))]
+
+func cycle_weapon_slot(slot_i: int) -> void:
+	var lo: Array = weapon_loadout().duplicate()
+	if slot_i < 0 or slot_i >= lo.size():
+		return
+	var cur: int = Combat.WEAPON_IDS.find(str(lo[slot_i]))
+	lo[slot_i] = str(Combat.WEAPON_IDS[(cur + 1) % Combat.WEAPON_IDS.size()])
+	save["loadout"] = lo
+	SaveData.save_data(save)
+	if player != null and is_instance_valid(player):
+		apply_player_weapon_visual()
+	if ui != null:
+		ui.refresh_panels()
+	print("[GATES] LOADOUT %s %s" % [str(lo[0]), str(lo[1])])
+
+func swap_weapon() -> bool:
+	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive or ult_seq_active:
+		return false
+	var lo: Array = weapon_loadout()
+	var wi: int = weapon_idx()
+	var combo_live: bool = player.combo_t > 0.0 and player.combo > 0
+	save["weapon_idx"] = (wi + 1) % lo.size()
+	apply_player_weapon_visual()
+	player.combo = 0
+	player.combo_t = 0.0
+	player.attack_cd = 0.14
+	var newcls: String = weapon_class()
+	if combo_live and swap_cd <= 0.0:
+		swap_cd = 6.0
+		_weapon_skill(newcls)
+	else:
+		if ui != null:
+			ui.toast("SWAP: %s" % str(Combat.weapon(newcls)["name"]).to_upper(), Combat.element_color(weapon_element()))
+		if audio != null:
+			audio.play("dash", 1.2, 0.5)
+	print("[GATES] SWAP %s" % newcls)
+	return true
+
+func _weapon_skill(wcls: String) -> void:
+	if player == null or not is_instance_valid(player) or not player.alive:
+		return
+	var wdef: Dictionary = Combat.weapon(wcls)
+	var el: String = str(wdef["element"])
+	var col: Color = Combat.element_color(el)
+	var power: float = float(derived_stats()["power"])
+	var dmg: float = player.atk * float(wdef["mult"]) * 2.1 * power
+	var dir: Vector3 = player.facing()
+	var from: Vector3 = player.global_position
+	if wcls == "spear":
+		for e in enemies:
+			if not is_instance_valid(e) or not e.alive:
+				continue
+			var rel: Vector3 = e.global_position - from
+			rel.y = 0.0
+			var along: float = rel.dot(dir)
+			var perp: float = (rel - dir * along).length()
+			if along > -0.6 and along < 7.2 and perp < 1.5:
+				damage_enemy(e, dmg, true, from, "player", true, el)
+				e.knock += dir * 8.0
+		Fx.blade_trail(world, from + Vector3(0, 1.1, 0), from + dir * 7.0 + Vector3(0, 1.1, 0), col, 0.5, 0.28)
+		Fx.wind_lines(world, from + dir * 1.2, dir, col, 0.26, 7)
+		Fx.ring_pulse(world, from + dir * 4.5, col, 2.6, 0.3)
+	elif wcls == "scythe":
+		var r_s: float = 5.0
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				if e.global_position.distance_to(from) <= r_s:
+					damage_enemy(e, dmg, false, from, "player", true, el)
+					e.apply_slow(1.6)
+		Fx.ring_pulse(world, from, col, r_s, 0.4)
+		Fx.slash_arc(world, from + Vector3(0, 1.0, 0), dir, col, r_s, 320.0, 0.3, 0.1)
+		Fx.ground_crack(world, from, col, 3.0, 0.5)
+	elif wcls == "dual":
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				if e.global_position.distance_to(from) <= 3.8:
+					damage_enemy(e, dmg * 0.75, true, from, "player", true, el)
+					e.apply_burn(2.6, player.atk * 0.25)
+		var side: Vector3 = Vector3(dir.z, 0.0, -dir.x)
+		Fx.blade_trail(world, from - side * 2.2 + dir * 0.4, from + side * 2.2 + dir * 1.6, col, 0.55, 0.24)
+		Fx.blade_trail(world, from + side * 2.2 + dir * 0.4, from - side * 2.2 + dir * 1.6, Color(1.0, 0.85, 0.5), 0.55, 0.24)
+		Fx.slash_arc(world, from + dir * 0.6, dir, col, 3.6, 170.0, 0.24, -0.3)
+		Fx.slash_arc(world, from + dir * 0.6, dir, Color(1.0, 0.85, 0.5), 3.6, 170.0, 0.24, 0.5)
+	elif wcls == "longsword":
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				var to: Vector3 = e.global_position - from
+				to.y = 0.0
+				if to.length() <= 4.6 and (to.length() < 0.1 or to.normalized().dot(dir) > -0.35):
+					damage_enemy(e, dmg, true, from, "player", true, el)
+					e.apply_stun(0.5)
+		Fx.slash_arc(world, from + dir * 0.7, dir, col, 4.6, 200.0, 0.28, 0.15)
+		Fx.shockwave(world, from + dir * 2.4, col, 3.6, 0.4)
+		Fx.star_flash(world, from + dir * 2.6 + Vector3(0, 1.2, 0), col, 0.9, 0.24)
+	else:
+		var back: Vector3 = from + dir * 2.4
+		if Vector2(back.x, back.z).length() < 13.0:
+			player.global_position = Vector3(back.x, 0.0, back.z)
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				if e.global_position.distance_to(from + dir * 2.0) <= 3.2:
+					damage_enemy(e, dmg * 1.25, true, from, "player", true, el)
+		Fx.afterimage(world, from, player.rotation.y, col, 0.34)
+		Fx.blade_trail(world, from, from + dir * 2.4, col, 0.5, 0.2)
+		Fx.impact_star(world, from + dir * 2.4 + Vector3(0, 1.1, 0), col, 1.0, 0.2)
+	punch_fov(1.4)
+	cam_shake = max(cam_shake, 0.5)
+	hitstop(0.06)
+	if ui != null:
+		ui.toast(str(wdef["skill"]), col)
+	if audio != null:
+		audio.play("slam" if wcls == "scythe" else "crit", 1.1, 0.7)
+	bump_event("weapon_skill")
+	print("[GATES] WEAPON_SKILL %s" % wcls)
+
+func cur_skill_rune(sid: String) -> Dictionary:
+	var arr: Array = Combat.runes_for(sid)
+	var sr: Variant = save.get("skill_runes", {})
+	var i: int = 0
+	if typeof(sr) == TYPE_DICTIONARY:
+		i = int((sr as Dictionary).get(sid, 0))
+	i = clampi(i, 0, arr.size() - 1)
+	return arr[i]
+
+func skill_element(id: String) -> String:
+	return str(cur_skill_rune(id).get("el", "none"))
+
+func skill_rune_fx(id: String) -> String:
+	return str(cur_skill_rune(id).get("fx", ""))
+
+func skill_rune_text(id: String) -> String:
+	var r: Dictionary = cur_skill_rune(id)
+	return "%s [%s]" % [str(r["name"]), Combat.element_name(str(r["el"]))]
+
+func cycle_skill_rune(id: String) -> void:
+	var arr: Array = Combat.runes_for(id)
+	var sr: Dictionary = {}
+	if typeof(save.get("skill_runes")) == TYPE_DICTIONARY:
+		sr = save["skill_runes"]
+	var i: int = (int(sr.get(id, 0)) + 1) % arr.size()
+	sr[id] = i
+	save["skill_runes"] = sr
+	SaveData.save_data(save)
+	var r: Dictionary = arr[i]
+	if ui != null:
+		ui.toast("RUNE: %s" % str(r["name"]), Combat.element_color(str(r["el"])))
+	print("[GATES] RUNE %s %s" % [id, str(r["name"])])
+
+func dmg_element_for(source: String) -> String:
+	if source == "skill":
+		if cur_skill_id != "":
+			return skill_element(cur_skill_id)
+		return "none"
+	if source == "player":
+		return weapon_element()
+	if source == "burn":
+		return "fire"
+	if source == "shadow":
+		return "dark"
+	return "light"
+
+func apply_rune_fx(e, from_pos: Vector3) -> void:
+	if cur_skill_id == "":
+		return
+	var rfx: String = skill_rune_fx(cur_skill_id)
+	if rfx == "" or rfx == "heal" or rfx == "crit" or rfx == "speed" or rfx == "shield" or rfx == "multi":
+		return
+	var base_dmg: float = player.atk if player != null else 20.0
+	if rfx == "burn":
+		e.apply_burn(3.0, base_dmg * 0.2)
+	elif rfx == "chill":
+		e.apply_slow(2.4)
+	elif rfx == "fear":
+		e.apply_fear(2.6)
+	elif rfx == "stun":
+		if rng.randf() < 0.35:
+			e.apply_stun(0.7)
+	elif rfx == "air":
+		if not e.boss and rng.randf() < 0.3:
+			e.apply_air(1.1)
+	elif rfx == "knockdown":
+		if rng.randf() < 0.25:
+			e.apply_knockdown(1.3)
+	elif rfx == "knock":
+		var dirn: Vector3 = e.global_position - from_pos
+		dirn.y = 0.0
+		if dirn.length() > 0.05:
+			e.knock += dirn.normalized() * (3.0 if e.boss else 9.0)
+
 func weapon_visual_kind() -> String:
 	var gear: Variant = save.get("gear", {})
 	if typeof(gear) != TYPE_DICTIONARY:
@@ -2591,14 +2830,18 @@ func weapon_visual_kind() -> String:
 
 func apply_player_weapon_visual() -> void:
 	var kind: String = weapon_visual_kind()
+	var wcls: String = weapon_class()
 	if player != null and is_instance_valid(player) and not player.model.is_empty() and player.model.has("weapon"):
 		var wk: Node3D = player.model["weapon"]
 		var mats: Array = player.model["mats"]
 		if mats.size() >= 5 and wk != null and is_instance_valid(wk):
-			Models.build_weapon_visual(wk, kind, mats[4], player.model["glow"], mats[2], mats[1])
+			if wcls == "dagger":
+				Models.build_weapon_visual(wk, kind, mats[4], player.model["glow"], mats[2], mats[1])
+			else:
+				Models.build_weapon_class(wk, wcls, mats[4], player.model["glow"], mats[2], mats[1])
 	if fp_model.has("root") and is_instance_valid(fp_model["root"]):
 		(fp_model["root"] as Node3D).queue_free()
-	fp_model = Models.build_fp_blade(Color(0.35, 0.9, 1.0))
+	fp_model = Models.build_fp_blade(Combat.element_color(weapon_element()))
 	camera.add_child(fp_model["root"])
 	(fp_model["root"] as Node3D).visible = false
 	apply_camera_mode()
@@ -3030,6 +3273,8 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false
 			audio.play("boss", 1.0, 0.9)
 		print("[GATES] BOSS_INTRO")
 		print("[GATES] BOSS")
+		var bel: String = Combat.gate_element(selected_gate)
+		print("[GATES] BOSS_ELEM %s weak=%s resist=%s" % [bel, Combat.element_name(Combat.weak_of(bel)), Combat.element_name(Combat.resist_of(bel))])
 	return e
 
 func get_enemy_target(e) -> Node3D:
@@ -3128,12 +3373,26 @@ func do_boss_slam(e, radius: float, dmg: float) -> void:
 			if e.global_position.distance_to(s.global_position) <= radius:
 				s.take_damage(dmg * 0.8, e.global_position)
 
-func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, bonus: bool) -> void:
+func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, bonus: bool, element: String = "") -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
 	var final_dmg: float = dmg
 	if bonus and e.fear_t > 0.0:
 		final_dmg *= 1.25 + 0.05 * float(skill_level("bloodlust") - 1)
+	var el: String = element
+	if el == "":
+		el = dmg_element_for(source)
+	if el != "" and el != "none":
+		var em: float = Combat.mult_for(el, str(e.get("element")))
+		if em > 1.05:
+			final_dmg *= em
+			if elem_txt_t <= 0.0 and world != null:
+				elem_txt_t = 0.6
+				Fx.damage_number(world, e.global_position + Vector3(0.0, float(e.model.get("height", 1.6)) + 0.55, 0.0), "WEAK!", Combat.element_color(el), true)
+		elif em < 0.95:
+			final_dmg *= em
+	if source == "skill":
+		apply_rune_fx(e, from_pos)
 	if source == "player" or source == "skill":
 		_add_ult(1.5 if crit else 0.8)
 	e.take_damage(final_dmg, crit, from_pos, source)
@@ -3286,6 +3545,98 @@ func on_enemy_died(e, source: String) -> void:
 		print("[GATES] BOSS_DOWN")
 		print("[GATES] ARISE_SHOWN")
 
+# ---------------- 4.0: perfect dash, shadow step, break gauge ----------------
+
+func notify_enemy_windup(e, dur: float) -> void:
+	if state != "gate" or player == null or not player.alive:
+		return
+	if e == null or not is_instance_valid(e) or not e.alive:
+		return
+	if e.global_position.distance_to(player.global_position) > 6.5:
+		return
+	if dash_glow_t > 0.0 and dash_glow_t > dur:
+		return
+	dash_glow_t = dur + 0.04
+	dash_glow_max = max(dur, 0.06)
+	dash_glow_enemy = e
+
+func check_perfect_dash(p) -> void:
+	if dash_glow_t <= 0.0 or state != "gate":
+		return
+	var e = dash_glow_enemy
+	dash_glow_t = 0.0
+	dash_glow_enemy = null
+	save["perfect_dash"] = int(save.get("perfect_dash", 0)) + 1
+	if p != null and is_instance_valid(p):
+		p.invuln = max(p.invuln, 0.55)
+		p.dodge_cd = min(p.dodge_cd, 0.25)
+	if e != null and is_instance_valid(e) and e.alive:
+		shadow_step_t = 1.7
+		shadow_step_enemy = e
+		if e.has_method("add_break"):
+			e.add_break(26.0)
+	if not test_mode and world != null:
+		Fx.perfect_dash_burst(world, player.global_position, Color(0.55, 0.9, 1.0))
+	slow_motion(0.45, 0.18)
+	if ui != null:
+		ui.toast("PERFECT DASH - TAP SHADOW STEP", Color(0.82, 0.97, 1.0))
+	bump_event("perfect_dash")
+	print("[GATES] PERFECT_DASH")
+
+func on_shadow_step_tapped() -> void:
+	if shadow_step_t <= 0.0 or player == null or not player.alive or state != "gate":
+		return
+	shadow_step_t = 0.0
+	var e = shadow_step_enemy
+	shadow_step_enemy = null
+	if e == null or not is_instance_valid(e) or not e.alive:
+		e = null
+		for o in enemies:
+			if is_instance_valid(o) and o.alive:
+				if e == null or o.global_position.distance_to(player.global_position) < e.global_position.distance_to(player.global_position):
+					e = o
+	if e == null or not is_instance_valid(e):
+		return
+	var eface: Vector3 = Vector3(sin(e.rotation.y), 0.0, cos(e.rotation.y))
+	var behind: Vector3 = e.global_position - eface * 2.1
+	if Vector2(behind.x, behind.z).length() > 14.0:
+		var n: Vector3 = Vector3(behind.x, 0.0, behind.z).normalized() * 14.0
+		behind = Vector3(n.x, 0.0, n.z)
+	if not test_mode and world != null:
+		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.4, 0.85, 1.0), 0.4)
+	player.global_position = Vector3(behind.x, 0.0, behind.z)
+	var tofen: Vector3 = e.global_position - player.global_position
+	player.rotation.y = atan2(tofen.x, tofen.z)
+	player.invuln = max(player.invuln, 0.5)
+	player.attack_anim = 0.2
+	player.attack_dur = 0.2
+	if not test_mode and world != null:
+		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.55, 0.9, 1.0), 0.45)
+		Fx.blade_trail(world, player.global_position, e.global_position, Color(0.62, 0.9, 1.0), 0.3, 0.25)
+	if e.has_method("cancel_heavy"):
+		e.cancel_heavy()
+	slow_motion(0.35, 2.0)
+	hitstop(0.1)
+	cam_shake = max(cam_shake, 0.7)
+	punch_fov(2.0)
+	open_counter(e, 1.4, "shadow_step")
+	bump_event("shadow_step")
+	print("[GATES] SHADOW_STEP")
+
+func on_enemy_break(e) -> void:
+	if e == null or not is_instance_valid(e):
+		return
+	if not test_mode and world != null:
+		Fx.break_shatter(world, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.86, 0.45), 3.2)
+	cam_shake = max(cam_shake, 0.7)
+	punch_fov(1.6)
+	hitstop(0.08)
+	if ui != null:
+		ui.toast("BREAK!", Color(1.0, 0.86, 0.45))
+	if audio != null:
+		audio.play("slam", 1.2, 0.8)
+	print("[GATES] BREAK")
+
 # ---------------- Counter QTE ----------------
 
 func open_counter(e, dur: float, kind: String) -> void:
@@ -3295,7 +3646,7 @@ func open_counter(e, dur: float, kind: String) -> void:
 		return
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
-	if not (e.boss or bool(e.get("is_elite")) or str(e.kind) == "brute" or str(e.kind) == "reaper"):
+	if not (kind == "collapse" or kind == "death" or kind == "shadow_step" or e.boss or bool(e.get("is_elite")) or str(e.kind) == "brute" or str(e.kind) == "reaper"):
 		return
 	qte_active = true
 	qte_t = max(dur, 0.2)
@@ -3315,6 +3666,7 @@ func on_qte_tapped() -> void:
 	if not qte_active:
 		return
 	var e = qte_target
+	var qk: String = qte_kind
 	cancel_qte()
 	qte_cd = 6.0
 	if e == null or not is_instance_valid(e) or not e.alive or player == null or not player.alive:
@@ -3324,38 +3676,65 @@ func on_qte_tapped() -> void:
 	dirv.y = 0.0
 	var dd: float = dirv.length()
 	var fdir: Vector3 = dirv.normalized() if dd > 0.05 else player.facing()
-	if not test_mode:
-		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.4, 0.85, 1.0), 0.35)
-		var land: Vector3 = bp - fdir * 2.2
-		if Vector2(land.x, land.z).length() > 14.0:
-			var n: Vector3 = Vector3(land.x, 0.0, land.z).normalized() * 14.0
-			land = Vector3(n.x, 0.0, n.z)
-		player.global_position = Vector3(land.x, 0.0, land.z)
-		player.rotation.y = atan2(fdir.x, fdir.z)
-		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.5, 0.9, 1.0), 0.4)
+	if qk != "shadow_step":
+		if not test_mode:
+			Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.4, 0.85, 1.0), 0.35)
+			var land: Vector3 = bp - fdir * 2.2
+			if Vector2(land.x, land.z).length() > 14.0:
+				var n: Vector3 = Vector3(land.x, 0.0, land.z).normalized() * 14.0
+				land = Vector3(n.x, 0.0, n.z)
+			player.global_position = Vector3(land.x, 0.0, land.z)
+			player.rotation.y = atan2(fdir.x, fdir.z)
+			Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.5, 0.9, 1.0), 0.4)
 	player.attack_anim = 0.2
 	player.attack_dur = 0.2
 	player.attack_cd = max(player.attack_cd, 0.22)
 	player.invuln = max(player.invuln, 0.55)
 	player.combo_t = 0.6
-	e.cancel_heavy()
+	if e.has_method("cancel_heavy"):
+		e.cancel_heavy()
 	e.stun_t = 1.15
-	if not test_mode:
+	if not test_mode and world != null:
 		Fx.counter_flash(world, bp, gate.get("accent", Color(0.45, 0.86, 1.0)))
 	hitstop(0.11)
 	punch_fov(2.4)
 	cam_shake = max(cam_shake, 0.8)
 	var power: float = float(derived_stats()["power"])
-	damage_enemy(e, player.atk * 2.1 * power, true, player.global_position, "counter", true)
+	var mult: float = 2.1
+	var qel: String = "light"
+	var label: String = "COUNTER!"
+	if qk == "slam":
+		mult = 2.4
+	elif qk == "shadow_step":
+		mult = 2.8
+		qel = "dark"
+		label = "SHADOW STEP!"
+	elif qk == "collapse":
+		mult = 3.4
+		label = "COLLAPSE!"
+	elif qk == "death":
+		mult = 2.0
+		qel = "dark"
+		label = "DEATH!"
+	damage_enemy(e, player.atk * mult * power, true, player.global_position, "counter", true, qel)
+	if qk == "death" and e != null and is_instance_valid(e) and e.alive:
+		damage_enemy(e, e.hp + 999.0, true, player.global_position, "counter", false, "dark")
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.12)
+	if e != null and is_instance_valid(e) and e.alive:
+		if qk == "collapse" and e.has_method("apply_knockdown"):
+			e.apply_knockdown(1.5)
+		if e.has_method("add_break"):
+			e.add_break(32.0 if qk != "collapse" else 45.0)
 	_add_ult(9.0)
 	bump_event("qte_counter")
+	bump_event("qte_" + qk)
 	_tut_event("counter")
 	if ui != null:
-		ui.toast("COUNTER!", Color(0.8, 0.97, 1.0))
+		ui.toast(label, Color(0.8, 0.97, 1.0))
 	if audio != null:
 		audio.play("crit", 0.95, 0.95)
 		audio.play("ruler", 1.2, 0.7)
-	print("[GATES] QTE_HIT")
+	print("[GATES] QTE_HIT %s" % qk)
 
 # ---------------- Player events ----------------
 
@@ -3409,9 +3788,9 @@ func on_player_attack(p) -> void:
 	var mult: float = 1.0
 	if p.combo == 1:
 		mult = 1.05
-	elif p.combo == 2:
+	elif p.finisher_swing:
 		mult = 1.5
-	var is_crit: bool = rng.randf() < p.crit
+	var is_crit: bool = rng.randf() < p.crit_chance()
 	var dmg: float = p.atk * mult * power * combo_mult()
 	if is_crit:
 		dmg *= 1.6
@@ -3422,7 +3801,7 @@ func on_player_attack(p) -> void:
 	var trail_col: Color = Color(0.7, 0.95, 1.0)
 	if p.combo == 1:
 		trail_col = Color(1.0, 0.9, 0.6)
-	Fx.blade_trail(world, p.global_position - side_v * 0.9 + p.facing() * 0.3, p.global_position + p.facing() * 2.6, trail_col, 0.6 if p.combo == 2 else 0.42, 0.22 if p.combo == 2 else 0.18)
+	Fx.blade_trail(world, p.global_position - side_v * 0.9 + p.facing() * 0.3, p.global_position + p.facing() * 2.6, trail_col, 0.6 if p.finisher_swing else 0.42, 0.22 if p.finisher_swing else 0.18)
 	Fx.wind_lines(world, p.global_position + p.facing() * 0.6, p.facing(), Color(0.8, 0.95, 1.0), 0.22, 3 + p.combo * 2)
 	var hit_any: bool = false
 	var hit_pos: Vector3 = p.global_position + p.facing() * 1.6 + Vector3(0.0, 1.1, 0.0)
@@ -3432,13 +3811,17 @@ func on_player_attack(p) -> void:
 		var to: Vector3 = e.global_position - p.global_position
 		to.y = 0.0
 		var d: float = to.length()
-		if d > 3.0 + (0.5 if e.boss else 0.0):
+		var wdef2: Dictionary = Combat.weapon(weapon_class())
+		var reach_v: float = float(wdef2["reach"]) + (0.5 if e.boss else 0.5)
+		if d > reach_v:
 			continue
 		if d > 0.1:
 			var dotv: float = to.normalized().dot(p.facing())
-			if dotv < -0.25:
+			if dotv < float(wdef2["arc"]):
 				continue
 		damage_enemy(e, dmg, is_crit, p.global_position, "player", true)
+		if p.finisher_swing and e.has_method("add_break"):
+			e.add_break(12.0)
 		hit_any = true
 		hit_pos = e.global_position + Vector3(0.0, 1.2, 0.0)
 		shadow_focus = e
@@ -3453,7 +3836,7 @@ func on_player_attack(p) -> void:
 		arc_tilt = 0.12
 		arc_rad = 2.7
 		arc_deg = 190.0
-	elif p.combo == 2:
+	elif p.finisher_swing:
 		arc_col = ac.lerp(Color(1.0, 1.0, 1.0), 0.3)
 		arc_tilt = 0.7
 		arc_rad = 3.1
@@ -3462,13 +3845,13 @@ func on_player_attack(p) -> void:
 	if not test_mode:
 		Fx.slash_arc(world, p.global_position + p.facing() * 0.9, p.facing(), Color(arc_col.r, arc_col.g, arc_col.b, 0.5), arc_rad * 1.16, arc_deg * 0.85, 0.3, arc_tilt * 0.6)
 	if hit_any:
-		cam_shake = max(cam_shake, 0.5 if p.combo == 2 else 0.35)
-		hitstop(0.055 if p.combo == 2 else 0.035)
-		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.7 if p.combo == 2 else 2.1, 0.25)
+		cam_shake = max(cam_shake, 0.5 if p.finisher_swing else 0.35)
+		hitstop(0.055 if p.finisher_swing else 0.035)
+		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.7 if p.finisher_swing else 2.1, 0.25)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.5, Color(1.0, 0.88, 0.5), 1.3, 0.18)
-		Fx.impact_star(world, hit_pos, arc_col.lerp(Color(1.0, 1.0, 1.0), 0.35), 1.15 if p.combo == 2 else 0.8, 0.2)
+		Fx.impact_star(world, hit_pos, arc_col.lerp(Color(1.0, 1.0, 1.0), 0.35), 1.15 if p.finisher_swing else 0.8, 0.2)
 		Fx.spark_burst(world, hit_pos, arc_col, -p.facing(), 8 + p.combo * 4, 0.85 + 0.2 * float(p.combo))
-		if p.combo == 2:
+		if p.finisher_swing:
 			# 3.9: finisher crash - shockwave, cracked ground, star flash and sparks
 			bump_event("combo_finish")
 			punch_fov(1.0)
@@ -3496,6 +3879,7 @@ func on_player_dodge(p) -> void:
 	if audio != null:
 		audio.play("dodge", 1.0, 0.7)
 	print("[GATES] DODGE")
+	check_perfect_dash(p)
 
 func on_player_hit(p, dmg: float) -> void:
 	if challenge_mode == "nohit" and not nohit_broken and not gate_cleared:
@@ -3927,6 +4311,22 @@ func _apply_skill(id: String) -> void:
 	var lv: int = skill_level(id)
 	var power: float = float(derived_stats()["power"])
 	var ip: float = float(save["int"])
+	cur_skill_id = id
+	var rfx0: String = skill_rune_fx(id)
+	if rfx0 == "heal":
+		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.18)
+		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.92, 0.6), 2.2, 0.4)
+	elif rfx0 == "crit":
+		player.crit_buff_t = 6.0
+	elif rfx0 == "speed":
+		player.bloodlust_t = max(player.bloodlust_t, 4.0)
+	elif rfx0 == "shield":
+		for s in shadows:
+			if is_instance_valid(s) and s.alive:
+				s.shield_max = max(float(s.shield_max), float(s.max_hp) * 0.45)
+				s.shield_hp = max(float(s.shield_hp), float(s.shield_max))
+	if skill_element(id) != "none":
+		Fx.element_burst(world, player.global_position, Combat.element_color(skill_element(id)), 2.2)
 	if id == "ruler":
 		cam_shake = 0.4
 		punch_fov(1.6)
@@ -4004,11 +4404,11 @@ func _apply_skill(id: String) -> void:
 		print("[GATES] SKILL bloodlust")
 	elif id == "rush":
 		var base_dir: Vector3 = player.facing()
-		var cnt: int = mini(6 + (lv - 1), 10)
+		var cnt: int = mini(6 + (lv - 1) + (3 if rfx0 == "multi" else 0), 13)
 		for i in range(cnt):
 			var ang: float = (float(i) - float(cnt - 1) * 0.5) * 0.15
 			var d2: Vector3 = base_dir.rotated(Vector3.UP, ang)
-			spawn_player_projectile(player.global_position + Vector3(0, 1.1, 0) + d2 * 0.8, d2 * 24.0, player.atk * (0.7 + 0.08 * float(lv - 1)) * power, d2)
+			spawn_player_projectile(player.global_position + Vector3(0, 1.1, 0) + d2 * 0.8, d2 * 24.0, player.atk * (0.7 + 0.08 * float(lv - 1)) * power, d2, skill_element(id))
 		Fx.wind_lines(world, player.global_position, base_dir, Color(0.6, 0.95, 1.0), 0.24, 4)
 		Fx.star_flash(world, player.global_position + base_dir * 0.8 + Vector3(0.0, 1.1, 0.0), Color(0.7, 0.95, 1.0), 0.6, 0.2)
 		if audio != null:
@@ -4076,6 +4476,7 @@ func _apply_skill(id: String) -> void:
 		if audio != null:
 			audio.play("skill", 1.15, 0.85)
 		print("[GATES] SKILL frost")
+	cur_skill_id = ""
 	bump_event("skill_" + id)
 
 func _make_domain_visual(rad: float = 7.0) -> Node3D:
@@ -4116,7 +4517,8 @@ func squad_bonus() -> float:
 func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 	var sh = ShadowScript.new()
 	world.add_child(sh)
-	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus() * shadow_train_bonus(), str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec))
+	var scls: String = Combat.shadow_class(int(rec.get("gate", 0)))
+	sh.setup(self, int(rec.get("tier", 1)), float(rec.get("atk", 12.0)) * squad_bonus() * shadow_train_bonus() * 1.25, str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec), scls)
 	sh.sid = int(rec.get("sid", 0))
 	var used: Array = []
 	for o in shadows:
@@ -4182,12 +4584,12 @@ func on_shadow_died(s) -> void:
 	Fx.smoke_rise(world, s.global_position, 12)
 	print("[GATES] SHADOW_DOWN")
 
-func shadow_hit(s, e, atk_v: float) -> void:
+func shadow_hit(s, e, atk_v: float, crit: bool = false) -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
 	var evo: int = int(s.evo) if s != null else 0
 	var mult: float = (1.0 + 0.4 * float(evo)) * (1.0 + float(save["int"]) * 0.02)
-	damage_enemy(e, atk_v * mult, false, s.global_position, "shadow", true)
+	damage_enemy(e, atk_v * mult, crit, s.global_position, "shadow", true, "dark")
 	if evo >= 2:
 		var epos: Vector3 = e.global_position
 		var near: Array = []
@@ -4218,6 +4620,39 @@ func shadow_leap_land(s, target) -> void:
 			var d2: float = Vector2(e.global_position.x - s.global_position.x, e.global_position.z - s.global_position.z).length()
 			if d2 < 2.6:
 				damage_enemy(e, dmg, false, s.global_position, "shadow", true)
+
+func shadow_cast(s, target, dmg_v: float, cls: String) -> void:
+	if s == null or not is_instance_valid(s) or not s.alive:
+		return
+	if target == null or not is_instance_valid(target) or not target.alive:
+		return
+	var from: Vector3 = s.global_position + Vector3(0.0, 1.3, 0.0)
+	var to: Vector3 = target.global_position + Vector3(0.0, 1.0, 0.0)
+	var dir: Vector3 = to - from
+	dir.y = 0.0
+	if dir.length() < 0.1:
+		return
+	dir = dir.normalized()
+	var mult: float = 1.0 + float(save["int"]) * 0.02
+	if cls == "mage":
+		mage_alt = not mage_alt
+		var col: Color = Color(0.62, 0.38, 1.0)
+		if mage_alt:
+			spawn_player_projectile(from, dir * 17.0, dmg_v * mult, dir, "dark")
+			if not test_mode and world != null:
+				Fx.element_burst(world, from, col, 1.2)
+		else:
+			var cpos: Vector3 = Vector3(target.global_position.x, 0.2, target.global_position.z)
+			if world != null:
+				Fx.element_burst(world, cpos, col, 2.8)
+			for o in enemies:
+				if is_instance_valid(o) and o.alive:
+					if o.global_position.distance_to(target.global_position) <= 2.8:
+						damage_enemy(o, dmg_v * mult * 0.9, false, s.global_position, "shadow", true, "dark")
+		print("[GATES] SHADOW_CAST mage")
+	else:
+		spawn_player_projectile(from, dir * 27.0, dmg_v * mult, dir, "wind")
+		print("[GATES] SHADOW_CAST ranger")
 
 func upgrade_shadow_idx(idx: int) -> bool:
 	var arr: Array = save["shadows"]
@@ -4404,10 +4839,14 @@ func spawn_enemy_projectile(pos: Vector3, vel: Vector3, atk_v: float, owner_node
 	p.global_position = pos
 	projectiles.append(p)
 
-func spawn_player_projectile(pos: Vector3, vel: Vector3, dmg: float, dir: Vector3) -> void:
+func spawn_player_projectile(pos: Vector3, vel: Vector3, dmg: float, dir: Vector3, element: String = "") -> void:
 	var p = ProjectileScript.new()
 	world.add_child(p)
-	p.setup(self, "player", dmg, vel, Color(0.5, 0.95, 1.0), player)
+	var pcol: Color = Color(0.5, 0.95, 1.0)
+	if element != "":
+		pcol = Combat.element_color(element)
+	p.setup(self, "player", dmg, vel, pcol, player)
+	p.element = element
 	p.global_position = pos
 	projectiles.append(p)
 
@@ -4439,8 +4878,8 @@ func projectile_find_enemy(pos: Vector3):
 				return e
 	return null
 
-func damage_enemy_with_projectile(e, dmg: float, pos: Vector3) -> void:
-	damage_enemy(e, dmg, false, pos, "player", true)
+func damage_enemy_with_projectile(e, dmg: float, pos: Vector3, element: String = "") -> void:
+	damage_enemy(e, dmg, false, pos, "player", true, element)
 
 # ---------------- ARISE & gate completion ----------------
 
@@ -5192,10 +5631,21 @@ func achievements_text() -> String:
 func spend_stat(stat: String) -> bool:
 	if int(save["stat_points"]) <= 0:
 		return false
-	if not ["str", "agi", "vit", "int"].has(stat):
+	var key: String = ""
+	if stat == "atk":
+		key = "pt_atk"
+	elif stat == "def":
+		key = "pt_def"
+	elif stat == "hp":
+		key = "pt_hp"
+	elif stat == "crit":
+		key = "pt_crit"
+	elif ["str", "agi", "vit", "int"].has(stat):
+		key = stat
+	else:
 		return false
 	save["stat_points"] = int(save["stat_points"]) - 1
-	save[stat] = int(save[stat]) + 1
+	save[key] = int(save.get(key, 0)) + 1
 	bump_event("stat_point")
 	apply_player_stats(false)
 	SaveData.save_data(save)
@@ -5376,7 +5826,8 @@ func shadows_text(sel: int = -1) -> String:
 		else:
 			var evo_txt_en: String = ["", "  EVO I", "  EVO II"][evo]
 			lines.append("%s %d. %s%s" % [mark, i + 1, str(rec.get("name", "Shadow")), evo_txt_en])
-			lines.append("      %s  rank %s  tier %d  ATK %d  (next upgrade %dg)" % ["[ACTIVE]" if on else "[RESTING]", str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
+			var scls_t: String = str(Combat.SHADOW_CLASS_INFO[Combat.shadow_class(gidx)]["name"])
+			lines.append("      %s  %s  rank %s  tier %d  ATK %d  (next %dg)" % ["[ACTIVE]" if on else "[RESTING]", scls_t, str(GATES[gidx]["rank"]), tier, atk_now, 100 * tier])
 		if i == sel:
 			if ar:
 				lines.append("      التطور: %s" % (Lang.t(evolve_btn_text(i))))
@@ -5389,6 +5840,7 @@ func shadows_text(sel: int = -1) -> String:
 		lines.append("قيادة الفرقة  مستوى %d / 10  (+%d%% هجوم الظلال)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
 		lines.append("ترقية الفرقة التالية: %d ذهب" % (150 * (int(save.get("squad_lv", 0)) + 1)))
 	else:
+		lines.append("SHADOW AUTHORITY  +25%% base, x%.2f with INT (scales with INT)" % (1.0 + float(save["int"]) * 0.02))
 		lines.append("SQUAD COMMAND  Lv %d / 10  (+%d%% shadow ATK)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
 		lines.append("Next squad upgrade: %dg" % (150 * (int(save.get("squad_lv", 0)) + 1)))
 		lines.append("SHADOW TRAINING  Lv %d / 15  (+%d%% ATK, +%d%% HP)" % [shadow_train_lv(), int(round((shadow_train_bonus() - 1.0) * 100.0)), int(round((shadow_train_hp_bonus() - 1.0) * 100.0))])
@@ -5517,6 +5969,8 @@ func touch_layout() -> Dictionary:
 		"joy": joy_c, "joy_r": 88.0 * s,
 		"attack": atk_c, "attack_r": 92.0 * s,
 		"dodge": dodge_c, "dodge_r": 54.0 * s,
+		"step": dodge_c + Vector2(0.0, -118.0 * s), "step_r": 44.0 * s,
+		"swap": atk_c + Vector2(0.0, -148.0 * s), "swap_r": 40.0 * s,
 		"skill_x0": skill_x0, "skill_y": skill_y, "cell": cell, "box": box,
 		"ult": Rect2(cx - ult_w * 0.5, ult_y, ult_w, ult_h),
 		"arise": Vector2(640.0, 108.0), "arise_r": 50.0 * s,
@@ -7069,6 +7523,18 @@ func _process(delta: float) -> void:
 				_apply_skill(pid)
 	if qte_cd > 0.0:
 		qte_cd = max(0.0, qte_cd - delta)
+	if dash_glow_t > 0.0:
+		dash_glow_t = max(0.0, dash_glow_t - delta)
+		if dash_glow_t <= 0.0:
+			dash_glow_enemy = null
+	if shadow_step_t > 0.0:
+		shadow_step_t = max(0.0, shadow_step_t - delta)
+		if shadow_step_t <= 0.0:
+			shadow_step_enemy = null
+	if swap_cd > 0.0:
+		swap_cd = max(0.0, swap_cd - delta)
+	if elem_txt_t > 0.0:
+		elem_txt_t = max(0.0, elem_txt_t - delta)
 	if qte_active:
 		if player == null or not player.alive or qte_target == null or not is_instance_valid(qte_target) or not qte_target.alive:
 			cancel_qte()

@@ -9,6 +9,7 @@ var kind: String = "enemy"
 var life: float = 3.2
 var owner_ref = null
 var spent: bool = false
+var element: String = ""
 
 func setup(main_ref, kind_str: String, dmg_v: float, vel: Vector3, col: Color, owner_node) -> void:
 	main = main_ref
@@ -49,7 +50,7 @@ func _process(delta: float) -> void:
 	else:
 		var en = main.projectile_find_enemy(global_position)
 		if en != null:
-			main.damage_enemy_with_projectile(en, dmg, global_position)
+			main.damage_enemy_with_projectile(en, dmg, global_position, element)
 			spent = true
 			queue_free()
 			return

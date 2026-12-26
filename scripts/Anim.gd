@@ -554,3 +554,96 @@ static func flinch(md: Dictionary, p: float) -> void:
 		leg_r.rotation = Vector3(-0.22 * hit, 0.0, 0.0)
 	if head != null:
 		head.rotation = Vector3(-0.3 * hit, 0.14 * hit, 0.0)
+
+# 4.0: weapon-class swing arcs (stab / cleave / twin / reap / thrust)
+static func weapon_swing(md: Dictionary, p: float, style: int, cls: String) -> void:
+	var parts: Dictionary = _parts(md)
+	if parts.is_empty():
+		return
+	var hips: Node3D = parts["hips"]
+	var arm_r: Node3D = parts.get("arm_r")
+	var arm_l: Node3D = parts.get("arm_l")
+	var leg_l: Node3D = parts.get("leg_l")
+	var leg_r: Node3D = parts.get("leg_r")
+	var head: Node3D = parts.get("head")
+	if arm_r == null:
+		return
+	if not hips.has_meta("base_y"):
+		hips.set_meta("base_y", hips.position.y)
+	var base_y: float = float(hips.get_meta("base_y"))
+	var pp: float = clamp(p, 0.0, 1.0)
+	var wind: float = clamp(pp / 0.28, 0.0, 1.0)
+	var hit: float = clamp((pp - 0.28) / 0.34, 0.0, 1.0)
+	var rec: float = clamp((pp - 0.62) / 0.38, 0.0, 1.0)
+	var swing: float = sin(hit * PI)
+	if cls == "spear":
+		hips.rotation = Vector3(0.1 * wind - 0.32 * swing, (0.34 if style % 2 == 0 else -0.34) * wind * (1.0 - rec), 0.0)
+		hips.position = Vector3(0.0, base_y - 0.06 * wind + 0.05 * swing, 0.0)
+		arm_r.rotation = Vector3(lerpf(-0.9, -1.45, wind) + 1.3 * swing, 0.0, -0.25)
+		arm_l.rotation = Vector3(lerpf(-0.6, -1.2, wind) + 1.1 * swing, 0.0, 0.4)
+		if leg_l != null:
+			leg_l.rotation = Vector3(0.42 * wind - 0.18 * swing, 0.0, 0.0)
+		if leg_r != null:
+			leg_r.rotation = Vector3(-0.4 * wind + 0.12 * swing, 0.0, 0.0)
+	elif cls == "scythe":
+		var side2: float = 1.0 if style % 2 == 0 else -1.0
+		hips.rotation = Vector3(0.16 * wind - 0.2 * swing, side2 * (0.7 * wind - 1.5 * hit + 0.5 * rec), 0.0)
+		hips.position = Vector3(0.0, base_y - 0.05 * wind + 0.03 * swing, 0.0)
+		arm_r.rotation = Vector3(lerpf(0.2, -2.2, wind) + 2.6 * hit, 0.0, -0.5 - 0.3 * wind)
+		arm_l.rotation = Vector3(lerpf(0.2, -1.0, wind) + 1.2 * hit, 0.0, 0.45)
+		if leg_l != null:
+			leg_l.rotation = Vector3(0.3 * swing, 0.0, 0.0)
+		if leg_r != null:
+			leg_r.rotation = Vector3(-0.3 * swing, 0.0, 0.0)
+	elif cls == "dual":
+		var alt: float = 1.0 if style % 2 == 0 else -1.0
+		hips.rotation = Vector3(0.12 * wind, alt * 0.45 * (hit - wind * 0.6), 0.0)
+		hips.position = Vector3(0.0, base_y - 0.03 * wind + 0.02 * swing, 0.0)
+		arm_r.rotation = Vector3(lerpf(-0.3, -2.0, wind) + 2.3 * hit * alt, 0.0, -0.35)
+		arm_l.rotation = Vector3(lerpf(-0.3, -2.0, wind) - 2.3 * hit * alt, 0.0, 0.35)
+		if leg_l != null:
+			leg_l.rotation = Vector3(0.24 * swing, 0.0, 0.0)
+		if leg_r != null:
+			leg_r.rotation = Vector3(-0.24 * swing, 0.0, 0.0)
+	elif cls == "longsword":
+		var side3: float = 1.0 if style % 2 == 0 else -1.0
+		hips.rotation = Vector3(0.14 * wind - 0.3 * hit, side3 * (0.3 * wind - 0.9 * hit), 0.0)
+		hips.position = Vector3(0.0, base_y - 0.07 * wind, 0.0)
+		arm_r.rotation = Vector3(lerpf(0.1, -2.5, wind) + 2.9 * hit, 0.0, -0.3)
+		arm_l.rotation = Vector3(lerpf(0.1, -1.6, wind) + 1.9 * hit, 0.0, 0.35)
+		if leg_l != null:
+			leg_l.rotation = Vector3(0.36 * swing, 0.0, 0.0)
+		if leg_r != null:
+			leg_r.rotation = Vector3(-0.3 * swing, 0.0, 0.0)
+	else:
+		strike(md, p, style)
+		return
+	if head != null:
+		head.rotation = Vector3(0.1 * swing, 0.0, 0.0)
+
+# 4.0: shadows raising arms to channel a spell or loose an arrow
+static func shadow_cast(md: Dictionary, p: float, cls: String) -> void:
+	var parts: Dictionary = _parts(md)
+	if parts.is_empty():
+		return
+	var hips: Node3D = parts["hips"]
+	var arm_r: Node3D = parts.get("arm_r")
+	var arm_l: Node3D = parts.get("arm_l")
+	if arm_r == null:
+		return
+	if not hips.has_meta("base_y"):
+		hips.set_meta("base_y", hips.position.y)
+	var base_y: float = float(hips.get_meta("base_y"))
+	var pp: float = clamp(p, 0.0, 1.0)
+	var lift: float = sin(pp * PI)
+	hips.rotation = Vector3(-0.12 * lift, 0.0, 0.0)
+	hips.position = Vector3(0.0, base_y + 0.04 * lift, 0.0)
+	if cls == "mage":
+		arm_r.rotation = Vector3(-1.9 * lift - 0.3, 0.0, -0.5 * lift - 0.2)
+		arm_l.rotation = Vector3(-1.9 * lift - 0.3, 0.0, 0.5 * lift + 0.2)
+	else:
+		arm_r.rotation = Vector3(-1.5 * lift, 0.0, -0.45 * lift)
+		arm_l.rotation = Vector3(0.4 * lift - 0.2, 0.0, 0.3)
+	var head: Node3D = parts.get("head")
+	if head != null:
+		head.rotation = Vector3(-0.2 * lift, 0.0, 0.0)

@@ -2,6 +2,7 @@ extends Node3D
 
 const Models = preload("res://scripts/Models.gd")
 const Anim = preload("res://scripts/Anim.gd")
+const Combat = preload("res://scripts/Combat.gd")
 
 var main = null
 var model: Dictionary = {}
@@ -51,6 +52,8 @@ var ult_lock: bool = false
 # 3.9: hit flinch and the combo-2 finisher spin
 var flinch_t: float = 0.0
 var finisher_swing: bool = false
+# 4.0: crit buff window from runes
+var crit_buff_t: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -76,20 +79,28 @@ func facing() -> Vector3:
 func eye_pos() -> Vector3:
 	return global_position + Vector3(0.0, 1.58, 0.0)
 
+func crit_chance() -> float:
+	return clamp(crit + (0.25 if crit_buff_t > 0.0 else 0.0), 0.0, 0.95)
+
 func heal_full() -> void:
 	hp = max_hp
 
 func try_attack() -> bool:
 	if not alive or ult_lock or attack_cd > 0.0 or dodge_t > 0.0:
 		return false
+	var wcls: String = "dagger"
+	if main != null and main.has_method("weapon_class"):
+		wcls = str(main.weapon_class())
+	var wdef: Dictionary = Combat.weapon(wcls)
+	var cmax: int = (wdef["combo"] as Array).size()
 	if combo_t > 0.0:
-		combo = (combo + 1) % 3
+		combo = (combo + 1) % cmax
 	else:
 		combo = 0
 	combo_t = 1.05
-	attack_cd = 0.3
-	finisher_swing = combo == 2
-	attack_dur = 0.48 if combo == 2 else 0.36
+	attack_cd = float(wdef["cd"])
+	finisher_swing = combo == cmax - 1
+	attack_dur = 0.48 if finisher_swing else 0.36
 	attack_anim = attack_dur
 	attack_style = combo
 	if main != null and main.has_method("auto_face_nearest"):
@@ -174,6 +185,8 @@ func _process(delta: float) -> void:
 		bloodlust_t -= delta
 	if chill_t > 0.0:
 		chill_t = max(0.0, chill_t - delta)
+	if crit_buff_t > 0.0:
+		crit_buff_t = max(0.0, crit_buff_t - delta)
 
 	var mv: Vector2 = main.get_move_input()
 	if ult_lock:
@@ -312,11 +325,14 @@ func _animate(delta: float) -> void:
 	if attack_anim > 0.0:
 		attack_anim -= delta
 		var p: float = 1.0 - clamp(attack_anim / max(attack_dur, 0.01), 0.0, 1.0)
-		# 3.9: the combo finisher spins, regular swings use the shared strike arcs
+		# 4.0: the combo finisher spins, other swings follow the weapon class
 		if finisher_swing:
 			Anim.finisher(model, p)
 		else:
-			Anim.strike(model, p, attack_style)
+			var wcls2: String = "dagger"
+			if main != null and main.has_method("weapon_class"):
+				wcls2 = str(main.weapon_class())
+			Anim.weapon_swing(model, p, attack_style, wcls2)
 		return
 	# locomotion + idle breathing (shared rig with the story stage)
 	var stride: float = anim_t * (7.5 + 4.2 * run)

@@ -2,6 +2,8 @@ extends Node3D
 
 const Models = preload("res://scripts/Models.gd")
 const Fx = preload("res://scripts/Fx.gd")
+const Combat = preload("res://scripts/Combat.gd")
+const Anim = preload("res://scripts/Anim.gd")
 
 var main = null
 var model: Dictionary = {}
@@ -44,14 +46,20 @@ var aura_t: float = 1.0
 # 3.3: squad slot around the hunter, follow marker
 var slot_idx: int = 0
 var follow_marked: bool = false
+# 4.0: shadow archetype AI (knight / assassin / ranger / mage)
+var sclass: String = "knight"
+var cast_anim: float = 0.0
+var shield_hp: float = 0.0
+var shield_max: float = 0.0
 
-func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0) -> void:
+func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight") -> void:
 	main = main_ref
 	tier = tier_v
 	atk = atk_v
 	name_str = nm
 	kind = kind_str
 	evo = evo_v
+	sclass = sclass_v
 	var gl: Color = Color(0.35, 0.9, 1.0)
 	if main != null and main.gate.has("accent"):
 		gl = main.gate["accent"]
@@ -74,6 +82,9 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	if main != null and main.has_method("shadow_train_hp_bonus"):
 		max_hp *= float(main.shadow_train_hp_bonus())
 	hp = max_hp
+	if sclass == "knight":
+		shield_max = max_hp * 0.55
+		shield_hp = shield_max
 	# subtle blue rim: add a small glow orb above to mark it as a shadow
 	var gm: StandardMaterial3D = Models.mat(gl, gl, 1.6, 0.3, 0.0, 1.0, true)
 	mark_node = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
@@ -102,6 +113,10 @@ func facing_vec() -> Vector3:
 func take_damage(dmg: float, from_pos: Vector3) -> void:
 	if not alive:
 		return
+	if shield_hp > 0.0:
+		var absb: float = min(shield_hp, dmg * 0.7)
+		shield_hp -= absb
+		dmg -= absb
 	hp -= dmg
 	hit_flash = 0.4
 	var kd: Vector3 = global_position - from_pos
@@ -180,6 +195,8 @@ func _process(delta: float) -> void:
 	if command_t <= 0.0:
 		atk_mult = 1.0
 	glow_t = max(0.0, glow_t - delta)
+	if cast_anim > 0.0:
+		cast_anim = max(0.0, cast_anim - delta)
 	if evo > 0:
 		aura_t -= delta
 		if aura_t <= 0.0:
@@ -212,20 +229,49 @@ func _process(delta: float) -> void:
 				flank = 0.62
 			elif sidx == 2:
 				flank = -0.62
-			var near_t: float = clamp(1.0 - (dist - 2.4) / 3.0, 0.0, 1.0)
-			var aim: Vector3 = dir.rotated(Vector3.UP, flank * near_t)
-			var goal: Vector3 = target.global_position - aim * 1.85
-			var tog: Vector3 = goal - global_position
-			tog.y = 0.0
-			if tog.length() > 0.25 and dist > 1.55:
-				vel_dir = tog.normalized() * speed_now
-		if dist > 3.1 and dist < 9.5 and leap_cd <= 0.0 and attack_cd <= 0.0:
-			_start_leap(target)
-		elif dist < 2.4 and attack_cd <= 0.0:
-			attack_cd = 1.05
-			attack_anim = 0.3
-			attack_fx_done = false
-			main.shadow_hit(self, target, atk * atk_mult)
+			var info: Dictionary = Combat.SHADOW_CLASS_INFO.get(sclass, Combat.SHADOW_CLASS_INFO["knight"])
+			var rpref: float = float(info.get("range", 2.0))
+			if sclass == "mage" or sclass == "ranger":
+				# 4.0: ranged shadows hold their distance and attack from afar
+				if dist < rpref - 1.4:
+					vel_dir = -dir * speed_now
+				elif dist > rpref + 1.4:
+					vel_dir = dir * speed_now
+				else:
+					vel_dir = Vector3(-dir.z, 0.0, dir.x) * speed_now * 0.35
+				if attack_cd <= 0.0 and dist < 13.5:
+					attack_cd = float(info.get("delay", 1.6))
+					attack_fx_done = true
+					cast_anim = 0.44
+					if main != null and main.has_method("shadow_cast"):
+						main.shadow_cast(self, target, atk * atk_mult * (1.15 if sclass == "mage" else 0.95), sclass)
+			else:
+				var near_t: float = clamp(1.0 - (dist - 2.4) / 3.0, 0.0, 1.0)
+				var aim: Vector3 = dir.rotated(Vector3.UP, flank * near_t)
+				var goal: Vector3 = target.global_position - aim * 1.85
+				var tog: Vector3 = goal - global_position
+				tog.y = 0.0
+				if tog.length() > 0.25 and dist > 1.55:
+					vel_dir = tog.normalized() * speed_now
+				if sclass == "assassin":
+					if dist > 2.0 and dist < 10.0 and leap_cd <= 0.0 and attack_cd <= 0.0:
+						_start_leap(target)
+						leap_cd = 1.8
+					elif dist < 2.4 and attack_cd <= 0.0:
+						attack_cd = 0.7
+						attack_anim = 0.3
+						attack_fx_done = false
+						if main != null:
+							main.shadow_hit(self, target, atk * atk_mult * 1.12, true)
+				else:
+					if dist > 3.1 and dist < 9.5 and leap_cd <= 0.0 and attack_cd <= 0.0:
+						_start_leap(target)
+					elif dist < 2.4 and attack_cd <= 0.0:
+						attack_cd = 1.1
+						attack_anim = 0.3
+						attack_fx_done = false
+						if main != null:
+							main.shadow_hit(self, target, atk * atk_mult * 0.9)
 	else:
 		# 3.3: no enemy near the hunter - hold formation around the player
 		var slot: Vector3 = main.shadow_slot_pos(self)
@@ -296,6 +342,9 @@ func _animate(delta: float) -> void:
 	var hips: Node3D = model["hips"]
 	var head: Node3D = model["head"] if model.has("head") else null
 	if leap_t > 0.0:
+		return
+	if cast_anim > 0.0:
+		Anim.shadow_cast(model, 1.0 - clamp(cast_anim / 0.44, 0.0, 1.0), sclass)
 		return
 	var moving: float = clamp(vel.length() / max(speed, 0.1), 0.0, 1.0)
 	if attack_anim > 0.0:

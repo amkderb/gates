@@ -2,6 +2,7 @@ extends Node3D
 
 const Models = preload("res://scripts/Models.gd")
 const Fx = preload("res://scripts/Fx.gd")
+const Combat = preload("res://scripts/Combat.gd")
 
 var main = null
 var kind: String = "melee"
@@ -33,6 +34,7 @@ var hp_fill: MeshInstance3D = null
 var dead_t: float = 0.0
 var hips_base: Vector3 = Vector3(0, 0.92, 0)
 var can_lean: bool = true
+var status_pose: bool = false
 var name_str: String = ""
 var boss_kind: String = "chief"
 var charge_wind: float = 0.0
@@ -58,6 +60,20 @@ var vamp: bool = false
 # 3.9: elites rage at 35% hp; shielded elites regen their shield when left alone
 var elite_rage: bool = false
 var shield_max: float = 0.0
+# 4.0: element, break gauge and status effects
+var element: String = "none"
+var weak_el: String = ""
+var resist_el: String = ""
+var brk_max: float = 0.0
+var brk_val: float = 0.0
+var broken_t: float = 0.0
+var air_t: float = 0.0
+var kd_t: float = 0.0
+var burn_t: float = 0.0
+var burn_dps: float = 0.0
+var burn_tick: float = 0.0
+var death_prompt_done: bool = false
+var collapse_prompt_done: bool = false
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -317,6 +333,11 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		if (kind == "ranged" or kind == "caster" or kind == "wraith" or kind == "seer" or kind == "summoner") and not boss:
 			reach = 2.0
 	hp = max_hp
+	element = Combat.gate_element(gate_idx)
+	weak_el = Combat.weak_of(element)
+	resist_el = Combat.resist_of(element)
+	if boss:
+		brk_max = 100.0 + float(stat_gate) * 14.0
 
 	if not boss:
 		hp_bar = Node3D.new()
@@ -337,6 +358,7 @@ func make_elite() -> void:
 	if boss or is_elite:
 		return
 	is_elite = true
+	brk_max = 70.0
 	max_hp *= 1.6
 	atk *= 1.3
 	hp = max_hp
@@ -387,6 +409,10 @@ func _update_hp_bar() -> void:
 func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "player") -> void:
 	if not alive:
 		return
+	if broken_t > 0.0:
+		dmg *= 1.5
+	if air_t > 0.0:
+		dmg *= 1.15
 	if shield_hp > 0.0:
 		var absorbed: float = min(shield_hp, dmg)
 		shield_hp -= absorbed
@@ -415,6 +441,9 @@ func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "pl
 			phase = 3
 			_phase3()
 	main.on_enemy_hit(self, dmg, crit, source)
+	if hp > 0.0 and not boss and not death_prompt_done and hp <= max_hp * 0.18 and main != null and main.has_method("open_counter"):
+		death_prompt_done = true
+		main.open_counter(self, 0.85, "death")
 	if hp <= 0.0:
 		hp = 0.0
 		alive = false
@@ -429,6 +458,44 @@ func apply_slow(t: float) -> void:
 
 func apply_fear(t: float) -> void:
 	fear_t = max(fear_t, t)
+
+func apply_burn(dur: float, dps: float) -> void:
+	if burn_t <= 0.0:
+		burn_tick = 0.25
+	burn_t = max(burn_t, dur)
+	burn_dps = max(burn_dps, dps)
+
+func apply_stun(dur: float) -> void:
+	if boss:
+		dur *= 0.45
+	stun_t = max(stun_t, dur)
+	if stun_t >= 0.75 and not collapse_prompt_done and main != null and main.has_method("open_counter"):
+		collapse_prompt_done = true
+		main.open_counter(self, 0.85, "collapse")
+
+func apply_air(dur: float) -> void:
+	if boss:
+		dur *= 0.4
+	air_t = max(air_t, dur)
+	stun_t = max(stun_t, air_t)
+
+func apply_knockdown(dur: float) -> void:
+	if boss:
+		dur *= 0.45
+	kd_t = max(kd_t, dur)
+	stun_t = max(stun_t, kd_t)
+
+func add_break(amount: float) -> void:
+	if brk_max <= 0.0 or not alive or broken_t > 0.0:
+		return
+	brk_val += amount
+	if brk_val >= brk_max:
+		brk_val = 0.0
+		broken_t = 2.6
+		stun_t = max(stun_t, 2.6)
+		cancel_heavy()
+		if main != null and main.has_method("on_enemy_break"):
+			main.on_enemy_break(self)
 
 func cancel_heavy() -> void:
 	# 3.3: a QTE counter breaks the telegraphed heavy attack before it lands
@@ -488,6 +555,22 @@ func _process(delta: float) -> void:
 		slow_t -= delta
 	if fear_t > 0.0:
 		fear_t -= delta
+	if burn_t > 0.0 and alive:
+		burn_t -= delta
+		burn_tick -= delta
+		if burn_tick <= 0.0:
+			burn_tick = 0.45
+			if main != null:
+				main.damage_enemy(self, burn_dps * 0.45, false, global_position, "burn", false)
+	if broken_t > 0.0:
+		broken_t = max(0.0, broken_t - delta)
+	if air_t > 0.0:
+		air_t = max(0.0, air_t - delta)
+	if kd_t > 0.0:
+		kd_t = max(0.0, kd_t - delta)
+		if kd_t <= 0.0 and not collapse_prompt_done and main != null and main.has_method("open_counter"):
+			collapse_prompt_done = true
+			main.open_counter(self, 0.9, "collapse")
 	if hit_flash > 0.0:
 		hit_flash = max(0.0, hit_flash - delta)
 		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.4, 0.0, 1.0) * 0.6)
@@ -514,8 +597,8 @@ func _process(delta: float) -> void:
 		knock = knock.lerp(Vector3.ZERO, clamp(6.0 * delta, 0.0, 1.0))
 		_animate(delta)
 		return
-	if stun_t > 0.0:
-		# staggered by a counter: no AI, just slide to a stop
+	if stun_t > 0.0 or air_t > 0.0 or kd_t > 0.0:
+		# staggered, airborne or knocked down: no AI, just slide to a stop
 		stun_t = max(0.0, stun_t - delta)
 		vel = vel.lerp(Vector3.ZERO, clamp(8.0 * delta, 0.0, 1.0))
 		global_position += (vel + knock) * delta
@@ -751,6 +834,8 @@ func _process(delta: float) -> void:
 						windup_t = 0.62
 					attack_anim = 0.5
 					cast_style = "melee"
+					if main != null and main.has_method("notify_enemy_windup"):
+						main.notify_enemy_windup(self, windup_t + 0.02)
 					# 3.3: heavy melee swings open the QTE counter window
 					if main != null and main.has_method("open_counter"):
 						if boss:
@@ -1123,6 +1208,8 @@ func _start_slam(radius: float, dmg: float) -> void:
 		Fx.telegraph(main.world, global_position, radius, Color(1.0, 0.45, 0.3), 0.62)
 		Fx.telegraph(main.world, global_position, radius * 0.62, Color(0.9, 0.42, 0.3), 0.52)
 		Fx.ring_pulse(main.world, global_position, Color(0.62, 0.3, 0.95), 2.2, 0.3)
+	if main != null and main.has_method("notify_enemy_windup"):
+		main.notify_enemy_windup(self, 0.6)
 	if main != null and main.has_method("open_counter"):
 		main.open_counter(self, 0.58, "slam")
 
@@ -1135,6 +1222,26 @@ func _animate(delta: float) -> void:
 	var head_n = null
 	if model.has("head"):
 		head_n = model["head"]
+	if air_t <= 0.0 and kd_t <= 0.0 and not dead:
+		if status_pose:
+			var r0: Node3D = model["root"]
+			r0.position.y = 0.0
+			r0.rotation_degrees.x = 0.0
+			status_pose = false
+	if air_t > 0.0:
+		status_pose = true
+		var r_a: Node3D = model["root"]
+		r_a.position.y = 0.5 + 0.35 * sin(anim_t * 11.0)
+		arm_r.rotation = Vector3(-2.4, 0.0, -0.6)
+		arm_l.rotation = Vector3(-2.4, 0.0, 0.6)
+		return
+	if kd_t > 0.0:
+		status_pose = true
+		var r_k: Node3D = model["root"]
+		r_k.rotation_degrees.x = -78.0
+		arm_r.rotation = Vector3(0.6, 0.0, -0.5)
+		arm_l.rotation = Vector3(0.5, 0.0, 0.5)
+		return
 	if stun_t > 0.0:
 		var wob: float = sin(anim_t * 8.0)
 		if can_lean:

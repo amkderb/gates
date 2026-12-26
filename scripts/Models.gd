@@ -1054,3 +1054,44 @@ static func build_fp_blade(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionar
 	add_box(weapon, Vector3(0.06, 0.06, 0.14), m_dark, Vector3(0, 0, 0.12))
 	var mats: Array = [m_glove, m_sleeve, m_blade, m_dark]
 	return {"root": root, "weapon": weapon, "mats": mats, "glow": m_glow}
+
+# 4.0: weapon class shapes (longsword, dual blades, scythe, spear) built from primitives.
+static func build_weapon_class(parent: Node3D, cls: String, m_blade: StandardMaterial3D, m_glow: StandardMaterial3D, m_dark: StandardMaterial3D, m_gold: StandardMaterial3D) -> void:
+	if parent == null:
+		return
+	for c in parent.get_children():
+		c.queue_free()
+	parent.scale = Vector3.ONE
+	parent.rotation_degrees = Vector3(-55, 0, 0)
+	if cls == "longsword":
+		var m_ls: StandardMaterial3D = mat(Color(0.7, 0.72, 0.78), Color(1.0, 0.92, 0.6), 1.5, 0.25, 0.7)
+		add_box(parent, Vector3(0.06, 0.07, 0.34), m_dark, Vector3(0, 0, 0.14))
+		add_box(parent, Vector3(0.36, 0.06, 0.06), m_gold, Vector3(0, 0, 0.34))
+		add_box(parent, Vector3(0.1, 0.045, 0.9), m_ls, Vector3(0, 0, 0.84))
+		add_cone(parent, 0.07, 0.3, m_ls, Vector3(0, 0, 1.42)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.024, 0.03, 0.86), m_glow, Vector3(0, 0.02, 0.84))
+	elif cls == "dual":
+		var m_db: StandardMaterial3D = mat(Color(0.45, 0.16, 0.12), Color(1.0, 0.5, 0.22), 1.6, 0.25, 0.5)
+		for side in [-1.0, 1.0]:
+			add_box(parent, Vector3(0.05, 0.06, 0.18), m_dark, Vector3(0.16 * side, 0, 0.08))
+			add_box(parent, Vector3(0.18, 0.045, 0.045), m_gold, Vector3(0.16 * side, 0, 0.18))
+			add_box(parent, Vector3(0.06, 0.035, 0.5), m_db, Vector3(0.16 * side, 0, 0.44))
+			add_cone(parent, 0.04, 0.22, m_db, Vector3(0.16 * side, 0, 0.8)).rotation_degrees = Vector3(90, 0, 0)
+			add_box(parent, Vector3(0.02, 0.024, 0.46), m_glow, Vector3(0.16 * side, 0.015, 0.44))
+	elif cls == "scythe":
+		var m_sy: StandardMaterial3D = mat(Color(0.14, 0.18, 0.16), Color(0.5, 1.0, 0.62), 1.5, 0.3, 0.5)
+		add_cyl(parent, 0.035, 0.04, 1.5, m_dark, Vector3(0, 0, 0.62)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.06, 0.06, 0.12), m_gold, Vector3(0, 0, 1.34))
+		var blade: MeshInstance3D = add_box(parent, Vector3(0.05, 0.09, 0.86), m_sy, Vector3(0.36, 0.0, 1.3))
+		blade.rotation_degrees = Vector3(0, -72, 0)
+		add_cone(parent, 0.06, 0.3, m_sy, Vector3(0.74, 0.0, 1.16)).rotation_degrees = Vector3(0, -150, 0)
+		add_box(parent, Vector3(0.02, 0.03, 0.8), m_glow, Vector3(0.36, 0.03, 1.3)).rotation_degrees = Vector3(0, -72, 0)
+	elif cls == "spear":
+		var m_sp: StandardMaterial3D = mat(Color(0.5, 0.62, 0.78), Color(0.4, 0.75, 1.0), 1.6, 0.25, 0.6)
+		add_cyl(parent, 0.03, 0.03, 2.1, m_dark, Vector3(0, 0, 0.86)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.16, 0.05, 0.06), m_gold, Vector3(0, 0, 1.86))
+		add_box(parent, Vector3(0.08, 0.05, 0.34), m_sp, Vector3(0, 0, 2.04))
+		add_cone(parent, 0.05, 0.3, m_sp, Vector3(0, 0, 2.34)).rotation_degrees = Vector3(90, 0, 0)
+		add_box(parent, Vector3(0.02, 0.026, 0.4), m_glow, Vector3(0, 0.02, 2.04))
+	else:
+		build_weapon_visual(parent, "worn", m_blade, m_glow, m_dark, m_gold)

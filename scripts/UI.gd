@@ -7,6 +7,7 @@ const IconScript = preload("res://scripts/Icon.gd")
 const StoryArtScript = preload("res://scripts/StoryArt.gd")
 const TowerMapScript = preload("res://scripts/TowerMap.gd")
 const Lang = preload("res://scripts/Lang.gd")
+const Combat = preload("res://scripts/Combat.gd")
 
 const CYAN: Color = Color(0.45, 0.85, 1.0)
 const GOLD: Color = Color(1.0, 0.84, 0.45)
@@ -72,6 +73,8 @@ var shadows_label: Label = null
 var squad_sel: int = 0
 var squad_help_label: Label = null
 var skill_btns: Dictionary = {}
+var skill_rune_btns: Dictionary = {}
+var loadout_btns: Array = []
 var skill_icons: Dictionary = {}
 var skill_row_name: Dictionary = {}
 var skill_row_lv: Dictionary = {}
@@ -554,7 +557,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.9", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.0", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -626,7 +629,7 @@ func _build_modal() -> void:
 	(gate_detail_name as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	(gate_detail_name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	gate_detail_boss = _mk_label(p_gates, "", Vector2(560, 120), Vector2(412, 24), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	gate_detail_info = _mk_label(p_gates, "", Vector2(452, 166), Vector2(520, 22), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_detail_info = _mk_label(p_gates, "", Vector2(452, 166), Vector2(520, 46), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var div: ColorRect = ColorRect.new()
 	div.position = Vector2(452, 192)
 	div.size = Vector2(520, 1)
@@ -666,8 +669,8 @@ func _build_modal() -> void:
 	stat_pts_label = _mk_label(p_char, "", Vector2(600, 18), Vector2(320, 30), 15, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
 	stat_label = _mk_label(p_char, "", Vector2(30, 74), Vector2(520, 340), 16, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(stat_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var stat_names: Array = ["str", "agi", "vit", "int"]
-	var stat_caps: Array = ["+ STR", "+ AGI", "+ VIT", "+ INT"]
+	var stat_names: Array = ["atk", "def", "hp", "crit"]
+	var stat_caps: Array = ["+ ATK", "+ DEF", "+ HP", "+ CRIT"]
 	for i in range(4):
 		stat_btns[str(stat_names[i])] = _mk_button(p_char, str(stat_caps[i]), Vector2(590, 84 + i * 62), Vector2(200, 48), 17, Callable(self, "_on_add_stat").bind(str(stat_names[i])))
 	gear_label = _mk_label(p_char, "", Vector2(30, 424), Vector2(940, 120), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
@@ -696,6 +699,9 @@ func _build_modal() -> void:
 	gear_forge_btn = _mk_button(p_gear, "FORGE", Vector2(790, 222), Vector2(180, 44), 12, Callable(self, "_on_gear_forge"), Color(0.16, 0.12, 0.04, 0.95))
 	gear_forge_btn.add_theme_color_override("font_color", GOLD)
 	_mk_button(p_gear, "SELL COMMONS", Vector2(790, 496), Vector2(180, 44), 11, Callable(self, "_on_gear_sell_commons"))
+	loadout_btns.clear()
+	loadout_btns.append(_mk_button(p_gear, "W1: DAGGER", Vector2(790, 272), Vector2(180, 46), 11, Callable(self, "_on_loadout_cycle").bind(0)))
+	loadout_btns.append(_mk_button(p_gear, "W2: LONGSWORD", Vector2(790, 324), Vector2(180, 46), 11, Callable(self, "_on_loadout_cycle").bind(1)))
 
 	# SQUAD
 	var p_sh: Panel = _panel_shell("shadows", "SQUAD")
@@ -729,7 +735,8 @@ func _build_modal() -> void:
 			(skill_row_desc[sid] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			(skill_row_desc[sid] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			skill_row_bar[sid] = _mk_bar(row, Vector2(272, 30), Vector2(260, 8), Color(0.25, 0.85, 1.0))
-			skill_btns[sid] = _mk_button(row, "UPGRADE", Vector2(760, 3), Vector2(178, 44), 12, Callable(self, "_on_skill_up").bind(sid))
+			skill_btns[sid] = _mk_button(row, "UPGRADE", Vector2(760, 27), Vector2(178, 23), 10, Callable(self, "_on_skill_up").bind(sid))
+			skill_rune_btns[sid] = _mk_button(row, "RUNE", Vector2(760, 2), Vector2(178, 23), 10, Callable(self, "_on_skill_rune").bind(sid))
 
 	# CODEX
 	var p_cx: Panel = _panel_shell("codex", "CODEX")
@@ -936,7 +943,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v3.9 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.0 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1488,6 +1495,9 @@ func refresh_menu() -> void:
 	gate_detail_name.text = Lang.t(str(g["name"]))
 	gate_detail_boss.text = Lang.t("Boss: %s" % str(g["boss"]))
 	gate_detail_info.text = Lang.t("WAVES %d  ·  %dg  ·  %d EXP  ·  CLEARED %d" % [(g["waves"] as Array).size(), int(g["reward_gold"]), int(g["reward_xp"]), int(s["clears"][main.selected_gate])])
+	var gel_u: String = Combat.gate_element(main.selected_gate)
+	if gel_u != "none":
+		gate_detail_info.text += "\n" + Lang.t("ELEMENT %s  ·  WEAK TO %s  ·  RESISTS %s" % [Combat.element_name(gel_u), Combat.element_name(Combat.weak_of(gel_u)), Combat.element_name(Combat.resist_of(gel_u))])
 	var locked: bool = not main.gate_unlocked(main.selected_gate)
 	var note: String = ""
 	if locked:
@@ -1695,6 +1705,14 @@ func refresh_panels() -> void:
 			var cost: int = main.skill_upgrade_cost(sid)
 			b.text = Lang.t("UPGRADE %s  (%dg)" % [main.skill_short(sid), cost])
 			b.disabled = int(s["gold"]) < cost
+		if skill_rune_btns.has(sid):
+			var rb: Button = skill_rune_btns[sid]
+			if unlocked:
+				rb.text = Lang.t(main.skill_rune_text(sid))
+				rb.disabled = false
+			else:
+				rb.text = Lang.t("RUNE")
+				rb.disabled = true
 		if skill_row_name.has(sid):
 			var nlbl: Label = skill_row_name[sid]
 			nlbl.text = Lang.t(str(main.SKILL_INFO[sid]["name"]))
@@ -1791,6 +1809,11 @@ func refresh_panels() -> void:
 	var pts: int = int(s["stat_points"])
 	for k in stat_btns.keys():
 		(stat_btns[k] as Button).disabled = pts <= 0
+	if loadout_btns.size() == 2:
+		var lo: Array = main.weapon_loadout()
+		for li in range(2):
+			var ldef: Dictionary = Combat.weapon(str(lo[li]))
+			(loadout_btns[li] as Button).text = Lang.t("W%d: %s" % [li + 1, str(ldef["name"]).to_upper()])
 	if story_detail_title != null:
 		_refresh_story()
 	if tower_label != null:
@@ -2283,6 +2306,18 @@ func _on_enter() -> void:
 func _on_add_stat(stat: String) -> void:
 	if main.spend_stat(stat):
 		refresh_panels()
+
+func _on_skill_rune(sid: String) -> void:
+	if main == null:
+		return
+	main.cycle_skill_rune(sid)
+	refresh_panels()
+
+func _on_loadout_cycle(slot_i: int) -> void:
+	if main == null:
+		return
+	main.cycle_weapon_slot(slot_i)
+	refresh_panels()
 
 func _on_vol(value: float, key: String) -> void:
 	if settings_refreshing or main == null:
@@ -2845,6 +2880,12 @@ func _key_action(event: InputEventKey) -> bool:
 		if main.player != null:
 			main.player.try_dodge()
 		return true
+	if kc == KEY_R:
+		main.swap_weapon()
+		return true
+	if kc == KEY_F and float(main.shadow_step_t) > 0.0:
+		main.on_shadow_step_tapped()
+		return true
 	if kc == KEY_ESCAPE or kc == KEY_P:
 		if pause_root.visible:
 			_on_resume()
@@ -2926,6 +2967,12 @@ func _touch_down(index: int, pos: Vector2) -> void:
 		return
 	if main.temp_arise_available() and not main.arise_pending and pos.distance_to(lay["arise"]) < float(lay["arise_r"]) + 8.0:
 		main.on_temp_arise_tapped()
+		return
+	if float(main.shadow_step_t) > 0.0 and pos.distance_to(lay["step"]) < float(lay["step_r"]) + 8.0:
+		main.on_shadow_step_tapped()
+		return
+	if pos.distance_to(lay["swap"]) < float(lay["swap_r"]) + 8.0:
+		main.swap_weapon()
 		return
 	var jz: Rect2 = lay["joy_zone"]
 	if joy_id == -1 and pos.y > 380.0 and jz.has_point(pos):

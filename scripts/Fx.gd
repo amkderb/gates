@@ -867,3 +867,27 @@ static func telegraph_arc(world: Node3D, pos: Vector3, dir: Vector3, radius: flo
 	var fade_dur: float = max(dur * 0.35, 0.05)
 	tw.tween_property(m, "albedo_color:a", 0.0, fade_dur).set_delay(max(dur - fade_dur, 0.0))
 	tw.chain().tween_callback(Callable(root, "queue_free"))
+
+# 4.0: perfect dash burst, break shatter, elemental burst
+static func perfect_dash_burst(world: Node3D, pos: Vector3, col: Color) -> void:
+	if world == null:
+		return
+	ring_pulse(world, pos, col, 2.6, 0.3)
+	ring_pulse(world, Vector3(pos.x, 0.1, pos.z), Color(0.9, 0.98, 1.0), 1.9, 0.22)
+	star_flash(world, pos + Vector3(0.0, 1.0, 0.0), col, 0.7, 0.2)
+	wind_lines(world, pos, Vector3(0.0, 0.0, -1.0), col, 0.24, 6)
+
+static func break_shatter(world: Node3D, pos: Vector3, col: Color, radius: float = 3.0) -> void:
+	if world == null:
+		return
+	ring_pulse(world, pos, col, radius, 0.42)
+	ring_pulse(world, pos, Color(1.0, 0.96, 0.8), radius * 0.6, 0.3)
+	burst(world, pos, Color(col.r, col.g, col.b, 1.0), 18, 2.0, 6.5, 2.2, 0.5, -5.0)
+	star_flash(world, pos, col, 1.1, 0.26)
+
+static func element_burst(world: Node3D, pos: Vector3, col: Color, radius: float = 2.4) -> void:
+	if world == null:
+		return
+	ring_pulse(world, pos, col, radius, 0.38)
+	ring_pulse(world, Vector3(pos.x, 0.1, pos.z), Color(col.r, col.g, col.b, 0.8), radius * 0.8, 0.3)
+	burst(world, pos, Color(col.r, col.g, col.b, 1.0), 10, 1.4, 4.5, 1.8, 0.4, -3.0)

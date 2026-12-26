@@ -2,6 +2,7 @@ extends Control
 
 const Lang = preload("res://scripts/Lang.gd")
 const SkillArt = preload("res://scripts/SkillArt.gd")
+const Combat = preload("res://scripts/Combat.gd")
 
 var main = null
 
@@ -55,12 +56,30 @@ func _draw() -> void:
 		draw_arc(ac, 62.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clamp(atk_cd / 0.3, 0.0, 1.0)), 40, Color(1.0, 0.85, 0.4, 0.9), 7.0 * sc)
 	_draw_ctext("ATTACK", ac, int(18.0 * sc), Color(1, 0.95, 0.95, 1))
 
-	# dodge button
+	# dodge button (4.0: glows gold inside an enemy wind-up = perfect dash timing)
 	var dc: Vector2 = lay["dodge"]
 	var dodge_cd: float = main.player.dodge_cd if main.player != null else 0.0
-	draw_circle(dc, 54.0 * sc, _a(Color(0.06, 0.17, 0.22, 0.75), al))
-	draw_arc(dc, 52.0 * sc, 0.0, TAU, 40, _acc(_a(Color(0.45, 0.9, 1.0, 0.8), al)), 3.0 * sc)
+	var glow_on: bool = float(main.dash_glow_t) > 0.0
+	if glow_on:
+		var gfrac: float = clamp(float(main.dash_glow_t) / max(float(main.dash_glow_max), 0.05), 0.0, 1.0)
+		draw_circle(dc, 62.0 * sc, _a(Color(0.92, 0.74, 0.22, 0.42), al))
+		draw_arc(dc, 54.0 * sc, 0.0, TAU, 44, Color(1.0, 0.86, 0.4, 0.95), 5.0 * sc)
+		draw_arc(dc, 70.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * gfrac, 44, Color(1.0, 0.95, 0.7, 0.95), 4.0 * sc)
+		_draw_ctext("DASH NOW", dc + Vector2(0, -78.0 * sc), int(13.0 * sc), Color(1.0, 0.9, 0.5, 1))
+	else:
+		draw_circle(dc, 54.0 * sc, _a(Color(0.06, 0.17, 0.22, 0.75), al))
+		draw_arc(dc, 52.0 * sc, 0.0, TAU, 40, _acc(_a(Color(0.45, 0.9, 1.0, 0.8), al)), 3.0 * sc)
 	_draw_ctext("DODGE" if dodge_cd <= 0.0 else str(int(ceil(dodge_cd))), dc, int(12.0 * sc), Color(0.88, 0.97, 1, 1))
+	# 4.0: shadow step follow-up button after a perfect dash
+	if float(main.shadow_step_t) > 0.0:
+		var spc: Vector2 = lay["step"]
+		var spr: float = float(lay["step_r"])
+		var sf: float = clamp(float(main.shadow_step_t) / 1.7, 0.0, 1.0)
+		draw_circle(spc, spr, _a(Color(0.04, 0.1, 0.16, 0.9), al))
+		draw_arc(spc, spr, 0.0, TAU, 40, Color(0.62, 0.42, 1.0, 0.95), 4.0 * sc)
+		draw_arc(spc, spr - 6.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * sf, 40, Color(1.0, 0.86, 0.45, 0.95), 4.0 * sc)
+		_draw_ctext("SHADOW", spc + Vector2(0, -8.0 * sc), int(13.0 * sc), Color(0.88, 0.8, 1.0, 1))
+		_draw_ctext("STEP", spc + Vector2(0, 8.0 * sc), int(13.0 * sc), Color(0.88, 0.8, 1.0, 1))
 
 	# temp ARISE button (any fallen enemy this run) - top of the screen
 	var tc: Vector2 = lay["arise"]
@@ -119,6 +138,18 @@ func _draw() -> void:
 			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0 * sc, Color(0.72, 0.94, 1.0), 1.0)
 			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.75, 0.92, 1.0, 0.85))
 
+	# 4.0: weapon swap button and current weapon / element
+	var swc: Vector2 = lay["swap"]
+	var swr: float = float(lay["swap_r"])
+	draw_circle(swc, swr, _a(Color(0.05, 0.1, 0.16, 0.78), al))
+	draw_arc(swc, swr - 1.0 * sc, 0.0, TAU, 36, _acc(_a(Color(0.62, 0.9, 1.0, 0.8), al)), 3.0 * sc)
+	_draw_ctext("SWAP", swc + Vector2(0, -6.0 * sc), int(11.0 * sc), Color(0.85, 0.95, 1.0, 1))
+	_draw_ctext(str(main.weapon_class()).to_upper(), swc + Vector2(0, 10.0 * sc), int(9.0 * sc), Color(1.0, 0.86, 0.45, 1))
+	var elnow: String = main.weapon_element()
+	var elcol: Color = Combat.element_color(elnow)
+	draw_circle(Vector2(40.0, 620.0), 10.0 * sc, elcol)
+	_draw_ctext("%s  -  %s" % [str(main.weapon_class()).to_upper(), Combat.element_name(elnow)], Vector2(190.0, 620.0), int(12.0 * sc), Color(0.85, 0.95, 1.0, 0.95))
+
 	# combo counter
 	if main.combo_hits >= 3:
 		var cm: float = main.combo_mult()
@@ -157,6 +188,15 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([tip, b1, b2]), _acc(Color(1.0, 0.55, 0.4, 0.75)))
 			shown += 1
 
+	# 4.0: boss break gauge (perfect dodges, QTEs and heavy hits fill it)
+	if main.boss != null and is_instance_valid(main.boss) and main.boss.alive and float(main.boss.brk_max) > 0.0:
+		var brk_r: float = clamp(float(main.boss.brk_val) / max(float(main.boss.brk_max), 1.0), 0.0, 1.0)
+		var br: Rect2 = Rect2(410.0, 68.0, 460.0, 10.0)
+		draw_rect(br, Color(0.02, 0.03, 0.05, 0.85))
+		draw_rect(Rect2(br.position.x + 1.0, br.position.y + 1.0, (br.size.x - 2.0) * brk_r, br.size.y - 2.0), Color(1.0, 0.82, 0.36, 0.95))
+		if float(main.boss.broken_t) > 0.0:
+			_draw_ctext("BREAK!  x1.5 DAMAGE", Vector2(640.0, 92.0), 13, Color(1.0, 0.86, 0.45, 1))
+
 	# boss ARISE prompt window
 	if main.arise_pending:
 		var ar2: Rect2 = Rect2(420, 34, 440, 148)
@@ -179,7 +219,14 @@ func _draw() -> void:
 		draw_arc(qc, 68.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * qfrac, 44, Color(1.0, 0.82, 0.4, 0.95), 8.0)
 		draw_line(qc + Vector2(-30, -28) * sc, qc + Vector2(30, -4) * sc, Color(0.88, 0.97, 1.0, 0.95), 4.0 * sc)
 		draw_line(qc + Vector2(30, -28) * sc, qc + Vector2(-30, -4) * sc, Color(0.88, 0.97, 1.0, 0.95), 4.0 * sc)
-		_draw_ctext("COUNTER!", qc + Vector2(0, 26), 18, Color(1.0, 0.86, 0.45, 1))
+		var qlabel: String = "COUNTER!"
+		if str(main.qte_kind) == "shadow_step":
+			qlabel = "SHADOW STEP!"
+		elif str(main.qte_kind) == "collapse":
+			qlabel = "COLLAPSE!"
+		elif str(main.qte_kind) == "death":
+			qlabel = "DEATH!"
+		_draw_ctext(qlabel, qc + Vector2(0, 26), 18, Color(1.0, 0.86, 0.45, 1))
 		_draw_ctext("TAP  -  KEY Q / E", qc + Vector2(0, 48), 11, Color(0.85, 0.95, 1.0, 0.9))
 
 	# 3.8: tutorial highlight - glowing ring on the exact control to use
