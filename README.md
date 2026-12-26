@@ -1,3 +1,15 @@
+## 4.1 - ARISE cinematic
+
+ARISE now raises the shadow out of the fallen enemy itself: the body stays where it
+fell, its own meshes lift off as a translucent cyan ghost (rotating from lying to
+standing), loose soul motes gather into it, the ghost arcs to a point in front of the
+hunter and resolves into the shadow, which drops to one knee and stands with a small
+overshoot. The resulting soldier is the body's rig copied mesh for mesh with shadow
+materials (glowing parts stay cyan), so the silhouette matches the enemy that fell.
+New file `scripts/AriseCine.gd`; wired in `Main.gd` on ARISE and adopted as the new
+squad shadow's rig (`Shadow.adopt_rig`). The fallen boss body is held until the
+cinematic finishes (`Enemy.gd`). No Gauntlet, no eggs, no Google Play.
+
 # Gates
 
 A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility renderer) for Ace.

@@ -16,6 +16,7 @@ const Story = preload("res://scripts/Story.gd")
 const Anim = preload("res://scripts/Anim.gd")
 const Combat = preload("res://scripts/Combat.gd")
 const Modes = preload("res://scripts/Modes.gd")
+const AriseCineScript = preload("res://scripts/AriseCine.gd")
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
@@ -423,11 +424,14 @@ var hub_near_npc: int = -1
 var hub_talk_cd: float = 0.0
 var hub_say_count: Dictionary = {}
 var arise_cine_pos: Vector3 = Vector3.ZERO
-var arise_cine_dur: float = 2.6
+var arise_cine_dur: float = 3.15
 var arise_cine_active: bool = false
 var arise_cine_nodes: Array = []
 var arise_cine_soldier = null
 var arise_cine_step: int = 0
+# 4.1: ARISE body cinematic (ghost off the fallen boss -> shadow in front of the hunter)
+var arise_body = null
+var arise_cine_node = null
 var ult_cut_dur: float = 1.25
 # 3.2: 3D ultimate sequence + skill wind-up state
 var ult_seq_active: bool = false
@@ -742,6 +746,8 @@ func _clear_world() -> void:
 	story_actor_b = null
 	story_comp_nodes.clear()
 	story_sys_node = null
+	arise_body = null
+	arise_cine_node = null
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
 	if env_node != null and env_node.environment != null:
@@ -3944,6 +3950,7 @@ func on_enemy_died(e, source: String) -> void:
 		arise_pending = true
 		arise_timer = 7.0
 		arise_pos = bpos
+		arise_body = e
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
 		cam_shake = 0.8
@@ -4955,7 +4962,7 @@ func _active_shadow_records() -> Array:
 func squad_bonus() -> float:
 	return 1.0 + 0.08 * float(int(save.get("squad_lv", 0)))
 
-func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
+func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: Dictionary = {}) -> void:
 	var sh = ShadowScript.new()
 	world.add_child(sh)
 	var scls: String = Combat.shadow_class(int(rec.get("gate", 0)))
@@ -4977,6 +4984,8 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool) -> void:
 		sh.rising = false
 		sh.rise_t = 0.0
 		sh.model["root"].position.y = 0.0
+	if not adopt_rig.is_empty():
+		sh.adopt_rig(adopt_rig)
 	shadows.append(sh)
 
 func _normalize_shadows() -> void:
@@ -4992,7 +5001,7 @@ func _normalize_shadows() -> void:
 			if idx >= 0 and idx < arr.size():
 				arr[idx]["active"] = 0
 
-func _extract_shadow_at(pos: Vector3) -> void:
+func _extract_shadow_at(pos: Vector3) -> Dictionary:
 	var tier: int = 1 + selected_gate
 	var qi: int = _roll_shadow_quality()
 	var atk_v: float = (14.0 + float(selected_gate) * 6.0 + float(save["level"]) * 1.2) * float(Combat.SHADOW_QUAL_MULT[qi])
@@ -5022,8 +5031,8 @@ func _extract_shadow_at(pos: Vector3) -> void:
 		if int(a.get("sid", 0)) == int(rec["sid"]):
 			still_active = true
 	if still_active:
-		spawn_shadow_node(rec, pos, true)
-		Fx.smoke_rise(world, pos, 26)
+		return rec
+	return {}
 
 func on_shadow_ready(s) -> void:
 	_dbg("[GATES] SHADOW_READY")
@@ -5363,12 +5372,13 @@ func on_arise_tapped() -> void:
 	_start_arise_cine(arise_pos)
 	_dbg("[GATES] ARISE_CINE")
 	cam_shake = max(cam_shake, 0.7)
-	_extract_shadow_at(arise_pos)
+	var rec: Dictionary = _extract_shadow_at(arise_pos)
+	_start_arise_body_cine(rec)
 	bump_event("arise")
 	if audio != null:
 		audio.play("rise", 0.9, 0.85)
 	_dbg("[GATES] ARISE_DONE")
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(3.5).timeout
 	if state == "gate" and not result_pending and not gate_cleared and player != null and player.alive:
 		_complete_gate(true)
 
@@ -5396,7 +5406,9 @@ func _start_arise_cine(pos: Vector3) -> void:
 	Fx.pillar_burst(world, pos, Color(0.55, 0.3, 1.0), 2.0, 9.0, 1.6)
 	Fx.ground_crack(world, pos, Color(0.55, 0.3, 1.0), 4.6, 1.6)
 	Fx.smoke_rise(world, pos, 44)
-	_arise_find_soldier(pos)
+	# 4.1: cleanup above reset the flag; re-arm the 3D monarch sequence for this ARISE
+	arise_cine_active = true
+	arise_cine_step = 0
 
 func _arise_find_soldier(pos: Vector3) -> void:
 	arise_cine_soldier = null
@@ -5414,6 +5426,72 @@ func _arise_find_soldier(pos: Vector3) -> void:
 		best.rise_t = 1.85
 		(best.model["root"] as Node3D).position.y = -2.4
 
+# 4.1: ARISE body cinematic. The fallen boss stays on the ground; its own meshes lift
+# off the body as a cyan ghost, gather motes, cross to a point in front of the hunter
+# and resolve into the shadow, which kneels and stands. On finish the copied rig joins
+# the squad as the new shadow soldier.
+func holds_boss_corpse(e) -> bool:
+	if e == null or e != arise_body:
+		return false
+	return arise_pending or arise_cine_node != null
+
+func _find_arise_body():
+	for e in enemies:
+		if is_instance_valid(e) and bool(e.get("dead")) and bool(e.get("boss")):
+			return e
+	return null
+
+func _start_arise_body_cine(rec: Dictionary) -> void:
+	if rec.is_empty():
+		return
+	var e = arise_body
+	if e == null or not is_instance_valid(e):
+		e = _find_arise_body()
+	var body_root = null
+	var em: Dictionary = {}
+	if e != null and is_instance_valid(e):
+		var m_v = e.get("model")
+		if typeof(m_v) == TYPE_DICTIONARY:
+			em = m_v
+			body_root = em.get("root")
+	if body_root == null or not is_instance_valid(body_root) or not (body_root is Node3D):
+		# no corpse to draw from: the soldier still rises where the boss fell
+		spawn_shadow_node(rec, arise_pos, true)
+		Fx.smoke_rise(world, arise_pos, 26)
+		return
+	var cine = AriseCineScript.new()
+	world.add_child(cine)
+	cine.global_position = Vector3.ZERO
+	cine.setup(body_root, player, em)
+	var h_v: float = float(em.get("height", 1.7))
+	cine.finished.connect(_on_arise_body_cine_finished.bind(cine, rec, e, h_v))
+	arise_cine_node = cine
+	_dbg("[GATES] ARISE_GHOST")
+
+func _on_arise_body_cine_finished(cine, rec: Dictionary, e, h_v: float) -> void:
+	if arise_cine_node == cine:
+		arise_cine_node = null
+	var pos: Vector3 = arise_pos
+	var rig_md: Dictionary = {}
+	if cine != null and is_instance_valid(cine):
+		rig_md = cine.shadow_model()
+		var at_v = rig_md.get("root")
+		if at_v != null and is_instance_valid(at_v) and (at_v is Node3D):
+			pos = (at_v as Node3D).global_position
+		if not rig_md.is_empty():
+			rig_md["height"] = h_v
+	if not rec.is_empty():
+		spawn_shadow_node(rec, pos, false, rig_md)
+		_dbg("[GATES] ARISE_GHOST_DONE")
+	# the cine node and the fallen body are done: drop both, keep only the shadow
+	if cine != null and is_instance_valid(cine):
+		cine.queue_free()
+	if e != null and is_instance_valid(e):
+		Fx.smoke_rise(world, e.global_position, 16)
+		e.queue_free()
+	if arise_body == e:
+		arise_body = null
+
 func _cleanup_arise_cine() -> void:
 	for n in arise_cine_nodes:
 		if not is_instance_valid(n):
@@ -5429,6 +5507,9 @@ func _cleanup_arise_cine() -> void:
 	arise_cine_soldier = null
 	arise_cine_active = false
 	arise_cine_step = 0
+	if arise_cine_node != null and is_instance_valid(arise_cine_node):
+		arise_cine_node.queue_free()
+	arise_cine_node = null
 
 func temp_arise_available() -> bool:
 	if state != "gate" or temp_queue.is_empty():
@@ -8121,6 +8202,7 @@ func _process(delta: float) -> void:
 			arise_timer -= delta
 			if arise_timer <= 0.0:
 				arise_pending = false
+				arise_body = null
 				_complete_gate(false)
 	# soft separation between enemies (skipped on most frames on MEDIUM/LOW for 1.5 GB phones)
 	var n: int = enemies.size()
@@ -8175,7 +8257,6 @@ func _arise_cine_tick(delta: float) -> void:
 		Fx.shockwave(world, arise_cine_pos, Color(0.62, 0.36, 1.0), 5.5, 0.6)
 		Fx.star_flash(world, arise_cine_pos + Vector3(0.0, 1.4, 0.0), Color(0.86, 0.8, 1.0), 1.3, 0.34)
 		Fx.smoke_rise(world, arise_cine_pos, 30)
-		_arise_find_soldier(arise_cine_pos)
 		if audio != null and not test_mode:
 			audio.play("rise", 0.85, 0.9)
 	elif arise_cine_step == 1 and pr >= 0.62:

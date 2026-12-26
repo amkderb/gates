@@ -521,9 +521,13 @@ func _process(delta: float) -> void:
 		dead_t += delta
 		var r: Node3D = model["root"]
 		r.rotation_degrees.x = move_toward(r.rotation_degrees.x, -84.0, 280.0 * delta)
-		if dead_t > 0.8:
+		# 4.1: a fallen boss is kept on the ground until ARISE has raised its shadow
+		var held: bool = false
+		if boss and main != null and main.has_method("holds_boss_corpse"):
+			held = bool(main.holds_boss_corpse(self))
+		if dead_t > 0.8 and not held:
 			r.position.y = move_toward(r.position.y, -1.8, 1.8 * delta)
-		if dead_t > 1.5:
+		if dead_t > 1.5 and not held:
 			queue_free()
 		return
 	attack_cd = max(0.0, attack_cd - delta)

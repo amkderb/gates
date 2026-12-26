@@ -178,6 +178,45 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 		var ring2: MeshInstance3D = Models.add_torus(self, 0.62, 0.7, m_pr3, Vector3(0, 0.06, 0))
 		ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+# 4.1: adopt a rig that someone else built (the ARISE cinematic's copy of the fallen
+# boss rig) as this shadow's body. The copied rig uses the same part names, so every
+# pose and animation this script drives works on it. Falls back safely (returns false)
+# when the rig is missing parts; the shadow keeps the body setup() built.
+func adopt_rig(rig_md: Dictionary) -> bool:
+	if rig_md == null or not rig_md.has("root"):
+		return false
+	var rig_root = rig_md["root"]
+	if rig_root == null or not is_instance_valid(rig_root) or not (rig_root is Node3D):
+		return false
+	for k in ["hips", "leg_l", "leg_r", "arm_l", "arm_r"]:
+		if not rig_md.has(k) or rig_md[k] == null or not is_instance_valid(rig_md[k]):
+			return false
+	var rn: Node3D = rig_root
+	rotation.y = rn.global_rotation.y
+	var keep_scale: Vector3 = rn.scale
+	var par: Node = rn.get_parent()
+	if par != null:
+		par.remove_child(rn)
+	add_child(rn)
+	rn.position = Vector3.ZERO
+	rn.rotation = Vector3.ZERO
+	rn.scale = keep_scale
+	var old_root = model.get("root")
+	if old_root != null and is_instance_valid(old_root):
+		(old_root as Node3D).visible = false
+		(old_root as Node3D).queue_free()
+	rig_md["root"] = rn
+	if not rig_md.has("mats"):
+		rig_md["mats"] = []
+	model = rig_md
+	hips_base = (model["hips"] as Node3D).position
+	can_lean = model["hips"] != model["leg_l"]
+	can_legs = model["leg_l"] != model["hips"]
+	var h_v: float = float(model.get("height", 1.7))
+	if mark_node != null and is_instance_valid(mark_node):
+		mark_node.position = Vector3(0, h_v + 0.3, 0)
+	return true
+
 func facing_vec() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 
