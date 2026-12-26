@@ -1,3 +1,17 @@
+## 4.2 - animation and rig pack (Instinct)
+
+Jointed rig: every `_humanoid` now builds two-segment arms and legs (`fore_l/fore_r`
+elbows, `shin_l/shin_r` knees) with the weapon on the forearm and the cape exposed as
+`model["cape"]`. `Anim.gd` folds the knee on the swing leg and bends the elbow through
+a strike. Raised shadows keep the dead enemy's size and kind on the record (`scale`,
+`kind`) so a giant stays a giant after a reload.
+
+New file `scripts/Anim41.gd` (pose blending, cape sway, stride rate), wired into
+`Player.gd`: `_state_key()` triggers `PoseBlend.capture`, the pose eases out over 0.09s
+(`_blend.blend` is the last line of `_animate`), the cape sways after the pose is
+written, and `gait_phase += Anim41.stride_rate(vel.length(), 0.86) * delta` feeds
+`Anim.locomotion(..., gait_phase)`. No Gauntlet, no eggs, no Google Play.
+
 ## 4.1 - ARISE cinematic
 
 ARISE now raises the shadow out of the fallen enemy itself: the body stays where it

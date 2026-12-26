@@ -4986,6 +4986,12 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: D
 		sh.model["root"].position.y = 0.0
 	if not adopt_rig.is_empty():
 		sh.adopt_rig(adopt_rig)
+	else:
+		var sz_v2: float = float(rec.get("scale", 1.0))
+		if sz_v2 > 0.01 and absf(sz_v2 - 1.0) > 0.02:
+			var rr_v = sh.model.get("root")
+			if rr_v != null and is_instance_valid(rr_v) and rr_v is Node3D:
+				(rr_v as Node3D).scale = (rr_v as Node3D).scale * sz_v2
 	shadows.append(sh)
 
 func _normalize_shadows() -> void:
@@ -5006,7 +5012,18 @@ func _extract_shadow_at(pos: Vector3) -> Dictionary:
 	var qi: int = _roll_shadow_quality()
 	var atk_v: float = (14.0 + float(selected_gate) * 6.0 + float(save["level"]) * 1.2) * float(Combat.SHADOW_QUAL_MULT[qi])
 	sid_counter = int(Time.get_ticks_msec() % 100000) + sid_counter
-	var rec: Dictionary = {"sid": sid_counter, "name": last_boss_name, "tier": tier, "atk": atk_v, "gate": selected_gate, "active": 1, "qual": qi}
+	# 4.1: keep the dead enemy's size and kind on the record, so a giant stays a
+	# giant after a reload instead of rebuilding as a normal-sized soldier
+	var sz_v: float = 1.0
+	var kind_v: String = ""
+	if arise_body != null and is_instance_valid(arise_body):
+		kind_v = str(arise_body.get("kind"))
+		var rm_v = arise_body.get("model")
+		if typeof(rm_v) == TYPE_DICTIONARY and (rm_v as Dictionary).has("root"):
+			var rt_v = (rm_v as Dictionary)["root"]
+			if rt_v != null and is_instance_valid(rt_v) and rt_v is Node3D:
+				sz_v = (rt_v as Node3D).global_transform.basis.get_scale().y
+	var rec: Dictionary = {"sid": sid_counter, "name": last_boss_name, "tier": tier, "atk": atk_v, "gate": selected_gate, "active": 1, "qual": qi, "scale": sz_v, "kind": kind_v}
 	var arr: Array = save["shadows"]
 	if ui != null:
 		ui.banner("ARISE - %s" % str(last_boss_name).to_upper(), Combat.SHADOW_QUAL_COLORS[qi], 1.6)

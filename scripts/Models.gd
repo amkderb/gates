@@ -230,7 +230,7 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	add_box(hips, Vector3(0.66, 0.1, 0.37), m_dark, Vector3(0, 0.03, 0))
 	add_box(hips, Vector3(0.22, 0.15, 0.32), m_armor, Vector3(-0.43, 0.56, 0))
 	add_box(hips, Vector3(0.22, 0.15, 0.32), m_armor, Vector3(0.43, 0.56, 0))
-	add_box(hips, Vector3(0.62, 0.86, 0.04), m_cape, Vector3(0, 0.2, -0.21))
+	var cape_mi: MeshInstance3D = add_box(hips, Vector3(0.62, 0.86, 0.04), m_cape, Vector3(0, 0.2, -0.21))
 	add_box(hips, Vector3(0.3, 0.14, 0.12), m_dark, Vector3(0, 0.62, 0.14))
 	sprite_core_add(hips, m_glow)
 	add_box(hips, Vector3(0.2, 0.045, 0.2), m_glow, Vector3(-0.43, 0.645, 0))
@@ -245,38 +245,58 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	add_box(head, Vector3(0.055, 0.035, 0.03), m_glow, Vector3(-0.075, 0.07, 0.17))
 	add_box(head, Vector3(0.055, 0.035, 0.03), m_glow, Vector3(0.075, 0.07, 0.17))
 
+	# 4.1: two-segment arms. The shoulder keeps the name arm_l/arm_r so every
+	# existing pose still drives the whole limb; fore_l/fore_r is the new elbow.
 	var arm_l: Node3D = Node3D.new()
 	arm_l.position = Vector3(-0.44, 0.5, 0)
 	hips.add_child(arm_l)
-	add_box(arm_l, Vector3(0.15, 0.48, 0.15), m_body, Vector3(0, -0.24, 0))
-	add_box(arm_l, Vector3(0.13, 0.12, 0.13), m_dark, Vector3(0, -0.5, 0))
+	add_box(arm_l, Vector3(0.15, 0.24, 0.15), m_body, Vector3(0, -0.12, 0))
+	var fore_l: Node3D = Node3D.new()
+	fore_l.position = Vector3(0, -0.24, 0)
+	arm_l.add_child(fore_l)
+	add_box(fore_l, Vector3(0.14, 0.24, 0.14), m_body, Vector3(0, -0.12, 0))
+	add_box(fore_l, Vector3(0.13, 0.12, 0.13), m_dark, Vector3(0, -0.26, 0))
 
 	var arm_r: Node3D = Node3D.new()
 	arm_r.position = Vector3(0.44, 0.5, 0)
 	hips.add_child(arm_r)
-	add_box(arm_r, Vector3(0.15, 0.48, 0.15), m_body, Vector3(0, -0.24, 0))
-	add_box(arm_r, Vector3(0.13, 0.12, 0.13), m_dark, Vector3(0, -0.5, 0))
+	add_box(arm_r, Vector3(0.15, 0.24, 0.15), m_body, Vector3(0, -0.12, 0))
+	var fore_r: Node3D = Node3D.new()
+	fore_r.position = Vector3(0, -0.24, 0)
+	arm_r.add_child(fore_r)
+	add_box(fore_r, Vector3(0.14, 0.24, 0.14), m_body, Vector3(0, -0.12, 0))
+	add_box(fore_r, Vector3(0.13, 0.12, 0.13), m_dark, Vector3(0, -0.26, 0))
 
 	var weapon: Node3D = Node3D.new()
-	weapon.position = Vector3(0, -0.5, 0.05)
+	# on the forearm now, so the blade follows the wrist
+	weapon.position = Vector3(0, -0.26, 0.05)
 	weapon.rotation_degrees = Vector3(-55, 0, 0)
-	arm_r.add_child(weapon)
+	fore_r.add_child(weapon)
 	add_box(weapon, Vector3(0.06, 0.1, 1.05), m_blade, Vector3(0, 0, 0.52))
 	add_box(weapon, Vector3(0.025, 0.12, 1.0), m_glow, Vector3(0, 0, 0.52))
 	add_box(weapon, Vector3(0.3, 0.08, 0.07), m_dark, Vector3(0, 0, 0.02))
 	add_box(weapon, Vector3(0.07, 0.07, 0.26), m_dark, Vector3(0, 0, -0.12))
 
+	# 4.1: two-segment legs. leg_l/leg_r is still the hip; shin_l/shin_r the knee.
 	var leg_l: Node3D = Node3D.new()
 	leg_l.position = Vector3(-0.17, 0, 0)
 	hips.add_child(leg_l)
-	add_box(leg_l, Vector3(0.2, 0.82, 0.22), m_dark, Vector3(0, -0.42, 0))
-	add_box(leg_l, Vector3(0.22, 0.12, 0.3), m_body, Vector3(0, -0.86, 0.04))
+	add_box(leg_l, Vector3(0.2, 0.41, 0.22), m_dark, Vector3(0, -0.205, 0))
+	var shin_l: Node3D = Node3D.new()
+	shin_l.position = Vector3(0, -0.41, 0)
+	leg_l.add_child(shin_l)
+	add_box(shin_l, Vector3(0.18, 0.41, 0.20), m_dark, Vector3(0, -0.205, 0))
+	add_box(shin_l, Vector3(0.22, 0.12, 0.3), m_body, Vector3(0, -0.45, 0.04))
 
 	var leg_r: Node3D = Node3D.new()
 	leg_r.position = Vector3(0.17, 0, 0)
 	hips.add_child(leg_r)
-	add_box(leg_r, Vector3(0.2, 0.82, 0.22), m_dark, Vector3(0, -0.42, 0))
-	add_box(leg_r, Vector3(0.22, 0.12, 0.3), m_body, Vector3(0, -0.86, 0.04))
+	add_box(leg_r, Vector3(0.2, 0.41, 0.22), m_dark, Vector3(0, -0.205, 0))
+	var shin_r: Node3D = Node3D.new()
+	shin_r.position = Vector3(0, -0.41, 0)
+	leg_r.add_child(shin_r)
+	add_box(shin_r, Vector3(0.18, 0.41, 0.20), m_dark, Vector3(0, -0.205, 0))
+	add_box(shin_r, Vector3(0.22, 0.12, 0.3), m_body, Vector3(0, -0.45, 0.04))
 
 	if blob:
 		add_blob(root, 1.5, 0.42)
@@ -284,7 +304,9 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	return {
 		"root": root, "hips": hips, "head": head,
 		"arm_l": arm_l, "arm_r": arm_r, "leg_l": leg_l, "leg_r": leg_r,
+		"fore_l": fore_l, "fore_r": fore_r, "shin_l": shin_l, "shin_r": shin_r,
 		"weapon": weapon, "mats": mats, "glow": m_glow,
+		"cape": cape_mi,
 		"height": 1.85
 	}
 

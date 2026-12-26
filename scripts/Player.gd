@@ -3,6 +3,7 @@ extends Node3D
 const Models = preload("res://scripts/Models.gd")
 const Anim = preload("res://scripts/Anim.gd")
 const Combat = preload("res://scripts/Combat.gd")
+const Anim41 = preload("res://scripts/Anim41.gd")
 
 var main = null
 var model: Dictionary = {}
@@ -54,6 +55,11 @@ var flinch_t: float = 0.0
 var finisher_swing: bool = false
 # 4.0: crit buff window from runes
 var crit_buff_t: float = 0.0
+# 4.2: pose blending, cape sway and the stride phase accumulator (Anim41)
+var _blend = null
+var _anim_state: String = ""
+var _sway = null
+var gait_phase: float = 0.0
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -63,6 +69,8 @@ func setup(main_ref) -> void:
 	model = Models.build_hunter(Color(0.35, 0.9, 1.0), wk)
 	add_child(model["root"])
 	model["root"].position = Vector3.ZERO
+	_blend = Anim41.PoseBlend.new()
+	_sway = Anim41.CapeSway.new(model.get("cape"))
 
 func apply_stats(max_hp_v: float, atk_v: float, crit_v: float, speed_v: float, defense_v: float, heal: bool) -> void:
 	max_hp = max_hp_v
@@ -259,6 +267,12 @@ func _animate(delta: float) -> void:
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
 	var head: Node3D = model["head"]
+	# 4.2: ease out of the pose that was on screen when the state changed
+	var st_key: String = _state_key()
+	if st_key != _anim_state:
+		_anim_state = st_key
+		if _blend != null:
+			_blend.capture(model)
 	if ult_finish_t > 0.0:
 		# finisher: lift off with both hands on the blade, then crash it down
 		var up: float = 1.0 - clamp(ult_finish_t / max(ult_finish_dur, 0.01), 0.0, 1.0)
@@ -285,16 +299,13 @@ func _animate(delta: float) -> void:
 			leg_r.rotation = Vector3(lerpf(-0.35, -0.5, down), 0.0, 0.0)
 			if head != null:
 				head.rotation = Vector3(lerpf(-0.36, 0.3, down), 0.0, 0.0)
-		return
-	if cast_t > 0.0:
+	elif cast_t > 0.0:
 		# 3.9: a signature pose per skill (Anim.cast_skill)
 		var cp: float = 1.0 - clamp(cast_t / max(cast_dur, 0.01), 0.0, 1.0)
 		Anim.cast_skill(model, cast_style, cp)
-		return
-	if flinch_t > 0.0:
+	elif flinch_t > 0.0:
 		Anim.flinch(model, 1.0 - flinch_t / 0.28)
-		return
-	if ult_pose_t > 0.0:
+	elif ult_pose_t > 0.0:
 		ult_pose_t -= delta
 		var up2: float = clamp(1.0 - ult_pose_t / 1.25, 0.0, 1.0)
 		var rise: float = sin(clamp(up2 * 1.65, 0.0, 1.0) * PI * 0.5)
@@ -306,8 +317,7 @@ func _animate(delta: float) -> void:
 		leg_r.rotation = Vector3(-0.44 * rise, 0.0, 0.0)
 		if head != null:
 			head.rotation = Vector3(-0.38 * rise, 0.0, 0.0)
-		return
-	if dodge_anim > 0.0:
+	elif dodge_anim > 0.0:
 		# full forward roll with a tight tuck
 		dodge_anim -= delta
 		var dp: float = clamp(1.0 - dodge_anim / 0.24, 0.0, 1.0)
@@ -321,8 +331,7 @@ func _animate(delta: float) -> void:
 		arm_r.rotation = Vector3(-1.0 * tuck, 0.0, -0.32 * tuck)
 		if head != null:
 			head.rotation = Vector3(0.35 * tuck, 0.0, 0.0)
-		return
-	if attack_anim > 0.0:
+	elif attack_anim > 0.0:
 		attack_anim -= delta
 		var p: float = 1.0 - clamp(attack_anim / max(attack_dur, 0.01), 0.0, 1.0)
 		# 4.0: the combo finisher spins, other swings follow the weapon class
@@ -333,11 +342,27 @@ func _animate(delta: float) -> void:
 			if main != null and main.has_method("weapon_class"):
 				wcls2 = str(main.weapon_class())
 			Anim.weapon_swing(model, p, attack_style, wcls2)
-		return
-	# locomotion + idle breathing (shared rig with the story stage)
-	var stride: float = anim_t * (7.5 + 4.2 * run)
-	var bank: float = 0.0
-	if run > 0.2:
-		var side: Vector3 = Vector3(facing().z, 0.0, -facing().x)
-		bank = clamp(vel.dot(side) / max(speed, 0.1), -1.0, 1.0) * 0.13
-	Anim.locomotion(model, anim_t, run, bank)
+	else:
+		# locomotion + idle breathing (shared rig with the story stage)
+		var bank: float = 0.0
+		if run > 0.2:
+			var side: Vector3 = Vector3(facing().z, 0.0, -facing().x)
+			bank = clamp(vel.dot(side) / max(speed, 0.1), -1.0, 1.0) * 0.13
+		# 4.2: real stride rate from ground speed feeding Anim.locomotion
+		gait_phase += Anim41.stride_rate(vel.length(), 0.86) * delta
+		Anim.locomotion(model, anim_t, run, bank, gait_phase)
+	# 4.2: cape sway after the pose is written
+	if _sway != null:
+		_sway.update(delta, vel, global_transform.basis)
+	# 4.2: pose blending, last line of _animate
+	if _blend != null:
+		_blend.blend(model, delta)
+
+func _state_key() -> String:
+	if ult_finish_t > 0.0: return "ult"
+	if cast_t > 0.0: return "cast"
+	if flinch_t > 0.0: return "flinch"
+	if dodge_anim > 0.0: return "dodge"
+	if attack_cd > 0.0: return "attack"
+	if stealth_t > 0.0: return "stealth"
+	return "move"

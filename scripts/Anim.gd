@@ -29,13 +29,14 @@ static func _parts(md: Dictionary) -> Dictionary:
 	if hips == null or not is_instance_valid(hips):
 		return {}
 	var out: Dictionary = {"hips": hips}
-	for k in ["arm_r", "arm_l", "leg_l", "leg_r", "head"]:
+	for k in ["arm_r", "arm_l", "leg_l", "leg_r", "head",
+			"fore_l", "fore_r", "shin_l", "shin_r"]:
 		if md.has(k) and md[k] != null and is_instance_valid(md[k]):
 			out[k] = md[k]
 	return out
 
 # Idle breathing + walk/run cycle. run 0 = standing, 1 = sprint.
-static func locomotion(md: Dictionary, t: float, run: float, bank: float = 0.0) -> void:
+static func locomotion(md: Dictionary, t: float, run: float, bank: float = 0.0, phase: float = -1.0) -> void:
 	var parts: Dictionary = _parts(md)
 	if parts.is_empty():
 		return
@@ -46,7 +47,7 @@ static func locomotion(md: Dictionary, t: float, run: float, bank: float = 0.0) 
 	var leg_r: Node3D = parts.get("leg_r")
 	var head: Node3D = parts.get("head")
 	var r: float = clamp(run, 0.0, 1.0)
-	var stride: float = t * (7.5 + 4.2 * r)
+	var stride: float = phase if phase >= 0.0 else t * (7.5 + 4.2 * r)
 	var sw: float = sin(stride) * 0.74 * r
 	# 3.9: knee lift on the forward half of each step
 	var lift_l: float = maxf(0.0, sin(stride)) * 0.34 * r
@@ -54,6 +55,14 @@ static func locomotion(md: Dictionary, t: float, run: float, bank: float = 0.0) 
 	if leg_l != null and leg_r != null:
 		leg_l.rotation = Vector3(sw + lift_l, 0.0, 0.0)
 		leg_r.rotation = Vector3(-sw + lift_r, 0.0, 0.0)
+	# 4.1: the knee folds on the leg that is swinging through, so the foot
+	# lifts instead of dragging along the floor.
+	var shin_l: Node3D = parts.get("shin_l")
+	var shin_r: Node3D = parts.get("shin_r")
+	if shin_l != null:
+		shin_l.rotation = Vector3(-maxf(0.0, -sin(stride)) * 1.05 * r, 0.0, 0.0)
+	if shin_r != null:
+		shin_r.rotation = Vector3(-maxf(0.0, sin(stride)) * 1.05 * r, 0.0, 0.0)
 	var breathe: float = sin(t * 1.9)
 	# 3.9: torso counter-twist swings the arms opposite the legs
 	var twist: float = sin(stride) * 0.16 * r
@@ -135,6 +144,13 @@ static func strike(md: Dictionary, p: float, style: int = 0) -> void:
 			leg_l.rotation = Vector3(0.36 * hitp, 0.0, 0.0)
 		if leg_r != null:
 			leg_r.rotation = Vector3(-0.48 * hitp, 0.0, 0.0)
+	# 4.1: the elbow leads the hand through the swing instead of a rigid arm
+	var fore_r: Node3D = parts.get("fore_r")
+	if fore_r != null:
+		fore_r.rotation = Vector3(-0.35 - 0.55 * ant + 0.75 * hitp - 0.25 * follow, 0.0, 0.0)
+	var fore_l: Node3D = parts.get("fore_l")
+	if fore_l != null:
+		fore_l.rotation = Vector3(-0.30 + 0.20 * hitp, 0.0, 0.0)
 	if head != null:
 		head.rotation = Vector3(-0.1 + 0.18 * hitp - 0.05 * follow, 0.0, 0.0)
 
