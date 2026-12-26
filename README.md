@@ -1,3 +1,14 @@
+## 4.8 - PER stat (BUILD 6)
+
+- New stat PER (perception), starts at 5; old saves gain it at 5 with no stat points lost.
+- PER stretches the lead time before enemy attacks telegraph (melee wind-ups, boss slams and
+  charges, their rings and QTE windows): +2% per point over 5, capped at +50%.
+- Hidden elites: some elites spawn veiled (invisible, ignored by arrows, auto-face and shadow
+  targeting) until they strike, take a hit, or the hunter's PER detection radius finds them
+  (1.5 m + 0.4 m per PER over 5, capped at 13 m).
+- Character panel shows PER and adds a + PER stat button; hub tour mentions PER.
+- Version 4.8 / versionCode 40. No Gauntlet, no eggs, no Google Play.
+
 ## 4.7 - layout (BUILD 5)
 
 Layout only: no new systems, screens, files, gameplay, balance, numbers, save or cinematics.
@@ -137,7 +148,7 @@ A 3D action roguelite for Android, built with Godot 4.8 (GL Compatibility render
 - 7 gates (E goblin, D ice, C fire, B shadow, A storm, S eclipse, and the S+ Monarch's Trial unlocked after the ending), each with 5-6 waves of enemies and a boss with its own model and attack patterns (slam, frost nova, charge, blink + adds, storm ring, gold summons), telegraph ground rings before every strike.
 - Combat: touch joystick, 3-hit attack combo, dodge with i-frames, seven skills (Ruler's Hand, Stealth, Dash, Bloodlust, Dagger Rush, Monarch's Domain, Shadow Command), crits, combo damage bonus, hit stop, soft hit tints and damage numbers (no harsh flashes).
 - ARISE: every fallen enemy can be raised mid-gate as a temporary shadow soldier (up to 2 at once, this run only). Fell a gate boss, tap ARISE and its shadow rises permanently (up to 3 active, upgradeable and evolvable with gold, Squad Command bonus).
-- Progression: EXP, levels, STR/AGI/VIT/INT stat points, gear drops with 5 rarities and sets, spare-gear inventory with equip/sell/forge to +5, rank E to S with rank-up System window, seven upgradeable skills, daily quests with streak, daily login streak reward, 43 achievements, daily/weekly/blitz/no-hit challenges, endless mode with floor scaling and curses, Boss Rush, New Game+ 1-9, 58 story chapters in the Codex, profile record.
+- Progression: EXP, levels, STR/AGI/VIT/INT/PER stat points, gear drops with 5 rarities and sets, spare-gear inventory with equip/sell/forge to +5, rank E to S with rank-up System window, seven upgradeable skills, daily quests with streak, daily login streak reward, 43 achievements, daily/weekly/blitz/no-hit challenges, endless mode with floor scaling and curses, Boss Rush, New Game+ 1-9, 58 story chapters in the Codex, profile record.
 - Graphics presets LOW / MEDIUM / HIGH for low-end phones, per-effect toggles, resolution scale, camera mode (third person / first person), FOV, Arabic UI with right-to-left text, save backup/restore, Settings.
 - Sound: every hit, crit, skill, ARISE, boss roar, menu tap and reward is a synthesized sound plus an ambient loop; SFX and music sliders.
 

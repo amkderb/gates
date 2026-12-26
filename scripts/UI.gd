@@ -785,7 +785,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v4.7", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -923,11 +923,11 @@ func _build_modal() -> void:
 	stat_pts_label = _mk_label(p_char, "", Vector2(660, 18), Vector2(460, 30), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_RIGHT)
 	stat_label = _mk_label(p_char, "", Vector2(30, 78), Vector2(620, 420), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(stat_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	var stat_names: Array = ["str", "agi", "vit", "int"]
-	var stat_caps: Array = ["+ STR", "+ AGI", "+ VIT", "+ INT"]
-	for i in range(4):
-		stat_btns[str(stat_names[i])] = _mk_button(p_char, str(stat_caps[i]), Vector2(720, 92 + i * 76), Vector2(420, 58), 20, Callable(self, "_on_add_stat").bind(str(stat_names[i])))
-	var stat_legend: Label = _mk_label(p_char, "+ STR  raises attack\n+ AGI  raises speed and crit\n+ VIT  raises health and armor\n+ INT  raises skill power and cooldown", Vector2(720, 404), Vector2(420, 96), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var stat_names: Array = ["str", "agi", "vit", "int", "per"]
+	var stat_caps: Array = ["+ STR", "+ AGI", "+ VIT", "+ INT", "+ PER"]
+	for i in range(5):
+		stat_btns[str(stat_names[i])] = _mk_button(p_char, str(stat_caps[i]), Vector2(720, 84 + i * 64), Vector2(420, 56), 19, Callable(self, "_on_add_stat").bind(str(stat_names[i])))
+	var stat_legend: Label = _mk_label(p_char, "+ STR  raises attack\n+ AGI  raises speed and crit\n+ VIT  raises health and armor\n+ INT  raises skill power and cooldown\n+ PER  earlier telegraphs, reveals hidden elites", Vector2(720, 402), Vector2(420, 96), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	stat_legend.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	# gear lines live in a scroll box so a long list never spills past the panel
 	var gsc: ScrollContainer = ScrollContainer.new()
@@ -1401,7 +1401,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.7 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.8 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------

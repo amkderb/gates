@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 4.8 - PER stat: new perception stat (starts at 5, old saves migrate cleanly) that stretches enemy attack telegraph lead time (melee wind-ups, boss slams and charges, rings and QTE windows; capped at +50%) and reveals hidden elites that stay veiled until they strike (detection radius 1.5 m + 0.4 m per PER over 5, capped at 13 m); character panel shows PER and adds a + PER button.
+
 Version 4.7 - Layout pass: expand stretch with one scaled UI root for the fixed 1280x720 canvas, display-cutout safe-area insets, full-screen scrims and bars at any aspect ratio, and input mapped through the scaled root. No gameplay changes.
 
 Version 4.6 - Run snapshot: a gate run saves its state at the start of every wave in its own file (never touching the save); the hub shows a RESUME GATE prompt with the gate name, wave number and DISCARD option, and restoring starts that wave from its beginning. Snapshot clears on clear, death, discard, abandon and floor clear.

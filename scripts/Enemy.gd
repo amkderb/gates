@@ -60,6 +60,8 @@ var vamp: bool = false
 # 3.9: elites rage at 35% hp; shielded elites regen their shield when left alone
 var elite_rage: bool = false
 var shield_max: float = 0.0
+# 4.8: hidden elites stay veiled until PER finds them or they strike
+var veiled: bool = false
 # 4.0: element, break gauge and status effects
 var element: String = "none"
 var weak_el: String = ""
@@ -399,6 +401,39 @@ func make_elite() -> void:
 	if hp_bar != null:
 		hp_bar.position = Vector3(0, float(model["height"]) * 1.15 + 0.35, 0)
 
+func make_hidden_elite() -> void:
+	# 4.8: an elite that stays invisible until PER detects it or it strikes
+	if not is_elite or veiled:
+		return
+	veiled = true
+	var r: Node3D = model["root"]
+	if is_instance_valid(r):
+		r.visible = false
+	if elite_ring != null and is_instance_valid(elite_ring):
+		elite_ring.visible = false
+	if hp_bar != null and is_instance_valid(hp_bar):
+		hp_bar.visible = false
+
+func unveil(reason: String = "strike") -> void:
+	if not veiled:
+		return
+	veiled = false
+	var r: Node3D = model["root"]
+	if is_instance_valid(r):
+		r.visible = true
+	if elite_ring != null and is_instance_valid(elite_ring):
+		elite_ring.visible = true
+	if hp_bar != null and is_instance_valid(hp_bar) and alive:
+		hp_bar.visible = true
+	if main != null and main.world != null:
+		Fx.ring_pulse(main.world, global_position, Color(0.6, 0.9, 1.0), 2.0, 0.35)
+	_dbg("[GATES] HIDDEN_UNVEIL %s" % reason)
+
+func _lead_mult() -> float:
+	if main != null and main.has_method("perception_lead_mult"):
+		return float(main.perception_lead_mult())
+	return 1.0
+
 func _update_hp_bar() -> void:
 	if hp_fill == null or not is_instance_valid(hp_fill):
 		return
@@ -409,6 +444,8 @@ func _update_hp_bar() -> void:
 func take_damage(dmg: float, crit: bool, from_pos: Vector3, source: String = "player") -> void:
 	if not alive:
 		return
+	if veiled:
+		unveil("hit")
 	if broken_t > 0.0:
 		dmg *= 1.5
 	if air_t > 0.0:
@@ -514,6 +551,12 @@ func _process(delta: float) -> void:
 	anim_t += delta
 	if elite_ring != null and is_instance_valid(elite_ring):
 		elite_ring.rotation.y += delta * 2.4
+	if veiled and alive and main != null and main.player != null and is_instance_valid(main.player):
+		var vd: float = 1.5
+		if main.has_method("perception_detect_radius"):
+			vd = float(main.perception_detect_radius())
+		if global_position.distance_to(main.player.global_position) <= vd:
+			unveil("per")
 	if boss and main != null and float(main.boss_intro_t) > 0.0 and alive:
 		_animate(delta)
 		return
@@ -618,6 +661,8 @@ func _process(delta: float) -> void:
 		var dist: float = to.length()
 		var dir: Vector3 = to.normalized() if dist > 0.01 else Vector3.ZERO
 		var spd: float = speed * (0.45 if slow_t > 0.0 else 1.0)
+		if veiled and dist <= reach + 1.2:
+			unveil("strike")
 		if windup_t > 0.0:
 			windup_t -= delta
 			if windup_t <= 0.0 and alive:
@@ -836,6 +881,8 @@ func _process(delta: float) -> void:
 					windup_t = 0.52 if kind == "brute" else (0.5 if kind == "knight" else (0.24 if kind == "assassin" or kind == "specter" else (0.22 if kind == "reaper" else 0.42)))
 					if boss:
 						windup_t = 0.62
+					# 4.8: PER stretches the lead time before the strike lands
+					windup_t = windup_t * _lead_mult()
 					attack_anim = 0.5
 					cast_style = "melee"
 					if main != null and main.has_method("notify_enemy_windup"):
@@ -843,7 +890,7 @@ func _process(delta: float) -> void:
 					# 3.3: heavy melee swings open the QTE counter window
 					if main != null and main.has_method("open_counter"):
 						if boss:
-							main.open_counter(self, 0.56, "melee")
+							main.open_counter(self, max(windup_t - 0.06, 0.2), "melee")
 						elif kind == "brute" or kind == "knight" or kind == "reaper" or is_elite:
 							main.open_counter(self, max(windup_t - 0.04, 0.2), "melee")
 					if main != null and main.world != null:
@@ -930,7 +977,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 7.0
 		attack_anim = 0.7
 		cast_style = "nova"
-		Fx.telegraph(main.world, global_position, 5.6, accent, 0.45)
+		Fx.telegraph(main.world, global_position, 5.6, accent, 0.45 * _lead_mult())
 		_ring_cast(14, 9.0 * spd_mult, atk * 0.75, accent)
 		main.audio.play("skill", 0.85)
 		main.bump_event("boss_nova")
@@ -939,12 +986,12 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		if dist > 2.4 and dist < 12.0:
 			boss_skill_cd = 7.5
 			attack_anim = 0.6
-			charge_wind = 0.55
+			charge_wind = 0.55 * _lead_mult()
 			cast_style = "charge"
 			if main != null and main.has_method("open_counter"):
-				main.open_counter(self, 0.5, "charge")
+				main.open_counter(self, 0.5 * _lead_mult(), "charge")
 			Fx.ring_pulse(main.world, global_position, Color(1.0, 0.5, 0.25), 3.0, 0.45)
-			Fx.telegraph(main.world, global_position, 6.0, Color(1.0, 0.5, 0.25), 0.55)
+			Fx.telegraph(main.world, global_position, 6.0, Color(1.0, 0.5, 0.25), 0.55 * _lead_mult())
 			main.bump_event("boss_charge")
 			_dbg("[GATES] BOSS_CHARGE")
 			main.audio.play("skill", 0.6)
@@ -986,7 +1033,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 6.0
 		attack_anim = 0.75
 		cast_style = "nova"
-		Fx.telegraph(main.world, global_position, 7.8, Color(1.0, 0.85, 0.45), 0.5)
+		Fx.telegraph(main.world, global_position, 7.8, Color(1.0, 0.85, 0.45), 0.5 * _lead_mult())
 		_ring_cast(9, 11.0 * spd_mult, atk * 0.8, accent)
 		_start_slam(3.4, atk * 1.1)
 		main.audio.play("skill", 1.3)
@@ -996,7 +1043,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 5.5
 		attack_anim = 0.8
 		cast_style = "nova"
-		Fx.telegraph(main.world, global_position, 7.2, accent, 0.5)
+		Fx.telegraph(main.world, global_position, 7.2, accent, 0.5 * _lead_mult())
 		_ring_cast(12, 8.5 * spd_mult, atk * 0.8, accent)
 		_start_slam(4.8, atk * 1.25)
 		main.bump_event("boss_nova")
@@ -1019,7 +1066,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			boss_skill_cd = 6.0
 			attack_anim = 0.8
 			cast_style = "nova"
-			Fx.telegraph(main.world, global_position, 7.0, accent, 0.5)
+			Fx.telegraph(main.world, global_position, 7.0, accent, 0.5 * _lead_mult())
 			_ring_cast(10, 9.0 * spd_mult, atk * 0.75, accent)
 			_start_slam(4.6, atk * 1.15)
 			main.bump_event("boss_nova")
@@ -1028,7 +1075,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 6.2
 		attack_anim = 0.75
 		cast_style = "nova"
-		Fx.telegraph(main.world, global_position, 7.4, accent, 0.5)
+		Fx.telegraph(main.world, global_position, 7.4, accent, 0.5 * _lead_mult())
 		_ring_cast_gap(16, 9.5 * spd_mult, atk * 0.7, accent, 0.9)
 		if add_cd <= 0.0:
 			add_cd = 12.0
@@ -1042,11 +1089,11 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		if dist > 2.6 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 7.0
 			attack_anim = 0.6
-			charge_wind = 0.55
+			charge_wind = 0.55 * _lead_mult()
 			cast_style = "charge"
-			main.open_counter(self, 0.5, "charge")
+			main.open_counter(self, 0.5 * _lead_mult(), "charge")
 			Fx.ring_pulse(main.world, global_position, accent, 3.4, 0.45)
-			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55)
+			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55 * _lead_mult())
 			main.bump_event("boss_charge")
 			_dbg("[GATES] BOSS_CHARGE")
 		else:
@@ -1056,7 +1103,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		boss_skill_cd = 5.2
 		attack_anim = 0.8
 		cast_style = "nova"
-		Fx.telegraph(main.world, global_position, 7.6, accent, 0.48)
+		Fx.telegraph(main.world, global_position, 7.6, accent, 0.48 * _lead_mult())
 		_ring_cast_gap(16, 10.5 * spd_mult, atk * 0.75, accent, 0.95)
 		if add_cd <= 0.0:
 			add_cd = 10.0
@@ -1087,7 +1134,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		else:
 			cast_style = "nova"
 			attack_anim = 0.7
-			Fx.telegraph(main.world, global_position, 6.8, accent, 0.5)
+			Fx.telegraph(main.world, global_position, 6.8, accent, 0.5 * _lead_mult())
 			_ring_cast_gap(18, 8.8 * spd_mult, atk * 0.72, accent, 0.85)
 			main.bump_event("boss_nova")
 			_dbg("[GATES] BOSS_NOVA")
@@ -1107,7 +1154,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			boss_skill_cd = 5.4
 			attack_anim = 0.8
 			cast_style = "novas"
-			Fx.telegraph(main.world, global_position, 7.2, accent, 0.5)
+			Fx.telegraph(main.world, global_position, 7.2, accent, 0.5 * _lead_mult())
 			_ring_cast(12, 9.0 * spd_mult, atk * 0.72, accent)
 			_start_slam(4.8, atk * 1.2)
 			main.bump_event("boss_nova")
@@ -1127,17 +1174,17 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		elif pick == 1 and dist > 3.0 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 6.5
 			attack_anim = 0.6
-			charge_wind = 0.5
+			charge_wind = 0.5 * _lead_mult()
 			cast_style = "charge"
-			main.open_counter(self, 0.48, "charge")
-			Fx.telegraph(main.world, global_position, 6.6, accent, 0.5)
+			main.open_counter(self, 0.48 * _lead_mult(), "charge")
+			Fx.telegraph(main.world, global_position, 6.6, accent, 0.5 * _lead_mult())
 			main.bump_event("boss_charge")
 			_dbg("[GATES] BOSS_CHARGE")
 		else:
 			boss_skill_cd = 5.0
 			attack_anim = 0.8
 			cast_style = "nova"
-			Fx.telegraph(main.world, global_position, 8.2, accent, 0.48)
+			Fx.telegraph(main.world, global_position, 8.2, accent, 0.48 * _lead_mult())
 			_ring_cast_gap(20, 10.0 * spd_mult, atk * 0.75, accent, 0.8)
 			_start_slam(5.2, atk * 1.3)
 			main.bump_event("boss_nova")
@@ -1146,17 +1193,17 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		if dist > 2.6 and dist < 11.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 6.8
 			attack_anim = 0.6
-			charge_wind = 0.5
+			charge_wind = 0.5 * _lead_mult()
 			cast_style = "charge"
-			main.open_counter(self, 0.46, "charge")
-			Fx.telegraph(main.world, global_position, 6.2, accent, 0.5)
+			main.open_counter(self, 0.46 * _lead_mult(), "charge")
+			Fx.telegraph(main.world, global_position, 6.2, accent, 0.5 * _lead_mult())
 			main.bump_event("boss_charge")
 			_dbg("[GATES] BOSS_CHARGE")
 		else:
 			boss_skill_cd = 5.6
 			attack_anim = 0.7
 			cast_style = "nova"
-			Fx.telegraph(main.world, global_position, 6.6, accent, 0.45)
+			Fx.telegraph(main.world, global_position, 6.6, accent, 0.45 * _lead_mult())
 			_ring_cast_gap(14, 9.6 * spd_mult, atk * 0.72, Color(0.5, 0.95, 0.35), 0.85)
 			main.bump_event("boss_nova")
 			_dbg("[GATES] BOSS_NOVA")
@@ -1180,7 +1227,7 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 			boss_skill_cd = 5.2
 			attack_anim = 0.7
 			cast_style = "nova"
-			Fx.telegraph(main.world, global_position, 7.0, accent, 0.48)
+			Fx.telegraph(main.world, global_position, 7.0, accent, 0.48 * _lead_mult())
 			_ring_cast_gap(16, 9.2 * spd_mult, atk * 0.7, accent, 0.9)
 			main.bump_event("boss_nova")
 			_dbg("[GATES] BOSS_NOVA")
@@ -1188,11 +1235,11 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		if dist > 2.8 and dist < 12.0 and charge_wind <= 0.0 and charge_t <= 0.0:
 			boss_skill_cd = 7.2
 			attack_anim = 0.6
-			charge_wind = 0.55
+			charge_wind = 0.55 * _lead_mult()
 			cast_style = "charge"
-			main.open_counter(self, 0.5, "charge")
+			main.open_counter(self, 0.5 * _lead_mult(), "charge")
 			Fx.ring_pulse(main.world, global_position, accent, 3.4, 0.45)
-			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55)
+			Fx.telegraph(main.world, global_position, 6.4, accent, 0.55 * _lead_mult())
 			main.bump_event("boss_charge")
 			_dbg("[GATES] BOSS_CHARGE")
 		else:
@@ -1203,19 +1250,20 @@ func _boss_cast(dist: float, dir: Vector3) -> void:
 		_start_slam(4.3, atk * 1.3)
 
 func _start_slam(radius: float, dmg: float) -> void:
-	slam_t = 0.66
+	var lead: float = _lead_mult()
+	slam_t = 0.66 * lead
 	slam_radius = radius
 	slam_dmg = dmg
 	cast_style = "slam"
 	attack_anim = 0.7
 	if main != null and main.world != null:
-		Fx.telegraph(main.world, global_position, radius, Color(1.0, 0.45, 0.3), 0.62)
-		Fx.telegraph(main.world, global_position, radius * 0.62, Color(0.9, 0.42, 0.3), 0.52)
+		Fx.telegraph(main.world, global_position, radius, Color(1.0, 0.45, 0.3), 0.62 * lead)
+		Fx.telegraph(main.world, global_position, radius * 0.62, Color(0.9, 0.42, 0.3), 0.52 * lead)
 		Fx.ring_pulse(main.world, global_position, Color(0.62, 0.3, 0.95), 2.2, 0.3)
 	if main != null and main.has_method("notify_enemy_windup"):
-		main.notify_enemy_windup(self, 0.6)
+		main.notify_enemy_windup(self, 0.6 * lead)
 	if main != null and main.has_method("open_counter"):
-		main.open_counter(self, 0.58, "slam")
+		main.open_counter(self, 0.58 * lead, "slam")
 
 func _animate(delta: float) -> void:
 	var arm_r: Node3D = model["arm_r"]

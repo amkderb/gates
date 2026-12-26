@@ -202,6 +202,8 @@ func _draw() -> void:
 				break
 			if not is_instance_valid(e) or not e.alive:
 				continue
+			if bool(e.get("veiled")):
+				continue
 			var wp: Vector3 = e.global_position + Vector3(0, 1.2, 0)
 			if main.camera.is_position_behind(wp):
 				continue

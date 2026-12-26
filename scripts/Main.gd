@@ -208,7 +208,7 @@ const TUT_HUB: Array = [
 	{"panel": "gates", "btn": "GATES", "text": "13 gates  ·  TOWER 100 floors  ·  CHALLENGES  ·  MODES  ·  SIDE GATES  ·  BOARD  ·  ARCHIVE"},
 	{"panel": "story", "btn": "STORY", "text": "58 chapters, in order."},
 	{"panel": "skills", "btn": "SKILLS", "text": "Level to Lv 5  ·  runes  ·  rarity."},
-	{"panel": "character", "btn": "CHARACTER", "text": "STR  ·  AGI  ·  VIT  ·  INT  ·  hunters."},
+	{"panel": "character", "btn": "CHARACTER", "text": "STR  ·  AGI  ·  VIT  ·  INT  ·  PER  ·  hunters."},
 	{"panel": "shadows", "btn": "SQUAD", "text": "3 shadows per fight  ·  upgrade  ·  evolve  ·  promote  ·  leader  ·  army level."},
 	{"panel": "shop", "btn": "SHOP", "text": "Weapons  ·  artifacts  ·  hunters  ·  resources."},
 	{"panel": "settings", "btn": "SETTINGS", "text": "Graphics  ·  accessibility  ·  audio  ·  save."}
@@ -1802,6 +1802,17 @@ func active_set() -> String:
 			return ""
 	return first
 
+# ---------------- 4.8: PER stat ----------------
+func perception_lead_mult() -> float:
+	# PER stretches the lead time before an enemy attack telegraphs (cap +50% at PER 30)
+	var per: float = float(save.get("per", 5))
+	return 1.0 + clamp((per - 5.0) * 0.02, 0.0, 0.5)
+
+func perception_detect_radius() -> float:
+	# PER reveals hidden elites inside this radius (cap 13 m)
+	var per: float = float(save.get("per", 5))
+	return clamp(1.5 + (per - 5.0) * 0.4, 0.0, 13.0)
+
 func derived_stats() -> Dictionary:
 	var s: Dictionary = save
 	var ghp: float = 0.0
@@ -1838,7 +1849,10 @@ func derived_stats() -> Dictionary:
 		"crit": 0.08 + agi * 0.004 + gcrit + pt_crit * 0.012 + set_bonus_val("crit") + float(lb.get("crit", 0.0)),
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_v,
-		"power": 1.0 + float(save["int"]) * 0.03
+		"power": 1.0 + float(save["int"]) * 0.03,
+		"per": float(save.get("per", 5)),
+		"lead": perception_lead_mult(),
+		"detect": perception_detect_radius()
 	}
 
 func xp_needed(lv: int) -> int:
@@ -2596,6 +2610,10 @@ func _migrate_p41() -> void:
 		save["hunter_team"] = ["yoo_jinho", "", ""]
 	if typeof(save.get("hunter_mode", "")) != TYPE_STRING:
 		save["hunter_mode"] = ""
+	var pv: Variant = save.get("per", 5)
+	if typeof(pv) != TYPE_FLOAT and typeof(pv) != TYPE_INT:
+		pv = 5
+	save["per"] = int(pv)
 	var sl: Variant = save.get("shadow_leader", -1)
 	if typeof(sl) != TYPE_FLOAT and typeof(sl) != TYPE_INT:
 		save["shadow_leader"] = -1
@@ -3834,13 +3852,17 @@ func _spawn_wave() -> void:
 			_dbg("[GATES] WYVERN")
 		if kind == "reaper":
 			_dbg("[GATES] REAPER")
+		var hidden_elite: bool = false
+		if is_elite and not test_mode and rng.randf() < 0.35:
+			hidden_elite = true
+			_dbg("[GATES] HIDDEN_ELITE")
 		if is_elite:
 			_dbg("[GATES] ELITE")
-		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
+		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite, hidden_elite)
 	ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
 	_dbg("[GATES] WAVE %d" % (wave_idx + 1))
 
-func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false) -> Node3D:
+func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false, hidden: bool = false) -> Node3D:
 	if is_boss:
 		kind = "boss"
 		elite = false
@@ -3852,7 +3874,10 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false
 	e.setup(self, kind, selected_gate, is_boss)
 	if elite and e.has_method("make_elite"):
 		e.make_elite()
-		Fx.ring_pulse(world, pos, Color(1.0, 0.82, 0.32), 2.4, 0.4)
+		if hidden and e.has_method("make_hidden_elite"):
+			e.make_hidden_elite()
+		else:
+			Fx.ring_pulse(world, pos, Color(1.0, 0.82, 0.32), 2.4, 0.4)
 	e.global_position = Vector3(pos.x, 0.0, pos.z)
 	e.rotation.y = rng.randf() * TAU
 	enemies.append(e)
@@ -3896,6 +3921,8 @@ func get_shadow_target(s):
 	var best_score: float = 9999.0
 	for e in enemies:
 		if not is_instance_valid(e) or not e.alive:
+			continue
+		if bool(e.get("veiled")):
 			continue
 		var dx: float = e.global_position.x - ppos.x
 		var dz: float = e.global_position.z - ppos.z
@@ -4397,7 +4424,7 @@ func auto_face_nearest(p, reach: float) -> void:
 	var best = null
 	var bd: float = reach
 	for e in enemies:
-		if is_instance_valid(e) and e.alive:
+		if is_instance_valid(e) and e.alive and not bool(e.get("veiled")):
 			var dd: float = Vector2(e.global_position.x - p.global_position.x, e.global_position.z - p.global_position.z).length()
 			if dd < bd:
 				bd = dd
@@ -6426,7 +6453,7 @@ func spend_stat(stat: String) -> bool:
 		key = "pt_hp"
 	elif stat == "crit":
 		key = "pt_crit"
-	elif ["str", "agi", "vit", "int"].has(stat):
+	elif ["str", "agi", "vit", "int", "per"].has(stat):
 		key = stat
 	else:
 		return false
@@ -6498,7 +6525,7 @@ func character_text() -> String:
 	var st: Dictionary = derived_stats()
 	var s: Dictionary = save
 	if Lang.is_ar():
-		return "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
+		return "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\nإدراك %d   (إنذار +%d%%، كشف المخفي %dم)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
 	var extra: String = ""
 	var hd: Dictionary = hunter_mode_def()
 	if not hd.is_empty():
@@ -6506,7 +6533,7 @@ func character_text() -> String:
 	var lbl: Dictionary = leader_buffs()
 	if not lbl.is_empty():
 		extra += "\nSHADOW LEADER BUFF: %s" % str(lbl.get("label", ""))
-	return "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
+	return "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\nPER %d   (telegraph lead +%d%%, hidden detect %dm)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
 
 func _item_stat_line(it: Dictionary) -> String:
 	var parts: Array = []

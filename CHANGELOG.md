@@ -1,5 +1,16 @@
 # Gates CHANGELOG
 
+## 4.8 (vc40) - PER stat, BUILD 6 of the nine-build plan - 2026-12-27
+- What changed:
+  - New stat PER (perception), starting at 5 on new saves and migrating old saves cleanly: existing saves get PER 5 with no stat points lost and no respec (SaveData default fills missing "per"; restore also repairs it).
+  - PER raises the lead time before enemy attacks telegraph: `Main.perception_lead_mult()` = 1 + 0.02 per point over 5, capped at +50% (PER 30). Enemy melee wind-ups, boss slam wind-ups (`slam_t`), boss charge wind-ups (`charge_wind`), their telegraph rings and their QTE counter windows all stretch by that multiplier, so the rings appear earlier and the hit lands later (Enemy.gd `_lead_mult()`). Boss cast telegraph rings and charge/slam durations scale with it too. At PER 5 the lead time is unchanged (x1.0).
+  - Hidden elites: about a third of elite spawns now arrive veiled (`Enemy.make_hidden_elite`): model, elite ring and HP bar are hidden and the hunter's off-screen arrows, auto-face and shadow targeting ignore them. A veiled elite unveils when it starts striking, when hit, or when the hunter's PER detection radius reaches it (`Main.perception_detect_radius()` = 1.5 m + 0.4 m per PER over 5, capped at 13 m). `[GATES] HIDDEN_ELITE` / `HIDDEN_UNVEIL <reason>` markers.
+  - Character panel: PER is listed in `character_text()` (EN and AR) with its live numbers (telegraph lead %, detect radius) and gets its own + PER button alongside + STR / + AGI / + VIT / + INT (`Main.spend_stat` accepts "per"); legend line added. Hub tour card mentions PER.
+  - Version 4.8 / versionCode 40 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for + PER, the legend line and the v4.8 Settings line. CHANGELOG 4.7 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/Enemy.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 4.7 (vc39) - layout, BUILD 5 of the nine-build plan - 2026-12-27
 - What changed (layout only; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):
   - Stretch aspect changed from `keep` to `expand` (`project.godot`): the 3D scene now fills the whole display on wider or taller screens instead of being letterboxed.
@@ -10,7 +21,7 @@
   - Version 4.7 / versionCode 39 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entry for the v4.7 Settings line. CHANGELOG 4.6 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52025963825 (commit 4432f3f); Build APK run 52026026241. arm64 gates-arm64-4432f3f.apk 28,573,911 B sha256 0337bdac3f8f000bbad3583c09b5774d38e729428d503e062fd6bda7c7dbc37c; arm32 gates-arm32-4432f3f.apk 31,506,651 B sha256 69849bc5841e98a6f18834d1dfad396fd34f2fa87e83b9bb036fb269cd81f4a3
 
 ## 4.6 (vc38) - run snapshot: resume a gate wave after the app dies - 2026-12-27
 - What changed:
