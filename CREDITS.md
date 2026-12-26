@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 4.4 - Palette pass (colour only): one job per colour - cyan for the System, purple for gates/portals/rank badges, red for danger text and borders only, gold for currency, everything else neutral grey.
+
 Version 4.3 - Silence pass (text only): lore tips, panel blurbs and repeated explanations removed; quest complete, level up, rank up windows and the result screen shortened to numbers. No gameplay changes.
 
 Version 3.0 - Redesign: clean hub menu with gate list, gate detail card and bottom navigation; modal sub-screens over a dimmed scrim; clean HUD (HP bottom-left, skill row bottom-center, ultimate gauge, attack/dodge bottom-right); easter eggs removed completely; rebalanced difficulty (tougher, faster enemies, 5-6 waves per gate, three boss phases, gates unlocked by level, lower rewards, less healing, dodge i-frames only); close third-person camera, ultimate cut-in, ARISE cinematic, walkable hub with gate portals, System windows only for key moments.

@@ -1,3 +1,21 @@
+## 4.4 - palette (BUILD 2)
+
+Colour-only pass: one job per colour across `scripts/UI.gd`, `scripts/HudCanvas.gd` and
+`scripts/Bar.gd`; no layout, text, gameplay, balance or save changes.
+- Cyan = the System only (System windows and notification boxes, window borders, brackets,
+  the tutorial/tour cards and the ARISE name card).
+- Purple = gates and portals only (gate buttons, gate and rank badges, GATES/ENTER GATE/
+  ENTER TOWER/side-gate buttons, portal label and the ARISE shadow-portal rings).
+- Red = danger only, static text and borders only (defeat window, boss bar frame,
+  dangerous modes and destructive warnings); the damage vignette is now a neutral dark
+  edge and nothing red pulses or flashes.
+- Gold = currency only (gold counters, rewards, prices, shop, price buttons).
+- Everything else uses the existing neutral text and panel greys; the four roles are
+  `COL_SYSTEM`, `COL_GATE`, `COL_DANGER`, `COL_CURRENCY` at the top of `scripts/UI.gd`
+  (same constants mirrored in the other two scripts).
+- Version 4.4 / versionCode 36 (project.godot, export_presets.cfg x3, SaveData, UI menu
+  label and Settings info line). No Gauntlet, no eggs, no Google Play.
+
 ## 4.3 - silence pass (BUILD 1)
 
 Text-only pass: no new systems, screens, files, gameplay, balance, numbers, save data

@@ -1,10 +1,17 @@
 extends Control
 
+# 4.4 palette roles (same values as UI.gd): cyan = System borders only, purple = gates/portals/ranks,
+# red = danger static text and borders only, gold = currency only; bar fills are neutral grey.
+const COL_SYSTEM: Color = Color(0.45, 0.85, 1.0)
+const COL_GATE: Color = Color(0.72, 0.52, 1.0)
+const COL_DANGER: Color = Color(1.0, 0.45, 0.4)
+const COL_CURRENCY: Color = Color(1.0, 0.84, 0.45)
+
 var value: float = 1.0
 var max_value: float = 1.0
-var fill_col: Color = Color(0.85, 0.2, 0.25)
+var fill_col: Color = Color(0.82, 0.88, 0.94)
 var back_col: Color = Color(0.04, 0.06, 0.09, 0.88)
-var border_col: Color = Color(0.35, 0.8, 1.0, 0.85)
+var border_col: Color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85)
 var label_text: String = ""
 var segments: int = 0
 
