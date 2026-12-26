@@ -55,6 +55,9 @@ var stun_t: float = 0.0
 var affix: String = ""
 var shield_hp: float = 0.0
 var vamp: bool = false
+# 3.9: elites rage at 35% hp; shielded elites regen their shield when left alone
+var elite_rage: bool = false
+var shield_max: float = 0.0
 
 func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 	main = main_ref
@@ -129,6 +132,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		name_str = "Wyvern"
 		model["root"].scale = Vector3(0.8, 0.8, 0.8)
 		model["height"] = 1.85 * 0.8
+	elif kind == "reaper":
+		var robe_r: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).darkened(0.62)
+		model = Models.build_shaman(robe_r, Color(0.88, 0.35, 0.4))
+		name_str = "Gate Reaper"
+		model["root"].scale = Vector3(1.02, 1.02, 1.02)
+		model["height"] = float(model.get("height", 1.3)) * 1.02
 	else:
 		var skin: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
 		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
@@ -262,6 +271,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		speed = 3.6 + float(stat_gate) * 0.05
 		reach = 7.0
 		shoot_cd = 1.9
+	elif kind == "reaper":
+		max_hp = 46.0 * gm
+		atk = 16.0 * gm
+		speed = 5.0 + float(stat_gate) * 0.09
+		reach = 1.8
+		blink_cd = 2.0
 	else:
 		max_hp = 55.0 * gm
 		atk = 8.0 * gm
@@ -343,6 +358,7 @@ func make_elite() -> void:
 	else:
 		affix = "shielded"
 		shield_hp = max_hp * 0.35
+		shield_max = shield_hp
 		name_str = "Shielded " + name_str
 		ring_col = Color(0.45, 0.85, 1.0)
 	var r: Node3D = model["root"]
@@ -478,6 +494,19 @@ func _process(delta: float) -> void:
 	if vamp and alive and hp < max_hp and hit_flash <= 0.0:
 		hp = min(max_hp, hp + max_hp * 0.02 * delta)
 		_update_hp_bar()
+	if is_elite and alive and not elite_rage and hp <= max_hp * 0.35:
+		# 3.9: cornered elite enrages
+		elite_rage = true
+		speed *= 1.2
+		atk *= 1.18
+		if main != null and main.world != null:
+			Fx.ring_pulse(main.world, global_position, Color(1.0, 0.5, 0.3), 3.0, 0.45)
+			Fx.ground_crack(main.world, global_position, Color(1.0, 0.55, 0.3), 2.4, 0.5)
+		if elite_ring != null and is_instance_valid(elite_ring):
+			elite_ring.material_override = Models.mat(Color(1.0, 0.45, 0.25), Color(1.0, 0.45, 0.25), 2.6, 0.35, 0.5, 1.0, true)
+		print("[GATES] ELITE_RAGE")
+	if shield_max > 0.0 and alive and shield_hp < shield_max and hit_flash <= 0.0:
+		shield_hp = min(shield_max, shield_hp + max_hp * 0.025 * delta)
 	if recoil_t > 0.0:
 		recoil_t = max(0.0, recoil_t - delta)
 	if passive and alive:
@@ -505,7 +534,7 @@ func _process(delta: float) -> void:
 		if windup_t > 0.0:
 			windup_t -= delta
 			if windup_t <= 0.0 and alive:
-				var hit_r: float = reach + (1.35 if kind == "brute" else (1.2 if kind == "knight" else (0.55 if kind == "assassin" else 0.9)))
+				var hit_r: float = reach + (1.35 if kind == "brute" else (1.2 if kind == "knight" else (0.55 if kind == "assassin" else (0.7 if kind == "reaper" else 0.9))))
 				main.enemy_melee_hit(self, hit_r, atk)
 				if main != null and main.world != null:
 					var swdir: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
@@ -589,6 +618,28 @@ func _process(delta: float) -> void:
 					Fx.smoke_rise(main.world, global_position, 10)
 				if main.audio != null:
 					main.audio.play("dash", 0.65)
+		elif kind == "reaper" and not boss:
+			if dist > reach - 0.3:
+				vel_dir = dir * spd
+			elif dist < reach - 1.5:
+				vel_dir = -dir * spd * 0.45
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(13.0 * delta, 0.0, 1.0))
+			if blink_cd <= 0.0 and dist > 2.6 and dist < 11.0 and windup_t <= 0.0:
+				blink_cd = 3.2
+				var rba: float = randf() * TAU
+				var rnp: Vector3 = target.global_position + Vector3(cos(rba), 0.0, sin(rba)) * 2.0
+				if Vector2(rnp.x, rnp.z).length() > 13.5:
+					var rnb: Vector3 = Vector3(rnp.x, 0.0, rnp.z).normalized() * 13.5
+					rnp = Vector3(rnb.x, 0.0, rnb.z)
+				if main.world != null:
+					Fx.smoke_rise(main.world, global_position, 8)
+				global_position = Vector3(rnp.x, 0.0, rnp.z)
+				if main.world != null:
+					Fx.smoke_rise(main.world, global_position, 8)
+					Fx.star_flash(main.world, global_position + Vector3(0, 1.0, 0), Color(0.75, 0.3, 0.4), 0.7, 0.24)
+				if main.audio != null:
+					main.audio.play("dash", 0.55)
 		elif kind == "seer" and not boss:
 			if dist > reach + 1.0:
 				vel_dir = dir * spd
@@ -694,8 +745,8 @@ func _process(delta: float) -> void:
 			else:
 				vel_dir = Vector3.ZERO
 				if attack_cd <= 0.0 and windup_t <= 0.0:
-					attack_cd = 1.5 if boss else (1.7 if kind == "brute" else (1.6 if kind == "knight" else (0.85 if kind == "assassin" or kind == "specter" else 1.35)))
-					windup_t = 0.52 if kind == "brute" else (0.5 if kind == "knight" else (0.24 if kind == "assassin" or kind == "specter" else 0.42))
+					attack_cd = 1.5 if boss else (1.7 if kind == "brute" else (1.6 if kind == "knight" else (0.85 if kind == "assassin" or kind == "specter" else (0.95 if kind == "reaper" else 1.35))))
+					windup_t = 0.52 if kind == "brute" else (0.5 if kind == "knight" else (0.24 if kind == "assassin" or kind == "specter" else (0.22 if kind == "reaper" else 0.42)))
 					if boss:
 						windup_t = 0.62
 					attack_anim = 0.5
@@ -704,11 +755,13 @@ func _process(delta: float) -> void:
 					if main != null and main.has_method("open_counter"):
 						if boss:
 							main.open_counter(self, 0.56, "melee")
-						elif kind == "brute" or kind == "knight" or is_elite:
+						elif kind == "brute" or kind == "knight" or kind == "reaper" or is_elite:
 							main.open_counter(self, max(windup_t - 0.04, 0.2), "melee")
 					if main != null and main.world != null:
-						var teg_r: float = reach + (1.35 if kind == "brute" else (1.2 if kind == "knight" else (0.55 if kind == "assassin" or kind == "specter" else 0.9)))
+						var teg_r: float = reach + (1.35 if kind == "brute" else (1.2 if kind == "knight" else (0.55 if kind == "assassin" or kind == "specter" else (0.7 if kind == "reaper" else 0.9))))
 						Fx.telegraph(main.world, global_position, teg_r, Color(1.0, 0.45, 0.3) if boss else Color(1.0, 0.52, 0.34), windup_t + 0.06)
+						var tdir: Vector3 = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+						Fx.telegraph_arc(main.world, global_position, tdir, teg_r, 120.0, Color(1.0, 0.45, 0.3) if boss else Color(1.0, 0.52, 0.34), windup_t + 0.04)
 						if boss:
 							Fx.telegraph(main.world, global_position, teg_r * 0.6, Color(1.0, 0.6, 0.35), windup_t + 0.02)
 			if dist > 0.01:
@@ -1079,6 +1132,9 @@ func _animate(delta: float) -> void:
 	var leg_l: Node3D = model["leg_l"]
 	var leg_r: Node3D = model["leg_r"]
 	var hips: Node3D = model["hips"]
+	var head_n = null
+	if model.has("head"):
+		head_n = model["head"]
 	if stun_t > 0.0:
 		var wob: float = sin(anim_t * 8.0)
 		if can_lean:
@@ -1086,22 +1142,50 @@ func _animate(delta: float) -> void:
 		hips.position = Vector3(hips_base.x, hips_base.y - 0.12 + 0.03 * wob, hips_base.z)
 		arm_r.rotation = Vector3(0.9, 0.0, -0.5)
 		arm_l.rotation = Vector3(0.8, 0.0, 0.5)
-		if model.has("head"):
-			(model["head"] as Node3D).rotation = Vector3(0.42, wob * 0.2, 0.0)
+		if head_n != null and is_instance_valid(head_n):
+			(head_n as Node3D).rotation = Vector3(0.42, wob * 0.2, 0.0)
 		return
 	var moving: float = clamp(vel.length() / max(speed, 0.1), 0.0, 1.0)
 	var bob: float = absf(sin(anim_t * 9.0)) * 0.05 * moving + sin(anim_t * 2.1) * 0.02
 	var recoil: float = clamp(recoil_t / 0.16, 0.0, 1.0)
 	if windup_t > 0.0:
-		# anticipation: weapon arm raised high and back, weight shifted back
-		var wu: float = clamp(1.0 - windup_t / 0.38, 0.0, 1.0)
-		arm_r.rotation = Vector3(lerpf(0.2, -2.35, wu), 0.0, -0.25 - 0.25 * wu)
-		arm_l.rotation = Vector3(0.45 - 0.5 * wu, 0.0, 0.25)
-		if can_lean:
-			hips.rotation = Vector3(0.13 * wu + 0.22 * recoil, 0.0, 0.0)
-		hips.position = Vector3(hips_base.x, hips_base.y - 0.05 * wu + bob, hips_base.z)
-		if model.has("head"):
-			(model["head"] as Node3D).rotation = Vector3(0.24 * wu - 0.34 * recoil, 0.0, 0.0)
+		# 3.9: a wind-up pose per enemy kind
+		var wmax: float = 0.42
+		if kind == "brute":
+			wmax = 0.52
+		elif kind == "knight":
+			wmax = 0.5
+		elif kind == "reaper":
+			wmax = 0.22
+		elif kind == "assassin" or kind == "specter":
+			wmax = 0.24
+		var wu: float = clamp(1.0 - windup_t / wmax, 0.0, 1.0)
+		if kind == "brute":
+			arm_r.rotation = Vector3(lerpf(0.2, -2.75, wu), 0.0, -0.3 - 0.15 * wu)
+			arm_l.rotation = Vector3(lerpf(0.2, -2.55, wu), 0.0, 0.3 + 0.15 * wu)
+			if can_lean:
+				hips.rotation = Vector3(-0.14 * wu + 0.22 * recoil, 0.0, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.04 * wu + bob, hips_base.z)
+		elif kind == "knight":
+			arm_r.rotation = Vector3(lerpf(0.2, -2.25, wu), -0.5 * wu, -0.5 - 0.1 * wu)
+			arm_l.rotation = Vector3(0.2, 0.4 * wu, 0.35)
+			if can_lean:
+				hips.rotation = Vector3(0.1 * wu + 0.22 * recoil, 0.34 * wu, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.1 * wu + bob, hips_base.z)
+		elif kind == "assassin" or kind == "specter" or kind == "reaper":
+			arm_r.rotation = Vector3(lerpf(0.2, -2.1, wu), 0.2 * wu, -0.55 - 0.15 * wu)
+			arm_l.rotation = Vector3(lerpf(0.2, 0.75, wu), -0.2 * wu, 0.4)
+			if can_lean:
+				hips.rotation = Vector3(0.26 * wu + 0.22 * recoil, -0.36 * wu, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.17 * wu + bob, hips_base.z)
+		else:
+			arm_r.rotation = Vector3(lerpf(0.2, -2.35, wu), 0.0, -0.25 - 0.25 * wu)
+			arm_l.rotation = Vector3(0.45 - 0.5 * wu, 0.0, 0.25)
+			if can_lean:
+				hips.rotation = Vector3(0.13 * wu + 0.22 * recoil, 0.0, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.05 * wu + bob, hips_base.z)
+		if head_n != null and is_instance_valid(head_n):
+			(head_n as Node3D).rotation = Vector3(0.24 * wu - 0.34 * recoil, 0.0, 0.0)
 		return
 	if attack_anim > 0.0:
 		attack_anim -= delta
@@ -1109,14 +1193,42 @@ func _animate(delta: float) -> void:
 		var hitp: float = clamp((p - 0.15) / 0.45, 0.0, 1.0)
 		var arc: float = sin(hitp * PI)
 		if cast_style == "nova" or cast_style == "summon" or cast_style == "blink":
-			# both arms flung wide
-			arm_r.rotation = Vector3(-0.5 - 1.4 * arc, 0.0, -0.9 - 0.5 * arc)
-			arm_l.rotation = Vector3(-0.5 - 1.4 * arc, 0.0, 0.9 + 0.5 * arc)
+			# both arms flung wide, with per-caster height variation
+			var cast_lift: float = 1.0
+			if kind == "seer" or kind == "summoner":
+				cast_lift = 1.4
+			elif kind == "wyvern":
+				cast_lift = 1.2
+			arm_r.rotation = Vector3(-0.5 - 1.4 * arc * cast_lift, 0.0, -0.9 - 0.5 * arc)
+			arm_l.rotation = Vector3(-0.5 - 1.4 * arc * cast_lift, 0.0, 0.9 + 0.5 * arc)
 			if can_lean:
 				hips.rotation = Vector3(0.16 * arc + 0.22 * recoil, 0.0, 0.0)
-			hips.position = Vector3(hips_base.x, hips_base.y + 0.1 * arc + bob, hips_base.z)
+			hips.position = Vector3(hips_base.x, hips_base.y + 0.1 * arc * cast_lift + bob, hips_base.z)
+		elif kind == "brute":
+			# two-fisted overhead slam
+			var swb: float = lerpf(-2.8, 1.0, hitp) if p > 0.15 else lerpf(0.4, -2.8, p / 0.15)
+			arm_r.rotation = Vector3(swb, 0.0, -0.28)
+			arm_l.rotation = Vector3(swb, 0.0, 0.28)
+			if can_lean:
+				hips.rotation = Vector3(-0.26 * (1.0 - hitp) * arc + 0.34 * hitp * (1.0 - hitp) + 0.22 * recoil, 0.0, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.12 * hitp + bob, hips_base.z)
+		elif kind == "knight":
+			# shield-line shoulder swing
+			var swk: float = lerpf(-1.9, 1.25, hitp) if p > 0.15 else lerpf(0.4, -1.9, p / 0.15)
+			arm_r.rotation = Vector3(swk, 0.35 - 0.7 * hitp, -0.4)
+			arm_l.rotation = Vector3(-0.5 - 0.3 * arc, 0.0, 0.65)
+			if can_lean:
+				hips.rotation = Vector3(0.1 * arc + 0.22 * recoil, 0.45 * (1.0 - hitp) - 0.5 * hitp, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.06 * hitp + bob, hips_base.z)
+		elif kind == "assassin" or kind == "specter" or kind == "reaper":
+			# twin low slashes, body spinning through
+			var swa: float = lerpf(-2.0, 1.3, hitp) if p > 0.15 else lerpf(0.4, -2.0, p / 0.15)
+			arm_r.rotation = Vector3(swa, -0.3 * hitp, -0.45)
+			arm_l.rotation = Vector3(swa * 0.75, -0.25 * hitp, 0.5)
+			if can_lean:
+				hips.rotation = Vector3(0.18 * hitp + 0.22 * recoil, TAU * 0.4 * hitp, 0.0)
+			hips.position = Vector3(hips_base.x, hips_base.y - 0.08 * hitp + bob, hips_base.z)
 		else:
-			# slam / strike: raise then slam down
 			var sw: float = lerpf(-2.2, 1.15, hitp) if p > 0.15 else lerpf(0.5, -2.2, p / 0.15)
 			arm_r.rotation = Vector3(sw, 0.0, -0.22)
 			arm_l.rotation = Vector3(0.5 - 0.9 * hitp, 0.0, 0.24)
@@ -1126,8 +1238,8 @@ func _animate(delta: float) -> void:
 		if leg_l != hips:
 			leg_l.rotation = Vector3(0.3 * hitp, 0.0, 0.0)
 			leg_r.rotation = Vector3(-0.3 * hitp, 0.0, 0.0)
-		if model.has("head"):
-			(model["head"] as Node3D).rotation = Vector3(-0.16 * arc + 0.12 * hitp - 0.3 * recoil, 0.0, 0.0)
+		if head_n != null and is_instance_valid(head_n):
+			(head_n as Node3D).rotation = Vector3(-0.16 * arc + 0.12 * hitp - 0.3 * recoil, 0.0, 0.0)
 		return
 	var sw2: float = sin(anim_t * 9.0) * 0.58 * moving
 	if leg_l != hips:
@@ -1136,8 +1248,12 @@ func _animate(delta: float) -> void:
 	var breathe: float = sin(anim_t * 1.7)
 	arm_l.rotation = Vector3(-sw2 * 0.7 + breathe * 0.03, 0.0, 0.05 + breathe * 0.015)
 	arm_r.rotation = Vector3(sw2 * 0.5 - 0.15 + breathe * 0.03, 0.0, -0.05)
+	if is_elite and elite_rage:
+		# 3.9: ragged heavy breathing while enraged
+		arm_r.rotation = Vector3(sw2 * 0.5 - 0.4 + sin(anim_t * 11.0) * 0.08, 0.0, -0.35)
+		arm_l.rotation = Vector3(-sw2 * 0.7 - 0.35 - sin(anim_t * 11.0) * 0.08, 0.0, 0.35)
 	if can_lean:
 		hips.rotation = Vector3(-0.08 * moving + 0.26 * recoil, 0.0, 0.1 * recoil)
 	hips.position = Vector3(hips_base.x, hips_base.y + bob - 0.05 * recoil, hips_base.z)
-	if model.has("head"):
-		(model["head"] as Node3D).rotation = Vector3(0.32 * recoil, 0.0, 0.22 * recoil)
+	if head_n != null and is_instance_valid(head_n):
+		(head_n as Node3D).rotation = Vector3(0.32 * recoil, 0.0, 0.22 * recoil)

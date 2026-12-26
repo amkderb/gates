@@ -15,7 +15,7 @@ const AudioScript = preload("res://scripts/Audio.gd")
 const Story = preload("res://scripts/Story.gd")
 const Anim = preload("res://scripts/Anim.gd")
 
-const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command"]
+const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
 	"ruler": {"name": "Ruler's Hand", "short": "HAND", "cd": 12.0, "desc": "Pulls nearby enemies toward you and deals damage. Bigger reach and damage each level."},
 	"stealth": {"name": "Stealth", "short": "VEIL", "cd": 18.0, "desc": "Vanish; enemies lose track of you. Longer each level."},
@@ -23,10 +23,11 @@ const SKILL_INFO: Dictionary = {
 	"bloodlust": {"name": "Bloodlust", "short": "RAGE", "cd": 16.0, "desc": "Enemies flee in fear, slow down and take bonus damage. Longer and stronger each level."},
 	"rush": {"name": "Dagger Rush", "short": "RUSH", "cd": 10.0, "desc": "Hurl a fan of flying daggers. More daggers and damage each level."},
 	"domain": {"name": "Monarch's Domain", "short": "DOMAIN", "cd": 25.0, "desc": "A dark field that slows and burns enemies inside. Wider and stronger each level."},
-	"command": {"name": "Shadow Command", "short": "ORDER", "cd": 18.0, "desc": "Command every shadow to strike: they leap onto enemies, hit harder and move faster for a few seconds. Also staggers enemies near you."}
+	"command": {"name": "Shadow Command", "short": "ORDER", "cd": 18.0, "desc": "Command every shadow to strike: they leap onto enemies, hit harder and move faster for a few seconds. Also staggers enemies near you."},
+	"frost": {"name": "Frost Nova", "short": "FROST", "cd": 20.0, "desc": "A ring of ice bursts out around you, damaging and slowing every enemy close by. Bigger and colder each level."}
 }
 # 3.3: progressive skill unlocking - the order skills open up in, and what opens each one
-const SKILL_UNLOCK_ORDER: Array = ["ruler", "dash", "stealth", "bloodlust", "rush", "domain", "command"]
+const SKILL_UNLOCK_ORDER: Array = ["ruler", "dash", "stealth", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_UNLOCK_INFO: Dictionary = {
 	"ruler": {"kind": "start", "n": 0, "text": "Unlocked from the start", "short": "START"},
 	"dash": {"kind": "level", "n": 3, "text": "Reach level 3", "short": "LV 3"},
@@ -34,7 +35,8 @@ const SKILL_UNLOCK_INFO: Dictionary = {
 	"bloodlust": {"kind": "level", "n": 6, "text": "Reach level 6", "short": "LV 6"},
 	"rush": {"kind": "clear", "n": 1, "text": "Clear the D-rank gate", "short": "D GATE"},
 	"domain": {"kind": "clear", "n": 2, "text": "Clear the C-rank gate", "short": "C GATE"},
-	"command": {"kind": "clear", "n": 3, "text": "Clear the B-rank gate", "short": "B GATE"}
+	"command": {"kind": "clear", "n": 3, "text": "Clear the B-rank gate", "short": "B GATE"},
+	"frost": {"kind": "clear", "n": 4, "text": "Clear the A-rank gate", "short": "A GATE"}
 }
 const RARITY_NAMES: Array = ["Common", "Uncommon", "Rare", "Epic", "Legendary"]
 const RARITY_SETS: Array = ["IRON", "STEEL", "ARCANE", "DRAGON", "MONARCH"]
@@ -760,7 +762,98 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 		p.emitting = true
 	if env_node != null and env_node.environment != null:
 		env_node.environment.fog_light_color = fog_col
+	_build_gate_sky(accent, fog_col)
 	_weather_spawn(weather)
+
+# 3.9: night sky dome - horizon band, haloed moon, 90 stars and a soft nebula band (skipped in test mode)
+func _build_gate_sky(accent: Color, fog: Color) -> void:
+	if test_mode or world == null:
+		return
+	var sky_root: Node3D = Node3D.new()
+	world.add_child(sky_root)
+	var hz: MeshInstance3D = MeshInstance3D.new()
+	var hcyl: CylinderMesh = CylinderMesh.new()
+	hcyl.top_radius = 88.0
+	hcyl.bottom_radius = 88.0
+	hcyl.height = 44.0
+	hcyl.radial_segments = 28
+	hcyl.cap_top = false
+	hcyl.cap_bottom = false
+	hz.mesh = hcyl
+	var hm: StandardMaterial3D = Models.mat(fog.lerp(Color(0.05, 0.08, 0.16), 0.55), fog, 0.25, 0.9, 0.0, 1.0, true)
+	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	hz.material_override = hm
+	hz.position = Vector3(0.0, 14.0, 0.0)
+	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_root.add_child(hz)
+	var moon_col: Color = Color(0.72, 0.86, 1.0).lerp(accent, 0.25)
+	var moon_m: StandardMaterial3D = Models.mat(moon_col, moon_col, 2.1, 0.5, 0.0, 1.0, true)
+	var moon_pos: Vector3 = Vector3(-30.0, 40.0, -58.0)
+	var moon_mesh: SphereMesh = SphereMesh.new()
+	moon_mesh.radius = 3.6
+	moon_mesh.height = 7.2
+	moon_mesh.radial_segments = 20
+	moon_mesh.rings = 10
+	var moon: MeshInstance3D = MeshInstance3D.new()
+	moon.mesh = moon_mesh
+	moon.material_override = moon_m
+	moon.position = moon_pos
+	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_root.add_child(moon)
+	var halo_m: StandardMaterial3D = Models.mat(Color(moon_col.r, moon_col.g, moon_col.b, 0.14), moon_col, 0.9, 0.9, 0.0, 0.14, true)
+	halo_m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var halo_mesh: SphereMesh = SphereMesh.new()
+	halo_mesh.radius = 6.6
+	halo_mesh.height = 13.2
+	halo_mesh.radial_segments = 16
+	halo_mesh.rings = 8
+	var halo: MeshInstance3D = MeshInstance3D.new()
+	halo.mesh = halo_mesh
+	halo.material_override = halo_m
+	halo.position = moon_pos
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_root.add_child(halo)
+	# 90 stars across the dome
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.16
+	sm.height = 0.32
+	sm.radial_segments = 4
+	sm.rings = 2
+	var star_mat: StandardMaterial3D = Models.mat(Color(0.82, 0.92, 1.0), Color(0.8, 0.9, 1.0), 2.4, 0.9, 0.0, 1.0, true)
+	sm.material = star_mat
+	var mmul: MultiMesh = MultiMesh.new()
+	mmul.transform_format = MultiMesh.TRANSFORM_3D
+	mmul.mesh = sm
+	mmul.instance_count = 90
+	for i in range(90):
+		var sa: float = rng.randf_range(0.0, TAU)
+		var se: float = rng.randf_range(0.16, 1.45)
+		var sr: float = rng.randf_range(62.0, 80.0)
+		var sp: Vector3 = Vector3(cos(sa) * cos(se) * sr, sin(se) * sr + 6.0, sin(sa) * cos(se) * sr)
+		var ssc: float = rng.randf_range(0.45, 1.5)
+		mmul.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(ssc, ssc, ssc)), sp))
+	var stars: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	stars.multimesh = mmul
+	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_root.add_child(stars)
+	# soft nebula band low behind the portal
+	var band_m: StandardMaterial3D = Models.mat(Color(accent.r * 0.25, accent.g * 0.3, accent.b * 0.45, 0.2), accent, 0.5, 0.9, 0.0, 0.2, true)
+	band_m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	band_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var band_mesh: CylinderMesh = CylinderMesh.new()
+	band_mesh.top_radius = 84.0
+	band_mesh.bottom_radius = 84.0
+	band_mesh.height = 10.0
+	band_mesh.radial_segments = 24
+	band_mesh.cap_top = false
+	band_mesh.cap_bottom = false
+	var band: MeshInstance3D = MeshInstance3D.new()
+	band.mesh = band_mesh
+	band.material_override = band_m
+	band.position = Vector3(0.0, 8.0, 0.0)
+	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_root.add_child(band)
 
 func _weather_spawn(weather: String) -> void:
 	if test_mode or weather == "":
@@ -2165,6 +2258,11 @@ func _tut_set_step(step: int) -> void:
 		_tut_free_target()
 		cancel_qte()
 		_tut_spawn_dummy("Training Goblin", 70.0, Vector3(2.6, 0.0, 1.2))
+	if step > 0 and world != null and player != null and is_instance_valid(player):
+		# 3.9: step-complete ring, star flash and a small nudge
+		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.86, 0.45), 2.2, 0.4)
+		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.5, 0.0), Color(1.0, 0.9, 0.6), 0.7, 0.26)
+		cam_shake = max(cam_shake, 0.2)
 	if ui != null and ui.has_method("set_tutorial_card"):
 		ui.set_tutorial_card(str(d["title"]), str(d["text"]), _tut_key_hint(d), step + 1, TUT_COMBAT.size())
 	if audio != null:
@@ -2822,6 +2920,19 @@ func _spawn_wave() -> void:
 			wyvern_n = 1
 	if challenge_mode != "":
 		wyvern_n = 1
+	# 3.9: gate reapers blink behind the hunter in the deep gates and upper tower
+	var reaper_n: int = 0
+	if not boss_rush and not endless:
+		if not tower and selected_gate >= 5:
+			reaper_n = 1
+		if not tower and selected_gate >= 9:
+			reaper_n = 2
+		if tower and tower_cur >= 14:
+			reaper_n = 1
+		if tower and tower_cur >= 28:
+			reaper_n = 2
+	if challenge_mode != "":
+		reaper_n = max(reaper_n, 1)
 	var kinds: Array = []
 	for i in range(brute_n):
 		kinds.append("brute")
@@ -2845,6 +2956,8 @@ func _spawn_wave() -> void:
 		kinds.append("serpent")
 	for i in range(wyvern_n):
 		kinds.append("wyvern")
+	for i in range(reaper_n):
+		kinds.append("reaper")
 	for i in range(wraith_n):
 		kinds.append("wraith")
 	var count: int = kinds.size()
@@ -2881,6 +2994,8 @@ func _spawn_wave() -> void:
 			print("[GATES] SERPENT")
 		if kind == "wyvern":
 			print("[GATES] WYVERN")
+		if kind == "reaper":
+			print("[GATES] REAPER")
 		if is_elite:
 			print("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite)
@@ -3121,6 +3236,10 @@ func on_enemy_died(e, source: String) -> void:
 			bump_event("specter_kill")
 			_spawn_pickup("gold", 12 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
 			temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
+		elif str(e.kind) == "reaper":
+			bump_event("reaper_kill")
+			_spawn_pickup("gold", 14 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
 		elif str(e.kind) == "seer":
 			bump_event("seer_kill")
 			temp_queue.append({"kind": "caster", "pos": Vector3(pos.x, 0.0, pos.z)})
@@ -3176,7 +3295,7 @@ func open_counter(e, dur: float, kind: String) -> void:
 		return
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
-	if not (e.boss or bool(e.get("is_elite")) or str(e.kind) == "brute"):
+	if not (e.boss or bool(e.get("is_elite")) or str(e.kind) == "brute" or str(e.kind) == "reaper"):
 		return
 	qte_active = true
 	qte_t = max(dur, 0.2)
@@ -3246,7 +3365,8 @@ func combo_mult() -> float:
 func fx_footstep(pos: Vector3) -> void:
 	if test_mode or world == null:
 		return
-	Fx.smoke_rise(world, Vector3(pos.x, 0.05, pos.z), 3)
+	Fx.dust_puff(world, Vector3(pos.x, 0.05, pos.z), 4)
+	Fx.smoke_rise(world, Vector3(pos.x, 0.05, pos.z), 2)
 
 func fx_dodge_trail(pos: Vector3, prev: Vector3 = Vector3.ZERO) -> void:
 	if test_mode or world == null:
@@ -3296,8 +3416,16 @@ func on_player_attack(p) -> void:
 	if is_crit:
 		dmg *= 1.6
 	if audio != null:
-		audio.play("swing", rng.randf_range(0.92, 1.1), 0.55)
+		audio.play("swing", rng.randf_range(0.92, 1.1) - 0.05 * float(p.combo), 0.55)
+	# 3.9: blade trail and wind lines on every swing
+	var side_v: Vector3 = Vector3(p.facing().z, 0.0, -p.facing().x)
+	var trail_col: Color = Color(0.7, 0.95, 1.0)
+	if p.combo == 1:
+		trail_col = Color(1.0, 0.9, 0.6)
+	Fx.blade_trail(world, p.global_position - side_v * 0.9 + p.facing() * 0.3, p.global_position + p.facing() * 2.6, trail_col, 0.6 if p.combo == 2 else 0.42, 0.22 if p.combo == 2 else 0.18)
+	Fx.wind_lines(world, p.global_position + p.facing() * 0.6, p.facing(), Color(0.8, 0.95, 1.0), 0.22, 3 + p.combo * 2)
 	var hit_any: bool = false
+	var hit_pos: Vector3 = p.global_position + p.facing() * 1.6 + Vector3(0.0, 1.1, 0.0)
 	for e in enemies:
 		if not is_instance_valid(e) or not e.alive:
 			continue
@@ -3312,6 +3440,7 @@ func on_player_attack(p) -> void:
 				continue
 		damage_enemy(e, dmg, is_crit, p.global_position, "player", true)
 		hit_any = true
+		hit_pos = e.global_position + Vector3(0.0, 1.2, 0.0)
 		shadow_focus = e
 		shadow_focus_t = 2.6
 	var ac: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
@@ -3337,11 +3466,22 @@ func on_player_attack(p) -> void:
 		hitstop(0.055 if p.combo == 2 else 0.035)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.2, gate["accent"], 2.7 if p.combo == 2 else 2.1, 0.25)
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.5, Color(1.0, 0.88, 0.5), 1.3, 0.18)
+		Fx.impact_star(world, hit_pos, arc_col.lerp(Color(1.0, 1.0, 1.0), 0.35), 1.15 if p.combo == 2 else 0.8, 0.2)
+		Fx.spark_burst(world, hit_pos, arc_col, -p.facing(), 8 + p.combo * 4, 0.85 + 0.2 * float(p.combo))
 		if p.combo == 2:
+			# 3.9: finisher crash - shockwave, cracked ground, star flash and sparks
 			bump_event("combo_finish")
 			punch_fov(1.0)
+			Fx.shockwave(world, Vector3(hit_pos.x, 0.0, hit_pos.z), ac, 3.4, 0.42)
+			Fx.ground_crack(world, Vector3(hit_pos.x, 0.0, hit_pos.z), ac.lerp(Color(1.0, 0.86, 0.5), 0.4), 2.2, 0.55)
+			Fx.star_flash(world, hit_pos, Color(0.95, 0.9, 1.0), 0.85, 0.24)
+			if audio != null:
+				audio.play("slam", 1.35, 0.45)
+		else:
+			Fx.impact_star(world, hit_pos + Vector3(0.0, 0.25, 0.0), Color(0.9, 0.97, 1.0), 0.55, 0.14)
 	else:
 		Fx.ring_pulse(world, p.global_position + p.facing() * 1.3, Color(ac.r, ac.g, ac.b, 0.55), 1.5, 0.16)
+		Fx.impact_star(world, p.global_position + p.facing() * 2.2 + Vector3(0.0, 1.0, 0.0), Color(ac.r, ac.g, ac.b), 0.45, 0.14)
 
 func on_player_dodge(p) -> void:
 	bump_event("dodge")
@@ -3350,6 +3490,9 @@ func on_player_dodge(p) -> void:
 	if not test_mode:
 		Fx.smoke_rise(world, p.global_position, 8)
 		Fx.slash_arc(world, p.global_position + Vector3(0, 0.9, 0), -p.dodge_dir, Color(0.55, 0.9, 1.0, 0.8), 2.0, 90.0, 0.22, 0.0)
+	# 3.9: wind streaks and a low dust kick on the dodge
+	Fx.wind_lines(world, p.global_position - p.dodge_dir * 0.4, p.dodge_dir, Color(0.6, 0.92, 1.0), 0.26, 5)
+	Fx.dust_puff(world, p.global_position, 8)
 	if audio != null:
 		audio.play("dodge", 1.0, 0.7)
 	print("[GATES] DODGE")
@@ -3603,6 +3746,7 @@ func _ult_blink(idx: int) -> void:
 	player.combo_t = 0.5
 	if not test_mode:
 		Fx.afterimage(world, player.global_position, player.rotation.y, Color(0.66, 0.38, 1.0), 0.62)
+	Fx.star_flash(world, player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.86, 0.7, 1.0), 0.55, 0.16)
 	var arc_col: Color = Color(0.74, 0.45, 1.0)
 	if idx % 3 == 1:
 		arc_col = Color(0.95, 0.82, 0.55)
@@ -3685,6 +3829,10 @@ func _ult_finisher_hit() -> void:
 	Fx.burst(world, c + Vector3(0.0, 1.0, 0.0), Color(0.62, 0.3, 1.0, 1.0), 44, 3.0, 9.0, 2.6, 0.95, 1.5)
 	Fx.burst(world, c + Vector3(0.0, 0.7, 0.0), Color(1.0, 0.84, 0.42, 1.0), 24, 2.2, 6.5, 2.2, 0.85, 3.0)
 	Fx.slash_arc(world, c, fdir, Color(0.92, 0.8, 1.0), 4.4, 230.0, 0.35, -0.2)
+	Fx.shockwave(world, c, Color(0.7, 0.42, 1.0), 7.0, 0.55)
+	Fx.star_flash(world, c + Vector3(0.0, 1.8, 0.0), Color(0.95, 0.86, 1.0), 2.4, 0.42)
+	Fx.impact_star(world, c + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.86, 0.55), 2.0, 0.3)
+	Fx.spark_burst(world, c + Vector3(0.0, 1.2, 0.0), Color(0.85, 0.7, 1.0), Vector3(0, 1, 0), 26, 1.8)
 	if not test_mode:
 		Fx.smoke_rise(world, c, 26)
 		Fx.smoke_rise(world, c + Vector3(1.6, 0.0, 0.0), 16)
@@ -3736,12 +3884,37 @@ func use_skill(id: String) -> void:
 	bump_event("skill_use")
 	_tut_event("skill")
 	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
-	player.cast_t = 0.26
-	player.cast_dur = 0.26
+	var cdur: float = 0.3
+	if id == "dash":
+		cdur = 0.18
+	elif id == "stealth":
+		cdur = 0.24
+	elif id == "rush":
+		cdur = 0.28
+	elif id == "ruler":
+		cdur = 0.32
+	elif id == "frost":
+		cdur = 0.34
+	elif id == "bloodlust":
+		cdur = 0.38
+	elif id == "command":
+		cdur = 0.4
+	elif id == "domain":
+		cdur = 0.44
+	var cast_col: Color = acc
+	if id == "frost":
+		cast_col = Color(0.6, 0.9, 1.0)
+	elif id == "bloodlust":
+		cast_col = Color(1.0, 0.3, 0.32)
+	elif id == "domain":
+		cast_col = Color(0.66, 0.42, 1.0)
+	player.cast_t = cdur
+	player.cast_dur = cdur
 	player.cast_style = id
 	pending_skill_id = id
-	pending_skill_t = 0.26
-	Fx.cast_windup(world, player.global_position, acc, 2.4, 0.24)
+	pending_skill_t = cdur
+	Fx.cast_windup(world, player.global_position, cast_col, 2.4, cdur)
+	Fx.aura_ring(world, player.global_position, cast_col, 1.7, cdur + 0.16)
 	if audio != null:
 		audio.play("dash", 1.3, 0.3)
 	print("[GATES] SKILL_CAST %s" % id)
@@ -3761,6 +3934,8 @@ func _apply_skill(id: String) -> void:
 		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.85, 1.0), rad, 0.5)
 		Fx.ring_pulse(world, player.global_position, Color(0.75, 0.95, 1.0), rad * 0.62, 0.4)
 		Fx.ground_crack(world, player.global_position, Color(0.4, 0.85, 1.0), rad * 0.55, 0.6)
+		Fx.shockwave(world, player.global_position, Color(0.45, 0.88, 1.0), rad * 0.8, 0.42)
+		Fx.impact_star(world, player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.8, 0.96, 1.0), 1.2, 0.22)
 		if audio != null:
 			audio.play("ruler", 1.0, 0.85)
 		for e in enemies:
@@ -3777,6 +3952,7 @@ func _apply_skill(id: String) -> void:
 		player.start_stealth(sdur)
 		Fx.smoke_rise(world, player.global_position, 14)
 		Fx.ring_pulse(world, player.global_position, Color(0.6, 0.9, 1.0), 2.6, 0.45)
+		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.2, 0.0), Color(0.6, 0.9, 1.0), 0.8, 0.26)
 		if audio != null:
 			audio.play("stealth", 1.0, 0.8)
 		print("[GATES] SKILL stealth")
@@ -3809,6 +3985,8 @@ func _apply_skill(id: String) -> void:
 		Fx.ring_pulse(world, player.global_position, Color(0.4, 0.9, 1.0), 2.4, 0.3)
 		Fx.slash_arc(world, from + dir * 2.2, dir, Color(0.55, 0.95, 1.0), 3.0, 55.0, 0.26, 0.0)
 		Fx.slash_arc(world, player.global_position - dir * 0.4, dir, Color(0.8, 0.97, 1.0), 2.2, 90.0, 0.22, -0.4)
+		Fx.wind_lines(world, from, dir, Color(0.55, 0.95, 1.0), 0.28, 6)
+		Fx.dust_puff(world, from, 8)
 		punch_fov(0.9)
 		print("[GATES] SKILL dash")
 	elif id == "bloodlust":
@@ -3818,6 +3996,8 @@ func _apply_skill(id: String) -> void:
 				e.apply_fear(6.0 + 1.0 * float(lv - 1))
 		Fx.ring_pulse(world, player.global_position, Color(1.0, 0.2, 0.25), 8.0, 0.5)
 		Fx.ground_crack(world, player.global_position, Color(1.0, 0.25, 0.3), 3.4, 0.6)
+		Fx.shockwave(world, player.global_position, Color(1.0, 0.24, 0.28), 7.5, 0.5)
+		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.5, 0.0), Color(1.0, 0.45, 0.42), 1.1, 0.3)
 		punch_fov(1.4)
 		if audio != null:
 			audio.play("bloodlust", 1.0, 0.85)
@@ -3829,6 +4009,8 @@ func _apply_skill(id: String) -> void:
 			var ang: float = (float(i) - float(cnt - 1) * 0.5) * 0.15
 			var d2: Vector3 = base_dir.rotated(Vector3.UP, ang)
 			spawn_player_projectile(player.global_position + Vector3(0, 1.1, 0) + d2 * 0.8, d2 * 24.0, player.atk * (0.7 + 0.08 * float(lv - 1)) * power, d2)
+		Fx.wind_lines(world, player.global_position, base_dir, Color(0.6, 0.95, 1.0), 0.24, 4)
+		Fx.star_flash(world, player.global_position + base_dir * 0.8 + Vector3(0.0, 1.1, 0.0), Color(0.7, 0.95, 1.0), 0.6, 0.2)
 		if audio != null:
 			audio.play("rush", 1.0, 0.8)
 		print("[GATES] SKILL rush")
@@ -3839,6 +4021,8 @@ func _apply_skill(id: String) -> void:
 		domain_node = _make_domain_visual(domain_radius)
 		Fx.pillar_burst(world, player.global_position, Color(0.65, 0.42, 1.0), domain_radius * 0.55, 9.0, 0.9)
 		Fx.ground_crack(world, player.global_position, Color(0.65, 0.42, 1.0), domain_radius * 0.8, 0.9)
+		Fx.shockwave(world, player.global_position, Color(0.66, 0.42, 1.0), domain_radius, 0.55)
+		Fx.star_flash(world, player.global_position + Vector3(0.0, 1.6, 0.0), Color(0.85, 0.72, 1.0), 1.3, 0.34)
 		punch_fov(2.2)
 		domain_timer = 6.0 + 0.8 * float(lv - 1)
 		domain_tick = 0.0
@@ -3852,6 +4036,8 @@ func _apply_skill(id: String) -> void:
 		Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), 6.2, 0.5)
 		Fx.ring_pulse(world, player.global_position, acc_c, 3.6, 0.4)
 		Fx.ground_crack(world, player.global_position, acc_c, 3.0, 0.6)
+		Fx.aura_ring(world, player.global_position, Color(0.6, 0.95, 1.0), 3.0, 0.55)
+		Fx.telegraph_arc(world, player.global_position, player.facing(), 4.4, 150.0, Color(0.6, 0.95, 1.0), 0.42)
 		punch_fov(1.5)
 		cam_shake = max(cam_shake, 0.35)
 		if ui != null:
@@ -3870,6 +4056,26 @@ func _apply_skill(id: String) -> void:
 					damage_enemy(e, (10.0 + ip * 0.8 + float(lv - 1) * 4.0) * power, false, player.global_position, "skill", true)
 		print("[GATES] COMMAND %d" % commanded)
 		print("[GATES] SKILL command")
+	elif id == "frost":
+		# 3.9: Frost Nova - ice ring that damages and chills everything nearby
+		var frad: float = 4.6 + 0.5 * float(lv - 1)
+		var fcol: Color = Color(0.6, 0.9, 1.0)
+		Fx.frost_burst(world, player.global_position, frad, 0.7)
+		Fx.ground_crack(world, player.global_position, fcol, frad * 0.8, 0.8)
+		Fx.shockwave(world, player.global_position, Color(0.85, 0.96, 1.0), frad, 0.5)
+		Fx.aura_ring(world, player.global_position, fcol, 2.0, 0.5)
+		punch_fov(1.8)
+		cam_shake = max(cam_shake, 0.45)
+		var fslow: float = 2.4 + 0.3 * float(lv - 1)
+		for e in enemies:
+			if is_instance_valid(e) and e.alive:
+				var fd: float = e.global_position.distance_to(player.global_position)
+				if fd < frad:
+					e.apply_slow(fslow)
+					damage_enemy(e, (24.0 + ip * 1.2 + float(lv - 1) * 6.0) * power, false, player.global_position, "skill", true)
+		if audio != null:
+			audio.play("skill", 1.15, 0.85)
+		print("[GATES] SKILL frost")
 	bump_event("skill_" + id)
 
 func _make_domain_visual(rad: float = 7.0) -> Node3D:
@@ -4084,7 +4290,7 @@ func toggle_shadow_active(idx: int) -> bool:
 	return true
 
 func shadow_train_lv() -> int:
-	return int(clamp(int(save.get("shadow_train", 0)), 0, 10))
+	return int(clamp(int(save.get("shadow_train", 0)), 0, 15))
 
 func shadow_train_bonus() -> float:
 	return 1.0 + 0.10 * float(shadow_train_lv())
@@ -4094,19 +4300,19 @@ func shadow_train_hp_bonus() -> float:
 
 func shadow_train_cost() -> int:
 	var lv: int = shadow_train_lv()
-	if lv >= 10:
+	if lv >= 15:
 		return 0
 	return 120 * (lv + 1)
 
 func shadow_train_btn_text() -> String:
 	var lv: int = shadow_train_lv()
-	if lv >= 10:
+	if lv >= 15:
 		return "TRAINING MAXED"
 	return "TRAIN SHADOWS Lv %d  (%dg)" % [lv, shadow_train_cost()]
 
 func upgrade_shadow_train() -> bool:
 	var lv: int = shadow_train_lv()
-	if lv >= 10:
+	if lv >= 15:
 		if ui != null:
 			ui.toast("Shadow training is maxed", Color(1.0, 0.85, 0.45))
 		return false
@@ -4269,6 +4475,12 @@ func on_arise_tapped() -> void:
 
 func _start_arise_cine(pos: Vector3) -> void:
 	_cleanup_arise_cine()
+	# 3.9: the hunter raises the hand for the arise
+	if player != null and is_instance_valid(player) and player.alive:
+		player.attack_anim = 0.0
+		player.cast_t = 1.15
+		player.cast_dur = 1.15
+		player.cast_style = "arise"
 	# the Shadow Monarch watches from behind the fallen boss
 	var mm: Dictionary = Models.build_monarch()
 	var mroot: Node3D = mm["root"]
@@ -5179,8 +5391,8 @@ func shadows_text(sel: int = -1) -> String:
 	else:
 		lines.append("SQUAD COMMAND  Lv %d / 10  (+%d%% shadow ATK)" % [int(save.get("squad_lv", 0)), int(round((squad_bonus() - 1.0) * 100.0))])
 		lines.append("Next squad upgrade: %dg" % (150 * (int(save.get("squad_lv", 0)) + 1)))
-		lines.append("SHADOW TRAINING  Lv %d / 10  (+%d%% ATK, +%d%% HP)" % [shadow_train_lv(), int(round((shadow_train_bonus() - 1.0) * 100.0)), int(round((shadow_train_hp_bonus() - 1.0) * 100.0))])
-		if shadow_train_lv() < 10:
+		lines.append("SHADOW TRAINING  Lv %d / 15  (+%d%% ATK, +%d%% HP)" % [shadow_train_lv(), int(round((shadow_train_bonus() - 1.0) * 100.0)), int(round((shadow_train_hp_bonus() - 1.0) * 100.0))])
+		if shadow_train_lv() < 15:
 			lines.append("Next training: %dg" % shadow_train_cost())
 	return "\n".join(lines)
 
@@ -5282,7 +5494,7 @@ func touch_layout() -> Dictionary:
 	var cell: float = 70.0 * s
 	var box: float = 64.0 * s
 	var skill_y: float = 704.0 - box
-	var skill_x0: float = cx - 3.5 * cell + (cell - box) * 0.5
+	var skill_x0: float = cx - float(SKILL_IDS.size()) * cell * 0.5 + (cell - box) * 0.5
 	var ult_w: float = 420.0 * s
 	var ult_h: float = 32.0 * s
 	var ult_y: float = skill_y - 12.0 * s - ult_h
@@ -6984,6 +7196,8 @@ func _arise_cine_tick(delta: float) -> void:
 	if arise_cine_step == 0 and pr >= 0.28:
 		arise_cine_step = 1
 		Fx.ring_pulse(world, arise_cine_pos, Color(0.6, 0.34, 1.0), 6.0, 0.8)
+		Fx.shockwave(world, arise_cine_pos, Color(0.62, 0.36, 1.0), 5.5, 0.6)
+		Fx.star_flash(world, arise_cine_pos + Vector3(0.0, 1.4, 0.0), Color(0.86, 0.8, 1.0), 1.3, 0.34)
 		Fx.smoke_rise(world, arise_cine_pos, 30)
 		_arise_find_soldier(arise_cine_pos)
 		if audio != null and not test_mode:
@@ -6992,6 +7206,8 @@ func _arise_cine_tick(delta: float) -> void:
 		arise_cine_step = 2
 		Fx.pillar_burst(world, arise_cine_pos, Color(0.72, 0.62, 1.0), 1.5, 7.0, 0.9)
 		Fx.ring_pulse(world, arise_cine_pos, Color(0.85, 0.92, 1.0), 3.2, 0.55)
+		Fx.star_flash(world, arise_cine_pos + Vector3(0.0, 1.9, 0.0), Color(0.95, 0.9, 1.0), 1.6, 0.3)
+		Fx.shockwave(world, arise_cine_pos, Color(0.8, 0.72, 1.0), 3.0, 0.45)
 	if arise_cine_t <= 0.0:
 		arise_cine_active = false
 

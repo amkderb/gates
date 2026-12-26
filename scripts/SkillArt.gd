@@ -85,6 +85,20 @@ static func draw_icon(ci: CanvasItem, id: String, c: Vector2, s: float, col: Col
 			var x3: float = (float(i) - 1.0) * s * 0.26
 			ci.draw_circle(c + Vector2(x3, s * 0.05), s * 0.075, mid)
 			ci.draw_rect(Rect2(c + Vector2(x3 - s * 0.075, s * 0.15), Vector2(s * 0.15, s * 0.22)), lo)
+	elif id == "frost":
+		# 3.9: six-spoke snowflake with a bright core
+		for i in range(3):
+			var a6: float = float(i) / 3.0 * PI
+			var d6: Vector2 = Vector2(cos(a6), sin(a6))
+			ci.draw_line(c - d6 * s * 0.4, c + d6 * s * 0.4, hi, w)
+		for i in range(6):
+			var a7: float = float(i) / 6.0 * TAU
+			var d7: Vector2 = Vector2(cos(a7), sin(a7))
+			var tip7: Vector2 = c + d7 * s * 0.42
+			var perp7: Vector2 = Vector2(-d7.y, d7.x)
+			ci.draw_line(c + d7 * s * 0.26, tip7 + perp7 * s * 0.1, mid, w * 0.8)
+			ci.draw_line(c + d7 * s * 0.26, tip7 - perp7 * s * 0.1, mid, w * 0.8)
+		ci.draw_circle(c, s * 0.1, hi)
 	elif id == "ult":
 		# pentagram star with a bright core
 		for i in range(5):

@@ -106,7 +106,8 @@ func _draw() -> void:
 		else:
 			draw_rect(r, _a(Color(0.03, 0.04, 0.055, 0.85), al))
 			draw_rect(r, Color(0.32, 0.4, 0.48, 0.55), false, 2.0 * sc)
-		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13.0 * sc), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, max(8, int(round(9.0 * sc * main.acc_text_mult()))), Color(0.5, 0.65, 0.8, 0.75 if unlocked else 0.4))
+		var slot_lbl: String = "9" if i == 7 else str(i + 1)
+		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13.0 * sc), slot_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, max(8, int(round(9.0 * sc * main.acc_text_mult()))), Color(0.5, 0.65, 0.8, 0.75 if unlocked else 0.4))
 		if not unlocked:
 			_draw_lock(c + Vector2(0, -6), 20.0 * sc, Color(0.55, 0.62, 0.7, 0.9))
 			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.62, 0.7, 0.8, 0.9))

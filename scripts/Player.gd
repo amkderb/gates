@@ -48,6 +48,9 @@ var cast_style: String = ""
 var ult_finish_t: float = 0.0
 var ult_finish_dur: float = 0.72
 var ult_lock: bool = false
+# 3.9: hit flinch and the combo-2 finisher spin
+var flinch_t: float = 0.0
+var finisher_swing: bool = false
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -85,8 +88,9 @@ func try_attack() -> bool:
 		combo = 0
 	combo_t = 1.05
 	attack_cd = 0.3
-	attack_anim = 0.36
-	attack_dur = 0.36
+	finisher_swing = combo == 2
+	attack_dur = 0.48 if combo == 2 else 0.36
+	attack_anim = attack_dur
 	attack_style = combo
 	if main != null and main.has_method("auto_face_nearest"):
 		main.auto_face_nearest(self, 3.7)
@@ -125,6 +129,7 @@ func take_damage(amount: float, from_pos: Vector3) -> bool:
 	var dmg: float = max(1.0, amount * amp * (1.0 - clamp(defense, 0.0, 0.78)))
 	hp -= dmg
 	hit_flash = 0.45
+	flinch_t = 0.28
 	var kd: Vector3 = global_position - from_pos
 	kd.y = 0.0
 	if kd.length() > 0.05:
@@ -154,6 +159,8 @@ func _process(delta: float) -> void:
 	if hit_flash > 0.0:
 		hit_flash = max(0.0, hit_flash - delta)
 		Models.set_hit_tint(model["mats"], clamp(hit_flash / 0.45, 0.0, 1.0) * 0.6)
+	if flinch_t > 0.0:
+		flinch_t = max(0.0, flinch_t - delta)
 	if stealth_t > 0.0:
 		stealth_t -= delta
 		if stealth_t <= 0.0:
@@ -267,28 +274,12 @@ func _animate(delta: float) -> void:
 				head.rotation = Vector3(lerpf(-0.36, 0.3, down), 0.0, 0.0)
 		return
 	if cast_t > 0.0:
-		# skill wind-up: coil back with the blade, then punch it forward as the skill fires
+		# 3.9: a signature pose per skill (Anim.cast_skill)
 		var cp: float = 1.0 - clamp(cast_t / max(cast_dur, 0.01), 0.0, 1.0)
-		if cp < 0.55:
-			var w2: float = _ease_out(cp / 0.55)
-			hips.rotation = Vector3(0.14 * w2, 0.32 * w2, 0.0)
-			hips.position = Vector3(0.0, 0.92 - 0.08 * w2, 0.0)
-			arm_r.rotation = Vector3(0.55 * w2, 0.4 * w2, -0.75 * w2 - 0.15)
-			arm_l.rotation = Vector3(-1.25 * w2, 0.0, 0.55 * w2 + 0.1)
-			leg_l.rotation = Vector3(0.22 * w2, 0.0, 0.0)
-			leg_r.rotation = Vector3(-0.3 * w2, 0.0, 0.0)
-			if head != null:
-				head.rotation = Vector3(-0.12 * w2, -0.25 * w2, 0.0)
-		else:
-			var r2: float = _ease_out((cp - 0.55) / 0.45)
-			hips.rotation = Vector3(0.14 - 0.36 * r2, 0.32 - 0.7 * r2, 0.0)
-			hips.position = Vector3(0.0, 0.92 - 0.08 + 0.04 * r2, 0.0)
-			arm_r.rotation = Vector3(0.55 - 2.2 * r2, 0.4 - 0.6 * r2, -0.75 + 0.55 * r2)
-			arm_l.rotation = Vector3(-1.25 + 1.75 * r2, 0.0, 0.55 - 0.3 * r2)
-			leg_l.rotation = Vector3(0.22 + 0.2 * r2, 0.0, 0.0)
-			leg_r.rotation = Vector3(-0.3 - 0.14 * r2, 0.0, 0.0)
-			if head != null:
-				head.rotation = Vector3(-0.12 + 0.16 * r2, -0.25 + 0.5 * r2, 0.0)
+		Anim.cast_skill(model, cast_style, cp)
+		return
+	if flinch_t > 0.0:
+		Anim.flinch(model, 1.0 - flinch_t / 0.28)
 		return
 	if ult_pose_t > 0.0:
 		ult_pose_t -= delta
@@ -321,8 +312,11 @@ func _animate(delta: float) -> void:
 	if attack_anim > 0.0:
 		attack_anim -= delta
 		var p: float = 1.0 - clamp(attack_anim / max(attack_dur, 0.01), 0.0, 1.0)
-		# 3.7: the same strike arcs the story stage uses
-		Anim.strike(model, p, attack_style)
+		# 3.9: the combo finisher spins, regular swings use the shared strike arcs
+		if finisher_swing:
+			Anim.finisher(model, p)
+		else:
+			Anim.strike(model, p, attack_style)
 		return
 	# locomotion + idle breathing (shared rig with the story stage)
 	var stride: float = anim_t * (7.5 + 4.2 * run)

@@ -470,7 +470,7 @@ const R: Array = [
 ]
 
 const RAW: Dictionary = {
-	"@ctl": "Touch: left stick moves, ATK attacks, DODGE rolls, and the seven buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed.",
+	"@ctl": "Touch: left stick moves, ATK attacks, DODGE rolls, and the eight buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, 8 fires the ultimate, 9 fires Frost Nova, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed.",
 	"@credits": "GATES - a Solo Leveling inspired 3D action roguelite.\n\nCode, world, characters, effects, UI art, sound and music are original and generated at runtime from Godot 4 primitives, shaders and synthesized sound waves.\n\nEngine: Godot 4.8 (GL Compatibility renderer).\nNo third-party art, audio or assets are bundled.\n\nBuilt for Ace.",
 	"@ending": "The goblin chief fell first. Then the frost, the flame, the shadow's echo and the storm. At the end, the Eclipse itself.\n\nYou were rank E when the first blue window opened. You stand now at the top of the dark, and every shadow you raised is still standing behind you.\n\nNEW GAME+ IS UNLOCKED - run any gate again at a higher level: every NG+ raises enemy health and attack, and every reward rises with it.\n\nThe first story ends here. The next gate is already forming.\n\n[ CREDITS ]\nGATES - designed, coded and built for Ace.\nEngine: Godot 4.8, GL Compatibility renderer.\nCharacters, arena, effects, UI art, sound and music are original and generated at runtime from Godot primitives, shaders and synthesised sound. No third-party art or audio is bundled.",
 	"@squad": "Up to 3 shadows fight beside you.\nUpgrading costs 100 gold per tier.\nEvolution needs tier 4, then tier 7.\nSquad Command gives +8% shadow ATK per level."
@@ -552,7 +552,7 @@ static func line(s: String) -> String:
 static func controls_text() -> String:
 	if lang == "ar":
 		return "اللمس: العصا اليسرى للحركة، هجوم للضرب، مراوغة للانقلاب، والأزرار السبعة أسفل الشاشة تشغّل مهاراتك (أمر يأمر الظلال).\nالكيبورد: WASD أو الأسهم للحركة، SPACE أو J للهجوم، SHIFT أو K للمراوغة، الأرقام 1 إلى 7 للمهارات، ESC أو P للإيقاف المؤقت.\nإيقاف اهتزاز الشاشة يوقف اندفاع عدسة الكاميرا أيضاً، وإيقاف أرقام الضرر يخفي الأرقام الطائرة لسرعة أعلى."
-	return "Touch: left stick moves, ATK attacks, DODGE rolls, and the seven buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed."
+	return "Touch: left stick moves, ATK attacks, DODGE rolls, and the eight buttons along the bottom fire your skills (ORDER commands the shadows).\nKeyboard: WASD or arrow keys move, SPACE or J attacks, SHIFT or K dodges, keys 1 to 7 fire skills, 8 fires the ultimate, 9 fires Frost Nova, ESC or P pauses.\nScreen shake off also turns off the camera FOV punch; damage numbers off hides floating hit numbers for extra speed."
 
 static func credits_text() -> String:
 	if lang == "ar":

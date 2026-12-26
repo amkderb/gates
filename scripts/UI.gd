@@ -269,12 +269,22 @@ func _anim_panel(p: Control) -> void:
 			(old_tw as Tween).kill()
 	var target: Vector2 = p.get_meta("base_pos", p.position)
 	p.set_meta("base_pos", target)
+	if main != null and main.has_method("acc_reduce_motion") and main.acc_reduce_motion():
+		# 3.9: reduce motion - snap the panel in with no slide or pop
+		p.position = target
+		p.modulate.a = 1.0
+		p.scale = Vector2.ONE
+		return
+	# 3.9: slide-in with a small scale pop
+	p.pivot_offset = p.size * 0.5
 	p.position = target + Vector2(26, 0)
+	p.scale = Vector2(0.94, 0.94)
 	p.modulate.a = 0.0
 	var tw: Tween = p.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(p, "position", target, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(p, "modulate:a", 1.0, 0.16)
+	tw.tween_property(p, "scale", Vector2.ONE, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	p.set_meta("anim_tw", tw)
 
 func show_levelup(level: int) -> void:
@@ -544,7 +554,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, Color(0.68, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, Color(0.5, 0.7, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
-	_mk_label(menu_root, "v3.8", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v3.9", Vector2(1146, 18), Vector2(118, 24), 11, Color(0.42, 0.56, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), Color(0.05, 0.24, 0.36, 0.96))
@@ -709,16 +719,17 @@ func _build_modal() -> void:
 	if main != null:
 		for i in range(main.SKILL_IDS.size()):
 			var sid: String = str(main.SKILL_IDS[i])
-			var row: Panel = _mk_panel(p_sk, Vector2(26, 86 + i * 66), Vector2(948, 58), 0.72, Color(0.3, 0.8, 1.0, 0.22))
-			skill_icons[sid] = _mk_icon(row, Vector2(8, 7), 44, "skill_" + sid, Color(0.45, 0.85, 1.0))
-			skill_row_name[sid] = _mk_label(row, "", Vector2(62, 4), Vector2(210, 24), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_lv[sid] = _mk_label(row, "", Vector2(272, 4), Vector2(110, 24), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_cd[sid] = _mk_label(row, "", Vector2(384, 4), Vector2(110, 24), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-			skill_row_desc[sid] = _mk_label(row, "", Vector2(62, 26), Vector2(650, 30), 9, Color(0.8, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+			# 3.9: 8 skill rows fit the panel (Frost Nova joined the list)
+			var row: Panel = _mk_panel(p_sk, Vector2(26, 82 + i * 58), Vector2(948, 52), 0.72, Color(0.3, 0.8, 1.0, 0.22))
+			skill_icons[sid] = _mk_icon(row, Vector2(8, 4), 44, "skill_" + sid, Color(0.45, 0.85, 1.0))
+			skill_row_name[sid] = _mk_label(row, "", Vector2(62, 2), Vector2(210, 22), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_lv[sid] = _mk_label(row, "", Vector2(272, 2), Vector2(110, 22), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_cd[sid] = _mk_label(row, "", Vector2(384, 2), Vector2(110, 22), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+			skill_row_desc[sid] = _mk_label(row, "", Vector2(62, 22), Vector2(650, 28), 9, Color(0.8, 0.9, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
 			(skill_row_desc[sid] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			(skill_row_desc[sid] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-			skill_row_bar[sid] = _mk_bar(row, Vector2(272, 34), Vector2(260, 8), Color(0.25, 0.85, 1.0))
-			skill_btns[sid] = _mk_button(row, "UPGRADE", Vector2(760, 6), Vector2(178, 46), 12, Callable(self, "_on_skill_up").bind(sid))
+			skill_row_bar[sid] = _mk_bar(row, Vector2(272, 30), Vector2(260, 8), Color(0.25, 0.85, 1.0))
+			skill_btns[sid] = _mk_button(row, "UPGRADE", Vector2(760, 3), Vector2(178, 44), 12, Callable(self, "_on_skill_up").bind(sid))
 
 	# CODEX
 	var p_cx: Panel = _panel_shell("codex", "CODEX")
@@ -925,7 +936,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["info"] = _mk_label(p_parent, "", Vector2(520, 386), Vector2(440, 140), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v3.8 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v3.9 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1668,7 +1679,7 @@ func refresh_panels() -> void:
 		squad_evo_btn.disabled = ssel < 0 or not main.can_evolve(ssel)
 	if squad_train_btn != null:
 		squad_train_btn.text = Lang.t(main.shadow_train_btn_text())
-		squad_train_btn.disabled = main.shadow_train_lv() >= 10 or int(s["gold"]) < main.shadow_train_cost()
+		squad_train_btn.disabled = main.shadow_train_lv() >= 15 or int(s["gold"]) < main.shadow_train_cost()
 	for k in skill_btns.keys():
 		var sid: String = str(k)
 		var b: Button = skill_btns[sid]
@@ -2816,6 +2827,11 @@ func _key_action(event: InputEventKey) -> bool:
 			return true
 	if kc == KEY_8:
 		main.use_ultimate()
+		return true
+	if kc == KEY_9:
+		# 3.9: the 8th skill (Frost Nova) sits on key 9 past the ultimate on 8
+		if main.SKILL_IDS.size() > 7:
+			main.use_skill(str(main.SKILL_IDS[7]))
 		return true
 	if kc == KEY_Q or kc == KEY_E:
 		if main.qte_active:
