@@ -1755,6 +1755,7 @@ func gate_rank_req(i: int) -> String:
 	return str(GATE_RANK_REQS[i])
 
 func gate_unlocked(i: int) -> bool:
+	# 4.0 FINAL: gates unlock purely by clearing the previous gate (rank is display only)
 	if i <= 0:
 		return true
 	if i >= GATES.size():
@@ -1763,9 +1764,9 @@ func gate_unlocked(i: int) -> bool:
 	if i == 6:
 		if cl.size() <= 5 or int(cl[5]) <= 0:
 			return false
-	elif i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
+	elif cl.size() <= i - 1 or int(cl[i - 1]) <= 0:
 		return false
-	return rank_index(rank_letter()) >= rank_index(gate_rank_req(i))
+	return true
 
 func gate_lock_reason(i: int) -> String:
 	if i <= 0:
@@ -1775,10 +1776,8 @@ func gate_lock_reason(i: int) -> String:
 	var cl: Array = save.get("clears", [])
 	if i == 6 and (cl.size() <= 5 or int(cl[5]) <= 0):
 		return "Clear the S-rank gate to unlock the Trial."
-	if i > 0 and cl.size() > i - 1 and int(cl[i - 1]) <= 0:
+	if cl.size() <= i - 1 or int(cl[i - 1]) <= 0:
 		return "Clear the previous gate first."
-	if rank_index(rank_letter()) < rank_index(gate_rank_req(i)):
-		return "Reach %s rank." % rank_display(gate_rank_req(i))
 	return ""
 
 func ng_plus_hp_mult() -> float:
@@ -9446,8 +9445,6 @@ func extra_side_def(id: String) -> Dictionary:
 		r["desc"] = str(d.get("desc", ""))
 		if not gate_unlocked(gi):
 			r["locked"] = "CLEAR THE BASE GATE FIRST"
-		elif rank_index(rank_letter()) < int(d.get("need_rank", 0)):
-			r["locked"] = "NEEDS RANK " + str(RANKS[int(d.get("need_rank", 0))])
 		return r
 	return {}
 

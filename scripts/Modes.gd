@@ -43,11 +43,11 @@ const ENDGAME: Array = [
 	{"id": "throne", "name": "THRONE OF DESTRUCTION", "gate": 12, "boss": "The Dragon Emperor", "boss_kind": "absolute",
 		"waves": [[5, 3, 2], [5, 4, 2], [5, 4, 2, 1], [6, 4, 2, 2]], "gold": 2000, "xp": 3000,
 		"bonus": {"abyssal": 5, "traces": 5}, "mods": [{"ehp": 1.5, "eatk": 1.4}], "need_rank": 8,
-		"desc": "Endgame tier: the Dragon Emperor's throne. Needs National Level rank."},
+		"desc": "Endgame tier: the Dragon Emperor's throne."},
 	{"id": "edge", "name": "EDGE OF ILLUSION AND DREAMS", "gate": 12, "boss": "The Absolute Being", "boss_kind": "absolute",
 		"waves": [[6, 4, 2, 1], [6, 5, 2, 1], [6, 5, 3, 2]], "gold": 3200, "xp": 4800,
 		"bonus": {"abyssal": 8, "traces": 8}, "mods": [{"ehp": 2.0, "eatk": 1.6}], "need_rank": 9,
-		"desc": "Endgame tier: the edge where illusion and dreams end. Needs The Sealed rank."}
+		"desc": "Endgame tier: the edge where illusion and dreams end."}
 ]
 
 const BLESSINGS: Array = [
