@@ -476,6 +476,9 @@ var squad_blob_hidden = null
 var squad_behind: Vector3 = Vector3(0.0, 0.0, -1.0)
 var squad_pool_shift: float = 0.0
 var squad_fit_r: float = 1.0
+# 6.5: the squad picker - records the player chose to summon, and whether the picker holds the pause
+var squad_chosen: Array = []
+var squad_pick_paused: bool = false
 var ult_slash_base: float = 0.0
 var caption_t: float = 0.0
 var last_captions: Array = []
@@ -754,6 +757,8 @@ func _ready() -> void:
 	var sq_t: int = typeof(save.get("squad_lv", 0))
 	if sq_t != TYPE_FLOAT and sq_t != TYPE_INT:
 		save["squad_lv"] = 0
+	if typeof(save.get("squad_pick", [])) != TYPE_ARRAY:
+		save["squad_pick"] = []
 	if str(save.get("rank_seen", "")) == "":
 		save["rank_seen"] = "E"
 	if not ClassTable.has_id(str(save.get("class", ""))):
@@ -793,6 +798,7 @@ func _ready() -> void:
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
 	_dbg("[GATES] SQUAD_POOL_FIT 1")
+	_dbg("[GATES] SQUAD_PICK 1")
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
@@ -7618,7 +7624,7 @@ func shadows_text(sel: int = -1) -> String:
 	else:
 		lines.append("LEADER BUFF: %s" % str(lb.get("label", "")))
 	lines.append("SHADOW AUTHORITY x%.2f with INT  |  SQUAD COMMAND Lv %d/10  |  TRAINING Lv %d/15" % [1.0 + float(save["int"]) * 0.02, int(save.get("squad_lv", 0)), shadow_train_lv()])
-	lines.append("SQUAD: SUMMON / DISMISS toggle  |  raise fallen shadows cooldown: %ds  |  up to %d fight with you" % [int(squad_summon_cd_max()), shadow_army_cap()])
+	lines.append("SQUAD: SUMMON / DISMISS opens a shadow pick list (the gate pauses while you pick)  |  raise fallen shadows cooldown: %ds  |  up to %d fight with you" % [int(squad_summon_cd_max()), shadow_army_cap()])
 	lines.append("ARTIFACTS: " + "  |  ".join(artifact_set_summary()))
 	return "\n".join(lines)
 
@@ -10246,13 +10252,11 @@ func squad_alive_count() -> int:
 func squad_on_field() -> bool:
 	if squad_anim == "summon":
 		return true
-	if squad_anim == "dismiss":
-		return false
 	return squad_out and squad_alive_count() > 0
 
-# 6.4: footprint radius of a shadow record, mirroring Shadow's own true size (the 6.2 scales:
+# 6.4: real height of a shadow record, mirroring Shadow's own true size (the 6.2 scales:
 # variant / tier / evolution / the dead enemy's recorded scale, no hunter-height normalisation)
-func _shadow_rec_foot_r(rec) -> float:
+func _shadow_rec_height(rec) -> float:
 	var gate_i: int = int(clamp(int(rec.get("gate", 0)), 0, 5))
 	var tier_v: int = int(rec.get("tier", 1))
 	var h: float = 1.85
@@ -10283,12 +10287,18 @@ func _shadow_rec_foot_r(rec) -> float:
 	var sz: float = float(rec.get("scale", 1.0))
 	if sz > 0.01 and absf(sz - 1.0) > 0.02:
 		h *= sz
+	return h
+
+# 6.4: footprint radius of a shadow record (real height x its body's footprint ratio)
+func _shadow_rec_foot_r(rec) -> float:
+	var gate_i: int = int(clamp(int(rec.get("gate", 0)), 0, 5))
 	var ratio: float = SQUAD_FOOT_RATIO_V4 if gate_i == 4 else SQUAD_FOOT_RATIO_DEF
-	return h * ratio
+	return _shadow_rec_height(rec) * ratio
 
 # 6.4: grown pool radius from the footprints it has to hold - big enough that every shadow at
 # the spawn ring (0.60 x R) keeps its whole footprint inside the disc (margin 1.18) and that
 # neighbours along the fan (chord 2 x 0.60 R x sin(dtheta/2)) are spaced out, not cramped
+# 6.5: the caller passes only the chosen set's footprints, so the circle fits the pick
 func _squad_fit_radius(rfs: Array) -> float:
 	var n: int = rfs.size()
 	if n <= 0:
@@ -10316,6 +10326,9 @@ func _squad_pool_free() -> void:
 	squad_blob_hidden = null
 
 func _squad_reset() -> void:
+	if ui != null and ui.has_method("close_squad_picker"):
+		ui.close_squad_picker()
+	_squad_pick_resume()
 	_squad_pool_free()
 	squad_out = false
 	squad_anim = ""
@@ -10325,6 +10338,7 @@ func _squad_reset() -> void:
 	squad_pool_shift = 0.0
 	squad_behind = Vector3(0.0, 0.0, -1.0)
 	squad_fit_r = 1.0
+	squad_chosen = []
 
 func _squad_pool_init() -> void:
 	# 6.1: the hunter's shadow pool lives under the hunter at its idle size for the gate
@@ -10376,19 +10390,89 @@ func _squad_update_pool_pos() -> void:
 		var feet: Vector3 = Vector3(player.global_position.x, 0.0, player.global_position.z)
 		squad_pool.global_position = feet + squad_behind * squad_pool_shift
 
+# 6.5: the in-gate squad picker pauses the gate while a list of shadows is open, so nothing
+# moves (enemies, gate timer, cooldowns, animations) while the player chooses. Cancel
+# resumes with no change; CONFIRM hands the chosen sids back here and the pick is acted on.
+func _squad_pick_pause() -> void:
+	if get_tree().paused:
+		return
+	pause_game()
+	squad_pick_paused = get_tree().paused
+
+func _squad_pick_resume() -> void:
+	if not squad_pick_paused:
+		return
+	squad_pick_paused = false
+	var pause_menu_on: bool = ui != null and ui.pause_root != null and ui.pause_root.visible
+	if get_tree().paused and not pause_menu_on:
+		resume_game()
+
+func squad_pick_cancel() -> void:
+	_dbg("[GATES] SQUAD_PICK_CANCEL")
+	_squad_pick_resume()
+
+# 6.5: last chosen summon set from the save, filtered to the current eligible army (sids that
+# no longer exist or are resting are ignored); empty = nothing saved that matches = all on
+func _squad_saved_pick(pool: Array, cap: int) -> Array:
+	var sids: Array = []
+	for rec in pool:
+		sids.append(int(rec.get("sid", 0)))
+	var out: Array = []
+	var raw: Variant = save.get("squad_pick", [])
+	if typeof(raw) == TYPE_ARRAY:
+		for v in raw:
+			var sv: int = int(v)
+			if sids.has(sv) and not out.has(sv):
+				out.append(sv)
+	if out.size() > cap:
+		out = out.slice(0, cap)
+	return out
+
+func squad_pick_confirm(mode: String, sids: Array) -> bool:
+	_squad_pick_resume()
+	if mode == "dismiss":
+		var nodes: Array = []
+		for s in shadows:
+			if is_instance_valid(s) and s.alive and not s.is_temp and not bool(s.get("dismissing")) and sids.has(int(s.sid)):
+				nodes.append(s)
+		if nodes.is_empty():
+			return false
+		_dbg("[GATES] SQUAD_PICK_CONFIRM dismiss %d" % nodes.size())
+		return _squad_dismiss_chosen(nodes)
+	var cap: int = shadow_army_cap()
+	var actives: Array = _active_shadow_records()
+	var chosen: Array = []
+	for i in range(min(actives.size(), cap)):
+		var rec: Dictionary = actives[i]
+		if sids.has(int(rec.get("sid", 0))):
+			chosen.append(rec)
+	if chosen.is_empty():
+		return false
+	var pick: Array = []
+	for rec in chosen:
+		pick.append(int(rec.get("sid", 0)))
+	save["squad_pick"] = pick
+	SaveData.save_data(save)
+	_dbg("[GATES] SQUAD_PICK_CONFIRM summon %d" % chosen.size())
+	return _squad_summon_now(chosen)
+
 # 6.1: SUMMON SQUAD toggle - one press calls the active shadows out of the hunter's
 # shadow pool, the next press kneels them and sinks them back into it. The summon takes
 # the old cooldown; a dismiss costs nothing and starts none, but never cancels one running.
+# 6.5: pressing the toggle opens the shadow picker instead of acting on everyone at once
+# (one shadow in the army / on the field skips the one-row list and acts directly).
 func squad_summon() -> bool:
 	if not squad_summon_available():
 		return false
 	if squad_anim != "":
 		return false
+	if get_tree().paused:
+		return false
 	if squad_out and squad_alive_count() > 0:
-		return _squad_dismiss()
-	return _squad_summon_now()
+		return _squad_dismiss_request()
+	return _squad_summon_request()
 
-func _squad_summon_now() -> bool:
+func _squad_summon_request() -> bool:
 	if squad_summon_cd > 0.0:
 		if ui != null:
 			ui.toast("SQUAD SUMMON: %ds" % int(ceil(squad_summon_cd)), Color(1.0, 0.8, 0.5))
@@ -10403,30 +10487,91 @@ func _squad_summon_now() -> bool:
 			audio.play("deny", 1.0, 0.6)
 		return false
 	var cap: int = shadow_army_cap()
-	var n: int = min(actives.size(), cap)
+	var pool: Array = []
+	for i in range(min(actives.size(), cap)):
+		pool.append(actives[i])
+	if pool.size() <= 1:
+		return _squad_summon_now(pool)
+	if ui == null:
+		return false
+	var saved: Array = _squad_saved_pick(pool, cap)
+	var rows: Array = []
+	for rec in pool:
+		var sid_v: int = int(rec.get("sid", 0))
+		rows.append({
+			"sid": sid_v,
+			"name": str(rec.get("name", "Shadow")),
+			"grade": clampi(int(rec.get("grade", 0)), 0, 2),
+			"tier": int(rec.get("tier", 1)),
+			"height": _shadow_rec_height(rec),
+			"on": saved.is_empty() or saved.has(sid_v),
+		})
+	ui.open_squad_picker("summon", rows)
+	_squad_pick_pause()
+	_dbg("[GATES] SQUAD_PICKER summon %d" % rows.size())
+	return true
+
+func _squad_dismiss_request() -> bool:
+	var live: Array = []
+	for s in shadows:
+		if is_instance_valid(s) and s.alive and not s.is_temp and not bool(s.get("dismissing")):
+			live.append(s)
+	if live.is_empty():
+		squad_out = false
+		return false
+	if live.size() <= 1:
+		return _squad_dismiss_chosen(live)
+	if ui == null:
+		return false
+	var rows: Array = []
+	for s in live:
+		rows.append({
+			"sid": int(s.sid),
+			"name": str(s.name_str),
+			"grade": clampi(int(s.grade), 0, 2),
+			"tier": int(s.tier),
+			"height": float(s.vis_height),
+			"on": true,
+		})
+	ui.open_squad_picker("dismiss", rows)
+	_squad_pick_pause()
+	_dbg("[GATES] SQUAD_PICKER dismiss %d" % rows.size())
+	return true
+
+func _squad_summon_now(chosen: Array) -> bool:
+	if chosen.is_empty():
+		return false
+	if squad_summon_cd > 0.0:
+		if ui != null:
+			ui.toast("SQUAD SUMMON: %ds" % int(ceil(squad_summon_cd)), Color(1.0, 0.8, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
 	var rfs: Array = []
-	for i in range(n):
-		rfs.append(_shadow_rec_foot_r(actives[i]))
+	for rec in chosen:
+		rfs.append(_shadow_rec_foot_r(rec))
 	squad_fit_r = _squad_fit_radius(rfs)
 	_squad_latch_behind()
 	squad_summon_cd = squad_summon_cd_max()
 	squad_out = true
 	squad_anim = "summon"
 	squad_anim_t = 0.0
-	squad_anim_n = n
+	squad_anim_n = chosen.size()
 	squad_spawned = false
-	_dbg("[GATES] SQUAD_SUMMON_START %d" % n)
-	_dbg("[GATES] SQUAD_POOL_FIT %.2f %d" % [squad_fit_r, n])
+	squad_chosen = chosen.duplicate()
+	_dbg("[GATES] SQUAD_SUMMON_START %d" % chosen.size())
+	_dbg("[GATES] SQUAD_POOL_FIT %.2f %d" % [squad_fit_r, chosen.size()])
 	return true
 
 func _squad_spawn_from_pool() -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	var actives: Array = _active_shadow_records()
-	var cap: int = shadow_army_cap()
-	var n: int = min(actives.size(), cap)
-	# 6.4: circle sized to fit the shadows (squad_fit_r from their footprints and count n);
-	# spawn arc inside the behind circle - centre offset back ~radius, near edge at his heels
+	# 6.5: only the shadows the player picked rise (squad_chosen), and the circle is
+	# sized to that chosen set alone (squad_fit_r from their footprints and count n)
+	var chosen: Array = squad_chosen
+	var n: int = chosen.size()
+	if n <= 0:
+		return
 	var pr: float = max(squad_fit_r, SQUAD_POOL_FIT_MIN_R)
 	var centre: Vector3 = Vector3(player.global_position.x, 0.0, player.global_position.z) + squad_behind * pr
 	var live_sids: Array = []
@@ -10434,9 +10579,7 @@ func _squad_spawn_from_pool() -> void:
 		if is_instance_valid(s) and not s.is_temp and s.alive:
 			live_sids.append(int(s.sid))
 	var k: int = 0
-	for rec in actives:
-		if k >= cap:
-			break
+	for rec in chosen:
 		var sid_v: int = int(rec.get("sid", 0))
 		var ang: float = 0.0
 		if n > 1:
@@ -10467,32 +10610,29 @@ func _squad_spawn_from_pool() -> void:
 	_dbg("[GATES] SQUAD_SUMMON %d" % k)
 	_dbg("[GATES] SQUAD_SPAWN_BEHIND %d" % k)
 
-func _squad_dismiss() -> bool:
-	var live: Array = []
-	for s in shadows:
-		if is_instance_valid(s) and s.alive and not s.is_temp and not bool(s.get("dismissing")):
-			live.append(s)
-	if live.is_empty():
-		squad_out = false
+func _squad_dismiss_chosen(nodes: Array) -> bool:
+	if nodes.is_empty():
 		return false
 	var rfs: Array = []
-	for s in live:
+	for s in nodes:
 		var rv = s.get("vis_foot_r")
 		var rf: float = float(rv) if rv != null else 0.52
 		rfs.append(max(rf, 0.15))
+	# 6.5: the dismiss circle is sized to only the shadows chosen to go back
 	squad_fit_r = _squad_fit_radius(rfs)
 	_squad_latch_behind()
 	squad_anim = "dismiss"
 	squad_anim_t = 0.0
-	squad_anim_n = live.size()
+	squad_anim_n = nodes.size()
 	squad_spawned = true
-	_dbg("[GATES] SQUAD_POOL_FIT %.2f %d" % [squad_fit_r, live.size()])
+	_dbg("[GATES] SQUAD_POOL_FIT %.2f %d" % [squad_fit_r, nodes.size()])
 	var i: int = 0
-	for s in live:
+	for s in nodes:
 		if s.has_method("begin_dismiss"):
 			s.begin_dismiss(0.12 + SQUAD_RISE_STAGGER * float(i))
 		i += 1
-	squad_out = false
+	# 6.5: only the chosen ones went back - any shadow still standing keeps the squad out
+	squad_out = squad_alive_count() > 0
 	if audio != null:
 		audio.play("summon", 0.8, 0.5)
 	if ui != null:
@@ -10545,9 +10685,10 @@ func _update_squad_anim(delta: float) -> void:
 			_squad_update_pool_pos()
 		if was == "summon":
 			squad_out = true
+			squad_chosen = []
 			_dbg("[GATES] SQUAD_SUMMON_DONE %d" % squad_anim_n)
 		else:
-			squad_out = false
+			squad_out = squad_alive_count() > 0
 			_dbg("[GATES] SQUAD_DISMISS_DONE")
 
 # ---- hunters ----

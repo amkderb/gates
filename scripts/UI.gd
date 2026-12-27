@@ -147,6 +147,18 @@ var pause_root: Control = null
 var pause_panel: Control = null
 var pause_settings_panel: Control = null
 var pause_abandon_armed: bool = false
+# 6.5: the in-gate squad picker (choose which shadows to summon / dismiss; the gate pauses while it is open)
+var squad_pick_root: Control = null
+var squad_pick_panel: Panel = null
+var squad_pick_title: Label = null
+var squad_pick_sub: Label = null
+var squad_pick_count: Label = null
+var squad_pick_row_btns: Array = []
+var squad_pick_confirm_btn: Button = null
+var squad_pick_cancel_btn: Button = null
+var squad_pick_mode: String = ""
+var squad_pick_rows_data: Array = []
+var squad_pick_sel: Array = []
 var result_root: Control = null
 var result_body: Label = null
 var defeat_root: Control = null
@@ -316,13 +328,14 @@ func setup(main_ref) -> void:
 	_build_hud()
 	_build_menu()
 	_build_modal()
+	_build_squad_pick()
 	_build_overlays()
 	_build_bless_overlay()
 	_build_story_overlay()
 	_build_fade()
 	_build_caption_layer()
 	_reflow_wrap(self)
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
 	_apply_ui_theme()
 	_collect_fit_rects()
 	_update_layout()
@@ -566,7 +579,7 @@ func to_design(vp_pos: Vector2) -> Vector2:
 	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
-	return [hud_root, menu_root, modal_root, pause_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label]
+	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label]
 
 func _apply_ui_theme() -> void:
 	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
@@ -806,7 +819,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v6.4", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v6.5", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -1438,7 +1451,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v6.4 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v6.5 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -3372,6 +3385,9 @@ func _on_pause() -> void:
 		return
 	if result_root.visible or defeat_root.visible:
 		return
+	if squad_pick_root != null and squad_pick_root.visible:
+		_on_squad_pick_cancel()
+		return
 	main.pause_game()
 	pause_root.visible = true
 	pause_panel.visible = true
@@ -3455,6 +3471,9 @@ func handle_back() -> bool:
 		return true
 	if quest_root.visible:
 		quest_root.visible = false
+		return true
+	if squad_pick_root != null and squad_pick_root.visible:
+		_on_squad_pick_cancel()
 		return true
 	if main.state == "gate":
 		if result_root.visible or defeat_root.visible:
@@ -3727,9 +3746,14 @@ func _input(event: InputEvent) -> void:
 			return
 		return
 	if event is InputEventKey:
-		if main.state == "gate" and hud_root.visible and not pause_root.visible and not result_root.visible and not defeat_root.visible:
-			if _key_action(event):
+		if main.state == "gate" and hud_root.visible:
+			if squad_pick_root != null and squad_pick_root.visible:
+				if event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or event.keycode == KEY_P):
+					_on_squad_pick_cancel()
 				return
+			if not pause_root.visible and not result_root.visible and not defeat_root.visible:
+				if _key_action(event):
+					return
 		return
 	if main.state == "menu":
 		if modal_root.visible or rankup_active or (ending_root != null and ending_root.visible):
@@ -3769,7 +3793,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not hud_root.visible:
 		return
-	if result_root.visible or defeat_root.visible or pause_root.visible:
+	if result_root.visible or defeat_root.visible or pause_root.visible or (squad_pick_root != null and squad_pick_root.visible):
 		joy_id = -1
 		main.set_joy(Vector2.ZERO)
 		return
@@ -3879,6 +3903,145 @@ func _touch_up(index: int) -> void:
 		main.set_joy(Vector2.ZERO)
 	if index == look_id:
 		look_id = -1
+
+# ---------------- 6.5: SQUAD PICKER (choose which shadows to summon / dismiss) ----------------
+
+func _build_squad_pick() -> void:
+	squad_pick_root = _mk_root(self)
+	squad_pick_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	squad_pick_root.visible = false
+	var scrim: ColorRect = ColorRect.new()
+	scrim.position = Vector2.ZERO
+	scrim.size = Vector2(DESIGN_W, DESIGN_H)
+	scrim.color = Color(0.005, 0.01, 0.02, 0.74)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	squad_pick_root.add_child(scrim)
+	squad_pick_panel = _mk_panel(squad_pick_root, Vector2(290, 100), Vector2(700, 520), 0.97, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.6))
+	_add_brackets(squad_pick_panel, Vector2(700, 520), COL_SYSTEM)
+	squad_pick_title = _mk_label(squad_pick_panel, "CHOOSE SHADOWS TO SUMMON", Vector2(26, 12), Vector2(648, 36), 24, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_pick_sub = _mk_label(squad_pick_panel, "", Vector2(26, 48), Vector2(648, 24), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var line: ColorRect = ColorRect.new()
+	line.position = Vector2(26, 78)
+	line.size = Vector2(648, 1)
+	line.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.25)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	squad_pick_panel.add_child(line)
+	squad_pick_row_btns.clear()
+	for i in range(4):
+		var rb: Button = _mk_button(squad_pick_panel, "", Vector2(26, 90 + i * 82), Vector2(648, 76), 15, Callable(self, "_on_squad_pick_row").bind(i), BTN_BG)
+		rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		rb.visible = false
+		squad_pick_row_btns.append(rb)
+	squad_pick_count = _mk_label(squad_pick_panel, "", Vector2(26, 416), Vector2(648, 24), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_pick_cancel_btn = _mk_button(squad_pick_panel, "CANCEL", Vector2(26, 448), Vector2(310, 56), 15, Callable(self, "_on_squad_pick_cancel"), BTN_BG)
+	squad_pick_confirm_btn = _mk_button(squad_pick_panel, "CONFIRM", Vector2(364, 448), Vector2(310, 56), 19, Callable(self, "_on_squad_pick_confirm"), BTN_BG)
+	squad_pick_confirm_btn.add_theme_color_override("font_color", COL_SYSTEM)
+	squad_pick_confirm_btn.add_theme_color_override("font_pressed_color", COL_SYSTEM)
+	_style_btn(squad_pick_confirm_btn, BTN_BG, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), 2)
+
+func open_squad_picker(mode: String, rows: Array) -> void:
+	if squad_pick_root == null:
+		return
+	squad_pick_mode = mode
+	squad_pick_rows_data = rows.duplicate(true)
+	squad_pick_sel.clear()
+	for r in squad_pick_rows_data:
+		squad_pick_sel.append(bool((r as Dictionary).get("on", true)))
+	_squad_pick_refresh()
+	squad_pick_root.visible = true
+	if squad_pick_panel != null:
+		_anim_panel(squad_pick_panel)
+
+func close_squad_picker() -> void:
+	if squad_pick_root != null:
+		squad_pick_root.visible = false
+	squad_pick_mode = ""
+	squad_pick_rows_data.clear()
+	squad_pick_sel.clear()
+
+func squad_pick_open() -> bool:
+	return squad_pick_root != null and squad_pick_root.visible
+
+func _squad_pick_refresh() -> void:
+	if squad_pick_root == null:
+		return
+	var ar: bool = Lang.is_ar()
+	var is_sum: bool = squad_pick_mode == "summon"
+	var t_en: String = "CHOOSE SHADOWS TO SUMMON" if is_sum else "CHOOSE SHADOWS TO DISMISS"
+	squad_pick_title.set_meta("en", t_en)
+	squad_pick_title.text = Lang.t(t_en)
+	var s_en: String = "Pick the shadows to call. The gate is paused while you choose." if is_sum else "Pick the shadows to send back. The gate is paused while you choose."
+	squad_pick_sub.set_meta("en", s_en)
+	squad_pick_sub.text = Lang.t(s_en)
+	var total: int = squad_pick_rows_data.size()
+	var sel_n: int = 0
+	for i in range(squad_pick_row_btns.size()):
+		var b: Button = squad_pick_row_btns[i]
+		if i >= total:
+			b.visible = false
+			continue
+		b.visible = true
+		var row: Dictionary = squad_pick_rows_data[i]
+		var on: bool = bool(squad_pick_sel[i])
+		if on:
+			sel_n += 1
+		var gi: int = clampi(int(row.get("grade", 0)), 0, 2)
+		var g_raw: String = str(Combat.SHADOW_GRADE_NAMES[gi])
+		var g_name: String = Lang.t(g_raw.to_upper())
+		var nm: String = str(row.get("name", "Shadow"))
+		var tr: int = int(row.get("tier", 1))
+		var hgt: float = float(row.get("height", 1.85))
+		var box: String = "[X]" if on else "[  ]"
+		var en_txt: String = "%s  %s  -  %s  -  TIER %d  -  %.1fm" % [box, nm, g_raw.to_upper(), tr, hgt]
+		var txt: String = en_txt
+		if ar:
+			txt = "%s  %s  -  %s  -  رتبة %d  -  %.1fم" % [box, nm, g_name, tr, hgt]
+		b.set_meta("en", en_txt)
+		b.text = txt
+		b.alignment = HORIZONTAL_ALIGNMENT_RIGHT if ar else HORIZONTAL_ALIGNMENT_LEFT
+		if on:
+			_style_btn(b, Color(0.05, 0.11, 0.17, 0.96), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.9), 2)
+			b.add_theme_color_override("font_color", COL_SYSTEM)
+			b.add_theme_color_override("font_pressed_color", COL_SYSTEM)
+		else:
+			_style_btn(b, BTN_BG, NEUTRAL_BORDER, 1)
+			b.add_theme_color_override("font_color", TEXT_DIM)
+			b.add_theme_color_override("font_pressed_color", TEXT_DIM)
+	var c_en: String = "SELECTED  %d / %d" % [sel_n, total]
+	if sel_n <= 0:
+		c_en += "  -  PICK AT LEAST ONE SHADOW"
+	squad_pick_count.set_meta("en", c_en)
+	squad_pick_count.text = Lang.t(c_en)
+	var btn_en: String = ("SUMMON  (%d)" if is_sum else "DISMISS  (%d)") % sel_n
+	squad_pick_confirm_btn.set_meta("en", btn_en)
+	squad_pick_confirm_btn.text = Lang.t(btn_en)
+	squad_pick_confirm_btn.disabled = sel_n <= 0
+
+func _on_squad_pick_row(i: int) -> void:
+	if i < 0 or i >= squad_pick_sel.size():
+		return
+	squad_pick_sel[i] = not bool(squad_pick_sel[i])
+	_squad_pick_refresh()
+
+func _on_squad_pick_cancel() -> void:
+	if not squad_pick_open():
+		return
+	close_squad_picker()
+	if main != null and main.has_method("squad_pick_cancel"):
+		main.squad_pick_cancel()
+
+func _on_squad_pick_confirm() -> void:
+	if not squad_pick_open() or main == null:
+		return
+	var sids: Array = []
+	for i in range(squad_pick_rows_data.size()):
+		if i < squad_pick_sel.size() and bool(squad_pick_sel[i]):
+			sids.append(int((squad_pick_rows_data[i] as Dictionary).get("sid", 0)))
+	if sids.is_empty():
+		return
+	var m: String = squad_pick_mode
+	close_squad_picker()
+	main.squad_pick_confirm(m, sids)
 
 # ---------------- 4.0 Part 3: EXTRA MODES, BOARD, ARCHIVE, BLESSINGS ----------------
 

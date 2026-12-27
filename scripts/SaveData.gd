@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "6.4"
+const VERSION := "6.5"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save
@@ -81,6 +81,7 @@ static func default_data() -> Dictionary:
 		"skill_lv": {},
 		"skill_seen": {},
 		"squad_lv": 0,
+		"squad_pick": [],
 		"shadow_train": 0,
 		"rank_seen": "E",
 		"achievements": {},

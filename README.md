@@ -1,3 +1,19 @@
+## 6.5 - choose which shadows to summon or dismiss, the gate pauses while you pick
+
+- The shadow picker: pressing SUMMON (SQUAD button / G) while the squad is out of the field
+  opens a System list of the active shadow army (up to the active cap) - name, Normal / Elite /
+  Knight grade, tier and real height in metres per row, `[X]` when chosen. Tap rows to toggle,
+  CONFIRM raises only the chosen ones (disabled when none are chosen). The behind pool circle
+  and the spawn arc are sized from only the chosen set's footprints and count.
+- DISMISS opens the same list for the shadows standing on the field (all on by default): only
+  the chosen ones kneel and sink, the dismiss circle sizes to that set, and any shadow left
+  standing keeps the squad out. Still free, still never cancels a running cooldown.
+- The gate pauses while either list is open (enemies, gate timer, cooldowns and animations
+  freeze); CONFIRM, CANCEL, ESC or back resumes. Cancel changes nothing.
+- The last summon pick is saved (`squad_pick` = chosen sids); default is all active, first N up
+  to the cap. One eligible shadow skips the picker and is summoned / dismissed directly.
+- Version 6.5 / versionCode 57. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.4 - shadows back to their true size, the pool circle grows to fit them
 
 - The shadows are their own size again: 6.3's hunter-height normalisation is gone and the dead
