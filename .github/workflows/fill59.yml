@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fill CHANGELOG 5.9 build line and push
+      - name: Fill CHANGELOG 5.9 and 5.8 build lines and push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -15,9 +15,11 @@ jobs:
           p = 'CHANGELOG.md'
           s = open(p, encoding='utf-8').read()
           old = '- Build: (run ids and APK sha filled in after the build)'
-          new = '- Build: apply run 52131000982 (commit ce6b6fe); Build APK run 52131075527. arm64 gates-arm64-ce6b6fe.apk 28,640,053 B sha256 67bda46d86bb8d6e9509e35dd2808b47bac8931934fb5a871489d5e2a031a494; arm32 gates-arm32-ce6b6fe.apk 31,572,793 B sha256 4720c4465b7dd734cf898fdbb19ec7fa193d85ff294c9706a37f7f466fcffbe5'
-          assert s.count(old) == 1
-          s = s.replace(old, new)
+          new59 = '- Build: apply run 52131000982 (commit ce6b6fe); Build APK run 52131075527. arm64 gates-arm64-ce6b6fe.apk 28,640,053 B sha256 67bda46d86bb8d6e9509e35dd2808b47bac8931934fb5a871489d5e2a031a494; arm32 gates-arm32-ce6b6fe.apk 31,572,793 B sha256 4720c4465b7dd734cf898fdbb19ec7fa193d85ff294c9706a37f7f466fcffbe5'
+          new58 = '- Build: apply run 52111233422 (commit f3b229a); Build APK run 52111339593. arm64 gates-arm64-f3b229a.apk 28,614,871 B sha256 994ce6aa98515038b9e58f71a7c955acc17caf3aee918613109b275612f6b724; arm32 gates-arm32-f3b229a.apk 31,547,611 B sha256 d7bd59b620d67b0b4f8eeba4d3f284674c2169723a531ea3c3e7c8c4eacb37bf'
+          parts = s.split(old)
+          assert len(parts) == 3, len(parts)
+          s = parts[0] + new59 + parts[1] + new58 + parts[2]
           open(p, 'w', encoding='utf-8').write(s)
           PY
           git rm --ignore-unmatch .github/workflows/fill59.yml
