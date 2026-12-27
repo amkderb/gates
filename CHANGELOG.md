@@ -12,7 +12,7 @@
   - Version 5.8 / versionCode 50 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.8" and Settings info line); Lang.gd EN/AR entries for the v5.8 Settings line and the ARISE PROMPT toggle.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Models.gd, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52111233422 (commit f3b229a); Build APK run 52111339593. arm64 gates-arm64-f3b229a.apk 28,614,871 B sha256 994ce6aa98515038b9e58f71a7c955acc17caf3aee918613109b275612f6b724; arm32 gates-arm32-f3b229a.apk 31,547,611 B sha256 d7bd59b620d67b0b4f8eeba4d3f284674c2169723a531ea3c3e7c8c4eacb37bf
 
 ## 5.7 (vc49) - texture pass: fake environment, fresnel rim, directional patterns, real mat_env wiring - 2026-12-27
 - What changed:
