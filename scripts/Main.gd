@@ -1932,16 +1932,23 @@ func active_set() -> String:
 			return ""
 	return first
 
-# ---------------- 4.8: PER stat ----------------
+# ---------------- 4.8: PER stat (5.5: named constants, both caps land at PER 30) ----------------
+const PER_START: int = 5
+const PER_LEAD_PER_PT: float = 0.02      # +2% telegraph lead per point over 5
+const PER_LEAD_CAP: float = 0.5          # +50% at PER 30 (25 points)
+const PER_DETECT_BASE: float = 1.5       # metres at PER 5
+const PER_DETECT_PER_PT: float = 0.4     # +0.4 m per point over 5
+const PER_DETECT_CAP: float = 11.5       # 5.5: capped at PER 30 (was 13 m, which needed PER 33.75)
+
 func perception_lead_mult() -> float:
 	# PER stretches the lead time before an enemy attack telegraphs (cap +50% at PER 30)
-	var per: float = float(save.get("per", 5))
-	return 1.0 + clamp((per - 5.0) * 0.02, 0.0, 0.5)
+	var per: float = max(float(save.get("per", PER_START)), float(PER_START))
+	return 1.0 + clamp((per - float(PER_START)) * PER_LEAD_PER_PT, 0.0, PER_LEAD_CAP)
 
 func perception_detect_radius() -> float:
-	# PER reveals hidden elites inside this radius (cap 13 m)
-	var per: float = float(save.get("per", 5))
-	return clamp(1.5 + (per - 5.0) * 0.4, 0.0, 13.0)
+	# PER reveals hidden elites inside this radius (1.5 m at PER 5, +0.4 m/pt, cap 11.5 m at PER 30)
+	var per: float = max(float(save.get("per", PER_START)), float(PER_START))
+	return clamp(PER_DETECT_BASE + (per - float(PER_START)) * PER_DETECT_PER_PT, PER_DETECT_BASE, PER_DETECT_CAP)
 
 func derived_stats() -> Dictionary:
 	var s: Dictionary = save
@@ -1983,7 +1990,7 @@ func derived_stats() -> Dictionary:
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_v,
 		"power": 1.0 + float(save["int"]) * 0.03,
-		"per": float(save.get("per", 5)),
+		"per": float(save.get("per", PER_START)),
 		"lead": perception_lead_mult(),
 		"detect": perception_detect_radius()
 	}
@@ -7183,6 +7190,40 @@ func acc_left_handed() -> bool:
 
 func acc_hold_attack() -> bool:
 	return bool(settings().get("hold_attack", false))
+
+# 5.5: HP bar fill - neutral at full health, easing to danger red as HP drops.
+# Colour only: neutral at 50% and above, easing to warning red by 20%, deep red near 0.
+# No pulse, no flash, no strobe (same idea as the gate timer digits turning static red late).
+const HP_NEUTRAL: Color = Color(0.82, 0.88, 0.94)
+const HP_WARN: Color = Color(0.84, 0.16, 0.14)
+const HP_DEEP: Color = Color(0.58, 0.06, 0.07)
+const HP_WARN_FRAC: float = 0.50
+const HP_DEEP_FRAC: float = 0.20
+
+func hp_fill_color(frac: float) -> Color:
+	var f: float = clamp(frac, 0.0, 1.0)
+	var neutral: Color = HP_NEUTRAL
+	var warn: Color = HP_WARN
+	var deep: Color = HP_DEEP
+	var c: String = acc_contrast()
+	if c == "colorblind":
+		neutral = Color(0.72, 0.86, 1.0)
+		warn = Color(0.25, 0.66, 1.0)
+		deep = Color(0.10, 0.40, 0.92)
+	elif c == "high":
+		neutral = Color(0.95, 0.97, 1.0)
+		warn = Color(1.0, 0.30, 0.22)
+		deep = Color(0.92, 0.10, 0.12)
+	if f >= HP_WARN_FRAC:
+		return neutral
+	var t: float = clamp((HP_WARN_FRAC - f) / (HP_WARN_FRAC - HP_DEEP_FRAC), 0.0, 1.0)
+	t = t * t * (3.0 - 2.0 * t)
+	var col: Color = neutral.lerp(warn, t)
+	if f < HP_DEEP_FRAC:
+		var u: float = clamp((HP_DEEP_FRAC - f) / HP_DEEP_FRAC, 0.0, 1.0)
+		u = u * u * (3.0 - 2.0 * u)
+		col = col.lerp(deep, u)
+	return col
 
 func acc_hp_color(base: Color) -> Color:
 	var c: String = acc_contrast()

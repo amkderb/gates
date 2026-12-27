@@ -1,5 +1,16 @@
 # Gates CHANGELOG
 
+## 5.5 (vc47) - HP bar turns red as HP drops, PER review - 2026-12-27
+- What changed:
+  - HP bar: the fill is no longer permanently red. At full health it is neutral pale ink (0.82, 0.88, 0.94) and eases toward danger red as HP drops: neutral at 50% and above, a soft eased blend to warning red (0.84, 0.16, 0.14) by 20%, deep red (0.58, 0.06, 0.07) near 0 (`Main.hp_fill_color(frac)`, applied in `UI._process` with the live HP fraction and in `UI._apply_accessibility`; `UI.HP_FILL` is now the neutral full-health colour). Colour only and static per HP value: no pulse, no flash, no strobe. Colourblind mode keeps blue shades (light blue-grey -> blue -> deep blue); HIGH CONTRAST uses brighter white -> bright red (1.0, 0.30, 0.22) -> deep red (0.92, 0.10, 0.12).
+  - PER balance review (4.8 values against the rest of the stats): the rates are kept. Telegraph lead stays +2% per point over PER 5, capped +50% at PER 30 (25 points), in line with the other stats per point (INT +3% skill power, VIT +12 HP and +1.2 armour, STR +3 ATK, AGI speed and crit). Hidden detect stays 1.5 m at PER 5 and +0.4 m per point, but its cap now lands at PER 30 as well: 11.5 m instead of 13 m. The 4.8 cap of 13 m needed 28.75 points (PER 33.75), so points 30-33 bought only detect and nothing on lead; now both halves of PER finish at the same 25th point, so no PER point is dead for one half while the other still pays. At baseline PER 5 the 1.5 m detect sits inside a hidden elite's own strike-reveal range (reach + 1.2 m: about 3-4.4 m melee, 8-9 m ranged), so hidden elites stay hidden until they strike unless PER is invested; the reveal starts beating a melee elite's strike at PER 12-13 and a ranged one around PER 25. Values are now named constants (`Main.PER_START`, `PER_LEAD_PER_PT`, `PER_LEAD_CAP`, `PER_DETECT_BASE`, `PER_DETECT_PER_PT`, `PER_DETECT_CAP`). The + PER button, migrations and save compatibility are untouched.
+  - Hub crowd: kept at four figures (BAEK, HANA, ENVOY, WOO). Each is a named interactive NPC (gate keeper, guild staff, daily quests, hunter), so they are the plaza's function rather than crowd dressing, and four dark silhouettes already read dark and quiet.
+  - Version 5.5 / versionCode 47 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.5" and Settings info line); Lang.gd EN/AR entry for the v5.5 Settings line.
+  - No harsh flashes or strobes; no Play Services; no damage number changes beyond the PER cap alignment. Visual and stat hookup only, no new debug marker.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.4 (vc46) - the hub pass: dark plaza, one focal gate, materials - 2026-12-27
 - What changed:
   - HUB: the plaza is dark and quiet. Background figures cut to 4 (BAEK the Gate Keeper, HANA the Guild Staff, ENVOY, WOO), all dark near-silhouettes with one dim accent colour each (no full-saturation pink/magenta/cyan/orange). Hub fill light and both lamps pulled down; the plaza stays dark. The hunter's own army still stands behind them, its gate accent dimmed to one dim accent and the grade orb dimmed too.

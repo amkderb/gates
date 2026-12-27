@@ -1,3 +1,14 @@
+## 5.5 - HP bar turns red as HP drops, PER review
+
+- The HP bar is neutral pale ink at full health and eases to danger red as HP drops: neutral at 50% and
+  above, warning red by 20%, deep red near 0. Colour only, static per HP value (no pulse, flash or
+  strobe). Colourblind keeps blue shades; high contrast uses brighter white and red.
+- PER reviewed against the other stats: rates unchanged (+2% telegraph lead per point over 5, capped
+  +50% at PER 30; hidden detect 1.5 m + 0.4 m per point). The detect cap now lands at PER 30 as well
+  (11.5 m instead of 13 m), so both halves of PER finish at the same 25th point.
+- Hub kept at four dark silhouette figures (the four named interactive NPCs).
+- Version 5.5 / versionCode 47. No Gauntlet, no eggs, no Google Play.
+
 ## 5.4 - the hub pass: dark plaza, one focal gate, materials
 
 - The hub is dark and quiet: 4 dark near-silhouette background figures with one dim accent each instead of the bright
