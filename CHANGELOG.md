@@ -9,7 +9,7 @@
   - Version 6.6 / versionCode 58 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.6" + Settings line, Lang EN/AR v6.6 line).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: Build: apply run 52160858202 (commit d4f9e54); Build APK run 52161093307. arm64 gates-arm64-d4f9e54.apk 28,677,221 B sha256 a1b6f00786d7415ef6f0658908a6061ac7cd88679f8cd5fe830440e98c27f19b; arm32 gates-arm32-d4f9e54.apk 31,609,961 B sha256 b71ffc5d3a18c8cc9918b6331ad2a62bf9f5dcbe65a28bae90a3ff0b55a565b7
 
 ## 6.5 (vc57) - choose which shadows to summon or dismiss, the gate pauses while you pick - 2026-12-27
 - What changed:
