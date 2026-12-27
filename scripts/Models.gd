@@ -575,15 +575,16 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	add_box(shin_r, Vector3(0.18, 0.41, 0.20), m_dark, Vector3(0, -0.205, 0))
 	add_box(shin_r, Vector3(0.22, 0.12, 0.3), m_body, Vector3(0, -0.45, 0.04))
 
+	var blob_mi = null
 	if blob:
-		add_blob(root, 1.5, 0.42)
+		blob_mi = add_blob(root, 1.5, 0.42)
 
 	return {
 		"root": root, "hips": hips, "head": head,
 		"arm_l": arm_l, "arm_r": arm_r, "leg_l": leg_l, "leg_r": leg_r,
 		"fore_l": fore_l, "fore_r": fore_r, "shin_l": shin_l, "shin_r": shin_r,
 		"weapon": weapon, "mats": mats, "glow": m_glow,
-		"cape": cape_mi,
+		"cape": cape_mi, "blob": blob_mi,
 		"height": 1.85
 	}
 

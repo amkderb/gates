@@ -107,13 +107,12 @@ func _draw() -> void:
 	# fallen enemy waiting in the temp queue (5.8: the boss prompt itself is now in the world)
 	var tc: Vector2 = lay["arise"]
 	var tr: float = float(lay["arise_r"])
+	# 6.2: plain badge, no ring outline (the ring read as a timer)
 	if main.arise_pending and not main.arise_cine_active:
 		draw_circle(tc, tr, _a(Color(0.03, 0.12, 0.18, 0.85), al))
-		draw_arc(tc, tr - 2.0 * sc, 0.0, TAU, 44, _a(Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), al), 3.0 * sc)
 		_draw_ctext("ARISE", tc, int(15.0 * sc), COL_SYSTEM)
 	elif main.temp_arise_available() and not main.arise_pending:
 		draw_circle(tc, tr, _a(Color(0.03, 0.12, 0.18, 0.85), al))
-		draw_arc(tc, tr - 2.0 * sc, 0.0, TAU, 44, _a(Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), al), 3.0 * sc)
 		_draw_ctext("ARISE", tc + Vector2(0, -8), int(15.0 * sc), COL_SYSTEM)
 		_draw_ctext("x%d" % main.temp_arise_count(), tc + Vector2(0, 14), int(12.0 * sc), Color(0.9, 0.95, 1.0, 1))
 

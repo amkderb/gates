@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.2 - No ring on the ARISE prompt (the telegraph ring read as a timer; the ARISE word and its underline stay), ARISE fires only when the prompt is pressed, and the LEAVE GATE hologram now sits in the room beside it from the moment the boss falls (leaving without arising closes the gate with no shadow). The hunter's own ground shadow is the pool that grows under his feet to summon and dismiss the squad.
+
 Version 6.1 - The ARISE prompt has no clock and the SUMMON SQUAD button is a toggle: the hunter's own shadow becomes an ink pool (1.1 m x 0.6 at idle, near-black with a faint violet edge) that widens to 0.9 + 0.45 n metres on a summon while the shadows rise out of its edge, and widens again on a dismiss while the shadows kneel on the shin_l / shin_r knee pose and sink back into it; the leftover ARISE window timer is gone and the class gate keeps shadows off.
 
 Version 6.0 - The gate only closes when you leave it: the ARISE prompt waits for the player's confirm (no timeout, no auto-close), the gate stays open for free roam after the ARISE hologram, and a hologram exit button (LEAVE GATE / TAP TO LEAVE) appears in the middle of the gate room in the shared Holo.gd language - one tap leaves the gate; the class gate goes boss -> ARISE confirm -> class cards.

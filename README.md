@@ -1,3 +1,16 @@
+## 6.2 - no ring on the ARISE prompt, ARISE and LEAVE GATE side by side, the hunter's own shadow grows
+
+- The ARISE prompt has no ring: the 5.8 world prompt's cyan ground telegraph ring (and its breathing pulse)
+  is gone; the ARISE word and its underline stay with a soft fade-in and a faint alpha-only breath. The HUD
+  ARISE badge drops its ring outline.
+- ARISE fires only when the prompt is pressed (the world hologram word or the HUD badge), not on any tap.
+- ARISE and LEAVE GATE coexist: the LEAVE GATE hologram appears the moment the boss falls; pressing it
+  without arising leaves with the gate closed and no shadow; pressing ARISE raises the boss and removes the
+  ARISE prompt while LEAVE GATE stays. Class gate unchanged.
+- The shadow pool is the hunter's own ground shadow (1.5 m, alpha 0.42, no violet edge or scan at idle,
+  the old blob hidden while the pool is up). It never fades in or out; summon and dismiss only scale it
+  under the hunter's feet and bring the rim/scan in while it is grown (grown width 1.5 + 0.55 n m).
+
 ## 6.1 - the ARISE prompt has no clock, SUMMON SQUAD toggle, shadow pool summon and dismiss
 
 - Boss ARISE prompt: no time limit anywhere. The leftover window timer plumbing is gone,

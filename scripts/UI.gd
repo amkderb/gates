@@ -806,7 +806,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v6.1", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v6.2", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -1438,7 +1438,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v6.1 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v6.2 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -3791,15 +3791,19 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	if main.class_offer_active():
 		main.class_offer_tap(pos)
 		return
-	# 6.0: the exit hologram button in the middle of the gate room (after the ARISE confirm)
+	# 6.0 / 6.2: the exit hologram button in the middle of the gate room (from the boss fall on)
 	if main.gate_exit_active() and main.gate_exit_tap(pos):
 		return
 	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0 * sc:
 		main.on_qte_tapped()
 		return
+	# 6.2: ARISE fires only when the prompt itself is pressed - the world hologram word or the HUD badge
 	if main.arise_pending and not main.arise_cine_active:
-		main.on_arise_tapped()
-		return
+		if main.arise_prompt_tap(pos):
+			return
+		if pos.distance_to(lay["arise"]) < float(lay["arise_r"]) + 8.0:
+			main.on_arise_tapped()
+			return
 	if main.temp_arise_available() and not main.arise_pending and pos.distance_to(lay["arise"]) < float(lay["arise_r"]) + 8.0:
 		main.on_temp_arise_tapped()
 		return

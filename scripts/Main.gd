@@ -32,9 +32,10 @@ const ARISE_PROMPT_FADE: float = 0.2
 # x 0.6 deep at alpha 0.30; summon grows it over 0.25 s to 0.9 + 0.45 n wide at alpha 0.70,
 # each shadow rises out of the disc edge 0.09 s apart over 0.45 s; dismiss kneels 0.40 s
 # then sinks 0.50 s; the disc shrinks back to idle over 0.30 s.
-const SQUAD_POOL_IDLE_W: float = 1.1
-const SQUAD_POOL_IDLE_D: float = 0.6
-const SQUAD_POOL_IDLE_ALPHA: float = 0.30
+# 6.2: idle pool = the hunter's own ground shadow (Models.add_blob 1.5, 0.42)
+const SQUAD_POOL_IDLE_W: float = 1.5
+const SQUAD_POOL_IDLE_D: float = 1.5
+const SQUAD_POOL_IDLE_ALPHA: float = 0.42
 const SQUAD_POOL_SUMMON_ALPHA: float = 0.70
 const SQUAD_POOL_GROW: float = 0.25
 const SQUAD_POOL_SHRINK: float = 0.30
@@ -453,6 +454,7 @@ var squad_anim_t: float = 0.0
 var squad_anim_n: int = 0
 var squad_spawned: bool = false
 var squad_pool = null
+var squad_blob_hidden = null
 var ult_slash_base: float = 0.0
 var caption_t: float = 0.0
 var last_captions: Array = []
@@ -521,12 +523,9 @@ var arise_cine_node = null
 # 5.8: world boss ARISE prompt (ground ring + billboarded ARISE + thin underline)
 var arise_prompt_root: Node3D = null
 var arise_prompt_label: Label3D = null
-var arise_prompt_ring: MeshInstance3D = null
 var arise_prompt_line: MeshInstance3D = null
-var arise_prompt_ring_mat: StandardMaterial3D = null
 var arise_prompt_line_mat: StandardMaterial3D = null
 var arise_prompt_t: float = 0.0
-var arise_prompt_ring_r: float = 2.4
 var arise_prompt_label_y: float = 3.0
 var ult_cut_dur: float = 1.25
 # 3.2: 3D ultimate sequence + skill wind-up state
@@ -867,9 +866,7 @@ func _clear_world() -> void:
 	arise_cine_node = null
 	arise_prompt_root = null
 	arise_prompt_label = null
-	arise_prompt_ring = null
 	arise_prompt_line = null
-	arise_prompt_ring_mat = null
 	arise_prompt_line_mat = null
 	arise_prompt_t = 0.0
 	class_offer_node = null
@@ -2082,7 +2079,15 @@ func _update_gate_exit(delta: float) -> void:
 		_clear_gate_exit()
 		_dbg("[GATES] GATE_EXIT")
 		if state == "gate" and not gate_cleared and not result_pending and player != null and player.alive:
-			_complete_gate(true)
+			if arise_pending:
+				# 6.2: left without arising the boss - the gate closes and no shadow comes out
+				arise_pending = false
+				arise_body = null
+				_clear_arise_prompt()
+				_dbg("[GATES] GATE_EXIT_NO_ARISE")
+				_complete_gate(false)
+			else:
+				_complete_gate(true)
 
 func start_gate(idx: int) -> void:
 	perf_acc = 0.0
@@ -4790,6 +4795,9 @@ func on_enemy_died(e, source: String) -> void:
 		arise_pending = true
 		if class_gate:
 			class_gate_armed = true
+		else:
+			# 6.2: the leave-gate hologram is there from the moment the boss falls, beside the ARISE prompt
+			_show_gate_exit()
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
 		cam_shake = 0.8
@@ -6277,6 +6285,7 @@ func on_arise_tapped() -> void:
 	if not arise_pending:
 		return
 	arise_pending = false
+	_clear_arise_prompt()
 	var acc0: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 	Fx.ground_crack(world, arise_pos, acc0, 3.6, 1.1)
 	Fx.pillar_burst(world, arise_pos, acc0.lerp(Color(0.4, 0.9, 1.0), 0.5), 2.4, 10.0, 0.95)
@@ -9235,9 +9244,7 @@ func _clear_arise_prompt() -> void:
 		arise_prompt_root.queue_free()
 	arise_prompt_root = null
 	arise_prompt_label = null
-	arise_prompt_ring = null
 	arise_prompt_line = null
-	arise_prompt_ring_mat = null
 	arise_prompt_line_mat = null
 	arise_prompt_t = 0.0
 
@@ -9249,27 +9256,8 @@ func _build_arise_prompt(pos: Vector3, h: float) -> void:
 	root.position = Vector3(pos.x, 0.0, pos.z)
 	world.add_child(root)
 	arise_prompt_root = root
-	arise_prompt_ring_r = clampf(h * 0.85, 1.8, 3.6)
-	# ground ring: same torus ring + additive unshaded material as Fx.telegraph
-	var rm: StandardMaterial3D = StandardMaterial3D.new()
-	rm.albedo_color = Color(0.45, 0.85, 1.0, 0.0)
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var tor: TorusMesh = TorusMesh.new()
-	tor.inner_radius = 0.88
-	tor.outer_radius = 1.0
-	tor.rings = 28
-	tor.ring_segments = 4
-	var ring: MeshInstance3D = MeshInstance3D.new()
-	ring.mesh = tor
-	ring.material_override = rm
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.position = Vector3(0.0, 0.06, 0.0)
-	ring.scale = Vector3(arise_prompt_ring_r, 1.0, arise_prompt_ring_r)
-	root.add_child(ring)
-	arise_prompt_ring = ring
-	arise_prompt_ring_mat = rm
+	# 6.2: the 5.8 cyan ground ring is gone - it read as a countdown ring; only the ARISE
+	# word and its thin underline remain, no pulse, no ring
 	# ARISE word: Label3D in world space, billboarded, world-unit size so it shrinks with distance
 	arise_prompt_label_y = h + 0.95
 	var lab: Label3D = Label3D.new()
@@ -9304,7 +9292,7 @@ func _build_arise_prompt(pos: Vector3, h: float) -> void:
 	arise_prompt_line = q
 	arise_prompt_line_mat = lm
 	arise_prompt_t = 0.0
-	_dbg("[GATES] ARISE_WORLD %.2f" % arise_prompt_ring_r)
+	_dbg("[GATES] ARISE_WORLD %.2f" % (h + 0.95))
 
 func _update_arise_prompt(delta: float) -> void:
 	if state == "gate" and arise_pending and not arise_cine_active:
@@ -9324,28 +9312,42 @@ func _update_arise_prompt(delta: float) -> void:
 		arise_prompt_root.visible = world_on
 		if not world_on:
 			return
+		# 6.2: alpha-only soft breath, no scale pulse, no ring - nothing here counts down
 		var rm: bool = acc_reduce_motion()
 		var breath: float = 1.0
-		var scale_k: float = 1.0
 		if not rm:
-			var sw: float = 0.5 + 0.5 * sin(clock_t * 2.1)
-			breath = 0.84 + 0.16 * sw
-			scale_k = 1.0 + 0.035 * sw
-		if arise_prompt_ring != null and is_instance_valid(arise_prompt_ring) and arise_prompt_ring_mat != null:
-			arise_prompt_ring.scale = Vector3(arise_prompt_ring_r * scale_k, 1.0, arise_prompt_ring_r * scale_k)
-			arise_prompt_ring_mat.albedo_color = Color(0.45, 0.85, 1.0, 0.5 * fade * breath)
+			breath = 0.90 + 0.10 * (0.5 + 0.5 * sin(clock_t * 1.6))
 		if arise_prompt_label != null and is_instance_valid(arise_prompt_label):
-			if rm:
-				arise_prompt_label.position.y = arise_prompt_label_y
-			else:
-				arise_prompt_label.position.y = arise_prompt_label_y + sin(clock_t * 2.1) * 0.03
-			arise_prompt_label.modulate = Color(0.58, 0.9, 1.0, 0.62 * fade * breath)
+			arise_prompt_label.position.y = arise_prompt_label_y
+			arise_prompt_label.modulate = Color(0.58, 0.9, 1.0, 0.74 * fade * breath)
 		if arise_prompt_line != null and is_instance_valid(arise_prompt_line) and arise_prompt_line_mat != null:
-			arise_prompt_line_mat.albedo_color = Color(0.58, 0.9, 1.0, 0.38 * fade * breath)
+			arise_prompt_line_mat.albedo_color = Color(0.58, 0.9, 1.0, 0.42 * fade * breath)
 	else:
 		arise_prompt_t = 0.0
 		if arise_prompt_root != null and is_instance_valid(arise_prompt_root):
 			arise_prompt_root.visible = false
+
+# 6.2: the ARISE hologram word itself is the button - tap the prompt in the world to arise the boss
+func arise_prompt_tap(pos: Vector2) -> bool:
+	if state != "gate" or not arise_pending or arise_cine_active:
+		return false
+	if arise_prompt_root == null or not is_instance_valid(arise_prompt_root) or camera == null:
+		return false
+	if str(settings().get("arise_prompt", "world")) == "off":
+		return false
+	var rr: float = max(120.0, 104.0 * float(acc_btn_scale()))
+	var pts: Array = [arise_prompt_root.global_position + Vector3(0.0, arise_prompt_label_y, 0.0), arise_prompt_root.global_position + Vector3(0.0, 0.4, 0.0)]
+	for wv in pts:
+		var wp: Vector3 = wv
+		if camera.is_position_behind(wp):
+			continue
+		var sp: Vector2 = camera.unproject_position(wp)
+		if ui != null and ui.has_method("to_design"):
+			sp = ui.to_design(sp)
+		if pos.distance_to(sp) <= rr:
+			on_arise_tapped()
+			return true
+	return false
 
 func _update_finisher() -> void:
 	if not finisher_active:
@@ -10222,12 +10224,15 @@ func squad_on_field() -> bool:
 	return squad_out and squad_alive_count() > 0
 
 func _squad_pool_width(n: int) -> float:
-	return 0.9 + 0.45 * float(max(n, 1))
+	return 1.5 + 0.55 * float(max(n, 1))
 
 func _squad_pool_free() -> void:
 	if squad_pool != null and is_instance_valid(squad_pool):
 		squad_pool.queue_free()
 	squad_pool = null
+	if squad_blob_hidden != null and is_instance_valid(squad_blob_hidden):
+		squad_blob_hidden.visible = true
+	squad_blob_hidden = null
 
 func _squad_reset() -> void:
 	_squad_pool_free()
@@ -10248,14 +10253,24 @@ func _squad_pool_init() -> void:
 	var p = SquadPoolScript.new()
 	world.add_child(p)
 	p.build()
-	p.apply(SQUAD_POOL_IDLE_W, SQUAD_POOL_IDLE_D, SQUAD_POOL_IDLE_ALPHA)
+	p.apply(SQUAD_POOL_IDLE_W, SQUAD_POOL_IDLE_D, SQUAD_POOL_IDLE_ALPHA, 0.0)
 	squad_pool = p
 	if player != null and is_instance_valid(player):
 		p.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+	# 6.2: the pool IS the hunter's shadow - hide the old blob so there is one shadow, not two
+	var blob_v = null
+	if player != null and is_instance_valid(player):
+		var pm = player.get("model")
+		if typeof(pm) == TYPE_DICTIONARY:
+			blob_v = (pm as Dictionary).get("blob", null)
+	if blob_v != null and is_instance_valid(blob_v):
+		if blob_v is Node3D:
+			(blob_v as Node3D).visible = false
+		squad_blob_hidden = blob_v
 
-func _squad_pool_apply(w: float, d: float, alpha_k: float) -> void:
+func _squad_pool_apply(w: float, d: float, alpha_k: float, fx_k: float = 0.0) -> void:
 	if squad_pool != null and is_instance_valid(squad_pool):
-		squad_pool.apply(w, d, alpha_k)
+		squad_pool.apply(w, d, alpha_k, fx_k)
 
 func _squad_update_pool_pos() -> void:
 	if squad_pool != null and is_instance_valid(squad_pool) and player != null and is_instance_valid(player):
@@ -10387,7 +10402,9 @@ func _update_squad_anim(delta: float) -> void:
 	var dd: float = ww * (SQUAD_POOL_IDLE_D / SQUAD_POOL_IDLE_W)
 	var aa: float = lerpf(SQUAD_POOL_IDLE_ALPHA, SQUAD_POOL_SUMMON_ALPHA, grow)
 	aa = lerpf(aa, SQUAD_POOL_IDLE_ALPHA, smoothstep(0.0, 1.0, shrink))
-	_squad_pool_apply(ww, dd, aa)
+	var ff: float = lerpf(0.0, 1.0, grow)
+	ff = lerpf(ff, 0.0, smoothstep(0.0, 1.0, shrink))
+	_squad_pool_apply(ww, dd, aa, ff)
 	if t >= hold_end + SQUAD_POOL_SHRINK:
 		var was: String = squad_anim
 		squad_anim = ""
