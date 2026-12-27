@@ -234,6 +234,8 @@ const D: Dictionary = {
 	"GATES v5.1 - changes save the moment you tap them.": "GATES v5.1 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v5.2 - changes save the moment you tap them.": "GATES v5.2 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v5.3 - changes save the moment you tap them.": "GATES v5.3 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v5.4 - changes save the moment you tap them.": "GATES v5.4 - التغييرات تُحفظ لحظة الضغط.",
+	"BOSS ELIMINATED  ·  SHADOW READY": "تم القضاء على الزعيم  ·  الظل جاهز",
 	"SHADOWS, STRIKE": "أيها الظلال، اهجموا",
 	"NEW GAME+ OFF": "نيو جيم+ إيقاف",
 	"CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+": "نظّف بوابة الرتبة S لفتح نيو جيم+",

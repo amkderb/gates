@@ -161,6 +161,9 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
 		name_str = "Goblin Scout"
 	add_child(model["root"])
+	# 5.4: slight per-instance colour/roughness jitter so a wave isn't identical clones
+	if model.has("mats"):
+		Models.jitter_mats(model["mats"], randf(), 0.08)
 	var hips: Node3D = model["hips"]
 	hips_base = hips.position
 	can_lean = hips != model["leg_l"]

@@ -1,5 +1,20 @@
 # Gates CHANGELOG
 
+## 5.4 (vc46) - the hub pass: dark plaza, one focal gate, materials - 2026-12-27
+- What changed:
+  - HUB: the plaza is dark and quiet. Background figures cut to 4 (BAEK the Gate Keeper, HANA the Guild Staff, ENVOY, WOO), all dark near-silhouettes with one dim accent colour each (no full-saturation pink/magenta/cyan/orange). Hub fill light and both lamps pulled down; the plaza stays dark. The hunter's own army still stands behind them, its gate accent dimmed to one dim accent and the grade orb dimmed too.
+  - Hub gate rank labels: every portal arch now shows only a dim accent dot with no text (a tiny sphere). The recommended next gate (the first unlocked gate with no clears yet, `Main.recommended_gate()`) is the one focal point: its portal disc/ring/runes glow brighter, swirl faster and pulse gently, and it is the ONLY rank badge ("D RANK" etc) visible from a distance. The gate the hunter is standing at shows its badge and its full name title; everything else is unlabelled.
+  - Hunter dialogue moved out of the screen centre: the hub speech line now sits bottom-left above the HP area (18, 556, left aligned, 14 px) instead of across the middle over the player; the NPC's own small bubble above its head stays. NPC bubbles and name pills are dimmer.
+  - Footage clashes fixed: pickup toast moved up from y 584 to y 536 so the skill row (and ultimate bar) no longer clips it; gate menu "WAVES N · Ng · N EXP · CLEARED N" and the "ELEMENT · WEAK TO · RESISTS" line are now two separate labels (y 148 and y 172) with the divider, difficulty, endless, NG+, ENTER and button row nudged down to match, so they never collide; HP bar is red (0.84, 0.16, 0.14) normally and bright red (1.0, 0.3, 0.22) in HIGH CONTRAST, never pink (colorblind mode still blue); gate banner "D-RANK ... · WAVE n/m" inset from the left edge (x 52 instead of 20, level line follows) so a punch-hole or rounded corner cannot eat the D.
+  - Boss ARISE toast rebuilt in the ARISE card's language: one cold line "BOSS ELIMINATED · SHADOW READY" between two thin cyan hairlines on a faint dark strip, drawn at the bottom-centre band (y 492), off the gate timer's spot and no longer a black System box over the top centre; EN + AR.
+  - MATERIALS (no texture files added): new shared environment spatial shader (Models.env_shader / mat_env) with cheap procedural 3D value noise (hash-based, no file, no memory cost) that modulates albedo and roughness and does triplanar sampling of the existing boot-made textures; used for the arena floor, arena pillars, hub plaza, columns, dais, arches and banners. Per-material roughness: armour is glossier (rough 0.30, metal 0.55), cloth/capes and banners matte (0.97-0.98), skin 0.88, blades 0.20 metal 0.8, floor 0.66, stone 0.55-0.58. Slight per-instance colour and roughness jitter (Models.jitter_mats) on every enemy model so a wave isn't identical clones (emissive parts untouched). Stays inside the 1.5 GB budget and max_renderable_lights=2 / max_lights_per_object=2; no new particles beyond dimmed portal motes.
+  - Phone-test fixes: Daily Quests no longer repeats the three objectives as plain lines under the three bars (the info line keeps reward/streak plus the claimed/all-done line only); Story Campaign's System box shrinks to fit its text (one line is a short box, long text grows back up to the old height) and the reward, READ/PLAY and progress bar move up under it; Squad header split into two clean lines ("SHADOW ARMY Lv n / 10 (x..)" then "ACTIVE CAP n | NEXT: n Shades") so "next: ..." no longer wraps alone.
+  - Version 5.4 / versionCode 46 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.4" and Settings info line); Lang.gd EN/AR entries for the v5.4 Settings line and the boss ARISE toast line. CHANGELOG 5.3 build line filled.
+  - No harsh flashes or strobes; no Play Services; no balance or damage number changes. Debug markers: `[GATES] HUB_FIGURES <n>`.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Models.gd, scripts/Main.gd, scripts/Enemy.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/SaveData.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.3 (vc45) - the ARISE kneel bends the knees - 2026-12-27
 - What changed:
   - The ARISE cinematic's kneel now bends the new knees. The 4.2 rig gave every humanoid two-segment legs (shin_l / shin_r under the leg_l / leg_r hips), but AriseCine.gd was written before that and only drove the hips, so the shadow dropped with straight legs. On the kneel and the rise from it, AriseCine.gd now drives shin_l and shin_r alongside leg_l and leg_r, using the same joint names the rest of the rig uses (Models._humanoid, Anim.gd).
@@ -10,7 +25,7 @@
   - Version 5.3 / versionCode 45 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entry for the v5.3 Settings line. CHANGELOG 5.2 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/AriseCine.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52089443618 (commit ad8ec7c); Build APK run 52089517365. arm64 gates-arm64-ad8ec7c.apk 28,598,487 B sha256 1d90d29cad3ec3968512828303ec827889eadf361303b24dfbf606675ff410cf; arm32 gates-arm32-ad8ec7c.apk 31,531,227 B sha256 319e4540db41f25e9d1bf33fca87f612ec04c4de7e02724f7590cc9d53d488ed
 
 ## 5.2 (vc44) - damage feedback without red - 2026-12-27
 - What changed:

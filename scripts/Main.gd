@@ -449,6 +449,9 @@ var hub_shadows: Array = []
 var hub_near_npc: int = -1
 var hub_talk_cd: float = 0.0
 var hub_say_count: Dictionary = {}
+# 5.4: boss ARISE toast (one cold hairline line) + hub recommended gate
+var arise_toast_t: float = 0.0
+var arise_toast_txt: String = ""
 var arise_cine_pos: Vector3 = Vector3.ZERO
 var arise_cine_dur: float = 3.15
 var arise_cine_active: bool = false
@@ -806,7 +809,7 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 	cyl.radial_segments = 36
 	floor_mesh.mesh = cyl
 	var fc: Color = Color(min(1.0, floor_col.r * 1.35 + 0.02), min(1.0, floor_col.g * 1.35 + 0.02), min(1.0, floor_col.b * 1.35 + 0.02))
-	floor_mesh.material_override = Models.mat_tex(fc, "ground", 0.5, 0.62, 0.15)
+	floor_mesh.material_override = Models.mat_env(fc, "ground", 0.5, 0.66, 0.12, 0.0, Color(0, 0, 0), 0.22)
 	floor_mesh.position = Vector3(0, -0.2, 0)
 	world.add_child(floor_mesh)
 	for rr in [3.6, 7.5, 11.5]:
@@ -821,7 +824,7 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 		ring.position = Vector3(0, 0.02, 0)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(ring)
-	var pillar_mat: StandardMaterial3D = Models.mat_tex(Color(0.085, 0.11, 0.16), "stone", 0.55, 0.72, 0.22)
+	var pillar_mat: Material = Models.mat_env(Color(0.085, 0.11, 0.16), "stone", 0.55, 0.55, 0.20, 0.0, Color(0, 0, 0), 0.24)
 	var glow_mat: StandardMaterial3D = Models.mat(accent, accent, 1.8, 0.3, 0.0, 0.95, true)
 	for i in range(14):
 		var ang: float = float(i) / 14.0 * TAU
@@ -1142,12 +1145,13 @@ func _portal_shader() -> Shader:
 func _build_hub_world() -> void:
 	_clear_world()
 	_build_arena(Color(0.34, 0.86, 1.0), Color(0.035, 0.048, 0.075), Color(0.015, 0.03, 0.055))
-	# cleaner hub lighting: brighter even fill, softer fog, the two lamps pulled over the plaza
+	# 5.4: keep the plaza dark - low fill, soft fog, two dim lamps, no bright even wash
+	var hub_high: bool = acc_contrast() == "high"
 	if env_node != null and env_node.environment != null:
-		env_node.environment.ambient_light_energy = 0.78
-		env_node.environment.fog_density = 0.007
+		env_node.environment.ambient_light_energy = 0.68 if hub_high else 0.48
+		env_node.environment.fog_density = 0.009
 	if dir_light != null:
-		dir_light.light_energy = 1.05
+		dir_light.light_energy = 1.0 if hub_high else 0.72
 		dir_light.rotation_degrees = Vector3(-56, -30, 0)
 	var ols: Array = []
 	for c in world.get_children():
@@ -1156,15 +1160,15 @@ func _build_hub_world() -> void:
 	if ols.size() >= 1:
 		(ols[0] as OmniLight3D).position = Vector3(0.0, 5.4, -2.8)
 		(ols[0] as OmniLight3D).light_color = Color(0.55, 0.84, 1.0)
-		(ols[0] as OmniLight3D).light_energy = 1.45
+		(ols[0] as OmniLight3D).light_energy = 1.2
 		(ols[0] as OmniLight3D).omni_range = 21.0
 	if ols.size() >= 2:
 		(ols[1] as OmniLight3D).position = Vector3(0.0, 4.4, 4.6)
 		(ols[1] as OmniLight3D).light_color = Color(0.78, 0.86, 1.0)
-		(ols[1] as OmniLight3D).light_energy = 0.75
+		(ols[1] as OmniLight3D).light_energy = 0.5
 		(ols[1] as OmniLight3D).omni_range = 15.0
-	var stone: StandardMaterial3D = Models.mat_tex(Color(0.135, 0.16, 0.215), "stone", 0.35, 0.6, 0.22)
-	var stone_d: StandardMaterial3D = Models.mat_tex(Color(0.08, 0.098, 0.135), "stone", 0.5, 0.66, 0.22)
+	var stone: Material = Models.mat_env(Color(0.115, 0.135, 0.185), "stone", 0.35, 0.58, 0.20, 0.0, Color(0, 0, 0), 0.22)
+	var stone_d: Material = Models.mat_env(Color(0.068, 0.082, 0.115), "stone", 0.5, 0.66, 0.16, 0.0, Color(0, 0, 0), 0.24)
 	var cyan_glow: StandardMaterial3D = Models.mat(Color(0.42, 0.9, 1.0), Color(0.42, 0.9, 1.0), 1.8, 0.3, 0.0, 0.95, true)
 	var gold_m: StandardMaterial3D = Models.mat(Color(1.0, 0.82, 0.42), Color(1.0, 0.82, 0.42), 1.2, 0.3, 0.6)
 	# stone plaza disc over the arena floor
@@ -1261,14 +1265,18 @@ func _build_hub_world() -> void:
 			motes.initial_velocity_max = 1.3
 			motes.scale_amount_min = 0.4
 			motes.scale_amount_max = 1.0
-			motes.mesh = Fx._particle_mesh(Color(gc.r, gc.g, gc.b, 0.8), 0.13)
+			motes.mesh = Fx._particle_mesh(Color(gc.r * 0.55, gc.g * 0.55, gc.b * 0.55, 0.6), 0.11)
 			motes.position = Vector3(px, 0.45, pz + 0.3)
 			motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			world.add_child(motes)
 			motes.emitting = true
-		# one compact rank badge centered over each arch (fits inside the 1.67 m spacing)
+		# 5.4: rank label only for the nearest gate or the recommended one; a dim dot marks the rest
 		var badge: Dictionary = Models.make_pill(world, str(GATES[gi]["rank"]) + " RANK", Vector3(px, 4.06, pz + 0.02), 0.0046, gc.lerp(Color(1, 1, 1), 0.35))
-		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd, "badge": badge, "mat": sm, "pivot": pivot, "base_col": gc})
+		(badge["root"] as Node3D).visible = false
+		var mk_m: StandardMaterial3D = Models.mat(gc.lerp(Color(0.18, 0.22, 0.3), 0.6), Color(0, 0, 0), 0.0, 0.9, 0.0, 0.55, true)
+		var marker: MeshInstance3D = Models.add_sphere(world, 0.07, mk_m, Vector3(px, 4.06, pz + 0.02))
+		marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hub_fx_nodes.append({"idx": gi, "ring": gr, "disc": gd, "badge": badge, "marker": marker, "marker_mat": mk_m, "mat": sm, "strip_mat": leg_g, "ring_mat": gm, "rune_mat": rune_m, "pivot": pivot, "base_col": gc})
 	# single selected-gate title above its arch (one label at a time, so nothing overlaps)
 	hub_sel_label = Label3D.new()
 	hub_sel_label.text = ""
@@ -1290,7 +1298,7 @@ func _build_hub_world() -> void:
 		var bz: float = bp.z
 		Models.add_cyl(world, 0.07, 0.09, 5.6, stone_d, Vector3(bx, 2.8, bz))
 		Models.add_box(world, Vector3(0.06, 0.06, 1.1), stone_d, Vector3(bx, 5.4, bz + 0.5))
-		var ban: StandardMaterial3D = Models.mat_tex(Color(0.075, 0.12, 0.27), "cloth", 1.2, 0.9, 0.0, 0.35, Color(0.2, 0.42, 0.75))
+		var ban: Material = Models.mat_env(Color(0.075, 0.12, 0.27), "cloth", 1.2, 0.97, 0.0, 0.35, Color(0.2, 0.42, 0.75), 0.16)
 		Models.add_box(world, Vector3(0.8, 2.1, 0.05), ban, Vector3(bx, 4.3, bz + 0.95))
 		Models.add_box(world, Vector3(0.86, 0.08, 0.08), gold_m, Vector3(bx, 5.38, bz + 0.95))
 		var em: MeshInstance3D = Models.add_torus(world, 0.16, 0.24, cyan_glow, Vector3(bx, 4.5, bz + 0.99))
@@ -1327,7 +1335,9 @@ func _spawn_hub_shadows() -> void:
 	for i in range(n_army):
 		var rec: Dictionary = actives[i]
 		var gidx: int = clampi(int(rec.get("gate", 0)), 0, GATES.size() - 1)
+		# 5.4: hub army stays a dark silhouette - pull the gate accent down to one dim accent
 		var gl: Color = GATES[gidx]["accent"]
+		gl = gl.lerp(Color(0.16, 0.19, 0.26), 0.55)
 		var md: Dictionary = Models.build_shadow(gl, clampi(gidx, 0, 5), int(rec.get("tier", 1)))
 		var root: Node3D = md["root"]
 		world.add_child(root)
@@ -1341,7 +1351,8 @@ func _spawn_hub_shadows() -> void:
 			gcol = Color(1.0, 0.84, 0.45)
 		elif gr == 2:
 			gcol = Color(1.0, 0.55, 0.35)
-		var gm: StandardMaterial3D = Models.mat(gcol, gcol, 2.4, 0.3, 0.0, 1.0, true)
+		var gcol_dim: Color = gcol.lerp(Color(0.2, 0.24, 0.3), 0.45)
+		var gm: StandardMaterial3D = Models.mat(gcol_dim, gcol_dim, 1.4, 0.3, 0.0, 1.0, true)
 		var orb: MeshInstance3D = Models.add_sphere(root, 0.07, gm, Vector3(0, float(md.get("height", 1.85)) + 0.3, 0))
 		orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var hip_y: float = 0.92
@@ -1362,11 +1373,7 @@ func _spawn_hub_npcs() -> void:
 		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(3.2, 0.0, -3.5), "ry": -0.5,
 			"lines": ["Three objectives a day. Clear them all.", "The Activity Hub pays you for time away.", "Quests wait in the QUESTS panel."]},
 		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-5.5, 0.0, 2.8), "ry": 0.6,
-			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]},
-		{"id": "hunter_b", "name": "CHAE", "role": "B-Rank Hunter", "kind": "hunter_b", "pos": Vector3(5.5, 0.0, 2.8), "ry": -0.6,
-			"lines": ["The boss hits harder at half health. Watch for it.", "Dodge is the only thing that saves you.", "Buy a skill level before the next raid."]},
-		{"id": "hunter_c", "name": "MIN", "role": "D-Rank Hunter", "kind": "hunter_c", "pos": Vector3(-3.2, 0.0, -3.5), "ry": 0.5,
-			"lines": ["First gate's the goblins. Good luck out there.", "I keep dying at the boss. Any tips?", "The plaza looks better with the banners up."]}
+			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]}
 	]
 	for d0 in defs:
 		var m: Dictionary = Models.build_npc(str(d0["kind"]))
@@ -1375,16 +1382,17 @@ func _spawn_hub_npcs() -> void:
 		root.position = Vector3(d0["pos"])
 		root.rotation.y = float(d0["ry"])
 		# name pill: hidden until the hunter is within 3 m (see _animate_hub)
-		var pill: Dictionary = Models.make_pill(root, str(d0["name"]), Vector3(0, 2.16, 0), 0.0052, Color(0.9, 0.97, 1.0))
+		var pill: Dictionary = Models.make_pill(root, str(d0["name"]), Vector3(0, 2.16, 0), 0.0052, Color(0.72, 0.8, 0.88))
 		(pill["root"] as Node3D).visible = false
-		var bubble: Label3D = Models.make_label(root, "", Vector3(0, 2.62, 0), 0.0048, Color(1.0, 0.9, 0.6))
+		var bubble: Label3D = Models.make_label(root, "", Vector3(0, 2.62, 0), 0.0048, Color(0.86, 0.82, 0.66))
 		bubble.visible = false
 		var mark: MeshInstance3D = null
 		if str(d0["id"]) == "envoy":
-			var gm: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.4, 0.3, 0.0, 1.0, true)
+			var gm: StandardMaterial3D = Models.mat(Color(0.72, 0.6, 0.34), Color(0.72, 0.6, 0.34), 1.3, 0.3, 0.0, 1.0, true)
 			mark = Models.add_box(root, Vector3(0.16, 0.16, 0.16), gm, Vector3(0, 2.4, 0))
 			mark.rotation_degrees = Vector3(0, 45, 45)
 		hub_npcs.append({"id": str(d0["id"]), "name": str(d0["name"]), "role": str(d0["role"]), "root": root, "model": m, "lines": d0["lines"], "pos": root.position, "ry": float(d0["ry"]), "bubble": bubble, "bubble_t": 0.0, "pill": pill, "mark": mark, "phase": float(hub_npcs.size()) * 1.7})
+	_dbg("[GATES] HUB_FIGURES %d" % hub_npcs.size())
 
 func _say_npc(i: int) -> void:
 	if i < 0 or i >= hub_npcs.size():
@@ -2114,6 +2122,16 @@ func gate_unlocked(i: int) -> bool:
 	elif cl.size() <= i - 1 or int(cl[i - 1]) <= 0:
 		return false
 	return true
+
+func recommended_gate() -> int:
+	# 5.4: the next gate to clear - the first unlocked gate with no clears yet
+	var cl: Array = save.get("clears", [])
+	for i in range(GATES.size()):
+		if not gate_unlocked(i):
+			break
+		if cl.size() <= i or int(cl[i]) <= 0:
+			return i
+	return clampi(selected_gate, 0, GATES.size() - 1)
 
 func gate_lock_reason(i: int) -> String:
 	if i <= 0:
@@ -7078,7 +7096,8 @@ func shadows_text(sel: int = -1) -> String:
 	if arr.size() > lim:
 		lines.append("... and %d more" % (arr.size() - lim))
 	lines.append("")
-	lines.append("SHADOW ARMY  Lv %d / 10  (x%.2f shadow ATK & HP)   ACTIVE CAP %d   next: %d Shades" % [army_level(), army_bonus(), shadow_army_cap(), army_cost()])
+	lines.append("SHADOW ARMY  Lv %d / 10  (x%.2f shadow ATK & HP)" % [army_level(), army_bonus()])
+	lines.append("ACTIVE CAP %d   |   NEXT: %d Shades" % [shadow_army_cap(), army_cost()])
 	lines.append("SHADES %d   TRACES %d   ABYSSAL %d" % [int(save.get("shades", 0)), int(save.get("traces", 0)), int(save.get("abyssal", 0))])
 	var lb: Dictionary = leader_buffs()
 	if lb.is_empty():
@@ -7170,7 +7189,7 @@ func acc_hp_color(base: Color) -> Color:
 	if c == "colorblind":
 		return Color(0.25, 0.66, 1.0, 1.0)
 	if c == "high":
-		return Color(1.0, 0.2, 0.55, 1.0)
+		return Color(1.0, 0.3, 0.22, 1.0)
 	return base
 
 func acc_enemy_hp_color() -> Color:
@@ -7228,11 +7247,20 @@ func apply_accessibility() -> void:
 		ui.apply_accessibility()
 	var high: bool = str(st.get("contrast", "off")) == "high"
 	if dir_light != null:
-		dir_light.light_energy = 1.08 if high else (1.0 if state == "story" else 0.85)
 		if state == "story":
 			dir_light.light_energy = 1.35 if high else 1.0
+		elif state == "menu":
+			# 5.4: the plaza stays dark
+			dir_light.light_energy = 1.0 if high else 0.72
+		else:
+			dir_light.light_energy = 1.08 if high else 0.85
 	if env_node != null and env_node.environment != null:
-		env_node.environment.ambient_light_energy = (0.86 if state == "story" else 0.78) if high else (0.62 if state == "story" else 0.6)
+		if state == "story":
+			env_node.environment.ambient_light_energy = 0.86 if high else 0.62
+		elif state == "menu":
+			env_node.environment.ambient_light_energy = 0.68 if high else 0.48
+		else:
+			env_node.environment.ambient_light_energy = 0.86 if high else 0.6
 
 func set_acc_option(key: String, val: Variant) -> void:
 	var st: Dictionary = settings()
@@ -8678,7 +8706,8 @@ func _start_finisher(pos_v: Vector3, nm: String, kind_s: String) -> void:
 		audio.play("crit", 0.8, 0.95)
 	if ui != null:
 		ui.banner("FINAL BLOW - " + nm.to_upper(), Color(1.0, 0.86, 0.45), 1.7)
-		ui.show_system_message("BOSS ELIMINATED", 1.6)
+		arise_toast_txt = "BOSS ELIMINATED"
+		arise_toast_t = 1.6
 	finisher_style = Modes.finisher_style(kind_s)
 	_extra_finisher_fx(pos_v, finisher_style)
 	_dbg("[GATES] BOSS_FINISHER %s" % nm)
@@ -8709,6 +8738,8 @@ func _update_finisher_camera(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_hitstop()
 	clock_t += delta
+	if arise_toast_t > 0.0:
+		arise_toast_t = max(0.0, arise_toast_t - delta)
 	if ult_cut_t > 0.0:
 		ult_cut_t = max(0.0, ult_cut_t - delta)
 	if arise_cine_t > 0.0:
@@ -9152,30 +9183,56 @@ func _animate_hub() -> void:
 			(hm["arm_r"] as Node3D).rotation = Vector3(-0.22 + sin(t * 1.3 + sph + 0.7) * 0.09, 0.0, -0.09)
 		if hm.has("head"):
 			(hm["head"] as Node3D).rotation = Vector3(0.0, sin(t * 0.5 + sph) * 0.28, 0.0)
+	# 5.4: one focal point - the recommended next gate glows brighter and is the only one labelled
+	# from a distance; the nearest gate gets its label; everything else is a dim marker with no text
+	var rec_gate: int = recommended_gate()
 	for pn in hub_fx_nodes:
 		var rec: Dictionary = pn
 		var ring: MeshInstance3D = rec["ring"]
 		var pgi: int = int(rec["idx"])
-		var sel: bool = pgi == selected_gate
+		var is_rec: bool = pgi == rec_gate
+		var is_near: bool = pgi == hub_near
+		var hot: bool = is_rec or is_near
 		var unl: bool = gate_unlocked(pgi)
 		if ring != null and is_instance_valid(ring):
-			var sc: float = 1.0 + (0.07 * (0.5 + 0.5 * sin(t * 3.2)) if sel else 0.0)
+			var sc: float = 1.0 + ((0.06 * (0.5 + 0.5 * sin(t * 2.6))) if is_rec else 0.0)
 			ring.scale = Vector3(sc, sc, sc)
 		if rec.has("mat") and rec["mat"] != null:
 			var psm: ShaderMaterial = rec["mat"]
-			var pw: float = 0.26 if not unl else (1.45 if sel else 0.95)
-			psm.set_shader_parameter("t", t * (1.6 if sel else 1.0) + float(pgi) * 0.7)
+			var pw: float = 0.16 if not unl else (1.5 if is_rec else (1.05 if is_near else 0.38))
+			psm.set_shader_parameter("t", t * (1.5 if is_rec else (1.0 if is_near else 0.6)) + float(pgi) * 0.7)
 			psm.set_shader_parameter("power", pw)
 		if rec.has("pivot") and rec["pivot"] != null and is_instance_valid(rec["pivot"]):
 			var pv: Node3D = rec["pivot"]
-			pv.rotation.z = t * (1.5 if sel else 0.7) * (1.0 if unl else 0.25)
-	# one full gate title over the selected arch (never more than one, so nothing collides)
-	if hub_sel_label != null and is_instance_valid(hub_sel_label) and selected_gate >= 0 and selected_gate < GATES.size() and selected_gate < hub_portals.size():
-		var gg: Dictionary = GATES[selected_gate]
-		var gc: Color = gg["accent"]
-		hub_sel_label.text = str(gg["name"])
-		hub_sel_label.position = Vector3(hub_portals[selected_gate].x, 4.66, float(hub_portals[selected_gate].z) + 0.15)
-		hub_sel_label.modulate = gc.lerp(Color(1.0, 1.0, 1.0), 0.45)
+			pv.rotation.z = t * (1.4 if is_rec else (0.9 if is_near else 0.45)) * (1.0 if unl else 0.25)
+		var em_k: float = 0.16 if not unl else (1.0 if is_rec else (0.72 if is_near else 0.32))
+		var pcol: Color = rec["base_col"]
+		if rec.has("ring_mat") and rec["ring_mat"] != null:
+			(rec["ring_mat"] as StandardMaterial3D).albedo_color = Color(pcol.r * em_k, pcol.g * em_k, pcol.b * em_k, 1.0)
+		if rec.has("strip_mat") and rec["strip_mat"] != null:
+			(rec["strip_mat"] as StandardMaterial3D).albedo_color = Color(pcol.r * em_k, pcol.g * em_k, pcol.b * em_k, 1.0)
+		if rec.has("rune_mat") and rec["rune_mat"] != null:
+			var rc: Color = pcol.lerp(Color(1, 1, 1), 0.4)
+			(rec["rune_mat"] as StandardMaterial3D).albedo_color = Color(rc.r * em_k, rc.g * em_k, rc.b * em_k, 1.0)
+		if rec.has("badge"):
+			var badge: Dictionary = rec["badge"]
+			(badge["root"] as Node3D).visible = hot and unl
+		if rec.has("marker") and rec["marker"] != null and is_instance_valid(rec["marker"]):
+			var mk: MeshInstance3D = rec["marker"]
+			mk.visible = (not hot) and unl
+			if rec.has("marker_mat") and rec["marker_mat"] != null:
+				var bcol: Color = rec["base_col"]
+				(rec["marker_mat"] as StandardMaterial3D).albedo_color = bcol.lerp(Color(0.18, 0.22, 0.3), 0.55)
+	# gate title only over the gate the hunter is standing at (never more than one label)
+	if hub_sel_label != null and is_instance_valid(hub_sel_label):
+		if hub_near >= 0 and hub_near < GATES.size() and hub_near < hub_portals.size():
+			var gg: Dictionary = GATES[hub_near]
+			var gc: Color = gg["accent"]
+			hub_sel_label.text = str(gg["name"])
+			hub_sel_label.position = Vector3(hub_portals[hub_near].x, 4.66, float(hub_portals[hub_near].z) + 0.15)
+			hub_sel_label.modulate = gc.lerp(Color(1.0, 1.0, 1.0), 0.3)
+		else:
+			hub_sel_label.text = ""
 
 # ---------------- 4.0 Part 2: weapons owned, artifacts, shadows, hunters, milestones, shop, save import ----------------
 

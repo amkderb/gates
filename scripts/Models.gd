@@ -98,6 +98,34 @@ static func mat_tex(col: Color, tex_kind: String, tex_scale: float = 0.6, rough:
 	return m
 
 
+# 5.4: shared environment shader - cheap procedural triplanar noise, no texture files, no memory cost
+static var _env_shader: Shader = null
+
+static func env_shader() -> Shader:
+	if _env_shader == null:
+		_env_shader = Shader.new()
+		_env_shader.code = "shader_type spatial;\nuniform vec4 tint : source_color = vec4(0.5, 0.5, 0.5, 1.0);\nuniform float rough = 0.6;\nuniform float metal = 0.15;\nuniform float noise_amt = 0.2;\nuniform float noise_scale = 0.55;\nuniform float rough_noise = 0.18;\nuniform float use_tex = 0.0;\nuniform float tex_scale = 0.5;\nuniform vec4 emis_col : source_color = vec4(0.0, 0.0, 0.0, 1.0);\nuniform float emis_e = 0.0;\nuniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;\nvarying vec3 opos;\nvarying vec3 onrm;\nfloat hash31(vec3 p) {\n\tp = fract(p * 0.1031);\n\tp += dot(p, p.zyx + 31.32);\n\treturn fract((p.x + p.y) * p.z);\n}\nfloat vnoise(vec3 p) {\n\tvec3 i = floor(p);\n\tvec3 f = fract(p);\n\tf = f * f * (3.0 - 2.0 * f);\n\tfloat n000 = hash31(i);\n\tfloat n100 = hash31(i + vec3(1.0, 0.0, 0.0));\n\tfloat n010 = hash31(i + vec3(0.0, 1.0, 0.0));\n\tfloat n110 = hash31(i + vec3(1.0, 1.0, 0.0));\n\tfloat n001 = hash31(i + vec3(0.0, 0.0, 1.0));\n\tfloat n101 = hash31(i + vec3(1.0, 0.0, 1.0));\n\tfloat n011 = hash31(i + vec3(0.0, 1.0, 1.0));\n\tfloat n111 = hash31(i + vec3(1.0, 1.0, 1.0));\n\treturn mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y), mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);\n}\nvoid vertex() {\n\topos = VERTEX;\n\tonrm = NORMAL;\n}\nvoid fragment() {\n\tvec3 p = opos * noise_scale;\n\tfloat n = vnoise(p) * 0.65 + vnoise(p * 3.1 + vec3(5.2)) * 0.35;\n\tvec3 base = tint.rgb;\n\tif (use_tex > 0.5) {\n\t\tvec3 an = abs(onrm);\n\t\tvec3 tp = opos * tex_scale;\n\t\tvec3 tx = texture(albedo_tex, tp.zy).rgb;\n\t\tvec3 ty = texture(albedo_tex, tp.xz).rgb;\n\t\tvec3 tz = texture(albedo_tex, tp.xy).rgb;\n\t\tvec3 tri = (tx * an.x + ty * an.y + tz * an.z) / max(an.x + an.y + an.z, 0.001);\n\t\tbase *= tri;\n\t}\n\tfloat shade = 1.0 + (n - 0.5) * 2.0 * noise_amt;\n\tALBEDO = clamp(base * shade, 0.0, 1.0);\n\tROUGHNESS = clamp(rough + (n - 0.5) * rough_noise, 0.05, 1.0);\n\tMETALLIC = metal;\n\tSPECULAR = 0.5;\n\tEMISSION = emis_col.rgb * emis_e;\n}\n"
+	return _env_shader
+
+static func mat_env(col: Color, tex_kind: String = "", tex_scale: float = 0.5, rough: float = 0.6, metal: float = 0.15, emis_e: float = 0.0, emis: Color = Color(0, 0, 0), noise_amt: float = 0.2) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = env_shader()
+	m.set_shader_parameter("tint", col)
+	m.set_shader_parameter("rough", rough)
+	m.set_shader_parameter("metal", metal)
+	m.set_shader_parameter("noise_amt", noise_amt)
+	m.set_shader_parameter("noise_scale", 0.55 if tex_kind != "" else 0.85)
+	m.set_shader_parameter("rough_noise", 0.18)
+	m.set_shader_parameter("emis_col", emis)
+	m.set_shader_parameter("emis_e", emis_e)
+	if tex_kind != "":
+		m.set_shader_parameter("use_tex", 1.0)
+		m.set_shader_parameter("tex_scale", tex_scale)
+		m.set_shader_parameter("albedo_tex", tex(tex_kind))
+	else:
+		m.set_shader_parameter("use_tex", 0.0)
+	return m
+
 static func mat(col: Color, emis: Color = Color(0, 0, 0), emis_e: float = 0.0, rough: float = 0.85, metal: float = 0.0, alpha: float = 1.0, unshaded: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = Color(col.r, col.g, col.b, col.a * alpha)
@@ -136,6 +164,24 @@ static func set_hit_tint(mats: Array, amount: float) -> void:
 
 static func set_flash(mats: Array, on: bool) -> void:
 	set_hit_tint(mats, 0.3 if on else 0.0)
+
+# 5.4: slight per-instance colour and roughness jitter so a wave of enemies isn't identical clones
+static func jitter_mats(mats: Array, seed_v: float, amt: float = 0.07) -> void:
+	var i: int = 0
+	for m in mats:
+		i += 1
+		if m == null or not is_instance_valid(m) or not (m is StandardMaterial3D):
+			continue
+		var sm: StandardMaterial3D = m
+		if sm.emission_enabled and sm.emission_energy_multiplier > 0.05:
+			continue
+		var c: Color = sm.albedo_color
+		var h1: float = _hash2(int(seed_v * 997.0) + i * 17, i, 3)
+		var h2: float = _hash2(int(seed_v * 733.0) + i * 29, i, 5)
+		var k: float = 1.0 + (h1 - 0.5) * 2.0 * amt
+		var warm: float = (h2 - 0.5) * 2.0 * amt * 0.5
+		sm.albedo_color = Color(clamp(c.r * k + warm, 0.0, 1.0), clamp(c.g * k, 0.0, 1.0), clamp(c.b * k - warm, 0.0, 1.0), c.a)
+		sm.roughness = clamp(sm.roughness + (h2 - 0.5) * 0.14, 0.08, 1.0)
 
 static func set_alpha(mats: Array, alpha: float) -> void:
 	for m in mats:
@@ -215,12 +261,12 @@ static func add_blob(root: Node3D, size: float = 1.5, alpha: float = 0.42) -> Me
 # Generic armored humanoid (hunter / shadow / boss base).
 static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_col: Color, glow_e: float, blob: bool) -> Dictionary:
 	var root: Node3D = Node3D.new()
-	var m_body: StandardMaterial3D = mat(body_col, Color(0, 0, 0), 0.0, 0.9)
-	var m_armor: StandardMaterial3D = mat(armor_col, Color(0, 0, 0), 0.0, 0.45, 0.45)
-	var m_dark: StandardMaterial3D = mat(Color(0.05, 0.06, 0.09), Color(0, 0, 0), 0.0, 0.8)
-	var m_cape: StandardMaterial3D = mat(cape_col, Color(0, 0, 0), 0.0, 0.95)
+	var m_body: StandardMaterial3D = mat(body_col, Color(0, 0, 0), 0.0, 0.88)
+	var m_armor: StandardMaterial3D = mat(armor_col, Color(0, 0, 0), 0.0, 0.30, 0.55)
+	var m_dark: StandardMaterial3D = mat(Color(0.05, 0.06, 0.09), Color(0, 0, 0), 0.0, 0.78)
+	var m_cape: StandardMaterial3D = mat(cape_col, Color(0, 0, 0), 0.0, 0.98)
 	var m_glow: StandardMaterial3D = mat(glow_col, glow_col, glow_e, 0.25, 0.0, 1.0, true)
-	var m_blade: StandardMaterial3D = mat(Color(0.72, 0.82, 0.94), glow_col, 1.2, 0.25, 0.7)
+	var m_blade: StandardMaterial3D = mat(Color(0.72, 0.82, 0.94), glow_col, 1.2, 0.20, 0.8)
 	var mats: Array = [m_body, m_armor, m_dark, m_cape, m_blade]
 
 	var hips: Node3D = Node3D.new()
@@ -431,9 +477,10 @@ static func build_weapon_visual(parent: Node3D, kind: String, m_blade: StandardM
 
 # Lobby NPCs (original, built from the same primitives).
 static func build_npc(kind: String) -> Dictionary:
+	# 5.4: hub background figures are dark near-silhouettes with one dim accent colour each
 	var d: Dictionary
 	if kind == "keeper":
-		d = _humanoid(Color(0.66, 0.6, 0.56), Color(0.15, 0.2, 0.32), Color(0.42, 0.9, 1.0), Color(0.04, 0.07, 0.15), 2.0, true)
+		d = _humanoid(Color(0.14, 0.155, 0.18), Color(0.075, 0.095, 0.14), Color(0.34, 0.62, 0.78), Color(0.03, 0.045, 0.085), 0.95, true)
 		var hips: Node3D = d["hips"]
 		var mats: Array = d["mats"]
 		var m_armor: StandardMaterial3D = mats[1]
@@ -450,7 +497,7 @@ static func build_npc(kind: String) -> Dictionary:
 		(d["weapon"] as Node3D).visible = false
 		(d["root"] as Node3D).scale = Vector3(1.08, 1.08, 1.08)
 	elif kind == "staff":
-		d = _humanoid(Color(0.6, 0.5, 0.44), Color(0.16, 0.2, 0.34), Color(1.0, 0.84, 0.45), Color(0.1, 0.12, 0.26), 1.6, true)
+		d = _humanoid(Color(0.135, 0.145, 0.17), Color(0.085, 0.1, 0.15), Color(0.68, 0.56, 0.32), Color(0.045, 0.055, 0.12), 0.9, true)
 		var head2: Node3D = d["head"]
 		var mats2: Array = d["mats"]
 		var hood: MeshInstance3D = add_sphere(head2, 0.24, mats2[3], Vector3(0, 0.1, -0.03))
@@ -458,7 +505,7 @@ static func build_npc(kind: String) -> Dictionary:
 		add_box(d["arm_l"], Vector3(0.34, 0.44, 0.08), mats2[1], Vector3(0, -0.46, 0.14))
 		(d["weapon"] as Node3D).visible = false
 	elif kind == "envoy":
-		d = _humanoid(Color(0.08, 0.07, 0.14), Color(0.12, 0.1, 0.2), Color(1.0, 0.84, 0.45), Color(0.03, 0.03, 0.06), 2.8, true)
+		d = _humanoid(Color(0.07, 0.07, 0.11), Color(0.06, 0.065, 0.11), Color(0.55, 0.45, 0.82), Color(0.025, 0.028, 0.05), 1.1, true)
 		var hips3: Node3D = d["hips"]
 		var head3: Node3D = d["head"]
 		var mats3: Array = d["mats"]
@@ -472,12 +519,12 @@ static func build_npc(kind: String) -> Dictionary:
 		(d["weapon"] as Node3D).visible = false
 		(d["root"] as Node3D).scale = Vector3(1.05, 1.12, 1.05)
 	else:
-		var gc: Color = Color(0.55, 0.95, 0.75)
+		var gc: Color = Color(0.38, 0.55, 0.5)
 		if kind == "hunter_b":
-			gc = Color(1.0, 0.62, 0.45)
+			gc = Color(0.62, 0.42, 0.32)
 		elif kind == "hunter_c":
-			gc = Color(0.72, 0.55, 1.0)
-		d = _humanoid(Color(0.7, 0.6, 0.52), Color(0.12, 0.14, 0.2), gc, Color(0.08, 0.07, 0.12), 1.8, true)
+			gc = Color(0.46, 0.4, 0.64)
+		d = _humanoid(Color(0.13, 0.14, 0.17), Color(0.07, 0.085, 0.13), gc, Color(0.045, 0.04, 0.07), 0.85, true)
 		var hips4: Node3D = d["hips"]
 		var mats4: Array = d["mats"]
 		add_box(hips4, Vector3(0.3, 0.6, 0.05), mats4[3], Vector3(0, -0.1, -0.26))
@@ -1059,7 +1106,7 @@ static func build_fp_blade(glow_col: Color = Color(0.35, 0.9, 1.0)) -> Dictionar
 	var m_sleeve: StandardMaterial3D = mat(Color(0.05, 0.07, 0.12), Color(0, 0, 0), 0.0, 0.85)
 	var m_blade: StandardMaterial3D = mat(Color(0.74, 0.84, 0.95), glow_col, 1.2, 0.25, 0.7)
 	var m_glow: StandardMaterial3D = mat(glow_col, glow_col, 2.4, 0.25, 0.0, 1.0, true)
-	var m_dark: StandardMaterial3D = mat(Color(0.05, 0.06, 0.09), Color(0, 0, 0), 0.0, 0.8)
+	var m_dark: StandardMaterial3D = mat(Color(0.05, 0.06, 0.09), Color(0, 0, 0), 0.0, 0.78)
 	var forearm: Node3D = Node3D.new()
 	forearm.position = Vector3(0.05, -0.05, 0.34)
 	forearm.rotation_degrees = Vector3(18, -10, 0)

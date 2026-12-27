@@ -17,6 +17,7 @@ const COL_CURRENCY: Color = Color(1.0, 0.84, 0.45)   # gold - currency amounts, 
 const TEXT_MAIN: Color = Color(0.95, 0.97, 1.0)
 const TEXT_DIM: Color = Color(0.72, 0.80, 0.91)
 const NEUTRAL_FILL: Color = Color(0.82, 0.88, 0.94)
+const HP_FILL: Color = Color(0.84, 0.16, 0.14)  # 5.4: HP bar is red, not pink
 const NEUTRAL_BORDER: Color = Color(0.32, 0.4, 0.48, 0.55)
 const BTN_BG: Color = Color(0.06, 0.12, 0.19, 0.95)
 const DESIGN_W: float = 1280.0
@@ -75,6 +76,7 @@ var gate_detail_rank: Label = null
 var gate_detail_name: Label = null
 var gate_detail_boss: Label = null
 var gate_detail_info: Label = null
+var gate_detail_elem: Label = null
 var gate_detail_note: Label = null
 var hub_near_label: Label = null
 var enter_btn: Button = null
@@ -191,6 +193,7 @@ var story_ch_btns: Array = []
 var story_detail_title: Label = null
 var story_detail_mission: Label = null
 var story_detail_sys: Label = null
+var story_detail_sys_box: Panel = null
 var story_detail_reward: Label = null
 var story_play_btn: Button = null
 var story_sel: int = 0
@@ -744,10 +747,10 @@ func _build_hud() -> void:
 	hud_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(hud_canvas)
 	hud_canvas.set("main", main)
-	gate_label = _mk_label(hud_root, "", Vector2(20, 10), Vector2(560, 24), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	level_label = _mk_label(hud_root, "", Vector2(20, 34), Vector2(560, 22), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_label = _mk_label(hud_root, "", Vector2(52, 12), Vector2(520, 24), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	level_label = _mk_label(hud_root, "", Vector2(52, 36), Vector2(520, 22), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_bold_number(level_label)
-	hp_bar = _mk_bar(hud_root, Vector2(20, 646), Vector2(330, 24), NEUTRAL_FILL)
+	hp_bar = _mk_bar(hud_root, Vector2(20, 646), Vector2(330, 24), HP_FILL)
 	xp_bar = _mk_bar(hud_root, Vector2(20, 676), Vector2(330, 8), NEUTRAL_FILL)
 	# 5.0: moved down 38 px to clear the top-centre gate timer
 	boss_bar = _mk_bar(hud_root, Vector2(380, 52), Vector2(520, 18), NEUTRAL_FILL)
@@ -761,7 +764,7 @@ func _build_hud() -> void:
 	_mk_button(hud_root, "II", Vector2(1202, 10), Vector2(58, 44), 17, Callable(self, "_on_pause"))
 	wave_label = _mk_label(hud_root, "", Vector2(240, 170), Vector2(800, 88), 48, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	wave_label.modulate.a = 0.0
-	toast_label = _mk_label(hud_root, "", Vector2(290, 584), Vector2(700, 34), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
+	toast_label = _mk_label(hud_root, "", Vector2(290, 536), Vector2(700, 34), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
 	toast_label.modulate.a = 0.0
 	tut_label = _mk_label(hud_root, "", Vector2(340, 516), Vector2(600, 30), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	tut_label.visible = false
@@ -800,7 +803,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v5.3", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v5.4", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -818,7 +821,7 @@ func _build_menu() -> void:
 	_style_btn(shop_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.7), 1)
 
 	_mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
-	hub_say_label = _mk_label(menu_root, "", Vector2(300, 548), Vector2(760, 56), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	hub_say_label = _mk_label(menu_root, "", Vector2(18, 556), Vector2(620, 60), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	hub_say_label.modulate.a = 0.0
 	hub_near_label = _mk_label(menu_root, "", Vector2(300, 606), Vector2(760, 28), 15, COL_GATE, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_toast_label = _mk_label(menu_root, "", Vector2(330, 630), Vector2(620, 24), 12, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
@@ -903,24 +906,25 @@ func _build_modal() -> void:
 	(gate_detail_name as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	(gate_detail_name as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	gate_detail_boss = _mk_label(p_gates, "", Vector2(600, 120), Vector2(560, 24), 13, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	gate_detail_info = _mk_label(p_gates, "", Vector2(480, 166), Vector2(680, 46), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_detail_info = _mk_label(p_gates, "", Vector2(480, 148), Vector2(680, 22), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_detail_elem = _mk_label(p_gates, "", Vector2(480, 172), Vector2(680, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var div: ColorRect = ColorRect.new()
-	div.position = Vector2(480, 192)
+	div.position = Vector2(480, 198)
 	div.size = Vector2(690, 1)
 	div.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.22)
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p_gates.add_child(div)
-	diff_btn = _mk_button(p_gates, "DIFFICULTY: NORMAL", Vector2(480, 200), Vector2(690, 44), 15, Callable(self, "_on_difficulty"))
-	endless_btn = _mk_button(p_gates, "ENDLESS: OFF", Vector2(480, 250), Vector2(330, 42), 12, Callable(self, "_on_endless"))
-	rush_btn = _mk_button(p_gates, "BOSS RUSH: OFF", Vector2(824, 250), Vector2(346, 42), 12, Callable(self, "_on_rush"))
-	ng_btn = _mk_button(p_gates, "NEW GAME+: LOCKED", Vector2(480, 298), Vector2(690, 40), 12, Callable(self, "_on_ng_plus"))
-	enter_btn = _mk_button(p_gates, "ENTER GATE", Vector2(480, 346), Vector2(690, 86), 27, Callable(self, "_on_enter"), BTN_BG)
+	diff_btn = _mk_button(p_gates, "DIFFICULTY: NORMAL", Vector2(480, 204), Vector2(690, 44), 15, Callable(self, "_on_difficulty"))
+	endless_btn = _mk_button(p_gates, "ENDLESS: OFF", Vector2(480, 254), Vector2(330, 42), 12, Callable(self, "_on_endless"))
+	rush_btn = _mk_button(p_gates, "BOSS RUSH: OFF", Vector2(824, 254), Vector2(346, 42), 12, Callable(self, "_on_rush"))
+	ng_btn = _mk_button(p_gates, "NEW GAME+: LOCKED", Vector2(480, 302), Vector2(690, 40), 12, Callable(self, "_on_ng_plus"))
+	enter_btn = _mk_button(p_gates, "ENTER GATE", Vector2(480, 348), Vector2(690, 86), 27, Callable(self, "_on_enter"), BTN_BG)
 	enter_btn.add_theme_color_override("font_color", COL_GATE)
 	_style_btn(enter_btn, BTN_BG, Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.85), 2)
-	_mk_button(p_gates, "CHALLENGES", Vector2(470, 440), Vector2(150, 42), 10, Callable(self, "_open_panel").bind("challenges"))
-	_mk_button(p_gates, "TOWER", Vector2(630, 440), Vector2(140, 42), 10, Callable(self, "_open_panel").bind("tower"))
-	_mk_button(p_gates, "TUTORIAL", Vector2(780, 440), Vector2(150, 42), 10, Callable(self, "_on_tutorial_btn"))
-	_mk_button(p_gates, "CREDITS", Vector2(940, 440), Vector2(170, 42), 10, Callable(self, "_open_panel").bind("credits"))
+	_mk_button(p_gates, "CHALLENGES", Vector2(470, 442), Vector2(150, 42), 10, Callable(self, "_open_panel").bind("challenges"))
+	_mk_button(p_gates, "TOWER", Vector2(630, 442), Vector2(140, 42), 10, Callable(self, "_open_panel").bind("tower"))
+	_mk_button(p_gates, "TUTORIAL", Vector2(780, 442), Vector2(150, 42), 10, Callable(self, "_on_tutorial_btn"))
+	_mk_button(p_gates, "CREDITS", Vector2(940, 442), Vector2(170, 42), 10, Callable(self, "_open_panel").bind("credits"))
 	var m4_keys: Array = ["MODES", "SIDE GATES", "BOARD", "ARCHIVE"]
 	var m4_pans: Array = ["modes", "side", "board", "archive"]
 	for mi4 in range(4):
@@ -1193,6 +1197,7 @@ func _build_modal() -> void:
 	(story_detail_mission as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(story_detail_mission as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var sys_box: Panel = _mk_panel(p_story, Vector2(464, 214), Vector2(706, 164), 0.6, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.5))
+	story_detail_sys_box = sys_box
 	story_detail_sys = _mk_label(sys_box, "", Vector2(16, 10), Vector2(674, 144), 13, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 	(story_detail_sys as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(story_detail_sys as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1425,7 +1430,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v5.3 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v5.4 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1746,7 +1751,7 @@ func apply_accessibility() -> void:
 		if r != null and is_instance_valid(r):
 			_apply_acc_tree(r, mult, high)
 	if hp_bar != null:
-		hp_bar.set("fill_col", main.acc_hp_color(NEUTRAL_FILL))
+		hp_bar.set("fill_col", main.acc_hp_color(HP_FILL))
 	if vig_mat != null:
 		vig_mat.set_shader_parameter("close", vig_close)
 	if hud_canvas != null:
@@ -2010,8 +2015,11 @@ func refresh_menu() -> void:
 	gate_detail_boss.text = Lang.t("Boss: %s" % str(g["boss"]))
 	gate_detail_info.text = Lang.t("WAVES %d  ·  %dg  ·  %d EXP  ·  CLEARED %d" % [(g["waves"] as Array).size(), int(g["reward_gold"]), int(g["reward_xp"]), int(s["clears"][main.selected_gate])])
 	var gel_u: String = Combat.gate_element(main.selected_gate)
-	if gel_u != "none":
-		gate_detail_info.text += "\n" + Lang.t("ELEMENT %s  ·  WEAK TO %s  ·  RESISTS %s" % [Combat.element_name(gel_u), Combat.element_name(Combat.weak_of(gel_u)), Combat.element_name(Combat.resist_of(gel_u))])
+	if gate_detail_elem != null:
+		if gel_u != "none":
+			gate_detail_elem.text = Lang.t("ELEMENT %s  ·  WEAK TO %s  ·  RESISTS %s" % [Combat.element_name(gel_u), Combat.element_name(Combat.weak_of(gel_u)), Combat.element_name(Combat.resist_of(gel_u))])
+		else:
+			gate_detail_elem.text = ""
 	var locked: bool = not main.gate_unlocked(main.selected_gate)
 	var note: String = ""
 	if locked:
@@ -2311,7 +2319,12 @@ func refresh_panels() -> void:
 		else:
 			quest_fail_label.text = ""
 	if quest_info_label != null:
-		quest_info_label.text = Lang.t("Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0))]) + "\n" + main.daily_quest_text()
+		var qinfo: String = Lang.t("Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0))])
+		if bool(s.get("quest_claimed", false)):
+			qinfo += "\n" + Lang.t("Reward claimed today. Come back tomorrow.")
+		elif main.quests_all_done():
+			qinfo += "\n" + Lang.t("All done - tap CLAIM REWARD.")
+		quest_info_label.text = qinfo
 	if quest_claim_btn != null:
 		quest_claim_btn.disabled = not (main.quests_all_done() and not main.quests_claimed())
 	for kind in challenge_rows.keys():
@@ -2654,6 +2667,19 @@ func _refresh_story() -> void:
 		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
 	story_play_btn.disabled = not unlocked2
 	story_play_btn.text = "READ SCENE" if read2 else ("PLAY SCENE" if unlocked2 else "LOCKED")
+	# 5.4: shrink the System box to fit its text and pull the buttons up under it
+	if story_detail_sys_box != null:
+		var sys_txt: String = story_detail_sys.text
+		var est_lines: int = max(1, int(ceil(float(max(sys_txt.length(), 1)) / 76.0)))
+		var box_h: float = clamp(22.0 + float(est_lines) * 20.0, 50.0, 164.0)
+		story_detail_sys_box.size = Vector2(706, box_h)
+		story_detail_sys.size = Vector2(674, box_h - 20.0)
+		var rw_y: float = 214.0 + box_h + 8.0
+		story_detail_reward.position.y = rw_y
+		if story_play_btn != null:
+			story_play_btn.position.y = rw_y + 32.0
+		if story_prog_bar != null:
+			story_prog_bar.position.y = rw_y + 112.0
 	if story_hint_label != null and main != null:
 		story_hint_label.text = "%s  |  %s" % [main.rank_display(), main.rank_next_text()]
 	if story_prog_label != null:

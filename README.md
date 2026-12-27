@@ -1,3 +1,19 @@
+## 5.4 - the hub pass: dark plaza, one focal gate, materials
+
+- The hub is dark and quiet: 4 dark near-silhouette background figures with one dim accent each instead of the bright
+  crowd; the plaza light is pulled down; the hunter's army stays behind the hunter with dimmed accents.
+- Gate rank labels: a dim dot marks every portal; only the recommended next gate is labelled from a distance and glows
+  brighter (the one focal point); the gate the hunter stands at shows its name. Hunter dialogue moved to the bottom-left
+  above the HP area.
+- Footage clashes: pickup toast lifted clear of the skill row; gate menu wave line and element line split into two
+  labels; HP bar red (not pink); gate banner inset from the left edge (safe area).
+- Boss ARISE toast rebuilt as one cold line between thin cyan hairlines, off the gate timer's spot.
+- Materials, no texture files: shared environment shader with cheap procedural noise for large flat surfaces,
+  per-material roughness (armour glossy, cloth matte), slight per-instance colour jitter on enemies.
+- Same 1.5 GB budget and two-light limit. Daily Quests plain repeat list dropped, Story System box shrinks to fit,
+  Squad header split into two lines.
+- Version 5.4 / versionCode 46. No Gauntlet, no eggs, no Google Play.
+
 ## 5.3 - the ARISE kneel bends the knees
 
 - The ARISE cinematic's kneel now bends the knees: the copied shadow rigs carry the rig's shin_l / shin_r joints,

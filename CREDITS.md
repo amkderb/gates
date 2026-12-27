@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 5.4 - The hub pass: the plaza is dark with 4 dark near-silhouette figures and one dim accent each, only the recommended next gate glows brighter and is labelled from a distance (other portals are dim dots), hunter dialogue sits bottom-left above the HP area; the pickup toast clears the skill row, the gate menu lines are unstacked, the HP bar is red and the gate banner is inset for safe areas; the boss ARISE toast is one cold line between cyan hairlines off the timer's spot; and materials get a shared procedural-noise shader, per-material roughness and per-instance enemy colour jitter with no texture files.
+
 Version 5.3 - The ARISE kneel bends the knees: the cinematic's kneel and rise now drive the rig's shin_l / shin_r knee joints alongside the hips, so the back shin folds back along the floor and the front shin plants under the body, keeping the feet on the ground with the same timing and rise overshoot.
 
 Version 5.2 - Damage feedback without red: the damage vignette now speaks in shape and scale instead of colour - on a hit the dark vignette edges close in briefly and settle back in one soft 180 ms ease (no strobe, no repeat, no full-screen tint; the centre stays clear), and a few pale ink sparks pop on the side the hit came from using the existing spark burst, so a hit reads as weight without a flash.

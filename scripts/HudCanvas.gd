@@ -261,6 +261,10 @@ func _draw() -> void:
 	if main.gate_timer_on and main.state == "gate" and not main.gate_cleared and not main.arise_pending:
 		_draw_gate_timer()
 
+	# 5.4: boss ARISE toast - one cold line between thin cyan hairlines, off the timer's spot
+	if main.arise_toast_t > 0.0 and main.state == "gate":
+		_draw_arise_toast()
+
 	# QTE counter prompt on enemy heavy attacks
 	if main.qte_active:
 		var qc: Vector2 = main.qte_pos
@@ -289,6 +293,18 @@ func _draw() -> void:
 	# ARISE cinematic (boss shadow rises)
 	if main.arise_cine_t > 0.0:
 		_draw_arise_cine()
+
+func _draw_arise_toast() -> void:
+	var a: float = clamp(float(main.arise_toast_t) / 0.35, 0.0, 1.0)
+	var col_c: Color = _acc(COL_SYSTEM)
+	var w: float = 440.0
+	var h: float = 30.0
+	var x: float = 640.0 - w * 0.5
+	var y: float = 492.0
+	draw_rect(Rect2(x, y, w, h), Color(0.02, 0.035, 0.055, 0.55 * a))
+	draw_rect(Rect2(x, y, w, 1.0), Color(col_c.r, col_c.g, col_c.b, 0.7 * a))
+	draw_rect(Rect2(x, y + h - 1.0, w, 1.0), Color(col_c.r, col_c.g, col_c.b, 0.7 * a))
+	_draw_ctext("BOSS ELIMINATED  ·  SHADOW READY", Vector2(640.0, y + h * 0.5 - 0.5), 12, Color(0.82, 0.93, 1.0, 0.95 * a))
 
 func _draw_gate_timer() -> void:
 	var w: float = 188.0
