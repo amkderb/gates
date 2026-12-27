@@ -188,6 +188,25 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
     sleep 2
     shot 07-arise-done 0
   fi
+  # 6.0: after ARISE the gate stays open - the exit hologram sits at the room centre and
+  # the gate only completes when it is tapped. Turn the camera around and tap the button.
+  if mark "GATES] GATE_EXIT_READY" && [ -z "${SHOT[gateexit]:-}" ]; then
+    SHOT[gateexit]=1
+    sleep 1
+    shot 07b-gate-exit 0
+    swipe_d 1000 360 520 360 300
+    sleep 1
+    shot 07c-gate-exit-look 0
+  fi
+  if mark "GATES] GATE_EXIT_READY" && ! mark "GATES] GATE_EXIT"; then
+    NOW=$(date +%s)
+    if [ -z "${EXIT_TAP_AT:-}" ] || [ $((NOW - EXIT_TAP_AT)) -gt 3 ]; then
+      tap_d 640 340
+      tap_d 640 380
+      EXIT_TAP_AT=$NOW
+      echo "tapped GATE EXIT"
+    fi
+  fi
   if mark "GATES] KILL" && [ -z "${SHOT[kill]:-}" ]; then
     SHOT[kill]=1
     shot 03-kill 0
@@ -374,6 +393,8 @@ check boss_down "GATES] BOSS_DOWN"
 check arise_prompt "GATES] ARISE_SHOWN"
 check arise_done "GATES] ARISE_DONE"
 check shadow_ready "GATES] SHADOW_READY"
+check gate_exit_ready "GATES] GATE_EXIT_READY"
+check gate_exit "GATES] GATE_EXIT"
 check gate_clear "GATES] GATE_CLEAR"
 check level_up "GATES] LEVELUP"
 check loot "GATES] LOOT"

@@ -20,6 +20,7 @@ const AriseCineScript = preload("res://scripts/AriseCine.gd")
 const ClassTable = preload("res://scripts/ClassTable.gd")
 const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
 const AriseHoloScript = preload("res://scripts/AriseHolo.gd")
+const ExitHoloScript = preload("res://scripts/ExitHolo.gd")
 
 # 5.8: hub army standing spots - plaza edge, 6-9 m from the hub camera, biased to the sides
 # so the centre of the frame stays open (index order = left, right, inner left, inner right).
@@ -45,6 +46,13 @@ var class_offer_node = null
 var class_offer_pick: String = ""
 var last_player_hit = null
 var arise_holo = null
+# 6.0: gate close flow - the boss waits for the ARISE confirm (no timeout), then the
+# hunter roams free and leaves only through the exit hologram button in the room centre
+var gate_boss_down: bool = false
+var arise_done_pending: bool = false
+var gate_exit_on: bool = false
+var gate_exit_pressed: bool = false
+var gate_exit_node = null
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
@@ -740,6 +748,7 @@ func _ready() -> void:
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
+	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
@@ -847,6 +856,11 @@ func _clear_world() -> void:
 	class_offer_pick = ""
 	class_offer_wait = 0.0
 	arise_holo = null
+	gate_boss_down = false
+	arise_done_pending = false
+	gate_exit_on = false
+	gate_exit_pressed = false
+	gate_exit_node = null
 	last_player_hit = null
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
@@ -1665,6 +1679,8 @@ func _apply_resume_state() -> void:
 	wave_delay = 1.0
 	boss_spawned = false
 	gate_cleared = false
+	gate_boss_down = false
+	arise_done_pending = false
 	player.hp = clamp(float(s.get("hp", player.max_hp)), 1.0, player.max_hp)
 	temp_queue.clear()
 	var tqv: Variant = s.get("temp_queue", [])
@@ -1745,6 +1761,11 @@ func show_menu() -> void:
 	arise_cine_t = 0.0
 	arise_cine_active = false
 	_cleanup_arise_cine()
+	gate_boss_down = false
+	arise_done_pending = false
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
 	_extra_reset()
 	cam_yaw = 0.0
 	cam_pitch = 0.30
@@ -1973,6 +1994,73 @@ func _clear_arise_holo() -> void:
 		arise_holo.queue_free()
 	arise_holo = null
 
+# 6.0: after the ARISE sequence (world hologram + body cine) finishes, the gate stays
+# open for free roam: the class gate goes on to the class offer, every other gate shows
+# the exit hologram button in the middle of the room.
+func _update_arise_done() -> void:
+	if not arise_done_pending:
+		return
+	if arise_cine_active or arise_cine_t > 0.0:
+		return
+	if arise_cine_node != null and is_instance_valid(arise_cine_node):
+		return
+	arise_done_pending = false
+	_cleanup_arise_cine()
+	if state != "gate" or gate_cleared or result_pending:
+		return
+	if class_gate:
+		_class_offer_begin()
+	else:
+		_show_gate_exit()
+
+func _show_gate_exit() -> void:
+	if gate_exit_node != null and is_instance_valid(gate_exit_node):
+		return
+	if state != "gate" or world == null or not is_instance_valid(world):
+		return
+	var node = ExitHoloScript.new()
+	world.add_child(node)
+	node.build(Vector3(0.0, 0.0, 0.0), gate.get("accent", Color(0.35, 0.9, 1.0)), acc_reduce_motion())
+	gate_exit_node = node
+	gate_exit_on = true
+	gate_exit_pressed = false
+	_dbg("[GATES] GATE_EXIT_READY")
+
+func _clear_gate_exit() -> void:
+	if gate_exit_node != null and is_instance_valid(gate_exit_node):
+		gate_exit_node.queue_free()
+	gate_exit_node = null
+
+func gate_exit_active() -> bool:
+	if state != "gate" or not gate_exit_on or gate_exit_pressed or gate_cleared or result_pending:
+		return false
+	if gate_exit_node == null or not is_instance_valid(gate_exit_node):
+		return false
+	return true
+
+func gate_exit_tap(pos: Vector2) -> bool:
+	if not gate_exit_active() or camera == null:
+		return false
+	if not gate_exit_node.hit(pos, camera, ui):
+		return false
+	gate_exit_pressed = true
+	gate_exit_node.press()
+	_dbg("[GATES] GATE_EXIT_PRESS")
+	return true
+
+func _update_gate_exit(delta: float) -> void:
+	if not gate_exit_on or gate_exit_node == null or not is_instance_valid(gate_exit_node):
+		return
+	if camera != null:
+		gate_exit_node.tick(delta, camera)
+	if gate_exit_pressed and gate_exit_node.finished:
+		gate_exit_on = false
+		gate_exit_pressed = false
+		_clear_gate_exit()
+		_dbg("[GATES] GATE_EXIT")
+		if state == "gate" and not gate_cleared and not result_pending and player != null and player.alive:
+			_complete_gate(true)
+
 func start_gate(idx: int) -> void:
 	perf_acc = 0.0
 	perf_frames = 0
@@ -2087,6 +2175,11 @@ func start_gate(idx: int) -> void:
 	gate_cleared = false
 	arise_pending = false
 	arise_timer = 0.0
+	gate_boss_down = false
+	arise_done_pending = false
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
 	result_pending = false
 	qte_active = false
 	qte_t = 0.0
@@ -2886,6 +2979,8 @@ func _tower_floor_clear() -> void:
 	gate_cleared = false
 	result_pending = false
 	arise_pending = false
+	gate_boss_down = false
+	arise_done_pending = false
 	boss_intro_t = 0.0
 	wave_active = false
 	wave_delay = 1.9
@@ -4665,14 +4760,14 @@ func on_enemy_died(e, source: String) -> void:
 		boss = null
 		arise_pos = bpos
 		arise_body = e
+		# 6.0: the gate never closes on its own - the boss waits for the ARISE confirm
+		# (no 7 s timeout), then the player roams free until they press the exit hologram.
+		gate_boss_down = true
+		gate_timer_on = false
+		arise_pending = true
+		arise_timer = 0.0
 		if class_gate:
-			# 5.9: no extraction in the class gate - the offer waits for the finisher to end
 			class_gate_armed = true
-			arise_pending = false
-			arise_timer = 0.0
-		else:
-			arise_pending = true
-			arise_timer = 7.0
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
 		cam_shake = 0.8
@@ -5072,6 +5167,10 @@ func on_player_dead() -> void:
 	run_snap = {}
 	save["deaths"] = int(save.get("deaths", 0)) + 1
 	SaveData.save_data(save)
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
+	arise_done_pending = false
 	set_joy(Vector2.ZERO)
 	combo_hits = 0
 	combo_timer = 0.0
@@ -6148,7 +6247,7 @@ func damage_enemy_with_projectile(e, dmg: float, pos: Vector3, element: String =
 # ---------------- ARISE & gate completion ----------------
 
 func on_arise_tapped() -> void:
-	if class_gate or class_offer_on:
+	if class_offer_on:
 		return
 	if not arise_pending:
 		return
@@ -6176,9 +6275,9 @@ func on_arise_tapped() -> void:
 	if audio != null:
 		audio.play("rise", 0.9, 0.85)
 	_dbg("[GATES] ARISE_DONE")
-	await get_tree().create_timer(3.5).timeout
-	if state == "gate" and not result_pending and not gate_cleared and player != null and player.alive:
-		_complete_gate(true)
+	# 6.0: the gate no longer auto-completes after ARISE - the player stays in the room
+	# (free roam) until they press the exit hologram (class gate: the class offer follows).
+	arise_done_pending = true
 
 func _start_arise_cine(pos: Vector3) -> void:
 	_cleanup_arise_cine()
@@ -6407,6 +6506,8 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 	gate_cleared = false
 	result_pending = false
 	arise_pending = false
+	gate_boss_down = false
+	arise_done_pending = false
 	boss_intro_t = 0.0
 	wave_active = false
 	wave_delay = 2.0
@@ -6427,6 +6528,9 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
 		return
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
 	# 4.6: gate clear ends the run - clear its snapshot
 	SaveData.clear_run()
 	run_snap = {}
@@ -6536,6 +6640,11 @@ func _to_hub_common() -> void:
 	result_pending = false
 	arise_pending = false
 	gate_cleared = false
+	gate_boss_down = false
+	arise_done_pending = false
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
 	cancel_qte()
 	qte_cd = 0.0
 	shadow_focus = null
@@ -6771,7 +6880,7 @@ func _gate_cinematic_active() -> bool:
 func _tick_gate_timer(delta: float) -> void:
 	if state != "gate" or not gate_timer_on or player == null:
 		return
-	if not player.alive or gate_cleared or result_pending or arise_pending:
+	if not player.alive or gate_cleared or result_pending or arise_pending or gate_boss_down:
 		return
 	if get_tree().paused or _gate_cinematic_active():
 		return
@@ -9221,8 +9330,6 @@ func _update_finisher() -> void:
 		finisher_active = false
 		Engine.time_scale = 1.0
 		base_time_scale = 1.0
-		if state == "gate" and class_gate and class_gate_armed:
-			_class_offer_begin()
 
 func _update_finisher_camera(delta: float) -> void:
 	var dur: int = max(finisher_until_ms - finisher_started_ms, 1)
@@ -9255,6 +9362,8 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 	_update_arise_prompt(delta)
 	_update_class_offer(delta)
+	_update_arise_done()
+	_update_gate_exit(delta)
 	if state == "menu":
 		_update_hub_walk(delta)
 		_animate_hub()
@@ -9363,7 +9472,7 @@ func _process(delta: float) -> void:
 		_dbg("[GATES] MOVE")
 	if not player.alive:
 		return
-	if challenge_mode == "blitz" and not gate_cleared and player.alive:
+	if challenge_mode == "blitz" and not gate_cleared and player.alive and not gate_boss_down:
 		var blitz_secs: float = float(Time.get_ticks_msec() - run_start_ms) / 1000.0
 		if blitz_secs >= float(BLITZ_LIMIT):
 			_dbg("[GATES] BLITZ_TIMEOUT")
@@ -9407,13 +9516,8 @@ func _process(delta: float) -> void:
 						_spawn_enemy("boss", Vector3(0, 0, -5.0), true)
 				else:
 					_spawn_wave()
-	elif boss_spawned and not gate_cleared and not result_pending:
-		if arise_pending:
-			arise_timer -= delta
-			if arise_timer <= 0.0:
-				arise_pending = false
-				arise_body = null
-				_complete_gate(false)
+	# 6.0: no ARISE timeout and no auto-close after the boss falls - the ARISE prompt
+	# waits for the confirm and the exit hologram is the only way out (plus pause quit).
 	# soft separation between enemies (skipped on most frames on MEDIUM/LOW for 1.5 GB phones)
 	var n: int = enemies.size()
 	if str(settings().get("quality", "MEDIUM")) != "HIGH" and fposmod(clock_t, 0.12) > 0.04:
@@ -11233,6 +11337,8 @@ func _extra_tick(delta: float) -> void:
 				extra_guild_lv += 1
 				arise_pending = false
 				arise_timer = 0.0
+				gate_boss_down = false
+				arise_done_pending = false
 				challenge_mods.append({"ehp": 1.4, "eatk": 1.22})
 				_spawn_enemy("boss", Vector3(0, 0, -5.0), true)
 				if ui != null:
@@ -11325,6 +11431,9 @@ func _extra_show_result(txt: String) -> void:
 	boss = null
 	boss_spawned = false
 	arise_pending = false
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
 	apply_player_stats(false)
 	SaveData.save_data(save)
 	if ui != null:

@@ -1,3 +1,17 @@
+## 6.0 - the gate only closes when you leave it: ARISE waits, free roam, exit hologram
+
+- Boss dies: no ARISE timeout and no auto-close. The in-world ARISE prompt (ground ring +
+  billboarded ARISE word) and the HUD ARISE button wait until the player confirms ARISE.
+- ARISE confirmed: the world ARISE hologram plays; the gate does not auto-complete or
+  auto-exit afterwards. Free roam in the room as long as the player wants.
+- Exit hologram button (`scripts/ExitHolo.gd`): after the ARISE confirm a pane in the
+  middle of the gate room in the shared Holo.gd language (LEAVE GATE / TAP TO LEAVE,
+  projector base, billboarded) - one tap on it leaves the gate (rewards, result, hub).
+- Class gate: boss -> ARISE prompt (confirm) -> ARISE hologram -> the three class cards
+  (unchanged) -> confirm class -> gate seals. No exit button there.
+- Gate timer stops and hides once the boss falls; no gate break, no forced exit.
+- Version 6.0 / versionCode 52. No Gauntlet, no eggs, no Google Play.
+
 ## 5.9 - the Shadow Monarch class: the gate, the offer, the world ARISE hologram
 
 - Class table (`scripts/ClassTable.gd`): save key `class` (default "", shadow_monarch /
