@@ -110,6 +110,19 @@ static func weapon(id: String) -> Dictionary:
 static func shadow_class(gate_i: int) -> String:
 	return str(SHADOW_CLASSES[clampi(gate_i, 0, SHADOW_CLASSES.size() - 1)])
 
+static func shadow_pool_key(gate_i: int) -> String:
+	return str(SHADOW_POOL_KEYS[clampi(gate_i, 0, SHADOW_POOL_KEYS.size() - 1)])
+
+static func shadow_pool(gate_i: int) -> Array:
+	var k: String = shadow_pool_key(gate_i)
+	if SHADOW_NAME_POOLS.has(k):
+		var v: Array = SHADOW_NAME_POOLS[k]
+		return v
+	return ["Shadow"]
+
+static func shadow_origin_name(gate_i: int) -> String:
+	return str(SHADOW_ORIGIN_NAMES[clampi(gate_i, 0, SHADOW_ORIGIN_NAMES.size() - 1)])
+
 static func runes_for(id: String) -> Array:
 	if RUNES.has(id):
 		return RUNES[id]
@@ -127,6 +140,27 @@ static var SHADOW_QUAL_COLORS: Array = [Color(0.82, 0.86, 0.92), Color(0.45, 0.7
 static var SHADOW_PROMOS: Array = ["Common", "Elite", "Knight", "Elite Knight", "General"]
 static var SHADOW_PROMO_ATK: Array = [1.0, 1.1, 1.25, 1.45, 1.7]
 static var SHADOW_PROMO_SKILLS: Array = ["", "Elite: +10% HP, +10% ATK", "Knight: gains Shadow Guard (a shield that also shields the hunter)", "Elite Knight: Blade Cyclone (strikes splash nearby enemies)", "General: Monarch's General (+10% squad damage)"]
+
+# 5.1: shadow roster - every shadow gets a name that fits the enemy it came from and a grade that scales stats
+static var SHADOW_GRADE_NAMES: Array = ["Normal", "Elite", "Knight"]
+static var SHADOW_GRADE_MULT: Array = [1.0, 1.15, 1.32]
+static var SHADOW_ORIGIN_NAMES: Array = ["Goblin Gate", "Ice Gate", "Fire Gate", "Shadow Gate", "Storm Gate", "Eclipse Gate", "Monarch's Trial", "Sunken Cathedral", "Volcanic Forge", "Frozen Abyss", "Void Spire", "Architect's Labyrinth", "Monarch's Throne"]
+static var SHADOW_POOL_KEYS: Array = ["goblin", "ice", "fire", "shadow", "storm", "eclipse", "trial", "cathedral", "forge", "abyss", "spire", "labyrinth", "throne"]
+static var SHADOW_NAME_POOLS: Dictionary = {
+	"goblin": ["Grik", "Snag", "Mug", "Krag", "Bog", "Drogg", "Skab", "Nub", "Grub", "Yag"],
+	"ice": ["Rime", "Floe", "Gelid", "Nival", "Hail", "Sleet", "Glaze", "Bore", "Frost", "Chill"],
+	"fire": ["Cinder", "Ember", "Scorch", "Pyre", "Ash", "Sear", "Smolder", "Coke", "Tinder", "Soot"],
+	"shadow": ["Shade", "Umbra", "Gloom", "Noct", "Vesper", "Murk", "Dusk", "Ereb", "Morne", "Lurk"],
+	"storm": ["Squall", "Gale", "Tempest", "Flare", "Thunder", "Static", "Gust", "Rumble", "Arc", "Skirl"],
+	"eclipse": ["Corona", "Penumbra", "Halo", "Nadir", "Occlu", "Crescent", "Veil", "Sable", "Lune", "Twixt"],
+	"trial": ["Aurel", "Reign", "Edict", "Herald", "Gilded", "Vow", "Oath", "Pledge", "Gild", "Prime"],
+	"cathedral": ["Tide", "Trench", "Marrow", "Relic", "Abbot", "Choir", "Hymn", "Pale", "Low", "Deep"],
+	"forge": ["Anvil", "Bellows", "Slag", "Crucible", "Magma", "Ore", "Flint", "Granite", "Kiln", "Smelt"],
+	"abyss": ["Glacier", "Perma", "Boreal", "Tundra", "Berg", "Shard", "Hoar", "Cairn", "Riven", "Drift"],
+	"spire": ["Void", "Null", "Aether", "Nyx", "Onyx", "Quasar", "Vortex", "Prism", "Ether", "Zenith"],
+	"labyrinth": ["Maze", "Mason", "Pillar", "Arch", "Vault", "Lintel", "Keystone", "Mortar", "Plan", "Grid"],
+	"throne": ["Monarch", "Ruler", "Crown", "Regent", "Decree", "Pinnacle", "Ascend", "Sovereign", "Majesty", "Crest"]
+}
 
 static var ARTIFACT_SETS: Array = [
 	{"id": "regalia", "name": "Monarch's Regalia", "col": Color(1.0, 0.84, 0.42),

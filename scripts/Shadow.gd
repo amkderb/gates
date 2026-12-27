@@ -54,8 +54,10 @@ var shield_max: float = 0.0
 # 4.0 Part 2: promotion rank (0 Common .. 4 General) and extraction quality (0..3)
 var promo: int = 0
 var qual: int = 0
+# 5.1: shadow grade (0 Normal, 1 Elite, 2 Knight) - scales ATK and HP
+var grade: int = 0
 
-func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight", promo_v: int = 0, qual_v: int = 0) -> void:
+func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight", promo_v: int = 0, qual_v: int = 0, grade_v: int = 0) -> void:
 	main = main_ref
 	tier = tier_v
 	atk = atk_v
@@ -65,8 +67,11 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	sclass = sclass_v
 	promo = clampi(promo_v, 0, 4)
 	qual = clampi(qual_v, 0, 3)
+	grade = clampi(grade_v, 0, 2)
 	if promo > 0:
 		atk *= float(Combat.SHADOW_PROMO_ATK[promo])
+	if grade > 0:
+		atk *= float(Combat.SHADOW_GRADE_MULT[grade])
 	if main != null and main.has_method("army_bonus"):
 		atk *= float(main.army_bonus())
 	var gl: Color = Color(0.35, 0.9, 1.0)
@@ -90,6 +95,8 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 		max_hp *= 1.0 + 0.35 * float(evo)
 	if promo > 0:
 		max_hp *= 1.0 + 0.12 * float(promo)
+	if grade > 0:
+		max_hp *= float(Combat.SHADOW_GRADE_MULT[grade])
 	if main != null and main.has_method("shadow_train_hp_bonus"):
 		max_hp *= float(main.shadow_train_hp_bonus())
 	if main != null and main.has_method("army_bonus"):

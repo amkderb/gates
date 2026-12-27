@@ -209,7 +209,7 @@ const TUT_HUB: Array = [
 	{"panel": "story", "btn": "STORY", "text": "58 chapters, in order."},
 	{"panel": "skills", "btn": "SKILLS", "text": "Level to Lv 5  ·  runes  ·  rarity."},
 	{"panel": "character", "btn": "CHARACTER", "text": "STR  ·  AGI  ·  VIT  ·  INT  ·  PER  ·  hunters."},
-	{"panel": "shadows", "btn": "SQUAD", "text": "3 shadows per fight  ·  upgrade  ·  evolve  ·  promote  ·  leader  ·  army level."},
+	{"panel": "shadows", "btn": "SQUAD", "text": "Active army up to 4 (cap grows with army level)  ·  names and grades  ·  upgrade  ·  evolve  ·  promote  ·  leader."},
 	{"panel": "shop", "btn": "SHOP", "text": "Weapons  ·  artifacts  ·  hunters  ·  resources."},
 	{"panel": "settings", "btn": "SETTINGS", "text": "Graphics  ·  accessibility  ·  audio  ·  save."}
 ]
@@ -263,6 +263,8 @@ const GATE_BREAK_TIME: float = 90.0
 const GATE_BREAK_KILLS: int = 12
 const GATE_BREAK_WAVE_EVERY: float = 8.0
 const GATE_BREAK_MAX_ALIVE: int = 12
+# 5.1: shadow roster - on-screen army hard cap (base 2, +1 every 2 Shadow Army levels, max 4)
+const SHADOW_ARMY_MAX_ONSCREEN: int = 4
 
 var GATES: Array = [
 
@@ -442,6 +444,8 @@ var hub_cam_yaw: float = 0.0
 var hub_rot_marked: bool = false
 var hub_npcs: Array = []
 var hub_fx_nodes: Array = []
+# 5.1: the army models standing behind the hunter in the hub
+var hub_shadows: Array = []
 var hub_near_npc: int = -1
 var hub_talk_cd: float = 0.0
 var hub_say_count: Dictionary = {}
@@ -751,6 +755,7 @@ func _clear_world() -> void:
 	hub_model = {}
 	hub_npcs = []
 	hub_fx_nodes = []
+	hub_shadows = []
 	domain_node = null
 	temp_queue.clear()
 	temp_shadows.clear()
@@ -1302,6 +1307,48 @@ func _build_hub_world() -> void:
 	hub_model["root"].rotation.y = PI
 	if not fp_model.is_empty() and fp_model.has("root") and is_instance_valid(fp_model["root"]):
 		(fp_model["root"] as Node3D).visible = false
+	_spawn_hub_shadows()
+
+func _spawn_hub_shadows() -> void:
+	# 5.1: the actual active army stands behind the hunter in the order they were raised
+	hub_shadows = []
+	var actives: Array = _active_shadow_records()
+	if actives.is_empty():
+		_dbg("[GATES] HUB_ARMY 0")
+		return
+	var cap: int = shadow_army_cap()
+	var spots: Array = [
+		{"lat": -0.95, "back": 1.20},
+		{"lat": 0.95, "back": 1.20},
+		{"lat": -1.55, "back": 1.75},
+		{"lat": 1.55, "back": 1.75}
+	]
+	var n_army: int = min(actives.size(), cap)
+	for i in range(n_army):
+		var rec: Dictionary = actives[i]
+		var gidx: int = clampi(int(rec.get("gate", 0)), 0, GATES.size() - 1)
+		var gl: Color = GATES[gidx]["accent"]
+		var md: Dictionary = Models.build_shadow(gl, clampi(gidx, 0, 5), int(rec.get("tier", 1)))
+		var root: Node3D = md["root"]
+		world.add_child(root)
+		root.position = Vector3(0.0, 0.18, 1.2)
+		root.rotation.y = PI
+		var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
+		var gsc: float = 1.0 + 0.05 * float(gr)
+		root.scale = root.scale * gsc
+		var gcol: Color = Color(0.45, 0.9, 1.0)
+		if gr == 1:
+			gcol = Color(1.0, 0.84, 0.45)
+		elif gr == 2:
+			gcol = Color(1.0, 0.55, 0.35)
+		var gm: StandardMaterial3D = Models.mat(gcol, gcol, 2.4, 0.3, 0.0, 1.0, true)
+		var orb: MeshInstance3D = Models.add_sphere(root, 0.07, gm, Vector3(0, float(md.get("height", 1.85)) + 0.3, 0))
+		orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var hip_y: float = 0.92
+		if md.has("hips") and md["hips"] != null and is_instance_valid(md["hips"]):
+			hip_y = (md["hips"] as Node3D).position.y
+		hub_shadows.append({"root": root, "model": md, "lat": float(spots[i]["lat"]), "back": float(spots[i]["back"]), "phase": float(i) * 1.4, "hip_y": hip_y})
+	_dbg("[GATES] HUB_ARMY %d" % hub_shadows.size())
 
 func _spawn_hub_npcs() -> void:
 	hub_npcs = []
@@ -1847,8 +1894,10 @@ func _spawn_active_shadows_at_start() -> void:
 	var actives: Array = _active_shadow_records()
 	if actives.is_empty() or player == null:
 		return
-	var offs: Array = [Vector3(-2.4, 0, 0), Vector3(2.4, 0, 0), Vector3(0, 0, -2.4)]
-	for i in range(min(actives.size(), 3)):
+	var offs: Array = [Vector3(-2.4, 0, 0), Vector3(2.4, 0, 0), Vector3(0, 0, -2.4), Vector3(0, 0, 2.4)]
+	var cap: int = shadow_army_cap()
+	_dbg("[GATES] ARMY_CAP %d" % cap)
+	for i in range(min(actives.size(), cap)):
 		spawn_shadow_node(actives[i], player.global_position + offs[i], false)
 
 func apply_player_stats(heal: bool) -> void:
@@ -2701,6 +2750,22 @@ func _migrate_p41() -> void:
 		save["daily_fail_date"] = ""
 	if typeof(save.get("gate_break_pending", false)) != TYPE_BOOL:
 		save["gate_break_pending"] = false
+	# 5.1: every shadow gets a name that fits its own kind and a grade
+	var sh_arr: Array = save["shadows"]
+	for sh_i in range(sh_arr.size()):
+		if typeof(sh_arr[sh_i]) != TYPE_DICTIONARY:
+			continue
+		var sh_rec: Dictionary = sh_arr[sh_i]
+		var sh_gate: int = clampi(int(sh_rec.get("gate", 0)), 0, GATES.size() - 1)
+		if bool(sh_rec.get("named", false)) != true or str(sh_rec.get("name", "")) == "":
+			sh_rec["name"] = _draw_shadow_name(sh_gate, sh_i)
+			sh_rec["named"] = true
+		var gv0: Variant = sh_rec.get("grade", null)
+		if typeof(gv0) != TYPE_INT and typeof(gv0) != TYPE_FLOAT:
+			var sh_qi: int = clampi(int(sh_rec.get("qual", 0)), 0, 3)
+			sh_rec["grade"] = 2 if sh_qi >= 3 else (1 if sh_qi == 2 else 0)
+		else:
+			sh_rec["grade"] = clampi(int(gv0), 0, 2)
 	if typeof(save.get("weapon_copies")) != TYPE_DICTIONARY:
 		save["weapon_copies"] = {"dagger": 1, "longsword": 1}
 	_normalize_weapon_copies()
@@ -5314,14 +5379,14 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: D
 	world.add_child(sh)
 	var scls: String = Combat.shadow_class(int(rec.get("gate", 0)))
 	var tier_v: int = int(rec.get("tier", 1))
-	sh.setup(self, tier_v, float(rec.get("atk", 12.0)) * squad_bonus() * shadow_train_bonus() * 1.25, str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec), scls, int(Combat.promo_for_tier(tier_v)), int(rec.get("qual", 0)))
+	sh.setup(self, tier_v, float(rec.get("atk", 12.0)) * squad_bonus() * shadow_train_bonus() * 1.25, str(rec.get("name", "Shadow Soldier")), "shadow", int(clamp(int(rec.get("gate", 0)), 0, 5)), shadow_evo(rec), scls, int(Combat.promo_for_tier(tier_v)), int(rec.get("qual", 0)), int(rec.get("grade", 0)))
 	sh.sid = int(rec.get("sid", 0))
 	var used: Array = []
 	for o in shadows:
 		if is_instance_valid(o) and not o.is_temp and o.alive and not o.rising:
 			used.append(int(o.slot_idx))
 	var slot_i: int = 0
-	for k in range(3):
+	for k in range(4):
 		if not used.has(k):
 			slot_i = k
 			break
@@ -5343,13 +5408,14 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: D
 
 func _normalize_shadows() -> void:
 	var arr: Array = save["shadows"]
+	var cap: int = shadow_army_cap()
 	var actives: Array = []
 	for i in range(arr.size()):
 		if int(arr[i].get("active", 0)) == 1:
 			actives.append(i)
-	if actives.size() > 3:
+	if actives.size() > cap:
 		actives.sort_custom(func(a, b): return float(arr[a]["atk"]) < float(arr[b]["atk"]))
-		while actives.size() > 3:
+		while actives.size() > cap:
 			var idx: int = int(actives.pop_front())
 			if idx >= 0 and idx < arr.size():
 				arr[idx]["active"] = 0
@@ -5357,6 +5423,8 @@ func _normalize_shadows() -> void:
 func _extract_shadow_at(pos: Vector3) -> Dictionary:
 	var tier: int = 1 + selected_gate
 	var qi: int = _roll_shadow_quality()
+	var grade_i: int = _roll_shadow_grade(qi)
+	var sh_name: String = _draw_shadow_name(selected_gate)
 	var atk_v: float = (14.0 + float(selected_gate) * 6.0 + float(save["level"]) * 1.2) * float(Combat.SHADOW_QUAL_MULT[qi])
 	sid_counter = int(Time.get_ticks_msec() % 100000) + sid_counter
 	# 4.1: keep the dead enemy's size and kind on the record, so a giant stays a
@@ -5370,13 +5438,15 @@ func _extract_shadow_at(pos: Vector3) -> Dictionary:
 			var rt_v = (rm_v as Dictionary)["root"]
 			if rt_v != null and is_instance_valid(rt_v) and rt_v is Node3D:
 				sz_v = (rt_v as Node3D).global_transform.basis.get_scale().y
-	var rec: Dictionary = {"sid": sid_counter, "name": last_boss_name, "tier": tier, "atk": atk_v, "gate": selected_gate, "active": 1, "qual": qi, "scale": sz_v, "kind": kind_v}
+	var rec: Dictionary = {"sid": sid_counter, "name": sh_name, "named": true, "grade": grade_i, "tier": tier, "atk": atk_v, "gate": selected_gate, "active": 1, "qual": qi, "scale": sz_v, "kind": kind_v}
 	var arr: Array = save["shadows"]
 	if ui != null:
-		ui.banner("ARISE - %s" % str(last_boss_name).to_upper(), Combat.SHADOW_QUAL_COLORS[qi], 1.6)
-		ui.toast("SHADOW QUALITY: %s" % str(Combat.SHADOW_QUAL_NAMES[qi]).to_upper(), Combat.SHADOW_QUAL_COLORS[qi])
+		ui.banner("ARISE - %s" % sh_name.to_upper(), Combat.SHADOW_QUAL_COLORS[qi], 1.6)
+		ui.toast("%s  -  %s GRADE  -  %s QUALITY" % [sh_name.to_upper(), str(Combat.SHADOW_GRADE_NAMES[grade_i]).to_upper(), str(Combat.SHADOW_QUAL_NAMES[qi]).to_upper()], Combat.SHADOW_QUAL_COLORS[qi])
 	save["shades"] = int(save.get("shades", 0)) + 4 + selected_gate
 	_dbg("[GATES] ARISE_QUALITY %s" % str(Combat.SHADOW_QUAL_NAMES[qi]))
+	_dbg("[GATES] SHADOW_NAME %s" % sh_name)
+	_dbg("[GATES] SHADOW_GRADE %d" % grade_i)
 	arr.append(rec)
 	_normalize_shadows()
 	SaveData.save_data(save)
@@ -5545,9 +5615,10 @@ func toggle_shadow_active(idx: int) -> bool:
 	for r in arr:
 		if int(r.get("active", 0)) == 1:
 			act += 1
-	if act >= 3:
+	var cap: int = shadow_army_cap()
+	if act >= cap:
 		if ui != null:
-			ui.toast("3 shadows active - rest one first", Color(1.0, 0.7, 0.5))
+			ui.toast("%d shadows active - rest one first" % cap, Color(1.0, 0.7, 0.5))
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
 		return false
@@ -6970,7 +7041,7 @@ func shadows_text(sel: int = -1) -> String:
 	if arr.is_empty():
 		return "لا توجد ظلال بعد.\nأسقط زعيم بوابة ثم اضغط انهض لتستخرج ظله." if ar else "No shadows yet.\nFell a gate boss, then tap ARISE to extract its shadow."
 	var lines: Array = []
-	var lim: int = min(arr.size(), 6)
+	var lim: int = arr.size()
 	var lead_sid: int = int(save.get("shadow_leader", -1))
 	for i in range(lim):
 		var rec: Dictionary = arr[i]
@@ -6981,21 +7052,23 @@ func shadows_text(sel: int = -1) -> String:
 		var evo: int = shadow_evo(rec)
 		var qi: int = clampi(int(rec.get("qual", 0)), 0, 3)
 		var pr: int = Combat.promo_for_tier(tier)
-		var atk_now: int = int(round(float(rec.get("atk", 0.0)) * squad_bonus() * army_bonus()))
+		var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
+		var atk_now: int = int(round(float(rec.get("atk", 0.0)) * squad_bonus() * army_bonus() * float(Combat.SHADOW_GRADE_MULT[gr])))
 		var lead: String = " [LEADER]" if lead_sid == int(rec.get("sid", 0)) else ""
 		var scls_t: String = str(Combat.SHADOW_CLASS_INFO[Combat.shadow_class(gidx)]["name"])
-		lines.append("%s %d. %s%s  %s  -  %s %s" % [mark, i + 1, str(rec.get("name", "Shadow")), lead, "[ACTIVE]" if on else "[RESTING]", str(Combat.SHADOW_PROMOS[pr]), scls_t])
-		lines.append("      tier %d  %s  evo %d/2  ATK %d  (next %dg)" % [tier, str(Combat.SHADOW_QUAL_NAMES[qi]), evo, atk_now, 100 * tier])
+		lines.append("%s %d. %s%s  [%s]  Lv %d  -  %s  %s" % [mark, i + 1, str(rec.get("name", "Shadow")), lead, str(Combat.SHADOW_GRADE_NAMES[gr]).to_upper(), tier, Combat.shadow_origin_name(gidx), "[ACTIVE]" if on else "[RESTING]"])
+		lines.append("      %s  %s  evo %d/2  ATK %d  (next %dg)  %s" % [str(Combat.SHADOW_PROMOS[pr]), str(Combat.SHADOW_QUAL_NAMES[qi]), evo, atk_now, 100 * tier, scls_t])
 		if i == sel:
 			var sk_txt: String = str(Combat.SHADOW_PROMO_SKILLS[pr])
 			if sk_txt == "":
 				sk_txt = "next promotion at tier %d" % (4 if pr == 0 else (7 if pr == 1 else (10 if pr == 2 else 13)))
+			lines.append("      grade: %s  (+%d%% ATK & HP)" % [str(Combat.SHADOW_GRADE_NAMES[gr]), int(round((float(Combat.SHADOW_GRADE_MULT[gr]) - 1.0) * 100.0))])
 			lines.append("      evolve: %s" % evolve_btn_text(i))
 			lines.append("      skill: %s" % sk_txt)
 	if arr.size() > lim:
 		lines.append("... and %d more" % (arr.size() - lim))
 	lines.append("")
-	lines.append("SHADOW ARMY  Lv %d / 10  (x%.2f shadow ATK & HP)   next: %d Shades" % [army_level(), army_bonus(), army_cost()])
+	lines.append("SHADOW ARMY  Lv %d / 10  (x%.2f shadow ATK & HP)   ACTIVE CAP %d   next: %d Shades" % [army_level(), army_bonus(), shadow_army_cap(), army_cost()])
 	lines.append("SHADES %d   TRACES %d   ABYSSAL %d" % [int(save.get("shades", 0)), int(save.get("traces", 0)), int(save.get("abyssal", 0))])
 	var lb: Dictionary = leader_buffs()
 	if lb.is_empty():
@@ -7003,7 +7076,7 @@ func shadows_text(sel: int = -1) -> String:
 	else:
 		lines.append("LEADER BUFF: %s" % str(lb.get("label", "")))
 	lines.append("SHADOW AUTHORITY x%.2f with INT  |  SQUAD COMMAND Lv %d/10  |  TRAINING Lv %d/15" % [1.0 + float(save["int"]) * 0.02, int(save.get("squad_lv", 0)), shadow_train_lv()])
-	lines.append("SQUAD SUMMON cooldown: %ds  (3 shadows fight with you)" % int(squad_summon_cd_max()))
+	lines.append("SQUAD SUMMON cooldown: %ds  (up to %d shadows fight with you)" % [int(squad_summon_cd_max()), shadow_army_cap()])
 	lines.append("ARTIFACTS: " + "  |  ".join(artifact_set_summary()))
 	return "\n".join(lines)
 
@@ -9038,6 +9111,37 @@ func _animate_hub() -> void:
 			var mk: MeshInstance3D = np["mark"]
 			mk.rotation_degrees = Vector3(0, t * 90.0, 45)
 			mk.position.y = 2.4 + sin(t * 2.2) * 0.07
+	for i in range(hub_shadows.size()):
+		var hs: Dictionary = hub_shadows[i]
+		if not hs.has("root"):
+			continue
+		var hsr: Node3D = hs["root"]
+		if hsr == null or not is_instance_valid(hsr):
+			continue
+		var sph: float = float(hs.get("phase", 0.0))
+		var hry: float = PI
+		var hbase: Vector3 = Vector3(0.0, 0.18, 1.2)
+		if not hub_model.is_empty() and hub_model.has("root") and is_instance_valid(hub_model["root"]):
+			var hroot2: Node3D = hub_model["root"]
+			hbase = hroot2.position
+			hry = hroot2.rotation.y
+		var hfdir: Vector3 = Vector3(sin(hry), 0.0, cos(hry))
+		var hside: Vector3 = Vector3(hfdir.z, 0.0, -hfdir.x)
+		var want_p: Vector3 = hbase - hfdir * float(hs.get("back", 1.2)) + hside * float(hs.get("lat", 0.0))
+		want_p.y = 0.18
+		hsr.position = hsr.position.lerp(want_p, clamp(dt * 6.0, 0.0, 1.0))
+		hsr.rotation.y = lerp_angle(hsr.rotation.y, hry, clamp(dt * 5.0, 0.0, 1.0))
+		var hm: Dictionary = hs["model"]
+		var hip_y: float = float(hs.get("hip_y", 0.92))
+		if hm.has("hips"):
+			var hh: Node3D = hm["hips"]
+			hh.position = Vector3(0.0, hip_y + sin(t * 1.7 + sph) * 0.015, 0.0)
+			hh.rotation = Vector3(-0.04, 0.0, sin(t * 0.6 + sph) * 0.02)
+		if hm.has("arm_l") and hm.has("arm_r"):
+			(hm["arm_l"] as Node3D).rotation = Vector3(sin(t * 1.3 + sph) * 0.08, 0.0, 0.09)
+			(hm["arm_r"] as Node3D).rotation = Vector3(-0.22 + sin(t * 1.3 + sph + 0.7) * 0.09, 0.0, -0.09)
+		if hm.has("head"):
+			(hm["head"] as Node3D).rotation = Vector3(0.0, sin(t * 0.5 + sph) * 0.28, 0.0)
 	for pn in hub_fx_nodes:
 		var rec: Dictionary = pn
 		var ring: MeshInstance3D = rec["ring"]
@@ -9244,6 +9348,39 @@ func artifacts_text() -> String:
 	return "\n".join(lines)
 
 # ---- shadows: quality, army, leader, summon ----
+func _draw_shadow_name(gate_i: int, skip_idx: int = -1) -> String:
+	# 5.1: a name from the pool of the enemy kind this shadow came from; unused names first
+	var pool: Array = Combat.shadow_pool(gate_i)
+	if pool.is_empty():
+		return "Shadow"
+	var used: Array = []
+	var arr: Array = save["shadows"]
+	for i in range(arr.size()):
+		if i == skip_idx or typeof(arr[i]) != TYPE_DICTIONARY:
+			continue
+		used.append(str((arr[i] as Dictionary).get("name", "")))
+	var free: Array = []
+	for nm in pool:
+		if not used.has(str(nm)):
+			free.append(str(nm))
+	if free.is_empty():
+		free = pool
+	return str(free[rng.randi_range(0, free.size() - 1)])
+
+func _roll_shadow_grade(qi: int) -> int:
+	# 5.1: Normal / Elite / Knight; better quality pulls the grade up
+	var r: float = rng.randf() + float(army_level()) * 0.01
+	var g: int = 2 if r >= 0.92 else (1 if r >= 0.66 else 0)
+	if qi >= 3:
+		g = 2
+	elif qi == 2:
+		g = max(g, 1)
+	return g
+
+func shadow_army_cap() -> int:
+	# 5.1: 2 at Shadow Army Lv 0-1, 3 at Lv 2-3, 4 at Lv 4+ (on-screen cap 4)
+	return int(clamp(2 + int(floor(float(army_level()) / 2.0)), 2, SHADOW_ARMY_MAX_ONSCREEN))
+
 func _roll_shadow_quality() -> int:
 	var bonus: float = min(0.22, float(save.get("army_lv", 0)) * 0.015 + float(save["int"]) * 0.002)
 	var r: float = rng.randf() + bonus
@@ -9380,10 +9517,11 @@ func squad_summon() -> bool:
 	for s in shadows:
 		if is_instance_valid(s) and not s.is_temp and s.alive:
 			live_ids.append(int(s.sid))
-	var offs: Array = [Vector3(-2.0, 0, 0.6), Vector3(2.0, 0, 0.6), Vector3(0, 0, 1.8)]
+	var offs: Array = [Vector3(-2.0, 0, 0.6), Vector3(2.0, 0, 0.6), Vector3(0, 0, 1.8), Vector3(0, 0, -1.8)]
+	var cap: int = shadow_army_cap()
 	var n: int = 0
 	for rec in actives:
-		if n >= 3:
+		if n >= cap:
 			break
 		var sid_v: int = int(rec.get("sid", 0))
 		var spot: Vector3 = Vector3(player.global_position.x + offs[n].x, 0.0, player.global_position.z + offs[n].z)
@@ -9405,7 +9543,7 @@ func squad_summon() -> bool:
 	if audio != null:
 		audio.play("summon", 1.0, 0.8)
 	if ui != null:
-		ui.toast("SQUAD SUMMON - 3 SHADOWS AT YOUR SIDE", Color(0.7, 0.95, 1.0))
+		ui.toast("SQUAD SUMMON - %d SHADOWS AT YOUR SIDE" % n, Color(0.7, 0.95, 1.0))
 	bump_event("squad_summon")
 	_dbg("[GATES] SQUAD_SUMMON %d" % n)
 	return true

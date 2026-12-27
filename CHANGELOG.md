@@ -1,5 +1,18 @@
 # Gates CHANGELOG
 
+## 5.1 (vc43) - shadow roster: names, grades, bigger army, BUILD 9 of the nine-build plan - 2026-12-27
+- What changed:
+  - Every shadow now gets its own name at ARISE, drawn from a pool that fits the enemy it came from: a goblin-gate shadow gets a goblin name, an ice-gate one an ice name, and so on across all 13 gates (Combat.SHADOW_NAME_POOLS / SHADOW_POOL_KEYS, Main._draw_shadow_name; unused names in the pool come first and only when the pool runs out does it repeat). Names are original and read in the manhwa's register: short, blunt, heraldic (Grik, Rime, Cinder, Umbra, Squall, Aurel, Tide, Anvil, Glacier, Nyx, Mason, Regent) - never weapon names. The ARISE banner shows the new shadow's name and the toast its name, grade and quality; old saves keep their shadows but each one is given a proper name once (named flag) so every shadow in the roster has one.
+  - Every shadow gets a grade at ARISE: Normal, Elite or Knight (Combat.SHADOW_GRADE_NAMES / SHADOW_GRADE_MULT; Main._roll_shadow_grade). Grade scales the shadow's stats: Normal x1.0, Elite x1.15, Knight x1.32 on ATK and HP (Shadow.setup applies it alongside promotion, squad and army multipliers, so the squad panel's ATK column and the live soldier agree). Quality pulls the grade up (Epic at least Elite, Legendary always Knight); otherwise a small roll with the Shadow Army level as a nudge.
+  - Permanent shadows stay summoned in gates up to the current cap instead of only two at a time. The cap grows with Shadow Army level (`Main.shadow_army_cap`): 2 at Lv 0-1, 3 at Lv 2-3, 4 at Lv 4+, hard-capped at 4 on screen (SHADOW_ARMY_MAX_ONSCREEN). The gate start spawns all active shadows up to the cap (4 spawn points), Squad Summon brings up to the cap, and the ACTIVE / REST toggle and the roster normalise both use the cap.
+  - Hub: the actual active army stands behind the hunter in the order they were raised (oldest first: slots left/right of the first row, then the second row), facing the same way and following the hunter around the plaza; each wears its gate's accent colour, is slightly larger at higher grades and carries a small orb in its grade colour (cyan Normal, gold Elite, red-gold Knight). No shadow models are built for resting shadows.
+  - Squad panel lists every shadow with its name, grade, origin gate and level on the first line (plus LEADER / ACTIVE / RESTING), then its promotion, quality, evo, ATK and next upgrade cost; the selected shadow shows its grade bonus line (e.g. grade: Elite (+15% ATK & HP)). The whole roster is listed (no 6-shadow cut) inside the existing scroll box. Shadow Army line shows ACTIVE CAP n; Squad Summon line shows up to n shadows fight with you.
+  - Debug markers: `[GATES] ARMY_CAP`, `SHADOW_NAME`, `SHADOW_GRADE`, `HUB_ARMY`.
+  - Version 5.1 / versionCode 43 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for the v5.1 Settings line, the dynamic shadows-active and squad-summon toasts and the new squad help text. CHANGELOG 5.0 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Combat.gd, scripts/Shadow.gd, scripts/Main.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.0 (vc42) - gate timer and gate break, BUILD 8 of the nine-build plan - 2026-12-27
 - What changed:
   - Every gate now runs on a clear timer at the top centre, counting down. It is drawn as a static System window on the HUD canvas (Rect2(546, 4, 188, 44) on the 1280x720 design canvas): a small GATE TIMER label and the digits (MM:SS).
@@ -14,7 +27,7 @@
   - Version 5.0 / versionCode 42 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for GATE TIMER, GATE BROKEN, the 60-second line, the partial-clear and broken lines, the GATE BROKEN hub/Quests lines and the v5.0 Settings line. CHANGELOG 4.9 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52056930192 (commit 0d81dfd); Build APK run 52057016451. arm64 gates-arm64-0d81dfd.apk 28,590,295 B sha256 8eb27a3465422079c8ca681f7396971b3af753ef61e54de452f5607b60a621d0; arm32 gates-arm32-0d81dfd.apk 31,523,035 B sha256 66958367a8265a244b7c69b0d7aa79b2bc00622622427b633c4753ff76de4584
 
 ## 4.9 (vc41) - daily quest failure state, BUILD 7 of the nine-build plan - 2026-12-27
 - What changed:

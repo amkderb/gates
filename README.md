@@ -1,3 +1,14 @@
+## 5.1 - shadow roster: names, grades, bigger army (BUILD 9)
+
+- Every shadow gets its own name at ARISE, drawn from a pool that fits the enemy it came from
+  (a goblin shadow gets a goblin name, never a knight's): short, blunt, heraldic names, never weapon names.
+- Every shadow gets a grade: Normal, Elite or Knight; grade scales its ATK and HP (x1.0 / x1.15 / x1.32).
+- Permanent shadows stay summoned in a gate up to the current cap instead of only two at a time;
+  the cap grows with Shadow Army level (2 at Lv 0-1, 3 at Lv 2-3, 4 at Lv 4+), on-screen army capped at 4.
+- The hub shows the actual army standing behind the hunter in the order they were raised.
+- The squad panel lists every shadow with name, grade, origin gate and level.
+- Version 5.1 / versionCode 43. No Gauntlet, no eggs, no Google Play.
+
 ## 5.0 - gate timer and gate break (BUILD 8)
 
 - Every gate has a clear timer at the top centre, counting down; length scales by rank
