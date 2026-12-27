@@ -922,6 +922,15 @@ func _enrage() -> void:
 	boss_skill_cd = min(boss_skill_cd, 1.2)
 	for m in model["mats"]:
 		if m != null and is_instance_valid(m):
+			if m is ShaderMaterial:
+				var sh: ShaderMaterial = m
+				var es: float = float(sh.get_meta("base_emis_e", 0.0))
+				if es > 0.0:
+					sh.set_meta("emis_scale", 1.45)
+					sh.set_shader_parameter("emis_e", es * 1.45)
+				continue
+			if not (m is StandardMaterial3D):
+				continue
 			var mm: StandardMaterial3D = m
 			var e: float = float(mm.get_meta("base_emis_e", 0.0))
 			if e > 0.0:
@@ -937,6 +946,15 @@ func _phase3() -> void:
 	attack_cd = min(attack_cd, 0.6)
 	for m in model["mats"]:
 		if m != null and is_instance_valid(m):
+			if m is ShaderMaterial:
+				var sh2: ShaderMaterial = m
+				var es2: float = float(sh2.get_meta("base_emis_e", 0.0))
+				if es2 > 0.0:
+					sh2.set_meta("emis_scale", 1.8)
+					sh2.set_shader_parameter("emis_e", es2 * 1.8)
+				continue
+			if not (m is StandardMaterial3D):
+				continue
 			var mm: StandardMaterial3D = m
 			var e2: float = float(mm.get_meta("base_emis_e", 0.0))
 			if e2 > 0.0:

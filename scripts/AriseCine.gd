@@ -264,6 +264,10 @@ func _shadow_material(src_mat: Material) -> StandardMaterial3D:
 	if src_mat is StandardMaterial3D:
 		var s: StandardMaterial3D = src_mat
 		glows = s.emission_enabled and s.emission_energy_multiplier > 0.6
+	elif src_mat is ShaderMaterial:
+		var sv: Variant = (src_mat as ShaderMaterial).get_shader_parameter("emis_e")
+		if sv != null:
+			glows = float(sv) > 0.6
 	if glows:
 		m.albedo_color = SOUL_COLOR
 		m.emission_enabled = true

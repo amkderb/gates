@@ -1394,6 +1394,7 @@ func _spawn_hub_npcs() -> void:
 			mark.rotation_degrees = Vector3(0, 45, 45)
 		hub_npcs.append({"id": str(d0["id"]), "name": str(d0["name"]), "role": str(d0["role"]), "root": root, "model": m, "lines": d0["lines"], "pos": root.position, "ry": float(d0["ry"]), "bubble": bubble, "bubble_t": 0.0, "pill": pill, "mark": mark, "phase": float(hub_npcs.size()) * 1.7})
 	_dbg("[GATES] HUB_FIGURES %d" % hub_npcs.size())
+	_dbg("[GATES] MAT_SURF %d" % Models.surf_count)
 
 func _say_npc(i: int) -> void:
 	if i < 0 or i >= hub_npcs.size():

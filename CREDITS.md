@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 5.7 - texture pass: the shared environment shader is wired for real on non-emissive surface materials (armour, blade, cape, body, enemy shells) - a fake two-colour environment gradient sampled by the reflected up vector, a fresnel rim for silhouettes in the dark plaza, and directional patterns (streaks along the up axis for metal, crosshatch for cloth, fine grain for skin) instead of uniform noise, with emissive parts left on StandardMaterial3D; six shadow name pool entries cleaned up (Perma->Verglas, Coke->Brand, Occlu->Aureole, Morne->Vigil, Gild->Sceptre, Low->Nave).
+
 Version 5.6 - PER first point visible step: PER 5 keeps its 1.5 m hidden-detect baseline and the first point invested jumps the detect radius to 4.5 m, past every non-boss melee elite's strike-reveal (3.0-3.6 m), then +0.2917 m per point with the cap still at 11.5 m on PER 30; telegraph lead and everything else untouched.
 
 Version 5.5 - HP bar and PER review: the HP bar is neutral at full health and eases to danger red as HP drops (warning from below 50%, deep red near 0; colour only, no pulse or flash), and the PER stat's two caps now both land at PER 30 (telegraph lead +2% per point capped +50%; hidden detect 1.5 m + 0.4 m per point capped 11.5 m), with the hub kept at its four dark interactive figures.

@@ -1,5 +1,21 @@
 # Gates CHANGELOG
 
+## 5.7 (vc49) - texture pass: fake environment, fresnel rim, directional patterns, real mat_env wiring - 2026-12-27
+- What changed:
+  - `mat_env` is wired for real: 5.4's procedural-noise environment shader was dead code (its only reference was its own definition) and every material was still built by `mat()`. New `Models.mat_surf()` builds the surface materials through `mat_env()`.
+  - Fake environment: the reflected up vector samples a two-colour vertical gradient (cold sky above, darkness below), multiplied by fresnel. No cubemap, no environment map, no extra light.
+  - Fresnel rim: `pow(1 - max(dot(NORMAL, VIEW), 0), 2.2)` added as emission, strongest on blade and armour, so silhouettes read against the darkened hub plaza.
+  - Directional pattern instead of isotropic noise: metal (armour, blade, horns, rock) gets streaks along the up axis, cloth (cape, robes, goblin cloth) gets a crosshatch, skin/body gets a fine grain. Per-material roughness and the 5.4 per-instance colour jitter stay on top.
+  - Applied to non-emissive surfaces only: `_humanoid` body/armour/dark/cape/blade (hunter, shadows, bosses, hub NPCs, cast), goblin skin/cloth/wood, shaman robe/trim/skin/wood, and the boss shell extras (behemoth rock, monarch crown, colossus rock, serpent shell/belly, wyvern shell, boss horns). Emissive parts stay StandardMaterial3D (glow, cores, edge/aura materials, unshaded pieces).
+  - Hit tint goes through the shader's `hit_amt` emission, stealth/ARISE alpha through the shader's `alpha` (depth_prepass_alpha), boss enrage/phase 3 scale the shader's `emis_e`, per-instance jitter jitters shader tint/roughness, and `style_hunter`/`tint_armor` set the shader tint; ARISE ghost copies still detect glowing shader blades.
+  - Shadow name pools (Instinct, issue #3, 12:01Z): Perma -> Verglas (abyss), Coke -> Brand (fire), Occlu -> Aureole (eclipse), Morne -> Vigil (shadow), Gild -> Sceptre (trial), Low -> Nave (cathedral). No name appears twice across the 13 pools and none is truncated.
+  - No texture files, no extra lights (max_renderable_lights=2, max_lights_per_object=2), no flashes or strobes, no Play Services.
+  - New boot marker: `[GATES] MAT_SURF <count>` right after HUB_FIGURES.
+  - Version 5.7 / versionCode 49 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.7" and Settings info line); Lang.gd EN/AR entry for the v5.7 Settings line.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Models.gd, scripts/Enemy.gd, scripts/AriseCine.gd, scripts/Combat.gd, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.6 (vc48) - PER first point visible step (dead zone fix) - 2026-12-27
 - What changed:
   - PER dead zone fixed via the visible-step route from Issue #3 (Instinct 10:47Z): PER 5 keeps its 1.5 m detect baseline so hidden elites still surprise early, and the first point invested now buys a visible step. `Main.perception_detect_radius()` (through new `Main._per_detect_at(per)`) jumps to 4.5 m at PER 6 (`Main.PER_DETECT_STEP` 3.0 on the first point). Every non-boss melee elite strike-reveals at reach + 1.2 m (reach 1.8-2.4 m, so 3.0-3.6 m), so 4.5 m pre-empts all of them: PER 6 now reveals melee elites before they strike.

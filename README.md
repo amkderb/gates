@@ -1,3 +1,20 @@
+## 5.7 - texture pass: fake environment, fresnel rim, directional patterns
+
+- mat_env is wired for real (5.4's procedural-noise env shader was dead code). Surface materials now come
+  from Models.mat_surf through mat_env: a fake two-colour environment gradient on the reflected up vector,
+  a fresnel rim for silhouettes in the dark plaza, and directional patterns instead of uniform noise -
+  streaks along the up axis for metal (armour, blade, horns, rock), crosshatch for cloth (cape, robes),
+  fine grain for skin. Per-material roughness and per-instance jitter stay on top.
+- Applied to non-emissive surfaces only: _humanoid body/armour/dark/cape/blade (hunter, shadows, bosses,
+  hub NPCs, cast), goblin skin/cloth/wood, shaman robe/trim/skin/wood, and the boss shell extras
+  (behemoth/colossus rock, monarch crown, serpent shell/belly, wyvern shell, boss horns). Emissive glow
+  and aura materials stay StandardMaterial3D.
+- Hit tint, stealth/ARISE alpha, boss enrage emission and per-instance jitter all handle the shader
+  materials. No texture files, no extra lights, no flashes.
+- Shadow name pools: six entries replaced (Perma->Verglas, Coke->Brand, Occlu->Aureole, Morne->Vigil,
+  Gild->Sceptre, Low->Nave); no duplicates across the 13 pools.
+- Version 5.7 / versionCode 49. No Gauntlet, no eggs, no Google Play.
+
 ## 5.6 - PER first point visible step
 
 - Fixes the PER dead zone: PER 5 keeps its 1.5 m detect baseline (hidden elites still surprise early),
