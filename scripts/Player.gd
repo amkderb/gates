@@ -153,7 +153,7 @@ func take_damage(amount: float, from_pos: Vector3) -> bool:
 	kd.y = 0.0
 	if kd.length() > 0.05:
 		knock += kd.normalized() * 5.5
-	main.on_player_hit(self, dmg)
+	main.on_player_hit(self, dmg, from_pos)
 	if hp <= 0.0:
 		hp = 0.0
 		alive = false

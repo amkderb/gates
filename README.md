@@ -1,3 +1,15 @@
+## 5.2 - damage feedback without red
+
+- The damage vignette no longer carries a colour cue. On a hit its edges close in briefly and settle back in one soft
+  ease over about 180 ms (shape and scale only): the vignette shape pulls inward and deepens a little, then settles.
+  The colour is a constant dark ink, the centre of the screen always stays clear, and nothing strobes or repeats.
+- One pulse at a time, never stacked: a hit that lands while a pulse is still running lets it finish, so a boss fight
+  with hits landing every second reads as steady weight, not alarm.
+- Directional hit cue: on a player hit, a few pale ink sparks pop on the side the hit came from, fired away from the
+  attacker, using the existing spark burst (no new system, no lights, no colour flash). Skipped in test mode.
+- No change to damage numbers, balance or hit timing. No Play Services.
+- Version 5.2 / versionCode 44. No Gauntlet, no eggs, no Google Play.
+
 ## 5.1 - shadow roster: names, grades, bigger army (BUILD 9)
 
 - Every shadow gets its own name at ARISE, drawn from a pool that fits the enemy it came from

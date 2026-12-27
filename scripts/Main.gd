@@ -4695,7 +4695,7 @@ func on_player_dodge(p) -> void:
 	_dbg("[GATES] DODGE")
 	check_perfect_dash(p)
 
-func on_player_hit(p, dmg: float) -> void:
+func on_player_hit(p, dmg: float, from_pos: Vector3 = Vector3.ZERO) -> void:
 	if challenge_mode == "nohit" and not nohit_broken and not gate_cleared:
 		nohit_broken = true
 		_dbg("[GATES] NOHIT_BROKEN")
@@ -4704,6 +4704,16 @@ func on_player_hit(p, dmg: float) -> void:
 	if not test_mode and bool(settings().get("haptics", true)):
 		Input.vibrate_handheld(40)
 	ui.damage_vignette()
+	# 5.2: directional hit cue - a few pale ink sparks on the side the hit came from, in the existing spark burst
+	# (no new system, no lights, no colour flash). Colourless and short; skipped in test_mode like the other hit sparks.
+	if not test_mode and p != null and is_instance_valid(p) and from_pos != Vector3.ZERO:
+		var hdir: Vector3 = p.global_position - from_pos
+		hdir.y = 0.0
+		if hdir.length() > 0.05:
+			hdir = hdir.normalized()
+			var hside: Vector3 = p.global_position - hdir * 0.55 + Vector3(0.0, 1.05, 0.0)
+			Fx.spark_burst(world, hside, Color(0.72, 0.9, 1.0), hdir, 5, 0.75)
+			_dbg("[GATES] HIT_CUE")
 	combo_hits = 0
 	combo_timer = 0.0
 	Fx.damage_number(world, p.global_position + Vector3(0, 1.9, 0), "-%d" % int(round(dmg)), Color(1.0, 0.3, 0.3), false)

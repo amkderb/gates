@@ -1,5 +1,16 @@
 # Gates CHANGELOG
 
+## 5.2 (vc44) - damage feedback without red - 2026-12-27
+- What changed:
+  - The damage vignette gives hits impact back without colour. 4.4 had removed red to obey the no-flash rule, which left hits reading soft; the vignette now drops the colour cue entirely (its tint is a constant dark ink, no lift on damage) and uses a shape and scale cue instead: on a hit the vignette edges close in briefly and settle back in one soft ease over about 180 ms (UI.damage_vignette / UI._process vignette pulse, VIG_CLOSE_DUR 0.18). The shader's `close` uniform pulls the inner and outer edge boundaries inward (inner 0.30 -> 0.13, outer 0.80 -> 0.66) and lifts edge alpha gently (0.20 -> 0.34); the centre of the screen stays clear (edge is 0 at the centre), so there is no full-screen tint. Soft fades only: the rise is eased over the first ~50 ms, the settle over the rest, one pulse at a time (a hit landing mid-pulse lets the running pulse finish) - no strobe, no repeat, no stacking. Subtle by design so a boss fight with hits landing every second reads as weight, not alarm.
+  - Directional hit cue on the side the hit came from: Player.take_damage already has the attacker's position (from_pos) and now passes it to Main.on_player_hit. On a real hit (not test_mode, from_pos given) 5 pale ink sparks (Color(0.72, 0.9, 1.0)) pop on the edge of the player facing the attacker and fire away from it, reusing the existing Fx.spark_burst (one-shot CPUParticles3D, clampi(amount * fx_scale, 2, 30)) - no new system, no lights, no full-screen colour.
+  - No change to damage numbers, balance or hit timing; no Play Services; low-end budget untouched (max_renderable_lights=2, max_lights_per_object=2, no new particles beyond one small spark burst, existing caps).
+  - Debug marker: `[GATES] HIT_CUE`.
+  - Version 5.2 / versionCode 44 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entry for the v5.2 Settings line. CHANGELOG 5.1 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/UI.gd, scripts/Main.gd, scripts/Player.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.1 (vc43) - shadow roster: names, grades, bigger army, BUILD 9 of the nine-build plan - 2026-12-27
 - What changed:
   - Every shadow now gets its own name at ARISE, drawn from a pool that fits the enemy it came from: a goblin-gate shadow gets a goblin name, an ice-gate one an ice name, and so on across all 13 gates (Combat.SHADOW_NAME_POOLS / SHADOW_POOL_KEYS, Main._draw_shadow_name; unused names in the pool come first and only when the pool runs out does it repeat). Names are original and read in the manhwa's register: short, blunt, heraldic (Grik, Rime, Cinder, Umbra, Squall, Aurel, Tide, Anvil, Glacier, Nyx, Mason, Regent) - never weapon names. The ARISE banner shows the new shadow's name and the toast its name, grade and quality; old saves keep their shadows but each one is given a proper name once (named flag) so every shadow in the roster has one.
@@ -11,7 +22,7 @@
   - Version 5.1 / versionCode 43 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for the v5.1 Settings line, the dynamic shadows-active and squad-summon toasts and the new squad help text. CHANGELOG 5.0 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Combat.gd, scripts/Shadow.gd, scripts/Main.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52058150543 (commit f2ef0f1); Build APK run 52058216369. arm64 gates-arm64-f2ef0f1.apk 28,598,487 B sha256 867df32e3348bb5dad0619d97bfb6e9b8ec4a6cec56a3905ba4d7aff9eb54fa3; arm32 gates-arm32-f2ef0f1.apk 31,531,227 B sha256 2af82366d74bc718fe479fdd46cf28ecf4e420ae914f80b9cdc631cea5bbbdfa
 
 ## 5.0 (vc42) - gate timer and gate break, BUILD 8 of the nine-build plan - 2026-12-27
 - What changed:

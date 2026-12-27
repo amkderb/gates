@@ -62,7 +62,11 @@ var toast_t: float = 0.0
 
 var vig_layer: CanvasLayer = null
 var vig_mat: ShaderMaterial = null
-var vig_damage: float = 0.0
+# 5.2: damage feedback without colour - the vignette edges close in briefly and settle back (shape + scale cue, no flash)
+const VIG_CLOSE_DUR: float = 0.18
+const VIG_CLOSE_RISE_K: float = 0.28
+var vig_close: float = 0.0
+var vig_close_t: float = 0.0
 
 var rank_btn: Button = null
 var level_menu_label: Label = null
@@ -416,10 +420,12 @@ func _build_vignette() -> void:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vig_rect = rect
 	var sh: Shader = Shader.new()
-	sh.code = "shader_type canvas_item;\nuniform float damage = 0.0;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.04, 1.12));\n\tfloat edge = smoothstep(0.30, 0.80, d);\n\tfloat a = edge * (0.20 + damage * 0.55);\n\tCOLOR = vec4(vec3(0.02 + 0.08 * damage), a);\n}\n"
+	# 5.2: the cue is shape and scale, not colour - close is 0..1 and pulls the vignette edges inward, then settles back.
+	# The colour stays a constant dark ink; the centre of the screen is always clear (edge is 0 at d = 0), so no full-screen tint.
+	sh.code = "shader_type canvas_item;\nuniform float close = 0.0;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.04, 1.12));\n\tfloat inner = mix(0.30, 0.13, close);\n\tfloat outer = mix(0.80, 0.66, close);\n\tfloat edge = smoothstep(inner, outer, d);\n\tfloat a = edge * mix(0.20, 0.34, close);\n\tCOLOR = vec4(0.015, 0.02, 0.04, a);\n}\n"
 	vig_mat = ShaderMaterial.new()
 	vig_mat.shader = sh
-	vig_mat.set_shader_parameter("damage", 0.0)
+	vig_mat.set_shader_parameter("close", 0.0)
 	rect.material = vig_mat
 	vig_layer.add_child(rect)
 	vig_layer.visible = false
@@ -794,7 +800,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v5.1", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v5.2", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -1419,7 +1425,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v5.1 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v5.2 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1742,7 +1748,7 @@ func apply_accessibility() -> void:
 	if hp_bar != null:
 		hp_bar.set("fill_col", main.acc_hp_color(NEUTRAL_FILL))
 	if vig_mat != null:
-		vig_mat.set_shader_parameter("damage", vig_damage)
+		vig_mat.set_shader_parameter("close", vig_close)
 	if hud_canvas != null:
 		hud_canvas.queue_redraw()
 
@@ -1919,9 +1925,10 @@ func show_hud() -> void:
 	say_t = 0.0
 	if hub_say_label != null:
 		hub_say_label.modulate.a = 0.0
-	vig_damage = 0.0
+	vig_close = 0.0
+	vig_close_t = 0.0
 	if vig_mat != null:
-		vig_mat.set_shader_parameter("damage", 0.0)
+		vig_mat.set_shader_parameter("close", 0.0)
 	if lvl_root != null:
 		lvl_root.visible = false
 	hide_blessings()
@@ -3456,7 +3463,10 @@ func show_defeat_broken(lost: int, kills: int, low_kills: bool) -> void:
 	pause_settings_panel.visible = false
 
 func damage_vignette() -> void:
-	vig_damage = min(1.0, vig_damage + 0.55)
+	# 5.2: one soft close-in and settle per hit. No stacking, no strobe, no repeat: a hit that lands while the
+	# pulse is still running lets the running pulse finish (hits a second apart each get their own pulse).
+	if vig_close_t <= 0.0:
+		vig_close_t = VIG_CLOSE_DUR
 
 func flash_damage() -> void:
 	damage_vignette()
@@ -3541,10 +3551,19 @@ func _process(delta: float) -> void:
 	if main != null and not main.acc_captions_on() and caption_label != null and caption_label.visible:
 		caption_label.visible = false
 	_update_tour_overlay(delta)
-	if vig_damage > 0.0:
-		vig_damage = max(0.0, vig_damage - delta * 0.6)
+	if vig_close_t > 0.0:
+		vig_close_t = max(0.0, vig_close_t - delta)
+		var vk: float = 1.0 - vig_close_t / VIG_CLOSE_DUR
+		if vk < VIG_CLOSE_RISE_K:
+			var vx: float = vk / VIG_CLOSE_RISE_K
+			vig_close = 1.0 - (1.0 - vx) * (1.0 - vx)
+		else:
+			var vq: float = (vk - VIG_CLOSE_RISE_K) / (1.0 - VIG_CLOSE_RISE_K)
+			vig_close = 0.5 + 0.5 * cos(PI * vq)
+		if vig_close_t <= 0.0:
+			vig_close = 0.0
 		if vig_mat != null:
-			vig_mat.set_shader_parameter("damage", vig_damage)
+			vig_mat.set_shader_parameter("close", vig_close)
 	if photo_on:
 		return
 	if hud_root.visible and main.player != null:
