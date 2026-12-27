@@ -1,0 +1,18 @@
+name: Fill Gates 6.4 build line
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill CHANGELOG build line and push
+        run: |
+          python3 -c "import io; p='CHANGELOG.md'; s=io.open(p,encoding='utf-8').read(); old='Build: (run ids and APK sha filled in after the build)'; new='Build: apply run 52154598265 (commit 9dde76c); Build APK run 52154673298. arm64 gates-arm64-9dde76c.apk 28,669,029 B sha256 e1ae5f349b1e28febd9db71cb402bc467bc989cf53b7fc306eef00b1b88a48e9; arm32 gates-arm32-9dde76c.apk 31,601,769 B sha256 3320f026e7fc8fd8f860b224c986a4c15b8b9a0450b758b59121deac7077b56b'; assert old in s; io.open(p,'w',encoding='utf-8').write(s.replace(old,new,1))"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/fill67.yml
+          git add -A
+          git commit -m "Gates 6.4 CHANGELOG build line [skip ci]"
+          git push origin HEAD:main
