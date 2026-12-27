@@ -10,7 +10,7 @@
   - Version 6.4 / versionCode 56 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.4" + Settings line, Lang EN/AR v6.4 line).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/Shadow.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52154598265 (commit 9dde76c); Build APK run 52154673298. arm64 gates-arm64-9dde76c.apk 28,669,029 B sha256 e1ae5f349b1e28febd9db71cb402bc467bc989cf53b7fc306eef00b1b88a48e9; arm32 gates-arm32-9dde76c.apk 31,601,769 B sha256 3320f026e7fc8fd8f860b224c986a4c15b8b9a0450b758b59121deac7077b56b
 
 ## 6.3 (vc55) - the shadow pool grows behind the hunter, no blobs under the squad, hunter-scale shadows - 2026-12-27
 - What changed:
