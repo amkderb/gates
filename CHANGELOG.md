@@ -13,7 +13,7 @@
   - No harsh flashes or strobes; no Play Services; no balance or damage number changes. Debug markers: `[GATES] HUB_FIGURES <n>`.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Models.gd, scripts/Main.gd, scripts/Enemy.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52093754088 (commit 29a0f1e); Build APK run 52093844369. arm64 gates-arm64-29a0f1e.apk 28,602,583 B sha256 15df69fca531338f6a89a620b18a9e1e481e165cca06b22d8079dd727f2aaedd; arm32 gates-arm32-29a0f1e.apk 31,535,323 B sha256 1c24cd62b6a9a2e7fccf93f71b7d6cd84eb3ad178832833e6de59cdc10a53086
 
 ## 5.3 (vc45) - the ARISE kneel bends the knees - 2026-12-27
 - What changed:
