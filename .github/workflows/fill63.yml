@@ -1,0 +1,32 @@
+name: Fill Gates 6.0 build line
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill 6.0 build line and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import io
+          p = 'CHANGELOG.md'
+          s = io.open(p, encoding='utf-8').read()
+          head, sep, rest = s.partition('## 5.9 (vc51)')
+          old = 'Build: (run ids and APK sha filled in after the build)'
+          new = 'Build: apply run 52133938955 (commit 5adea9f); Build APK run 52134012870. arm64 gates-arm64-5adea9f.apk 28,648,396 B sha256 2c8d2a5f3a9587c6937b207bb7db43ffe10d9e4e4fbc0b32b892a74590879bd7; arm32 gates-arm32-5adea9f.apk 31,581,136 B sha256 cf99e7d2726d52e10c59f97837bc36b72d0e31281cb1a657dad9d4d462dda16d'
+          if old not in head:
+              print('placeholder not found in 6.0 section'); raise SystemExit(1)
+          head = head.replace(old, new, 1)
+          io.open(p, 'w', encoding='utf-8').write(head + sep + rest)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/fill63.yml
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Gates 6.0 build line [skip ci]"
+          git push origin HEAD:main
