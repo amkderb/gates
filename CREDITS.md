@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.6 - The shadow pool circle is sized from every chosen shadow's own size: each chosen shadow contributes its own footprint radius (the biggest sets the base at 1.4x its half-width, every other shadow adds 1.15x its own half-width), so 1, 2, 3 and 5 shadows and big vs small shadows give clearly different circles behind the hunter instead of the same disc.
+
 Version 6.5 - Choose which shadows to summon or dismiss: the SUMMON / DISMISS button opens a System pick list of the active army (name, grade, tier, real height) or of the shadows standing on the field, the gate pauses while the list is open, only the chosen ones rise or go back, the shadow pool circle and spawn arc are sized to only the chosen set, and the last summon pick is remembered in the save.
 
 Version 6.4 - The hunter-height shrink of 6.3 is reversed: summoned shadows stand at their own true size again (tier / evolution / boss scale restored, as in 6.2) and the hunter's pool circle is sized to fit them - radius from the biggest shadow's real measured footprint and the count, grown behind him on summon and dismiss with the spawn fan spaced for the bigger bodies, and deep enough rise and sink that a tall shadow comes out of and goes back under the ground; no blob under any summoned shadow still.

@@ -1,3 +1,18 @@
+## 6.6 - the shadow circle is sized from every chosen shadow's own size
+
+- The pool circle now really grows with the count and the size of the shadows chosen (Ace's
+  read of the 6.5 screenshots: 1, 2 and 3 shadows drew the same circle). Each chosen shadow
+  is measured on its own (its own footprint radius: record estimate on summon, live measured
+  `vis_foot_r` on dismiss), the biggest sets the base at 1.4x its half-width and every other
+  shadow adds 1.15x its own half-width. 1 -> 2 -> 3 -> 5 equal shadows give 1.40 / 2.55 /
+  3.70 / 6.00 x the half-width; a boss next to two goblins is clearly bigger than three
+  goblins. The 1.0 m floor stays only as a minimum so one small shadow still grows.
+- Unchanged: circle behind the hunter (edge at his heels, facing latched), spawn arc at
+  0.60 x R, rise/sink depth per shadow, paused gate picker, saved pick, no blobs, no flashes,
+  1.5 GB budget, two lights, no texture files.
+- New smoke markers: `SQUAD_POOL_FIT_V2 1` and `SQUAD_FIT_TABLE` (the sizing math self-test).
+- Version 6.6 / versionCode 58. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.5 - choose which shadows to summon or dismiss, the gate pauses while you pick
 
 - The shadow picker: pressing SUMMON (SQUAD button / G) while the squad is out of the field

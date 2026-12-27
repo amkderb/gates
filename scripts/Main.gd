@@ -49,15 +49,17 @@ const SQUAD_RISE_TIME: float = 0.45
 # moment summon or dismiss fires.
 const SQUAD_SPAWN_ARC: float = 1.25          # half-arc of the spawn fan behind the hunter (rad, ~72 deg)
 const SQUAD_SPAWN_RADIUS_K: float = 0.60     # spawn arc radius as a fraction of the behind-circle radius
-# 6.4: the pool circle is sized to fit the real summoned shadows (their own true size restored).
-# Radius comes from the biggest shadow's footprint (height & width, measured from its built
-# body, with margin) and the count n, so the spawn fan at 0.60 x radius holds every shadow
-# spaced out inside the disc, near edge at the hunter's heels.
+# 6.4: the pool circle is sized to fit the real summoned shadows (their own true size restored);
+# 6.6 replaces its fit-margin formula below with a per-shadow sum (see _squad_fit_radius).
+# 6.6: the circle radius is built from EVERY chosen shadow's own footprint (its own half-width):
+# the biggest one sets the base (1.4 x its half-width) and each further shadow adds 1.15 x its
+# OWN half-width (not one shared value). 1 -> 2 -> 3 -> 5 shadows and goblin- vs giant-scale
+# sets read as clearly different circles; the spawn fan at 0.60 x R keeps 2-5 neighbours apart.
 const SQUAD_FOOT_RATIO_DEF: float = 0.30     # footprint radius / height of a humanoid shadow body
 const SQUAD_FOOT_RATIO_V4: float = 0.49      # storm sovereign shade (gate 4): the wing slabs are wide
-const SQUAD_POOL_FIT_MARGIN: float = 1.18    # gap kept around the biggest footprint inside the disc
-const SQUAD_POOL_FIT_SPACING: float = 1.18   # gap kept between neighbours on the spawn arc
-const SQUAD_POOL_FIT_MIN_R: float = 1.0      # grown floor (idle radius is 0.75)
+const SQUAD_POOL_FIT_ONE_K: float = 1.4      # one chosen shadow: radius = 1.4 x its own half-width
+const SQUAD_POOL_FIT_ADD_K: float = 1.15     # each further chosen shadow adds 1.15 x its own half-width
+const SQUAD_POOL_FIT_MIN_R: float = 1.0      # grown floor (idle radius is 0.75; a single small shadow still grows a bit)
 # 5.9: THE GATE - rank B instant dungeon, six linear rooms (rooms 1-5 waves, room 6 the boss),
 # solo: shadows off for the whole run. Tuning target: a 5.8-stat player (no shadows, no squad
 # command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
@@ -798,6 +800,8 @@ func _ready() -> void:
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
 	_dbg("[GATES] SQUAD_POOL_FIT 1")
+	_dbg("[GATES] SQUAD_POOL_FIT_V2 1")
+	_dbg("[GATES] SQUAD_FIT_TABLE %s" % _squad_fit_table())
 	_dbg("[GATES] SQUAD_PICK 1")
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
@@ -10295,27 +10299,56 @@ func _shadow_rec_foot_r(rec) -> float:
 	var ratio: float = SQUAD_FOOT_RATIO_V4 if gate_i == 4 else SQUAD_FOOT_RATIO_DEF
 	return _shadow_rec_height(rec) * ratio
 
-# 6.4: grown pool radius from the footprints it has to hold - big enough that every shadow at
-# the spawn ring (0.60 x R) keeps its whole footprint inside the disc (margin 1.18) and that
-# neighbours along the fan (chord 2 x 0.60 R x sin(dtheta/2)) are spaced out, not cramped
-# 6.5: the caller passes only the chosen set's footprints, so the circle fits the pick
+# 6.6: grown pool radius from the footprints of the chosen set, one by one. Ace's read of the
+# 6.5 screenshots: 1, 2 and 3 shadows drew the same circle because the old "fit every footprint
+# inside the disc" term (big x 2.95) and the 1.0 floor swamped the count completely.
+# Now each shadow is measured on its own (rfs[i] = its own footprint radius, from
+# _shadow_rec_foot_r / Shadow.measure_size): the biggest one sets the base (1.4 x its
+# half-width) and every further chosen shadow adds 1.15 x ITS OWN half-width:
+#   1 shadow  -> ~1.4 x its half-width (a small circle around the shadow)
+#   2 equal   -> 2.55 x, 3 -> 3.70 x, 5 -> 6.00 x (a clear step per shadow; at 5 the spawn
+#                fan's neighbour chord (0.37 x R) is just over one body width, so they stand apart)
+#   mixed     -> a boss next to two goblins is the boss base plus 1.15 x each goblin, so the same
+#                count of big vs small shadows gives a clearly different circle
+# 6.5: the caller passes only the chosen set's footprints (summon: records, dismiss: live nodes),
+# so the circle fits the pick.
 func _squad_fit_radius(rfs: Array) -> float:
 	var n: int = rfs.size()
 	if n <= 0:
 		return SQUAD_POOL_FIT_MIN_R
 	var big: float = 0.0
-	for rv in rfs:
-		big = max(big, float(rv))
-	var r_fit: float = big * SQUAD_POOL_FIT_MARGIN / max(1.0 - SQUAD_SPAWN_RADIUS_K, 0.05)
-	var r_space: float = 0.0
-	if n > 1:
-		var dth: float = 2.0 * SQUAD_SPAWN_ARC / float(n - 1)
-		var half: float = sin(dth * 0.5)
-		if half > 0.001:
-			for k in range(n - 1):
-				var pair: float = (float(rfs[k]) + float(rfs[k + 1])) * SQUAD_POOL_FIT_SPACING
-				r_space = max(r_space, pair / (2.0 * SQUAD_SPAWN_RADIUS_K * half))
-	return max(SQUAD_POOL_FIT_MIN_R, max(r_fit, r_space))
+	var big_i: int = 0
+	for i in range(n):
+		var rv: float = max(float(rfs[i]), 0.15)
+		if rv > big:
+			big = rv
+			big_i = i
+	if n == 1:
+		return max(SQUAD_POOL_FIT_MIN_R, big * SQUAD_POOL_FIT_ONE_K)
+	var rest_sum: float = 0.0
+	for i in range(n):
+		if i != big_i:
+			rest_sum += max(float(rfs[i]), 0.15)
+	var r_v: float = big * SQUAD_POOL_FIT_ONE_K + rest_sum * SQUAD_POOL_FIT_ADD_K
+	return max(SQUAD_POOL_FIT_MIN_R, r_v)
+
+# 6.6: boot self-test for the sizing math - the grown radius for 1..5 same-height shadows at
+# 1.8 / 2.4 / 3.2 m (footprint ratio 0.30), printed in the smoke log as
+# SQUAD_FIT_TABLE h1.8[..] h2.4[..] h3.2[..] plus a mixed boss-vs-goblin check.
+func _squad_fit_table() -> String:
+	var out: Array = []
+	for h in [1.8, 2.4, 3.2]:
+		var cells: Array = []
+		for n in range(1, 6):
+			var rfs: Array = []
+			for i in range(n):
+				rfs.append(float(h) * SQUAD_FOOT_RATIO_DEF)
+			cells.append("%.2f" % _squad_fit_radius(rfs))
+		out.append("h%.1f[%s]" % [float(h), " ".join(cells)])
+	var g_small: Array = [0.54, 0.54, 0.54]
+	var g_big: Array = [1.45, 0.54, 0.54]
+	out.append("mix3[%.2f|%.2f]" % [_squad_fit_radius(g_small), _squad_fit_radius(g_big)])
+	return " ".join(out)
 
 func _squad_pool_free() -> void:
 	if squad_pool != null and is_instance_valid(squad_pool):
