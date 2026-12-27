@@ -13,7 +13,7 @@
   - Version 5.9 / versionCode 51 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.9" and Settings info line); Lang.gd EN/AR entries for the class names, card lines, numbers, System lines, the gate name and UI labels.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/ClassTable.gd (new), scripts/ClassOffer.gd (new), scripts/AriseHolo.gd (new), scripts/Holo.gd (new), scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Shadow.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52131000982 (commit ce6b6fe); Build APK run 52131075527. arm64 gates-arm64-ce6b6fe.apk 28,640,053 B sha256 67bda46d86bb8d6e9509e35dd2808b47bac8931934fb5a871489d5e2a031a494; arm32 gates-arm32-ce6b6fe.apk 31,572,793 B sha256 4720c4465b7dd734cf898fdbb19ec7fa193d85ff294c9706a37f7f466fcffbe5
 
 ## 5.8 (vc50) - hub figures to the plaza edge, world ARISE prompt, shader alpha split - 2026-12-27
 - What changed:
@@ -27,7 +27,7 @@
   - Version 5.8 / versionCode 50 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.8" and Settings info line); Lang.gd EN/AR entries for the v5.8 Settings line and the ARISE PROMPT toggle.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Models.gd, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52111233422 (commit f3b229a); Build APK run 52111339593. arm64 gates-arm64-f3b229a.apk 28,614,871 B sha256 994ce6aa98515038b9e58f71a7c955acc17caf3aee918613109b275612f6b724; arm32 gates-arm32-f3b229a.apk 31,547,611 B sha256 d7bd59b620d67b0b4f8eeba4d3f284674c2169723a531ea3c3e7c8c4eacb37bf
 
 ## 5.7 (vc49) - texture pass: fake environment, fresnel rim, directional patterns, real mat_env wiring - 2026-12-27
 - What changed:
