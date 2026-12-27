@@ -1,0 +1,20 @@
+name: Fill Gates 5.7 build line
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill CHANGELOG build line
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -c "import io; p='CHANGELOG.md'; s=io.open(p,encoding='utf-8').read(); old='- Build: (run ids and APK sha filled in after the build)'; new='- Build: apply run 52106176168 (commit d644a33); Build APK run 52106239802. arm64 gates-arm64-d644a33.apk 28,610,775 B sha256 1246f0642f07cae6c2673efc6682f78ca7e5b087b48c7e926c34d070640a317e; arm32 gates-arm32-d644a33.apk 31,543,515 B sha256 d9d895180824ce8fb532e4ef917d471f78802edc6ddec4c603add4b4d0a80408'; assert s.count(old)==1; io.open(p,'w',encoding='utf-8').write(s.replace(old,new))"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/fill61.yml
+          git add -A
+          git commit -m "CHANGELOG 5.7: fill build line [skip ci]"
+          git push origin HEAD:main
