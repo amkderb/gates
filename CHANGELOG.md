@@ -9,7 +9,7 @@
   - No harsh flashes or strobes; no Play Services; no damage number changes beyond the PER cap alignment. Visual and stat hookup only, no new debug marker.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52094983377 (commit 405a347); Build APK run 52095224008. arm64 gates-arm64-405a347.apk 28,606,679 B sha256 e797a964764aedce9a67eefb31bf53aa097f5fe91c5c93e33d7d184908e5f10d; arm32 gates-arm32-405a347.apk 31,539,419 B sha256 b2ec44b5d361a13ee7e02cd39cf0df21af9c0235866fd4d90c9280523eee6396
 
 ## 5.4 (vc46) - the hub pass: dark plaza, one focal gate, materials - 2026-12-27
 - What changed:
