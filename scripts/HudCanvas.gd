@@ -88,10 +88,15 @@ func _draw() -> void:
 		_draw_ctext("SHADOW", spc + Vector2(0, -8.0 * sc), int(13.0 * sc), Color(0.92, 0.95, 0.98, 1))
 		_draw_ctext("STEP", spc + Vector2(0, 8.0 * sc), int(13.0 * sc), Color(0.92, 0.95, 0.98, 1))
 
-	# temp ARISE button (any fallen enemy this run) - top of the screen
+	# ARISE button (top of the screen): the reliable HUD path for a fallen boss and for any
+	# fallen enemy waiting in the temp queue (5.8: the boss prompt itself is now in the world)
 	var tc: Vector2 = lay["arise"]
 	var tr: float = float(lay["arise_r"])
-	if main.temp_arise_available() and not main.arise_pending:
+	if main.arise_pending and not main.arise_cine_active:
+		draw_circle(tc, tr, _a(Color(0.03, 0.12, 0.18, 0.85), al))
+		draw_arc(tc, tr - 2.0 * sc, 0.0, TAU, 44, _a(Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), al), 3.0 * sc)
+		_draw_ctext("ARISE", tc, int(15.0 * sc), COL_SYSTEM)
+	elif main.temp_arise_available() and not main.arise_pending:
 		draw_circle(tc, tr, _a(Color(0.03, 0.12, 0.18, 0.85), al))
 		draw_arc(tc, tr - 2.0 * sc, 0.0, TAU, 44, _a(Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), al), 3.0 * sc)
 		_draw_ctext("ARISE", tc + Vector2(0, -8), int(15.0 * sc), COL_SYSTEM)
@@ -244,18 +249,8 @@ func _draw() -> void:
 		if float(main.boss.broken_t) > 0.0:
 			_draw_ctext("BREAK!  x1.5 DAMAGE", Vector2(640.0, 114.0), 13, Color(0.9, 0.94, 0.98, 1))
 
-	# boss ARISE prompt window
-	if main.arise_pending:
-		var ar2: Rect2 = Rect2(420, 34, 440, 148)
-		draw_rect(ar2, Color(0.02, 0.04, 0.07, 0.94))
-		draw_rect(ar2, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.9), false, 3.0)
-		draw_rect(Rect2(ar2.position.x - 6, ar2.position.y - 6, 22, 3), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-		draw_rect(Rect2(ar2.position.x - 6, ar2.position.y - 6, 3, 22), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-		draw_rect(Rect2(ar2.end.x + 3, ar2.end.y + 3, 22, 3), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-		draw_rect(Rect2(ar2.end.x + 22, ar2.end.y - 16, 3, 22), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-		_draw_ctext("ARISE", Vector2(640, 92), 48, COL_SYSTEM)
-		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 130), 13, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85))
-		_draw_ctext("tap", Vector2(640, 154), 11, Color(0.78, 0.87, 0.95, 0.95))
+	# 5.8: the flat black boss ARISE panel is gone - the prompt is drawn in the world
+	# (ground telegraph ring + billboarded ARISE word above the body, Main._update_arise_prompt)
 
 	# 5.0: gate timer, top centre, counting down
 	if main.gate_timer_on and main.state == "gate" and not main.gate_cleared and not main.arise_pending:

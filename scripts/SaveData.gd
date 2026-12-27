@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "5.7"
+const VERSION := "5.8"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save
@@ -16,6 +16,7 @@ static func default_settings() -> Dictionary:
 		"particles": true,
 		"res_scale": 85,
 		"camera": "third",
+		"arise_prompt": "world",
 		"fov": 62,
 		"sfx": true,
 		"sfx_vol": 80,

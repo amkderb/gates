@@ -99,20 +99,36 @@ static func mat_tex(col: Color, tex_kind: String, tex_scale: float = 0.6, rough:
 
 
 # 5.4: shared environment shader - cheap procedural triplanar noise, no texture files, no memory cost
-static var _env_shader: Shader = null
+# 5.8: split shader variants - an opaque one (no ALPHA output, depth_draw_opaque) for solid surfaces
+# and an alpha one (depth_prepass_alpha) only for capes and surfaces that fade (hunter stealth,
+# ARISE monarch cine). Same body and uniforms, one difference: the blend/alpha output.
+static var _env_shader_opaque: Shader = null
+static var _env_shader_alpha: Shader = null
 
-static func env_shader() -> Shader:
-	if _env_shader == null:
-		_env_shader = Shader.new()
-		_env_shader.code = "shader_type spatial;\nrender_mode depth_prepass_alpha;\nuniform vec4 tint : source_color = vec4(0.5, 0.5, 0.5, 1.0);\nuniform float alpha = 1.0;\nuniform float rough = 0.6;\nuniform float metal = 0.15;\nuniform float noise_amt = 0.12;\nuniform float noise_scale = 0.55;\nuniform float rough_noise = 0.18;\nuniform float use_tex = 0.0;\nuniform float tex_scale = 0.5;\nuniform vec4 emis_col : source_color = vec4(0.0, 0.0, 0.0, 1.0);\nuniform float emis_e = 0.0;\nuniform float pat_mode = 0.0;\nuniform float pat_amt = 0.0;\nuniform float pat_scale = 1.0;\nuniform float rim_amt = 0.0;\nuniform vec4 rim_col : source_color = vec4(0.72, 0.86, 1.0, 1.0);\nuniform float env_amt = 0.0;\nuniform vec4 env_top : source_color = vec4(0.55, 0.72, 0.95, 1.0);\nuniform vec4 env_bot : source_color = vec4(0.02, 0.02, 0.045, 1.0);\nuniform float hit_amt = 0.0;\nuniform vec4 hit_col : source_color = vec4(1.0, 0.94, 0.86, 1.0);\nuniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;\nvarying vec3 opos;\nvarying vec3 onrm;\nvarying vec3 wnrm;\nvarying vec3 vdir;\nfloat hash31(vec3 p) {\n\tp = fract(p * 0.1031);\n\tp += dot(p, p.zyx + 31.32);\n\treturn fract((p.x + p.y) * p.z);\n}\nfloat vnoise(vec3 p) {\n\tvec3 i = floor(p);\n\tvec3 f = fract(p);\n\tf = f * f * (3.0 - 2.0 * f);\n\tfloat n000 = hash31(i);\n\tfloat n100 = hash31(i + vec3(1.0, 0.0, 0.0));\n\tfloat n010 = hash31(i + vec3(0.0, 1.0, 0.0));\n\tfloat n110 = hash31(i + vec3(1.0, 1.0, 0.0));\n\tfloat n001 = hash31(i + vec3(0.0, 0.0, 1.0));\n\tfloat n101 = hash31(i + vec3(1.0, 0.0, 1.0));\n\tfloat n011 = hash31(i + vec3(0.0, 1.0, 1.0));\n\tfloat n111 = hash31(i + vec3(1.0, 1.0, 1.0));\n\treturn mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y), mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);\n}\nvoid vertex() {\n\topos = VERTEX;\n\tonrm = NORMAL;\n\tvec3 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tvec3 wcam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n\tvdir = normalize(wcam - wpos);\n\twnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\nvoid fragment() {\n\tvec3 p = opos * noise_scale;\n\tfloat n = vnoise(p) * 0.65 + vnoise(p * 3.1 + vec3(5.2)) * 0.35;\n\tvec3 base = tint.rgb;\n\tif (use_tex > 0.5) {\n\t\tvec3 an = abs(onrm);\n\t\tvec3 tp = opos * tex_scale;\n\t\tvec3 tx = texture(albedo_tex, tp.zy).rgb;\n\t\tvec3 ty = texture(albedo_tex, tp.xz).rgb;\n\t\tvec3 tz = texture(albedo_tex, tp.xy).rgb;\n\t\tvec3 tri = (tx * an.x + ty * an.y + tz * an.z) / max(an.x + an.y + an.z, 0.001);\n\t\tbase *= tri;\n\t}\n\tfloat dp = 0.5;\n\tif (pat_mode > 1.5) {\n\t\tdp = vnoise(opos * (6.0 * pat_scale));\n\t} else if (pat_mode > 0.5) {\n\t\tfloat sc = pat_scale * 12.0;\n\t\tfloat cx = sin(opos.x * sc + opos.y * 2.0) * sin(opos.z * sc);\n\t\tfloat cy = sin(opos.y * sc) * sin(opos.x * sc * 1.3);\n\t\tdp = clamp(0.5 + 0.25 * cx + 0.25 * cy, 0.0, 1.0);\n\t} else {\n\t\tfloat ang = atan(opos.z, opos.x);\n\t\tfloat s1 = 0.5 + 0.5 * sin(ang * 16.0 + opos.y * 1.7);\n\t\tfloat s2 = vnoise(vec3(ang * 5.0, opos.y * 0.9 + 3.1, 1.7));\n\t\tdp = clamp(mix(s1, s2, 0.45), 0.0, 1.0);\n\t}\n\tfloat pat = 1.0 + (dp - 0.5) * 2.0 * pat_amt;\n\tfloat shade = (1.0 + (n - 0.5) * 2.0 * noise_amt) * pat;\n\tALBEDO = clamp(base * shade, 0.0, 1.0);\n\tROUGHNESS = clamp(rough + (n - 0.5) * rough_noise + (dp - 0.5) * 0.12, 0.05, 1.0);\n\tMETALLIC = metal;\n\tSPECULAR = 0.5;\n\tfloat fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.2);\n\tvec3 wn = normalize(wnrm);\n\tvec3 vw = normalize(vdir);\n\tvec3 refl = reflect(-vw, wn);\n\tfloat upk = smoothstep(-0.35, 0.85, refl.y);\n\tvec3 envc = mix(env_bot.rgb, env_top.rgb, upk);\n\tEMISSION = emis_col.rgb * emis_e + (envc * env_amt + rim_col.rgb * rim_amt) * fres + hit_col.rgb * hit_amt * 0.22;\n\tALPHA = clamp(tint.a * alpha, 0.0, 1.0);\n}\n"
-	return _env_shader
+static func _env_shader_code(fade: bool) -> String:
+	var head: String = "shader_type spatial;\nrender_mode depth_prepass_alpha;\n" if fade else "shader_type spatial;\nrender_mode depth_draw_opaque;\n"
+	var body: String = "uniform vec4 tint : source_color = vec4(0.5, 0.5, 0.5, 1.0);\nuniform float alpha = 1.0;\nuniform float rough = 0.6;\nuniform float metal = 0.15;\nuniform float noise_amt = 0.12;\nuniform float noise_scale = 0.55;\nuniform float rough_noise = 0.18;\nuniform float use_tex = 0.0;\nuniform float tex_scale = 0.5;\nuniform vec4 emis_col : source_color = vec4(0.0, 0.0, 0.0, 1.0);\nuniform float emis_e = 0.0;\nuniform float pat_mode = 0.0;\nuniform float pat_amt = 0.0;\nuniform float pat_scale = 1.0;\nuniform float rim_amt = 0.0;\nuniform vec4 rim_col : source_color = vec4(0.72, 0.86, 1.0, 1.0);\nuniform float env_amt = 0.0;\nuniform vec4 env_top : source_color = vec4(0.55, 0.72, 0.95, 1.0);\nuniform vec4 env_bot : source_color = vec4(0.02, 0.02, 0.045, 1.0);\nuniform float hit_amt = 0.0;\nuniform vec4 hit_col : source_color = vec4(1.0, 0.94, 0.86, 1.0);\nuniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;\nvarying vec3 opos;\nvarying vec3 onrm;\nvarying vec3 wnrm;\nvarying vec3 vdir;\nfloat hash31(vec3 p) {\n\tp = fract(p * 0.1031);\n\tp += dot(p, p.zyx + 31.32);\n\treturn fract((p.x + p.y) * p.z);\n}\nfloat vnoise(vec3 p) {\n\tvec3 i = floor(p);\n\tvec3 f = fract(p);\n\tf = f * f * (3.0 - 2.0 * f);\n\tfloat n000 = hash31(i);\n\tfloat n100 = hash31(i + vec3(1.0, 0.0, 0.0));\n\tfloat n010 = hash31(i + vec3(0.0, 1.0, 0.0));\n\tfloat n110 = hash31(i + vec3(1.0, 1.0, 0.0));\n\tfloat n001 = hash31(i + vec3(0.0, 0.0, 1.0));\n\tfloat n101 = hash31(i + vec3(1.0, 0.0, 1.0));\n\tfloat n011 = hash31(i + vec3(0.0, 1.0, 1.0));\n\tfloat n111 = hash31(i + vec3(1.0, 1.0, 1.0));\n\treturn mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y), mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);\n}\nvoid vertex() {\n\topos = VERTEX;\n\tonrm = NORMAL;\n\tvec3 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tvec3 wcam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n\tvdir = normalize(wcam - wpos);\n\twnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n}\nvoid fragment() {\n\tvec3 p = opos * noise_scale;\n\tfloat n = vnoise(p) * 0.65 + vnoise(p * 3.1 + vec3(5.2)) * 0.35;\n\tvec3 base = tint.rgb;\n\tif (use_tex > 0.5) {\n\t\tvec3 an = abs(onrm);\n\t\tvec3 tp = opos * tex_scale;\n\t\tvec3 tx = texture(albedo_tex, tp.zy).rgb;\n\t\tvec3 ty = texture(albedo_tex, tp.xz).rgb;\n\t\tvec3 tz = texture(albedo_tex, tp.xy).rgb;\n\t\tvec3 tri = (tx * an.x + ty * an.y + tz * an.z) / max(an.x + an.y + an.z, 0.001);\n\t\tbase *= tri;\n\t}\n\tfloat dp = 0.5;\n\tif (pat_mode > 1.5) {\n\t\tdp = vnoise(opos * (6.0 * pat_scale));\n\t} else if (pat_mode > 0.5) {\n\t\tfloat sc = pat_scale * 12.0;\n\t\tfloat cx = sin(opos.x * sc + opos.y * 2.0) * sin(opos.z * sc);\n\t\tfloat cy = sin(opos.y * sc) * sin(opos.x * sc * 1.3);\n\t\tdp = clamp(0.5 + 0.25 * cx + 0.25 * cy, 0.0, 1.0);\n\t} else {\n\t\tfloat ang = atan(opos.z, opos.x);\n\t\tfloat s1 = 0.5 + 0.5 * sin(ang * 16.0 + opos.y * 1.7);\n\t\tfloat s2 = vnoise(vec3(ang * 5.0, opos.y * 0.9 + 3.1, 1.7));\n\t\tdp = clamp(mix(s1, s2, 0.45), 0.0, 1.0);\n\t}\n\tfloat pat = 1.0 + (dp - 0.5) * 2.0 * pat_amt;\n\tfloat shade = (1.0 + (n - 0.5) * 2.0 * noise_amt) * pat;\n\tALBEDO = clamp(base * shade, 0.0, 1.0);\n\tROUGHNESS = clamp(rough + (n - 0.5) * rough_noise + (dp - 0.5) * 0.12, 0.05, 1.0);\n\tMETALLIC = metal;\n\tSPECULAR = 0.5;\n\tfloat fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.2);\n\tvec3 wn = normalize(wnrm);\n\tvec3 vw = normalize(vdir);\n\tvec3 refl = reflect(-vw, wn);\n\tfloat upk = smoothstep(-0.35, 0.85, refl.y);\n\tvec3 envc = mix(env_bot.rgb, env_top.rgb, upk);\n\tEMISSION = emis_col.rgb * emis_e + (envc * env_amt + rim_col.rgb * rim_amt) * fres + hit_col.rgb * hit_amt * 0.22;\n"
+	if fade:
+		return head + body + "\tALPHA = clamp(tint.a * alpha, 0.0, 1.0);\n}\n"
+	return head + body + "}\n"
+
+static func env_shader(fade: bool = false) -> Shader:
+	if fade:
+		if _env_shader_alpha == null:
+			_env_shader_alpha = Shader.new()
+			_env_shader_alpha.code = _env_shader_code(true)
+		return _env_shader_alpha
+	if _env_shader_opaque == null:
+		_env_shader_opaque = Shader.new()
+		_env_shader_opaque.code = _env_shader_code(false)
+	return _env_shader_opaque
 
 # 5.7: count of surface shader materials made this boot (smoke marker)
 static var surf_count: int = 0
 
-static func mat_env(col: Color, tex_kind: String = "", tex_scale: float = 0.5, rough: float = 0.6, metal: float = 0.15, emis_e: float = 0.0, emis: Color = Color(0, 0, 0), noise_amt: float = 0.12, pat_mode: int = 0, pat_amt: float = 0.0, pat_scale: float = 1.0, rim_amt: float = 0.0, env_amt: float = 0.0, alpha: float = 1.0) -> ShaderMaterial:
+static func mat_env(col: Color, tex_kind: String = "", tex_scale: float = 0.5, rough: float = 0.6, metal: float = 0.15, emis_e: float = 0.0, emis: Color = Color(0, 0, 0), noise_amt: float = 0.12, pat_mode: int = 0, pat_amt: float = 0.0, pat_scale: float = 1.0, rim_amt: float = 0.0, env_amt: float = 0.0, alpha: float = 1.0, fade: bool = false) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = env_shader()
+	m.shader = env_shader(fade)
 	m.set_shader_parameter("tint", col)
 	m.set_shader_parameter("alpha", alpha)
 	m.set_shader_parameter("rough", rough)
@@ -139,11 +155,164 @@ static func mat_env(col: Color, tex_kind: String = "", tex_scale: float = 0.5, r
 	m.set_meta("base_rough", rough)
 	return m
 
-# 5.7: surface material (armour / blade / cape / body / shells) - shared env shader with
-# a fake environment gradient + fresnel rim + directional pattern, emissive parts stay Standard.
-static func mat_surf(col: Color, pat: int = 0, rough: float = 0.8, metal: float = 0.0, emis_e: float = 0.0, emis: Color = Color(0, 0, 0), alpha: float = 1.0, pat_amt: float = 0.3, rim_amt: float = 0.45, env_amt: float = 0.45, pat_scale: float = 1.0) -> ShaderMaterial:
+# 5.8: surface shader (Instinct's split, issue #3 12:45Z) - one common body, two variants:
+# an opaque one (render_mode depth_draw_opaque, no ALPHA output) for body, armour, blade, skin,
+# wood, robe, trim and enemy shells, and an alpha one (depth_prepass_alpha) only for capes and
+# surfaces that fade. The triplanar texture branch is dropped here (surface materials carry no
+# texture); the env shader above keeps it for the environment surfaces (floor, stone, banners).
+static var _sh_surf: Shader = null
+static var _sh_surf_a: Shader = null
+
+const SURF_COMMON := """
+uniform vec4 tint : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+uniform float rough = 0.8;
+uniform float metal = 0.0;
+uniform float noise_amt = 0.12;
+uniform float noise_scale = 0.85;
+uniform float rough_noise = 0.18;
+uniform vec4 emis_col : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float emis_e = 0.0;
+uniform float pat_mode = 0.0;
+uniform float pat_amt = 0.3;
+uniform float pat_scale = 1.0;
+uniform float rim_amt = 0.45;
+uniform vec4 rim_col : source_color = vec4(0.72, 0.86, 1.0, 1.0);
+uniform float env_amt = 0.45;
+uniform vec4 env_top : source_color = vec4(0.55, 0.72, 0.95, 1.0);
+uniform vec4 env_bot : source_color = vec4(0.02, 0.02, 0.045, 1.0);
+uniform float hit_amt = 0.0;
+uniform vec4 hit_col : source_color = vec4(1.0, 0.94, 0.86, 1.0);
+
+varying vec3 opos;
+varying vec3 wnrm;
+varying vec3 wdir;
+
+float hash31(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+float vnoise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float n000 = hash31(i);
+	float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+	float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+	float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+	float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+	return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+		mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+}
+
+void vertex() {
+	opos = VERTEX;
+	vec3 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wcam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	wdir = normalize(wcam - wpos);
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+vec3 surf_albedo(out float dp, out float n) {
+	vec3 p = opos * noise_scale;
+	n = vnoise(p) * 0.65 + vnoise(p * 3.1 + vec3(5.2)) * 0.35;
+	dp = 0.5;
+	if (pat_mode > 1.5) {
+		dp = vnoise(opos * (6.0 * pat_scale));
+	} else if (pat_mode > 0.5) {
+		float sc = pat_scale * 12.0;
+		float cx = sin(opos.x * sc + opos.y * 2.0) * sin(opos.z * sc);
+		float cy = sin(opos.y * sc) * sin(opos.x * sc * 1.3);
+		dp = clamp(0.5 + 0.25 * cx + 0.25 * cy, 0.0, 1.0);
+	} else {
+		float ang = atan(opos.z, opos.x);
+		float s1 = 0.5 + 0.5 * sin(ang * 16.0 + opos.y * 1.7);
+		float s2 = vnoise(vec3(ang * 5.0, opos.y * 0.9 + 3.1, 1.7));
+		dp = clamp(mix(s1, s2, 0.45), 0.0, 1.0);
+	}
+	float pat = 1.0 + (dp - 0.5) * 2.0 * pat_amt;
+	float shade = (1.0 + (n - 0.5) * 2.0 * noise_amt) * pat;
+	return clamp(tint.rgb * shade, 0.0, 1.0);
+}
+
+vec3 surf_emit(float fres) {
+	vec3 refl = reflect(-normalize(wdir), normalize(wnrm));
+	float upk = smoothstep(-0.35, 0.85, refl.y);
+	vec3 envc = mix(env_bot.rgb, env_top.rgb, upk);
+	return emis_col.rgb * emis_e + (envc * env_amt + rim_col.rgb * rim_amt) * fres + hit_col.rgb * hit_amt * 0.22;
+}
+"""
+
+static func env_shader_opaque() -> Shader:
+	if _sh_surf == null:
+		var s := Shader.new()
+		s.code = "shader_type spatial;\nrender_mode depth_draw_opaque;\n" + SURF_COMMON + """
+void fragment() {
+	float dp;
+	float n;
+	ALBEDO = surf_albedo(dp, n);
+	ROUGHNESS = clamp(rough + (n - 0.5) * rough_noise + (dp - 0.5) * 0.12, 0.05, 1.0);
+	METALLIC = metal;
+	SPECULAR = 0.5;
+	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.2);
+	EMISSION = surf_emit(fres);
+}
+"""
+		_sh_surf = s
+	return _sh_surf
+
+static func env_shader_alpha() -> Shader:
+	if _sh_surf_a == null:
+		var s := Shader.new()
+		s.code = "shader_type spatial;\nrender_mode depth_prepass_alpha;\nuniform float alpha = 1.0;\n" + SURF_COMMON + """
+void fragment() {
+	float dp;
+	float n;
+	ALBEDO = surf_albedo(dp, n);
+	ROUGHNESS = clamp(rough + (n - 0.5) * rough_noise + (dp - 0.5) * 0.12, 0.05, 1.0);
+	METALLIC = metal;
+	SPECULAR = 0.5;
+	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.2);
+	EMISSION = surf_emit(fres);
+	ALPHA = clamp(tint.a * alpha, 0.0, 1.0);
+}
+"""
+		_sh_surf_a = s
+	return _sh_surf_a
+
+# 5.8: surface material (armour / blade / cape / body / shells). Instinct's signature is kept;
+# the fade flag (default false) keeps capes and the hunter/monarch fade surfaces on the alpha
+# variant, because every call passes alpha 1.0. Meta values stay so hit tint, enrage, jitter
+# and the ARISE ghost material keep working.
+static func mat_surf(col: Color, pat: int = 0, rough: float = 0.8, metal: float = 0.0, emis_e: float = 0.0, emis: Color = Color(0, 0, 0), alpha: float = 1.0, pat_amt: float = 0.3, rim_amt: float = 0.45, env_amt: float = 0.45, pat_scale: float = 1.0, fade: bool = false) -> ShaderMaterial:
 	surf_count += 1
-	return mat_env(col, "", 0.5, rough, metal, emis_e, emis, 0.12, pat, pat_amt, pat_scale, rim_amt, env_amt, alpha)
+	var use_alpha: bool = fade or alpha < 0.999
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = env_shader_alpha() if use_alpha else env_shader_opaque()
+	m.set_shader_parameter("tint", col)
+	if use_alpha:
+		m.set_shader_parameter("alpha", alpha)
+	m.set_shader_parameter("rough", rough)
+	m.set_shader_parameter("metal", metal)
+	m.set_shader_parameter("noise_amt", 0.12)
+	m.set_shader_parameter("noise_scale", 0.85)
+	m.set_shader_parameter("rough_noise", 0.18)
+	m.set_shader_parameter("emis_col", emis)
+	m.set_shader_parameter("emis_e", emis_e)
+	m.set_shader_parameter("pat_mode", float(pat))
+	m.set_shader_parameter("pat_amt", pat_amt)
+	m.set_shader_parameter("pat_scale", pat_scale)
+	m.set_shader_parameter("rim_amt", rim_amt)
+	m.set_shader_parameter("env_amt", env_amt)
+	m.set_meta("base_emis_e", emis_e)
+	m.set_meta("base_emis_c", emis)
+	m.set_meta("base_tint", col)
+	m.set_meta("base_rough", rough)
+	return m
 
 static func mat(col: Color, emis: Color = Color(0, 0, 0), emis_e: float = 0.0, rough: float = 0.85, metal: float = 0.0, alpha: float = 1.0, unshaded: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
@@ -319,14 +488,14 @@ static func add_blob(root: Node3D, size: float = 1.5, alpha: float = 0.42) -> Me
 	return mi
 
 # Generic armored humanoid (hunter / shadow / boss base).
-static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_col: Color, glow_e: float, blob: bool) -> Dictionary:
+static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_col: Color, glow_e: float, blob: bool, fade_all: bool = false) -> Dictionary:
 	var root: Node3D = Node3D.new()
-	var m_body: Material = mat_surf(body_col, 2, 0.88, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.16, 0.30, 0.30)
-	var m_armor: Material = mat_surf(armor_col, 0, 0.30, 0.55, 0.0, Color(0, 0, 0), 1.0, 0.34, 0.75, 0.80)
-	var m_dark: Material = mat_surf(Color(0.05, 0.06, 0.09), 1, 0.78, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.28, 0.35, 0.35)
-	var m_cape: Material = mat_surf(cape_col, 1, 0.98, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.30, 0.30, 0.30)
+	var m_body: Material = mat_surf(body_col, 2, 0.88, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.16, 0.30, 0.30, 1.0, fade_all)
+	var m_armor: Material = mat_surf(armor_col, 0, 0.30, 0.55, 0.0, Color(0, 0, 0), 1.0, 0.34, 0.75, 0.80, 1.0, fade_all)
+	var m_dark: Material = mat_surf(Color(0.05, 0.06, 0.09), 1, 0.78, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.28, 0.35, 0.35, 1.0, fade_all)
+	var m_cape: Material = mat_surf(cape_col, 1, 0.98, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.30, 0.30, 0.30, 1.0, true)
 	var m_glow: StandardMaterial3D = mat(glow_col, glow_col, glow_e, 0.25, 0.0, 1.0, true)
-	var m_blade: Material = mat_surf(Color(0.72, 0.82, 0.94), 0, 0.20, 0.8, 1.2, glow_col, 1.0, 0.30, 0.95, 0.90)
+	var m_blade: Material = mat_surf(Color(0.72, 0.82, 0.94), 0, 0.20, 0.8, 1.2, glow_col, 1.0, 0.30, 0.95, 0.90, 1.0, fade_all)
 	var mats: Array = [m_body, m_armor, m_dark, m_cape, m_blade]
 
 	var hips: Node3D = Node3D.new()
@@ -419,7 +588,7 @@ static func _humanoid(body_col: Color, armor_col: Color, glow_col: Color, cape_c
 	}
 
 static func build_hunter(glow_col: Color = Color(0.35, 0.9, 1.0), weapon_kind: String = "worn") -> Dictionary:
-	var d: Dictionary = _humanoid(Color(0.72, 0.62, 0.54), Color(0.1, 0.13, 0.2), glow_col, Color(0.06, 0.08, 0.14), 2.2, true)
+	var d: Dictionary = _humanoid(Color(0.72, 0.62, 0.54), Color(0.1, 0.13, 0.2), glow_col, Color(0.06, 0.08, 0.14), 2.2, true, true)
 	var hips: Node3D = d["hips"]
 	var head: Node3D = d["head"]
 	var mats: Array = d["mats"]
@@ -555,7 +724,7 @@ static func build_npc(kind: String) -> Dictionary:
 		add_cone(arm_r, 0.11, 0.42, m_glow, Vector3(0.05, 1.2, 0.12))
 		add_box(arm_r, Vector3(0.3, 0.05, 0.05), m_glow, Vector3(0.05, 0.92, 0.12))
 		(d["weapon"] as Node3D).visible = false
-		(d["root"] as Node3D).scale = Vector3(1.08, 1.08, 1.08)
+		(d["root"] as Node3D).scale = Vector3(0.94, 0.94, 0.94)
 	elif kind == "staff":
 		d = _humanoid(Color(0.135, 0.145, 0.17), Color(0.085, 0.1, 0.15), Color(0.68, 0.56, 0.32), Color(0.045, 0.055, 0.12), 0.9, true)
 		var head2: Node3D = d["head"]
@@ -564,6 +733,7 @@ static func build_npc(kind: String) -> Dictionary:
 		hood.scale = Vector3(1.0, 0.95, 1.05)
 		add_box(d["arm_l"], Vector3(0.34, 0.44, 0.08), mats2[1], Vector3(0, -0.46, 0.14))
 		(d["weapon"] as Node3D).visible = false
+		(d["root"] as Node3D).scale = Vector3(0.92, 0.92, 0.92)
 	elif kind == "envoy":
 		d = _humanoid(Color(0.07, 0.07, 0.11), Color(0.06, 0.065, 0.11), Color(0.55, 0.45, 0.82), Color(0.025, 0.028, 0.05), 1.1, true)
 		var hips3: Node3D = d["hips"]
@@ -577,7 +747,7 @@ static func build_npc(kind: String) -> Dictionary:
 		hr.rotation_degrees = Vector3(0, 0, -26)
 		add_box(hips3, Vector3(0.7, 1.0, 0.05), mats3[3], Vector3(0, 0.0, -0.24))
 		(d["weapon"] as Node3D).visible = false
-		(d["root"] as Node3D).scale = Vector3(1.05, 1.12, 1.05)
+		(d["root"] as Node3D).scale = Vector3(0.92, 0.98, 0.92)
 	else:
 		var gc: Color = Color(0.38, 0.55, 0.5)
 		if kind == "hunter_b":
@@ -590,11 +760,12 @@ static func build_npc(kind: String) -> Dictionary:
 		add_box(hips4, Vector3(0.3, 0.6, 0.05), mats4[3], Vector3(0, -0.1, -0.26))
 		var pl2: MeshInstance3D = add_sphere(hips4, 0.16, mats4[1], Vector3(0.46, 0.6, 0.0))
 		pl2.scale = Vector3(1.1, 0.7, 1.0)
+		(d["root"] as Node3D).scale = Vector3(0.92, 0.92, 0.92)
 	return d
 
 # The Shadow Monarch silhouette that appears over a boss ARISE.
 static func build_monarch() -> Dictionary:
-	var d: Dictionary = _humanoid(Color(0.07, 0.05, 0.12), Color(0.1, 0.07, 0.18), Color(0.62, 0.36, 1.0), Color(0.03, 0.02, 0.05), 3.0, false)
+	var d: Dictionary = _humanoid(Color(0.07, 0.05, 0.12), Color(0.1, 0.07, 0.18), Color(0.62, 0.36, 1.0), Color(0.03, 0.02, 0.05), 3.0, false, true)
 	var root: Node3D = d["root"]
 	var hips: Node3D = d["hips"]
 	var head: Node3D = d["head"]

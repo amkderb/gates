@@ -182,6 +182,8 @@ var gates_btn: Button = null
 var activity_btn: Button = null
 var rot_btn: Button = null
 var hub_say_label: Label = null
+# 5.8: the one hub instruction line under the GATES logo, hidden after the first walk
+var hub_hint_label: Label = null
 var say_t: float = 0.0
 var act_time_label: Label = null
 var act_reward_label: Label = null
@@ -803,7 +805,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v5.7", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v5.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -820,7 +822,7 @@ func _build_menu() -> void:
 	shop_btn.add_theme_color_override("font_color", COL_CURRENCY)
 	_style_btn(shop_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.7), 1)
 
-	_mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	hub_hint_label = _mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	hub_say_label = _mk_label(menu_root, "", Vector2(18, 556), Vector2(620, 60), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	hub_say_label.modulate.a = 0.0
 	hub_near_label = _mk_label(menu_root, "", Vector2(300, 606), Vector2(760, 28), 15, COL_GATE, HORIZONTAL_ALIGNMENT_CENTER)
@@ -1403,6 +1405,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	w["fov_label"] = _mk_label(p_parent, "62", Vector2(240, 354), Vector2(110, 38), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_button(p_parent, "+", Vector2(354, 354), Vector2(56, 38), 17, Callable(self, "_on_fov").bind(1))
 	w["lang_btn"] = _mk_button(p_parent, "LANGUAGE: ENGLISH", Vector2(30, 404), Vector2(260, 40), 11, Callable(self, "_on_lang"))
+	w["arise_prompt_btn"] = _mk_button(p_parent, "ARISE PROMPT: WORLD", Vector2(310, 404), Vector2(270, 40), 10, Callable(self, "_on_toggle").bind("arise_prompt"))
 	if extras:
 		_mk_button(p_parent, "MORE OPTIONS", Vector2(30, 456), Vector2(240, 40), 11, Callable(self, "_open_panel").bind("options"))
 		_mk_button(p_parent, "ACCESSIBILITY", Vector2(278, 456), Vector2(222, 40), 11, Callable(self, "_open_panel").bind("access"))
@@ -1430,7 +1433,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v5.7 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v5.8 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -2197,6 +2200,13 @@ func refresh_settings() -> void:
 		var lb: Button = (w2 as Dictionary).get("lang_btn", null)
 		if lb != null:
 			lb.text = Lang.t("LANGUAGE: ARABIC") if Lang.is_ar() else Lang.t("LANGUAGE: ENGLISH")
+		var ab: Button = (w2 as Dictionary).get("arise_prompt_btn", null)
+		if ab != null:
+			var aw: bool = str(st.get("arise_prompt", "world")) != "off"
+			ab.text = Lang.t("ARISE PROMPT: WORLD") if aw else Lang.t("ARISE PROMPT: OFF")
+			ab.add_theme_color_override("font_color", TEXT_MAIN if aw else Color(0.74, 0.82, 0.92))
+			ab.add_theme_color_override("font_pressed_color", TEXT_MAIN if aw else Color(0.74, 0.82, 0.92))
+			_style_btn(ab, BTN_BG if aw else Color(0.04, 0.055, 0.075, 0.95), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.8) if aw else Color(0.28, 0.38, 0.46, 0.6), 1)
 	if ctl_label != null:
 		ctl_label.text = Lang.controls_text()
 	if credits_body != null:
@@ -3559,6 +3569,8 @@ func _process(delta: float) -> void:
 				_on_overlay_next()
 		else:
 			ov_auto_t = 1.2
+	if hub_hint_label != null and menu_root != null and menu_root.visible:
+		hub_hint_label.visible = not main.hub_walk_marked
 	if say_t > 0.0:
 		say_t -= delta
 		if hub_say_label != null and menu_root != null and menu_root.visible:
@@ -3763,7 +3775,7 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0 * sc:
 		main.on_qte_tapped()
 		return
-	if main.arise_pending and pos.x >= 420.0 and pos.x <= 860.0 and pos.y >= 34.0 and pos.y <= 182.0:
+	if main.arise_pending and not main.arise_cine_active:
 		main.on_arise_tapped()
 		return
 	if main.temp_arise_available() and not main.arise_pending and pos.distance_to(lay["arise"]) < float(lay["arise_r"]) + 8.0:

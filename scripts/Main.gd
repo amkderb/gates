@@ -18,6 +18,12 @@ const Combat = preload("res://scripts/Combat.gd")
 const Modes = preload("res://scripts/Modes.gd")
 const AriseCineScript = preload("res://scripts/AriseCine.gd")
 
+# 5.8: hub army standing spots - plaza edge, 6-9 m from the hub camera, biased to the sides
+# so the centre of the frame stays open (index order = left, right, inner left, inner right).
+const HUB_ARMY_SPOTS: Array = [Vector3(-6.4, 0.18, 0.8), Vector3(6.4, 0.18, 0.8), Vector3(-3.4, 0.18, -0.4), Vector3(3.4, 0.18, -0.4)]
+# 5.8: world ARISE prompt (ground telegraph ring + world-space ARISE word) fade-in time
+const ARISE_PROMPT_FADE: float = 0.2
+
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
 	"ruler": {"name": "Ruler's Hand", "short": "HAND", "cd": 12.0, "desc": "Pulls nearby enemies toward you and deals damage. Bigger reach and damage each level."},
@@ -461,6 +467,16 @@ var arise_cine_step: int = 0
 # 4.1: ARISE body cinematic (ghost off the fallen boss -> shadow in front of the hunter)
 var arise_body = null
 var arise_cine_node = null
+# 5.8: world boss ARISE prompt (ground ring + billboarded ARISE + thin underline)
+var arise_prompt_root: Node3D = null
+var arise_prompt_label: Label3D = null
+var arise_prompt_ring: MeshInstance3D = null
+var arise_prompt_line: MeshInstance3D = null
+var arise_prompt_ring_mat: StandardMaterial3D = null
+var arise_prompt_line_mat: StandardMaterial3D = null
+var arise_prompt_t: float = 0.0
+var arise_prompt_ring_r: float = 2.4
+var arise_prompt_label_y: float = 3.0
 var ult_cut_dur: float = 1.25
 # 3.2: 3D ultimate sequence + skill wind-up state
 var ult_seq_active: bool = false
@@ -793,6 +809,13 @@ func _clear_world() -> void:
 	story_sys_node = null
 	arise_body = null
 	arise_cine_node = null
+	arise_prompt_root = null
+	arise_prompt_label = null
+	arise_prompt_ring = null
+	arise_prompt_line = null
+	arise_prompt_ring_mat = null
+	arise_prompt_line_mat = null
+	arise_prompt_t = 0.0
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
 	if env_node != null and env_node.environment != null:
@@ -1304,11 +1327,8 @@ func _build_hub_world() -> void:
 		Models.add_box(world, Vector3(0.86, 0.08, 0.08), gold_m, Vector3(bx, 5.38, bz + 0.95))
 		var em: MeshInstance3D = Models.add_torus(world, 0.16, 0.24, cyan_glow, Vector3(bx, 4.5, bz + 0.99))
 		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# floating System screen above the portal row
-	var scr: Label3D = Models.make_label(world, "SYSTEM  //  HUNTER'S PLAZA", Vector3(0, 5.7, -5.4), 0.0085, Color(0.62, 0.92, 1.0))
-	scr.name = "SystemScreen"
-	var scr2: Label3D = Models.make_label(world, "SYSTEM ONLINE  ·  %d GATES" % ring_n, Vector3(0, 5.25, -5.4), 0.0052, Color(0.5, 0.76, 0.95))
-	scr2.name = "SystemScreen2"
+	# 5.8: the two floating System lines under the GATES logo are gone; the only hint is the one
+	# instruction line in the HUD, and it hides once the player has walked once.
 	_spawn_hub_npcs()
 	hub_model = Models.build_hunter(Color(0.35, 0.9, 1.0), weapon_visual_kind())
 	world.add_child(hub_model["root"])
@@ -1326,12 +1346,6 @@ func _spawn_hub_shadows() -> void:
 		_dbg("[GATES] HUB_ARMY 0")
 		return
 	var cap: int = shadow_army_cap()
-	var spots: Array = [
-		{"lat": -0.95, "back": 1.20},
-		{"lat": 0.95, "back": 1.20},
-		{"lat": -1.55, "back": 1.75},
-		{"lat": 1.55, "back": 1.75}
-	]
 	var n_army: int = min(actives.size(), cap)
 	for i in range(n_army):
 		var rec: Dictionary = actives[i]
@@ -1342,10 +1356,12 @@ func _spawn_hub_shadows() -> void:
 		var md: Dictionary = Models.build_shadow(gl, clampi(gidx, 0, 5), int(rec.get("tier", 1)))
 		var root: Node3D = md["root"]
 		world.add_child(root)
-		root.position = Vector3(0.0, 0.18, 1.2)
-		root.rotation.y = PI
+		# 5.8: plaza edge, 6-9 m from the camera, biased to the sides; centre of the frame stays open
+		var spot: Vector3 = HUB_ARMY_SPOTS[i % HUB_ARMY_SPOTS.size()]
+		root.position = spot
+		root.rotation.y = atan2(0.0 - spot.x, 1.2 - spot.z)
 		var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
-		var gsc: float = 1.0 + 0.05 * float(gr)
+		var gsc: float = 0.88 * (1.0 + 0.05 * float(gr))
 		root.scale = root.scale * gsc
 		var gcol: Color = Color(0.45, 0.9, 1.0)
 		if gr == 1:
@@ -1359,7 +1375,7 @@ func _spawn_hub_shadows() -> void:
 		var hip_y: float = 0.92
 		if md.has("hips") and md["hips"] != null and is_instance_valid(md["hips"]):
 			hip_y = (md["hips"] as Node3D).position.y
-		hub_shadows.append({"root": root, "model": md, "lat": float(spots[i]["lat"]), "back": float(spots[i]["back"]), "phase": float(i) * 1.4, "hip_y": hip_y})
+		hub_shadows.append({"root": root, "model": md, "spot": spot, "phase": float(i) * 1.4, "hip_y": hip_y})
 	_dbg("[GATES] HUB_ARMY %d" % hub_shadows.size())
 
 func _spawn_hub_npcs() -> void:
@@ -1367,13 +1383,13 @@ func _spawn_hub_npcs() -> void:
 	hub_near_npc = -1
 	# each NPC has their own spot at the plaza edge / by a pillar, well apart from the rest
 	var defs: Array = [
-		{"id": "keeper", "name": "BAEK", "role": "Gate Keeper", "kind": "keeper", "pos": Vector3(-6.2, 0.0, -2.6), "ry": 1.0,
+		{"id": "keeper", "name": "BAEK", "role": "Gate Keeper", "kind": "keeper", "pos": Vector3(-5.6, 0.0, -0.6), "ry": 1.2,
 			"lines": ["The gates are stable tonight, Hunter.", "Walk to a portal and it will answer you.", "Clear the waves, fell the boss, then ARISE.", "Harder gates open as your level rises."]},
-		{"id": "staff", "name": "HANA", "role": "Guild Staff", "kind": "staff", "pos": Vector3(6.2, 0.0, -2.4), "ry": -1.0,
+		{"id": "staff", "name": "HANA", "role": "Guild Staff", "kind": "staff", "pos": Vector3(5.6, 0.0, -0.6), "ry": -1.2,
 			"lines": ["Your gear is logged. Sell what you outgrow.", "The forge makes a blade stronger for gold.", "Gold, EXP and shadows are all in your Codex."]},
-		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(3.2, 0.0, -3.5), "ry": -0.5,
+		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(4.4, 0.0, -1.6), "ry": -1.0,
 			"lines": ["Three objectives a day. Clear them all.", "The Activity Hub pays you for time away.", "Quests wait in the QUESTS panel."]},
-		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-5.5, 0.0, 2.8), "ry": 0.6,
+		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-4.4, 0.0, -1.6), "ry": 1.0,
 			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]}
 	]
 	for d0 in defs:
@@ -1680,6 +1696,7 @@ func show_menu() -> void:
 	base_time_scale = 1.0
 	hub_near = -1
 	hub_move = Vector2.ZERO
+	hub_walk_marked = false
 	hub_locked_marked = -1
 	ult_cut_t = 0.0
 	ult_seq_active = false
@@ -6248,6 +6265,7 @@ func _to_hub_common() -> void:
 	_dbg("[GATES] MENU")
 	hub_near = -1
 	hub_move = Vector2.ZERO
+	hub_walk_marked = false
 	hub_locked_marked = -1
 	if show_ending_now and ui != null:
 		ui.show_ending()
@@ -7389,6 +7407,9 @@ func toggle_setting(key: String) -> void:
 		bump_event("fp_toggle")
 		apply_camera_mode()
 		_dbg("[GATES] FPVIEW %s" % ("blade" if bool(st["fp_view"]) else "clean"))
+	elif key == "arise_prompt":
+		st["arise_prompt"] = "off" if str(st.get("arise_prompt", "world")) != "off" else "world"
+		_dbg("[GATES] ARISE_PROMPT %s" % str(st["arise_prompt"]))
 	elif key == "reduce_motion" or key == "captions" or key == "screen_reader" or key == "left_handed" or key == "hold_attack" or key == "haptics":
 		if key == "haptics":
 			st[key] = not bool(st.get(key, true))
@@ -8764,6 +8785,126 @@ func _start_finisher(pos_v: Vector3, nm: String, kind_s: String) -> void:
 	_extra_finisher_fx(pos_v, finisher_style)
 	_dbg("[GATES] BOSS_FINISHER %s" % nm)
 
+# 5.8: world boss ARISE prompt - a ground ring in the same telegraph language the enemies draw
+# before a strike, and the word ARISE as a billboarded Label3D in world space above the body.
+# No panel, no black box, no border; soft fade in (200 ms) and a slight breathing (off with Reduce Motion).
+func _clear_arise_prompt() -> void:
+	if arise_prompt_root != null and is_instance_valid(arise_prompt_root):
+		arise_prompt_root.queue_free()
+	arise_prompt_root = null
+	arise_prompt_label = null
+	arise_prompt_ring = null
+	arise_prompt_line = null
+	arise_prompt_ring_mat = null
+	arise_prompt_line_mat = null
+	arise_prompt_t = 0.0
+
+func _build_arise_prompt(pos: Vector3, h: float) -> void:
+	_clear_arise_prompt()
+	if world == null or not is_instance_valid(world):
+		return
+	var root: Node3D = Node3D.new()
+	root.position = Vector3(pos.x, 0.0, pos.z)
+	world.add_child(root)
+	arise_prompt_root = root
+	arise_prompt_ring_r = clampf(h * 0.85, 1.8, 3.6)
+	# ground ring: same torus ring + additive unshaded material as Fx.telegraph
+	var rm: StandardMaterial3D = StandardMaterial3D.new()
+	rm.albedo_color = Color(0.45, 0.85, 1.0, 0.0)
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var tor: TorusMesh = TorusMesh.new()
+	tor.inner_radius = 0.88
+	tor.outer_radius = 1.0
+	tor.rings = 28
+	tor.ring_segments = 4
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	ring.mesh = tor
+	ring.material_override = rm
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = Vector3(0.0, 0.06, 0.0)
+	ring.scale = Vector3(arise_prompt_ring_r, 1.0, arise_prompt_ring_r)
+	root.add_child(ring)
+	arise_prompt_ring = ring
+	arise_prompt_ring_mat = rm
+	# ARISE word: Label3D in world space, billboarded, world-unit size so it shrinks with distance
+	arise_prompt_label_y = h + 0.95
+	var lab: Label3D = Label3D.new()
+	lab.text = Lang.t("ARISE")
+	lab.font = Lang.serif_font()
+	lab.font_size = 64
+	lab.pixel_size = 0.010
+	lab.modulate = Color(0.58, 0.9, 1.0, 0.0)
+	lab.outline_size = 0
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.no_depth_test = false
+	lab.render_priority = 2
+	lab.position = Vector3(0.0, arise_prompt_label_y, 0.0)
+	root.add_child(lab)
+	arise_prompt_label = lab
+	# thin underline: faint billboarded quad under the word (no border, no backing panel)
+	var lm: StandardMaterial3D = StandardMaterial3D.new()
+	lm.albedo_color = Color(0.58, 0.9, 1.0, 0.0)
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	lm.no_depth_test = false
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(1.7, 0.025)
+	var q: MeshInstance3D = MeshInstance3D.new()
+	q.mesh = qm
+	q.material_override = lm
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.position = Vector3(0.0, arise_prompt_label_y - 0.42, 0.0)
+	root.add_child(q)
+	arise_prompt_line = q
+	arise_prompt_line_mat = lm
+	arise_prompt_t = 0.0
+	_dbg("[GATES] ARISE_WORLD %.2f" % arise_prompt_ring_r)
+
+func _update_arise_prompt(delta: float) -> void:
+	if state == "gate" and arise_pending and not arise_cine_active:
+		if arise_prompt_root == null or not is_instance_valid(arise_prompt_root):
+			var bh: float = 2.4
+			if arise_body != null and is_instance_valid(arise_body):
+				var bm: Variant = arise_body.get("model")
+				if typeof(bm) == TYPE_DICTIONARY and (bm as Dictionary).has("height"):
+					bh = float((bm as Dictionary)["height"])
+			_build_arise_prompt(arise_pos, bh)
+		if arise_prompt_root == null or not is_instance_valid(arise_prompt_root):
+			return
+		arise_prompt_t += delta
+		var k: float = clampf(arise_prompt_t / ARISE_PROMPT_FADE, 0.0, 1.0)
+		var fade: float = k * k * (3.0 - 2.0 * k)
+		var world_on: bool = str(settings().get("arise_prompt", "world")) != "off"
+		arise_prompt_root.visible = world_on
+		if not world_on:
+			return
+		var rm: bool = acc_reduce_motion()
+		var breath: float = 1.0
+		var scale_k: float = 1.0
+		if not rm:
+			var sw: float = 0.5 + 0.5 * sin(clock_t * 2.1)
+			breath = 0.84 + 0.16 * sw
+			scale_k = 1.0 + 0.035 * sw
+		if arise_prompt_ring != null and is_instance_valid(arise_prompt_ring) and arise_prompt_ring_mat != null:
+			arise_prompt_ring.scale = Vector3(arise_prompt_ring_r * scale_k, 1.0, arise_prompt_ring_r * scale_k)
+			arise_prompt_ring_mat.albedo_color = Color(0.45, 0.85, 1.0, 0.5 * fade * breath)
+		if arise_prompt_label != null and is_instance_valid(arise_prompt_label):
+			if rm:
+				arise_prompt_label.position.y = arise_prompt_label_y
+			else:
+				arise_prompt_label.position.y = arise_prompt_label_y + sin(clock_t * 2.1) * 0.03
+			arise_prompt_label.modulate = Color(0.58, 0.9, 1.0, 0.62 * fade * breath)
+		if arise_prompt_line != null and is_instance_valid(arise_prompt_line) and arise_prompt_line_mat != null:
+			arise_prompt_line_mat.albedo_color = Color(0.58, 0.9, 1.0, 0.38 * fade * breath)
+	else:
+		arise_prompt_t = 0.0
+		if arise_prompt_root != null and is_instance_valid(arise_prompt_root):
+			arise_prompt_root.visible = false
+
 func _update_finisher() -> void:
 	if not finisher_active:
 		return
@@ -8803,6 +8944,7 @@ func _process(delta: float) -> void:
 		fov_punch = max(0.0, fov_punch - delta * 15.0)
 	_update_finisher()
 	_update_camera(delta)
+	_update_arise_prompt(delta)
 	if state == "menu":
 		_update_hub_walk(delta)
 		_animate_hub()
@@ -9212,18 +9354,16 @@ func _animate_hub() -> void:
 		if hsr == null or not is_instance_valid(hsr):
 			continue
 		var sph: float = float(hs.get("phase", 0.0))
-		var hry: float = PI
 		var hbase: Vector3 = Vector3(0.0, 0.18, 1.2)
 		if not hub_model.is_empty() and hub_model.has("root") and is_instance_valid(hub_model["root"]):
-			var hroot2: Node3D = hub_model["root"]
-			hbase = hroot2.position
-			hry = hroot2.rotation.y
-		var hfdir: Vector3 = Vector3(sin(hry), 0.0, cos(hry))
-		var hside: Vector3 = Vector3(hfdir.z, 0.0, -hfdir.x)
-		var want_p: Vector3 = hbase - hfdir * float(hs.get("back", 1.2)) + hside * float(hs.get("lat", 0.0))
-		want_p.y = 0.18
+			hbase = (hub_model["root"] as Node3D).position
+		# 5.8: the army holds its plaza-edge spot and turns to face the hunter
+		var want_p: Vector3 = Vector3(0.0, 0.18, -0.9)
+		if hs.has("spot"):
+			want_p = hs["spot"]
 		hsr.position = hsr.position.lerp(want_p, clamp(dt * 6.0, 0.0, 1.0))
-		hsr.rotation.y = lerp_angle(hsr.rotation.y, hry, clamp(dt * 5.0, 0.0, 1.0))
+		var face_ry: float = atan2(hbase.x - hsr.position.x, hbase.z - hsr.position.z)
+		hsr.rotation.y = lerp_angle(hsr.rotation.y, face_ry, clamp(dt * 5.0, 0.0, 1.0))
 		var hm: Dictionary = hs["model"]
 		var hip_y: float = float(hs.get("hip_y", 0.92))
 		if hm.has("hips"):

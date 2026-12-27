@@ -1,3 +1,23 @@
+## 5.8 - hub figures to the plaza edge, world ARISE prompt, shader alpha split
+
+- Hub: the four dark background figures (the interactive NPCs and the shadow army) stand at the plaza
+  edge, 6-9 m from the camera, biased to the sides so the centre and the floor in front of the camera
+  stay open. The NPCs are a little smaller than the hunter (scale 0.92-0.98); the army holds fixed
+  side spots and faces the hunter. The two floating System lines under the GATES logo are removed; the
+  one instruction line hides after the first walk.
+- Boss ARISE prompt moved into the world: a cyan telegraph ring on the ground around the fallen boss
+  and the word ARISE as a billboarded world-space Label3D above the body (world-unit size, faint, no
+  panel/box/border, thin underline), fading in over 200 ms with a slight breathing. Tap anywhere still
+  triggers ARISE and the HUD ARISE button stays. New setting ARISE PROMPT: WORLD / OFF (OFF hides only
+  the world prompt), with SaveData default, Settings button and EN/AR Lang entries.
+- Shader alpha split (Instinct's code): surface materials use a dedicated surface shader with an
+  opaque variant (depth_draw_opaque, no ALPHA output) for body, armour, blade, skin, wood, robe,
+  trim and enemy shells and an alpha variant (depth_prepass_alpha) only for capes and fading
+  surfaces (hunter stealth, ARISE monarch cine); the triplanar branch is dropped from surfaces.
+  mat_env stays for the textured environment surfaces. Hit tint, enrage emission, jitter and
+  MAT_SURF stay intact.
+- Version 5.8 / versionCode 50. No Gauntlet, no eggs, no Google Play.
+
 ## 5.7 - texture pass: fake environment, fresnel rim, directional patterns
 
 - mat_env is wired for real (5.4's procedural-noise env shader was dead code). Surface materials now come
