@@ -168,6 +168,7 @@ func _process(delta: float) -> void:
 		Phase.KNEEL:
 			_pose_kneel(_ease_out(_t / KNEEL_TIME))
 			if _t >= KNEEL_TIME:
+				print("[GATES] ARISE_KNEEL_KNEE ", _shadow.has("shin_l"), " ", _shadow.has("shin_r"))
 				_next(Phase.STAND)
 		Phase.STAND:
 			_pose_stand(_ease_out(_t / STAND_TIME))
@@ -252,7 +253,7 @@ func _spawn_shadow() -> void:
 	if face.length() > 0.01:
 		_shadow_root.rotation.y = atan2(face.x, face.z)
 	# map the parts the poses drive, through the same node-for-node copy
-	for k in ["hips", "leg_l", "leg_r", "arm_l", "arm_r", "head"]:
+	for k in ["hips", "leg_l", "leg_r", "arm_l", "arm_r", "head", "shin_l", "shin_r"]:
 		if _body_model.has(k) and _map.has(_body_model[k]):
 			_shadow[k] = _map[_body_model[k]]
 	_shadow["root"] = _shadow_root
@@ -320,6 +321,18 @@ func shadow_model() -> Dictionary:
 	return md
 
 # ---- poses on the shadow rig (same part names the rest of the game uses) ----
+# 5.3: the 4.2 rig has knees (shin_l / shin_r under leg_l / leg_r), so the kneel
+# and the rise fold the lower legs as well as driving the hips. The back leg's
+# shin lies back along the floor behind the knee; the front leg's shin goes down
+# under the body, so the feet stay planted instead of sinking through the floor.
+# Rigs without shin nodes (older models) skip the knee lines safely.
+const KNEEL_HIP_DROP := 0.33
+const KNEEL_HIP_TILT := -0.22
+const KNEEL_LEG_L := 0.32
+const KNEEL_SHIN_L := 1.47
+const KNEEL_LEG_R := -1.28
+const KNEEL_SHIN_R := 1.60
+
 func _pose_kneel(p: float) -> void:
 	if _shadow.is_empty():
 		return
@@ -330,23 +343,32 @@ func _pose_kneel(p: float) -> void:
 	if not hips.has_meta("stand_y"):
 		hips.set_meta("stand_y", hips.position.y)
 	var stand_y: float = float(hips.get_meta("stand_y"))
-	hips.position.y = stand_y - 0.36 * p
-	hips.rotation.x = -0.22 * p
+	var q: float = clampf(p, 0.0, 1.0)
+	# the shins tuck in first and the hips settle after, so the feet stay on the floor the whole way down
+	var qs: float = sqrt(q)
+	hips.position.y = stand_y - KNEEL_HIP_DROP * q * q
+	hips.rotation.x = KNEEL_HIP_TILT * q
 	var leg_l: Node3D = md.get("leg_l")
 	var leg_r: Node3D = md.get("leg_r")
+	var shin_l: Node3D = md.get("shin_l")
+	var shin_r: Node3D = md.get("shin_r")
 	if leg_l != null and is_instance_valid(leg_l):
-		leg_l.rotation.x = 1.25 * p
+		leg_l.rotation.x = KNEEL_LEG_L * q
+	if shin_l != null and is_instance_valid(shin_l):
+		shin_l.rotation.x = KNEEL_SHIN_L * qs
 	if leg_r != null and is_instance_valid(leg_r):
-		leg_r.rotation.x = -0.55 * p
+		leg_r.rotation.x = KNEEL_LEG_R * q
+	if shin_r != null and is_instance_valid(shin_r):
+		shin_r.rotation.x = KNEEL_SHIN_R * qs
 	var arm_l: Node3D = md.get("arm_l")
 	if arm_l != null and is_instance_valid(arm_l):
-		arm_l.rotation.x = 0.75 * p
+		arm_l.rotation.x = 0.75 * q
 	var arm_r: Node3D = md.get("arm_r")
 	if arm_r != null and is_instance_valid(arm_r):
-		arm_r.rotation.x = 0.35 * p
+		arm_r.rotation.x = 0.35 * q
 	var head: Node3D = md.get("head")
 	if head != null and is_instance_valid(head):
-		head.rotation.x = 0.45 * p
+		head.rotation.x = 0.45 * q
 
 func _pose_stand(p: float) -> void:
 	if _shadow.is_empty():
@@ -356,28 +378,36 @@ func _pose_stand(p: float) -> void:
 	if hips == null or not is_instance_valid(hips):
 		return
 	if not hips.has_meta("stand_y"):
-		hips.set_meta("stand_y", hips.position.y + 0.36)
+		hips.set_meta("stand_y", hips.position.y + KNEEL_HIP_DROP)
 	var stand_y: float = float(hips.get_meta("stand_y"))
 	# overshoot past standing, then settle: that's what stops it feeling mechanical
 	var over: float = p * p * (3.0 - 2.0 * p)
 	var kick: float = sin(clampf(p, 0.0, 1.0) * PI) * 0.035
-	hips.position.y = stand_y - 0.36 * (1.0 - over) + kick
-	hips.rotation.x = -0.22 * (1.0 - over)
+	var q: float = clampf(1.0 - over, 0.0, 1.0)
+	var qs: float = sqrt(q)
+	hips.position.y = stand_y - KNEEL_HIP_DROP * q * q + kick
+	hips.rotation.x = KNEEL_HIP_TILT * q
 	var leg_l: Node3D = md.get("leg_l")
-	if leg_l != null and is_instance_valid(leg_l):
-		leg_l.rotation.x = 1.25 * (1.0 - over)
 	var leg_r: Node3D = md.get("leg_r")
+	var shin_l: Node3D = md.get("shin_l")
+	var shin_r: Node3D = md.get("shin_r")
+	if leg_l != null and is_instance_valid(leg_l):
+		leg_l.rotation.x = KNEEL_LEG_L * q
+	if shin_l != null and is_instance_valid(shin_l):
+		shin_l.rotation.x = KNEEL_SHIN_L * qs
 	if leg_r != null and is_instance_valid(leg_r):
-		leg_r.rotation.x = -0.55 * (1.0 - over)
+		leg_r.rotation.x = KNEEL_LEG_R * q
+	if shin_r != null and is_instance_valid(shin_r):
+		shin_r.rotation.x = KNEEL_SHIN_R * qs
 	var arm_l: Node3D = md.get("arm_l")
 	if arm_l != null and is_instance_valid(arm_l):
-		arm_l.rotation.x = 0.75 * (1.0 - over)
+		arm_l.rotation.x = 0.75 * q
 	var arm_r: Node3D = md.get("arm_r")
 	if arm_r != null and is_instance_valid(arm_r):
-		arm_r.rotation.x = 0.35 * (1.0 - over)
+		arm_r.rotation.x = 0.35 * q
 	var head: Node3D = md.get("head")
 	if head != null and is_instance_valid(head):
-		head.rotation.x = 0.45 * (1.0 - over) - 0.12 * kick / 0.035
+		head.rotation.x = 0.45 * q - 0.12 * kick / 0.035
 
 static func _ease_out(t: float) -> float:
 	var c: float = clampf(t, 0.0, 1.0)

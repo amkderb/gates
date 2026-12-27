@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 5.3 - The ARISE kneel bends the knees: the cinematic's kneel and rise now drive the rig's shin_l / shin_r knee joints alongside the hips, so the back shin folds back along the floor and the front shin plants under the body, keeping the feet on the ground with the same timing and rise overshoot.
+
 Version 5.2 - Damage feedback without red: the damage vignette now speaks in shape and scale instead of colour - on a hit the dark vignette edges close in briefly and settle back in one soft 180 ms ease (no strobe, no repeat, no full-screen tint; the centre stays clear), and a few pale ink sparks pop on the side the hit came from using the existing spark burst, so a hit reads as weight without a flash.
 
 Version 5.1 - Shadow roster: every shadow gets a name drawn from its own enemy kind (short, blunt, heraldic; never a weapon name) and a Normal / Elite / Knight grade that scales its ATK and HP; permanent shadows stay summoned up to a cap that grows with Shadow Army level (max 4 on screen); the hub shows the actual army standing behind the hunter in the order they were raised; the squad panel lists every shadow with name, grade, origin gate and level.

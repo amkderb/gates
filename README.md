@@ -1,3 +1,14 @@
+## 5.3 - the ARISE kneel bends the knees
+
+- The ARISE cinematic's kneel now bends the knees: the copied shadow rigs carry the rig's shin_l / shin_r joints,
+  and the kneel and the rise from it drive them alongside the legs/hips. The back shin folds back along the floor
+  behind the knee and the front shin drops down under the body, so the feet stay planted instead of the straight
+  legs sinking through the floor.
+- Hips drop 0.33 m with the existing tilt; the shins tuck in first and the hips settle after, so the feet clear the
+  floor the whole way. Same timing (0.55 s kneel, 0.45 s rise) and the same small overshoot on the rise. Pose fix
+  only, no re-animation. Rigs without shin nodes are skipped safely.
+- Version 5.3 / versionCode 45. No Gauntlet, no eggs, no Google Play.
+
 ## 5.2 - damage feedback without red
 
 - The damage vignette no longer carries a colour cue. On a hit its edges close in briefly and settle back in one soft

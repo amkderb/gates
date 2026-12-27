@@ -1,5 +1,17 @@
 # Gates CHANGELOG
 
+## 5.3 (vc45) - the ARISE kneel bends the knees - 2026-12-27
+- What changed:
+  - The ARISE cinematic's kneel now bends the new knees. The 4.2 rig gave every humanoid two-segment legs (shin_l / shin_r under the leg_l / leg_r hips), but AriseCine.gd was written before that and only drove the hips, so the shadow dropped with straight legs. On the kneel and the rise from it, AriseCine.gd now drives shin_l and shin_r alongside leg_l and leg_r, using the same joint names the rest of the rig uses (Models._humanoid, Anim.gd).
+  - Pose at full kneel: the back leg (left) thigh stays close to vertical with the shin folded back along the floor behind the knee; the front leg (right) thigh goes forward and the shin drops down under the body, so both feet stay planted on the floor instead of the straight legs sinking through it. The hips drop 0.33 m with the existing -0.22 tilt; the shins tuck in first (sqrt curve) and the hips settle after, so the feet clear the floor for the whole descent and the whole rise (no floor clipping mid-move).
+  - Same timing and curve as before: KNEEL_TIME 0.55, STAND_TIME 0.45, the stand overshoot kick (0.035) and the head counter-dip are kept unchanged. Pose fix only, no re-animation.
+  - `_spawn_shadow` maps shin_l / shin_r into the copied shadow rig when the body's model dictionary has them (same node-for-node copy as everything else); rigs without shin nodes are skipped safely (md.get + null check), and Shadow.adopt_rig / Anim.gd pick the knees up on the raised shadow since shadow_model() now carries them.
+  - Untouched: the Anim41 blend, cape and stride constants, lighting/particles, balance, timing. No harsh flashes. No Play Services. Debug marker: `[GATES] ARISE_KNEEL_KNEE <has shin_l> <has shin_r>` when the kneel completes.
+  - Version 5.3 / versionCode 45 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entry for the v5.3 Settings line. CHANGELOG 5.2 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/AriseCine.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.2 (vc44) - damage feedback without red - 2026-12-27
 - What changed:
   - The damage vignette gives hits impact back without colour. 4.4 had removed red to obey the no-flash rule, which left hits reading soft; the vignette now drops the colour cue entirely (its tint is a constant dark ink, no lift on damage) and uses a shape and scale cue instead: on a hit the vignette edges close in briefly and settle back in one soft ease over about 180 ms (UI.damage_vignette / UI._process vignette pulse, VIG_CLOSE_DUR 0.18). The shader's `close` uniform pulls the inner and outer edge boundaries inward (inner 0.30 -> 0.13, outer 0.80 -> 0.66) and lifts edge alpha gently (0.20 -> 0.34); the centre of the screen stays clear (edge is 0 at the centre), so there is no full-screen tint. Soft fades only: the rise is eased over the first ~50 ms, the settle over the rest, one pulse at a time (a hit landing mid-pulse lets the running pulse finish) - no strobe, no repeat, no stacking. Subtle by design so a boss fight with hits landing every second reads as weight, not alarm.
@@ -9,7 +21,7 @@
   - Version 5.2 / versionCode 44 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entry for the v5.2 Settings line. CHANGELOG 5.1 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/UI.gd, scripts/Main.gd, scripts/Player.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52088384588 (commit ee141bd); Build APK run 52088504516. arm64 gates-arm64-ee141bd.apk 28,598,487 B sha256 05cb9b4ca6a8e10025c34362c7f282a927efbff6676e8c6d71aad24ea0c6dd67; arm32 gates-arm32-ee141bd.apk 31,531,227 B sha256 997a36c3026fcc39e33c3890a0a49d594fa039193437b0c80e7429204698d946
 
 ## 5.1 (vc43) - shadow roster: names, grades, bigger army, BUILD 9 of the nine-build plan - 2026-12-27
 - What changed:
