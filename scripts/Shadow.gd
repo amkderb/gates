@@ -65,6 +65,7 @@ var dismiss_base: Vector3 = Vector3.ONE
 var pool_rising: bool = false
 var pool_rise_t: float = 0.0
 var pool_rise_base: Vector3 = Vector3.ONE
+var blob_mesh = null
 const KNEEL_HIP_DROP: float = 0.33
 const KNEEL_HIP_TILT: float = -0.22
 const KNEEL_LEG_L: float = 0.32
@@ -78,6 +79,10 @@ const DISMISS_SINK_SCALE: float = 0.15
 const POOL_RISE_DEPTH: float = 0.4
 const POOL_RISE_SCALE: float = 0.2
 const POOL_RISE_TIME: float = 0.45
+# 6.3: summoned shadows stand at hunter height (1.0x, inside the 0.95-1.05 band), never
+# towering enemies, and draw no blob of their own while out - the hunter's pool is the one shadow
+const HUNTER_HEIGHT: float = 1.85
+const HUNTER_SCALE_RATIO: float = 1.0
 
 func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight", promo_v: int = 0, qual_v: int = 0, grade_v: int = 0) -> void:
 	main = main_ref
@@ -206,6 +211,10 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 			Models.add_cone(head_n3, 0.05, 0.26, m_pr3, Vector3(sin(ang5) * 0.16, 0.42, 0)).rotation_degrees = Vector3(0, 0, -rad_to_deg(ang5) * 1.4)
 		var ring2: MeshInstance3D = Models.add_torus(self, 0.62, 0.7, m_pr3, Vector3(0, 0.06, 0))
 		ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 6.3: normalise every summoned shadow to hunter height and hide its own blob
+	_apply_hunter_height(false)
+	_grab_blob()
+	_show_blob(false)
 
 # 4.1: adopt a rig that someone else built (the ARISE cinematic's copy of the fallen
 # boss rig) as this shadow's body. The copied rig uses the same part names, so every
@@ -244,7 +253,53 @@ func adopt_rig(rig_md: Dictionary) -> bool:
 	var h_v: float = float(model.get("height", 1.7))
 	if mark_node != null and is_instance_valid(mark_node):
 		mark_node.position = Vector3(0, h_v + 0.3, 0)
+	# 6.3: the copied rig is normalised to hunter height too and draws no blob
+	_apply_hunter_height(true)
+	_grab_blob()
+	_show_blob(false)
 	return true
+
+# 6.3: scale the model root so the rendered height is HUNTER_HEIGHT x HUNTER_SCALE_RATIO
+# (1.0x the hunter, 1.85 m) after every tier / evolution / variant multiplier is already in
+# root.scale; weapons, materials, grade orbs and accessories ride along untouched.
+# height_folded: the adopted ARISE rig's height already includes its copied root scale
+# (the boss model's height = base x scale), while build_shadow / goblin / shaman report the
+# base height with the multipliers sitting in root.scale.
+func _apply_hunter_height(height_folded: bool = false) -> void:
+	if typeof(model) != TYPE_DICTIONARY:
+		return
+	var r = model.get("root")
+	if r == null or not is_instance_valid(r) or not (r is Node3D):
+		return
+	var rn: Node3D = r
+	var h_v: float = float(model.get("height", HUNTER_HEIGHT))
+	if h_v <= 0.05 or rn.scale.y <= 0.001:
+		return
+	var want: float = HUNTER_HEIGHT * HUNTER_SCALE_RATIO
+	var cur_vis: float = h_v if height_folded else h_v * rn.scale.y
+	if cur_vis <= 0.01:
+		return
+	rn.scale = rn.scale * (want / cur_vis)
+	model["height"] = HUNTER_HEIGHT
+	if mark_node != null and is_instance_valid(mark_node):
+		mark_node.position = Vector3(0, HUNTER_HEIGHT + 0.3, 0)
+
+# 6.3: every summoned shadow draws no blob of its own while it is out (the hunter's pool is
+# the one shadow for the whole squad); restored on free / exit.
+func _grab_blob() -> void:
+	blob_mesh = null
+	if typeof(model) != TYPE_DICTIONARY:
+		return
+	var b = model.get("blob", null)
+	if b != null and is_instance_valid(b) and b is Node3D:
+		blob_mesh = b
+
+func _show_blob(on: bool) -> void:
+	if blob_mesh != null and is_instance_valid(blob_mesh) and blob_mesh is Node3D:
+		(blob_mesh as Node3D).visible = on
+
+func _exit_tree() -> void:
+	_show_blob(true)
 
 func facing_vec() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))

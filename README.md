@@ -1,3 +1,19 @@
+## 6.3 - the shadow pool grows behind the hunter, no blobs under the squad, hunter-scale shadows
+
+- The pool grows behind the player: idle stays his normal shadow under his feet; on summon it
+  extends backwards along -facing into a circle behind him (centre offset back ~radius, edge at
+  his heels) and the shadows rise out of that circle; on dismiss they kneel and sink into the
+  same behind circle, then it shrinks back to his normal shadow. The behind vector is latched
+  from the hunter's facing when the toggle fires.
+- No blob under any summoned shadow: each shadow's square blob quad is hidden while it is out
+  (the pool is the one shadow for the squad) and restored when the shadow frees/exits; the
+  ARISE copied rig skips the boss blob.
+- Spawn behind, not on top: an arc inside the behind circle (radius 0.60 x pool radius, +-72 deg)
+  scaled to n, spaced, facing the hunter's facing.
+- Hunter-scale shadows: all summoned shadows are normalised to 1.0x the hunter's height (1.85 m)
+  after tier/evolve multipliers; the old dead-enemy record scale is dropped.
+- Version 6.3 / versionCode 55. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.2 - no ring on the ARISE prompt, ARISE and LEAVE GATE side by side, the hunter's own shadow grows
 
 - The ARISE prompt has no ring: the 5.8 world prompt's cyan ground telegraph ring (and its breathing pulse)

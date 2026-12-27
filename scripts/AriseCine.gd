@@ -285,6 +285,9 @@ func _shadow_material(src_mat: Material) -> StandardMaterial3D:
 
 func _copy_rig(src: Node, dst: Node) -> void:
 	for child in src.get_children():
+		if _body_model.has("blob") and _body_model["blob"] == child:
+			# 6.3: the risen shadow draws no blob of its own (the hunter's pool is the one shadow)
+			continue
 		if child is MeshInstance3D:
 			var smi: MeshInstance3D = child
 			var mi: MeshInstance3D = MeshInstance3D.new()

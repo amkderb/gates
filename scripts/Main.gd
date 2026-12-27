@@ -42,6 +42,13 @@ const SQUAD_POOL_SHRINK: float = 0.30
 const SQUAD_RISE_START: float = 0.18
 const SQUAD_RISE_STAGGER: float = 0.09
 const SQUAD_RISE_TIME: float = 0.45
+# 6.3: the grown circle sits BEHIND the hunter (Instinct's frame-by-frame read, Ace's call): the
+# idle shadow stays under his feet, the disc grows backwards along -facing into a circle whose
+# near edge is at his heels (centre offset back ~radius), and the shadows rise from / sink into
+# that circle in an arc inside it. The behind vector is latched from the hunter's facing at the
+# moment summon or dismiss fires.
+const SQUAD_SPAWN_ARC: float = 1.25          # half-arc of the spawn fan behind the hunter (rad, ~72 deg)
+const SQUAD_SPAWN_RADIUS_K: float = 0.60     # spawn arc radius as a fraction of the behind-circle radius
 # 5.9: THE GATE - rank B instant dungeon, six linear rooms (rooms 1-5 waves, room 6 the boss),
 # solo: shadows off for the whole run. Tuning target: a 5.8-stat player (no shadows, no squad
 # command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
@@ -455,6 +462,10 @@ var squad_anim_n: int = 0
 var squad_spawned: bool = false
 var squad_pool = null
 var squad_blob_hidden = null
+# 6.3: where the grown circle sits (behind the hunter, latched at summon/dismiss) and how far
+# the pool quad is shifted back from his feet this frame (0 at idle = his normal shadow)
+var squad_behind: Vector3 = Vector3(0.0, 0.0, -1.0)
+var squad_pool_shift: float = 0.0
 var ult_slash_base: float = 0.0
 var caption_t: float = 0.0
 var last_captions: Array = []
@@ -770,6 +781,7 @@ func _ready() -> void:
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
+	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
@@ -5887,12 +5899,8 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: D
 		sh.model["root"].position.y = 0.0
 	if not adopt_rig.is_empty():
 		sh.adopt_rig(adopt_rig)
-	else:
-		var sz_v2: float = float(rec.get("scale", 1.0))
-		if sz_v2 > 0.01 and absf(sz_v2 - 1.0) > 0.02:
-			var rr_v = sh.model.get("root")
-			if rr_v != null and is_instance_valid(rr_v) and rr_v is Node3D:
-				(rr_v as Node3D).scale = (rr_v as Node3D).scale * sz_v2
+	# 6.3: the old dead-enemy record scale multiplier is dropped - Shadow.setup and
+	# adopt_rig normalise every summoned shadow to hunter height (~1.0x) directly
 	shadows.append(sh)
 	if state == "gate" and not class_gate and not sh.is_temp:
 		if squad_anim == "" and not sh.rising and not bool(sh.get("pool_rising")):
@@ -10241,6 +10249,8 @@ func _squad_reset() -> void:
 	squad_anim_t = 0.0
 	squad_anim_n = 0
 	squad_spawned = false
+	squad_pool_shift = 0.0
+	squad_behind = Vector3(0.0, 0.0, -1.0)
 
 func _squad_pool_init() -> void:
 	# 6.1: the hunter's shadow pool lives under the hunter at its idle size for the gate
@@ -10272,9 +10282,25 @@ func _squad_pool_apply(w: float, d: float, alpha_k: float, fx_k: float = 0.0) ->
 	if squad_pool != null and is_instance_valid(squad_pool):
 		squad_pool.apply(w, d, alpha_k, fx_k)
 
+func _squad_latch_behind() -> void:
+	# 6.3: the behind vector is the hunter's -facing at the moment the toggle fires
+	squad_behind = Vector3(0.0, 0.0, -1.0)
+	if player != null and is_instance_valid(player):
+		var f: Vector3 = Vector3.ZERO
+		if player.has_method("facing"):
+			f = player.facing()
+		else:
+			f = Vector3(sin(player.rotation.y), 0.0, cos(player.rotation.y))
+		f.y = 0.0
+		if f.length() > 0.05:
+			squad_behind = (-f).normalized()
+	squad_pool_shift = 0.0
+	_dbg("[GATES] SQUAD_POOL_BEHIND %.2f %.2f" % [squad_behind.x, squad_behind.z])
+
 func _squad_update_pool_pos() -> void:
 	if squad_pool != null and is_instance_valid(squad_pool) and player != null and is_instance_valid(player):
-		squad_pool.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+		var feet: Vector3 = Vector3(player.global_position.x, 0.0, player.global_position.z)
+		squad_pool.global_position = feet + squad_behind * squad_pool_shift
 
 # 6.1: SUMMON SQUAD toggle - one press calls the active shadows out of the hunter's
 # shadow pool, the next press kneels them and sinks them back into it. The summon takes
@@ -10304,6 +10330,7 @@ func _squad_summon_now() -> bool:
 		return false
 	var cap: int = shadow_army_cap()
 	var n: int = min(actives.size(), cap)
+	_squad_latch_behind()
 	squad_summon_cd = squad_summon_cd_max()
 	squad_out = true
 	squad_anim = "summon"
@@ -10320,8 +10347,9 @@ func _squad_spawn_from_pool() -> void:
 	var cap: int = shadow_army_cap()
 	var n: int = min(actives.size(), cap)
 	var tw: float = _squad_pool_width(n)
-	var rx: float = tw * 0.5 * 0.78
-	var rz: float = rx * (SQUAD_POOL_IDLE_D / SQUAD_POOL_IDLE_W)
+	var pr: float = tw * 0.5
+	# 6.3: spawn arc inside the behind circle - centre offset back ~radius, near edge at his heels
+	var centre: Vector3 = Vector3(player.global_position.x, 0.0, player.global_position.z) + squad_behind * pr
 	var live_sids: Array = []
 	for s in shadows:
 		if is_instance_valid(s) and not s.is_temp and s.alive:
@@ -10331,8 +10359,12 @@ func _squad_spawn_from_pool() -> void:
 		if k >= cap:
 			break
 		var sid_v: int = int(rec.get("sid", 0))
-		var ang: float = -PI * 0.5 + TAU * float(k) / float(max(n, 1))
-		var spot: Vector3 = Vector3(player.global_position.x + cos(ang) * rx, 0.0, player.global_position.z + sin(ang) * rz)
+		var ang: float = 0.0
+		if n > 1:
+			ang = -SQUAD_SPAWN_ARC + 2.0 * SQUAD_SPAWN_ARC * float(k) / float(n - 1)
+		var dirv: Vector3 = squad_behind.rotated(Vector3.UP, ang)
+		var spot: Vector3 = centre + dirv * (pr * SQUAD_SPAWN_RADIUS_K)
+		spot.y = 0.0
 		if live_sids.has(sid_v):
 			for s2 in shadows:
 				if is_instance_valid(s2) and not s2.is_temp and int(s2.sid) == sid_v:
@@ -10342,8 +10374,11 @@ func _squad_spawn_from_pool() -> void:
 			spawn_shadow_node(rec, spot, false)
 			if shadows.size() > 0:
 				var sh = shadows[shadows.size() - 1]
-				if sh != null and is_instance_valid(sh) and sh.has_method("begin_pool_rise"):
-					sh.begin_pool_rise(SQUAD_RISE_STAGGER * float(k))
+				if sh != null and is_instance_valid(sh):
+					if player != null and is_instance_valid(player):
+						sh.rotation.y = player.rotation.y
+					if sh.has_method("begin_pool_rise"):
+						sh.begin_pool_rise(SQUAD_RISE_STAGGER * float(k))
 		k += 1
 	if audio != null:
 		audio.play("summon", 1.0, 0.8)
@@ -10351,6 +10386,7 @@ func _squad_spawn_from_pool() -> void:
 		ui.toast("SQUAD SUMMON - %d SHADOWS AT YOUR SIDE" % k, Color(0.7, 0.95, 1.0))
 	bump_event("squad_summon")
 	_dbg("[GATES] SQUAD_SUMMON %d" % k)
+	_dbg("[GATES] SQUAD_SPAWN_BEHIND %d" % k)
 
 func _squad_dismiss() -> bool:
 	var live: Array = []
@@ -10360,6 +10396,7 @@ func _squad_dismiss() -> bool:
 	if live.is_empty():
 		squad_out = false
 		return false
+	_squad_latch_behind()
 	squad_anim = "dismiss"
 	squad_anim_t = 0.0
 	squad_anim_n = live.size()
@@ -10378,9 +10415,10 @@ func _squad_dismiss() -> bool:
 	return true
 
 func _update_squad_anim(delta: float) -> void:
-	if squad_pool != null and is_instance_valid(squad_pool):
-		_squad_update_pool_pos()
 	if squad_anim == "":
+		squad_pool_shift = 0.0
+		if squad_pool != null and is_instance_valid(squad_pool):
+			_squad_update_pool_pos()
 		if squad_out and squad_alive_count() == 0:
 			squad_out = false
 		return
@@ -10397,19 +10435,28 @@ func _update_squad_anim(delta: float) -> void:
 	elif squad_anim == "dismiss":
 		hold_end = 0.12 + SQUAD_RISE_STAGGER * float(max(squad_anim_n - 1, 0)) + 0.40 + 0.50 + 0.06
 	var shrink: float = clampf((t - hold_end) / SQUAD_POOL_SHRINK, 0.0, 1.0)
+	var shrink_e: float = smoothstep(0.0, 1.0, shrink)
 	var ww: float = lerpf(SQUAD_POOL_IDLE_W, tw, grow)
-	ww = lerpf(ww, SQUAD_POOL_IDLE_W, smoothstep(0.0, 1.0, shrink))
+	ww = lerpf(ww, SQUAD_POOL_IDLE_W, shrink_e)
 	var dd: float = ww * (SQUAD_POOL_IDLE_D / SQUAD_POOL_IDLE_W)
 	var aa: float = lerpf(SQUAD_POOL_IDLE_ALPHA, SQUAD_POOL_SUMMON_ALPHA, grow)
-	aa = lerpf(aa, SQUAD_POOL_IDLE_ALPHA, smoothstep(0.0, 1.0, shrink))
+	aa = lerpf(aa, SQUAD_POOL_IDLE_ALPHA, shrink_e)
 	var ff: float = lerpf(0.0, 1.0, grow)
-	ff = lerpf(ff, 0.0, smoothstep(0.0, 1.0, shrink))
+	ff = lerpf(ff, 0.0, shrink_e)
+	# 6.3: the grown circle sits behind the hunter (offset back ~radius, latched facing);
+	# idle (grow 0 or fully shrunk) rests under his feet as his normal shadow
+	squad_pool_shift = (tw * 0.5) * grow * (1.0 - shrink_e)
+	if squad_pool != null and is_instance_valid(squad_pool):
+		_squad_update_pool_pos()
 	_squad_pool_apply(ww, dd, aa, ff)
 	if t >= hold_end + SQUAD_POOL_SHRINK:
 		var was: String = squad_anim
 		squad_anim = ""
 		squad_anim_t = 0.0
 		squad_spawned = false
+		squad_pool_shift = 0.0
+		if squad_pool != null and is_instance_valid(squad_pool):
+			_squad_update_pool_pos()
 		if was == "summon":
 			squad_out = true
 			_dbg("[GATES] SQUAD_SUMMON_DONE %d" % squad_anim_n)

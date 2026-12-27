@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.3 - The shadow pool grows behind the hunter (the idle shadow stays under his feet; on summon and dismiss it extends backwards from his feet into a circle behind him, its edge at his heels, latched to his facing), every summoned shadow's own square blob is removed while it is out, shadows rise from a spread arc inside that circle instead of on top of him, and summoned shadows stand at hunter height (~1.0x) instead of towering enemies.
+
 Version 6.2 - No ring on the ARISE prompt (the telegraph ring read as a timer; the ARISE word and its underline stay), ARISE fires only when the prompt is pressed, and the LEAVE GATE hologram now sits in the room beside it from the moment the boss falls (leaving without arising closes the gate with no shadow). The hunter's own ground shadow is the pool that grows under his feet to summon and dismiss the squad.
 
 Version 6.1 - The ARISE prompt has no clock and the SUMMON SQUAD button is a toggle: the hunter's own shadow becomes an ink pool (1.1 m x 0.6 at idle, near-black with a faint violet edge) that widens to 0.9 + 0.45 n metres on a summon while the shadows rise out of its edge, and widens again on a dismiss while the shadows kneel on the shin_l / shin_r knee pose and sink back into it; the leftover ARISE window timer is gone and the class gate keeps shadows off.

@@ -973,11 +973,12 @@ static func build_goblin(skin_col: Color = Color(0.28, 0.55, 0.3), eye_col: Colo
 	hips.add_child(leg_r)
 	add_box(leg_r, Vector3(0.2, 0.5, 0.22), m_skin, Vector3(0, -0.27, 0))
 
-	add_blob(root, 1.2, 0.4)
+	var blob_mi: MeshInstance3D = add_blob(root, 1.2, 0.4)
 	return {
 		"root": root, "hips": hips, "head": head,
 		"arm_l": arm_l, "arm_r": arm_r, "leg_l": leg_l, "leg_r": leg_r,
 		"weapon": weapon, "mats": mats, "glow": m_eye,
+		"blob": blob_mi,
 		"height": 1.3
 	}
 
@@ -1021,11 +1022,12 @@ static func build_shaman(robe_col: Color = Color(0.35, 0.2, 0.55), glow_col: Col
 	var ring: MeshInstance3D = add_torus(weapon, 0.13, 0.17, m_eye, Vector3(0, 1.1, 0))
 	ring.rotation_degrees = Vector3(90, 0, 0)
 
-	add_blob(root, 1.2, 0.4)
+	var blob_mi: MeshInstance3D = add_blob(root, 1.2, 0.4)
 	return {
 		"root": root, "hips": hips, "head": hips,
 		"arm_l": arm_l, "arm_r": arm_r, "leg_l": hips, "leg_r": hips,
 		"weapon": weapon, "mats": mats, "glow": m_eye,
+		"blob": blob_mi,
 		"height": 1.6
 	}
 
