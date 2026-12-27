@@ -13,7 +13,7 @@
   - No harsh flashes or strobes; no Play Services; no texture files; low-end budget untouched (max_renderable_lights=2, max_lights_per_object=2, one pane + two labels); no balance or damage changes.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/ExitHolo.gd (new), scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd, scripts/gauntlet.sh
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52133938955 (commit 5adea9f); Build APK run 52134012870. arm64 gates-arm64-5adea9f.apk 28,648,396 B sha256 2c8d2a5f3a9587c6937b207bb7db43ffe10d9e4e4fbc0b32b892a74590879bd7; arm32 gates-arm32-5adea9f.apk 31,581,136 B sha256 cf99e7d2726d52e10c59f97837bc36b72d0e31281cb1a657dad9d4d462dda16d
 
 ## 5.9 (vc51) - the Shadow Monarch class: the class table, the gate, the offer, the world ARISE hologram - 2026-12-27
 - What changed:
