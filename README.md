@@ -1,3 +1,24 @@
+## 5.9 - the Shadow Monarch class: the gate, the offer, the world ARISE hologram
+
+- Class table (`scripts/ClassTable.gd`): save key `class` (default "", shadow_monarch /
+  rulers_vessel / devourer) and the four lookups - player damage out (x0.92 Monarch),
+  shadow cap (+1, ceiling 5 -> 3/4/5), shadow attack (x1.25, health unchanged), Shadow
+  Command cooldown (own 12.0s control beside ATTACK, +2.0s duration, +0.15 mult). Neutral
+  when empty. Rulers Vessel and Devourer carry their own numbers in the same table.
+- Monarch targeting: commands send every shadow at the enemy the hunter faces or last hit.
+- THE GATE: B-rank instant dungeon from the gate menu once a shadow has been extracted,
+  six rooms (waves 1-5, then the boss), shadows off the whole run (no extraction, no Shadow
+  Command, squad button hidden), dying returns to the hub with no penalty, seals on class.
+- THE OFFER: room 6 boss down, three System lines, then three hologram cards in world space
+  (1.2 x 0.85 m, 2.2 m arc, 1.15 m apart, 8 degree inward tilt, additive alpha 0.75,
+  scanlines + corner brackets). Look to brighten, tap to select, tap again to confirm.
+  Chosen card dissolves into a projector cone, gate seals, back to the hub. Class name in
+  the character panel.
+- ARISE: the boss ARISE presentation is an in-world hologram pane in front of the fallen
+  boss (shared pane shader, silhouette outline only, projector beams, 0.18s in / 0.22s out,
+  no full-screen wash); bosses no longer rise on their own - the in-world prompt is the
+  confirm.
+
 ## 5.8 - hub figures to the plaza edge, world ARISE prompt, shader alpha split
 
 - Hub: the four dark background figures (the interactive NPCs and the shadow army) stand at the plaza

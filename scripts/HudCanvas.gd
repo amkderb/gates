@@ -62,6 +62,21 @@ func _draw() -> void:
 	if atk_cd > 0.0:
 		draw_arc(ac, 62.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - clamp(atk_cd / 0.3, 0.0, 1.0)), 40, Color(0.82, 0.88, 0.94, 0.9), 7.0 * sc)
 	_draw_ctext("ATTACK", ac, int(18.0 * sc), Color(1, 1, 1, 1))
+	# 5.9: Shadow Monarch's own Shadow Command control beside ATTACK (it left the 8-slot bar)
+	if main.command_control_visible() and lay.has("command"):
+		var cdc: Vector2 = lay["command"]
+		var cdr: float = float(lay["command_r"])
+		var ccd: float = float(main.skill_cds.get("command", 0.0))
+		var crdy: bool = ccd <= 0.0
+		draw_circle(cdc, cdr, _a(Color(0.05, 0.06, 0.12, 0.85), al))
+		draw_arc(cdc, cdr - 2.0 * sc, 0.0, TAU, 40, _a(Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.9 if crdy else 0.45), al), 3.0 * sc)
+		if not crdy:
+			var cf: float = clamp(1.0 - ccd / max(main.effective_skill_cd("command"), 0.1), 0.0, 1.0)
+			draw_arc(cdc, cdr - 6.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * cf, 32, Color(0.72, 0.52, 1.0, 0.95), 4.0 * sc)
+			_draw_ctext(str(int(ceil(ccd))), cdc, int(18.0 * sc), Color(0.95, 0.97, 1.0, 1))
+		else:
+			_draw_ctext(main.skill_short("command"), cdc + Vector2(0, -7.0 * sc), int(11.0 * sc), Color(0.92, 0.95, 1.0, 1))
+			_draw_ctext("COMMAND", cdc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.86, 0.9, 0.98, 0.95))
 
 	# dodge button (4.0: glows gold inside an enemy wind-up = perfect dash timing)
 	var dc: Vector2 = lay["dodge"]
@@ -127,7 +142,7 @@ func _draw() -> void:
 		_draw_ctext("MONARCH'S WRATH  %d%%" % int(uq * 100.0), Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(12.0 * sc), Color(0.86, 0.9, 0.94, 0.9))
 
 	# skill row (bottom-center)
-	var skill_ids: Array = main.SKILL_IDS
+	var skill_ids: Array = main.skill_bar_ids()
 	var sx0: float = float(lay["skill_x0"])
 	var sy: float = float(lay["skill_y"])
 	var cell: float = float(lay["cell"])
@@ -144,7 +159,7 @@ func _draw() -> void:
 		else:
 			draw_rect(r, _a(Color(0.03, 0.04, 0.055, 0.85), al))
 			draw_rect(r, Color(0.32, 0.4, 0.48, 0.55), false, 2.0 * sc)
-		var slot_lbl: String = "9" if i == 7 else str(i + 1)
+		var slot_lbl: String = "9" if id == "frost" else str(i + 1)
 		draw_string(get_theme_default_font(), Vector2(r.position.x + 5, r.position.y + 13.0 * sc), slot_lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, max(8, int(round(9.0 * sc * main.acc_text_mult()))), Color(0.74, 0.82, 0.91, 0.95 if unlocked else 0.6))
 		if not unlocked:
 			_draw_lock(c + Vector2(0, -6), 20.0 * sc, Color(0.55, 0.62, 0.7, 0.9))
@@ -183,7 +198,7 @@ func _draw() -> void:
 			_draw_ctext(str(hd_n.get("name", "")).split(" ")[0].to_upper(), suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95))
 		else:
 			_draw_ctext("WAIT", suc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.78, 0.83, 0.89, 0.9))
-	if lay.has("squad"):
+	if lay.has("squad") and not main.squad_control_hidden():
 		var sqc: Vector2 = lay["squad"]
 		var sqr: float = float(lay["squad_r"])
 		var scd: float = float(main.squad_summon_cd)
@@ -371,53 +386,18 @@ func _draw_silent_hint(_hl: String, _pulse: float) -> void:
 	pass
 
 func _draw_arise_cine() -> void:
+	# 5.9: the ARISE presentation is now an in-world hologram in front of the fallen boss
+	# (AriseHolo.gd). The full-screen wash, the letterbox bars, the dark silhouette fill and
+	# the 2D glow text are gone; only the drifting dust motes stay on this canvas.
 	var dur: float = max(float(main.arise_cine_dur), 0.1)
 	var t: float = clamp(1.0 - main.arise_cine_t / dur, 0.0, 1.0)
 	var fade: float = clamp(main.arise_cine_t / 0.3, 0.0, 1.0) * clamp(t / 0.06, 0.0, 1.0)
-	var bar: float = 84.0 * clamp(t / 0.1, 0.0, 1.0)
-	draw_rect(Rect2(0, 0, 1280, bar), Color(0.0, 0.0, 0.0, 0.94))
-	draw_rect(Rect2(0, 720 - bar, 1280, bar), Color(0.0, 0.0, 0.0, 0.94))
-	draw_rect(Rect2(0, bar, 1280, 2), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.7 * fade))
-	draw_rect(Rect2(0, 718 - bar, 1280, 2), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.7 * fade))
-	draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.03, 0.05, 0.34 * fade))
-	for i in range(5):
-		var p: float = clamp((t - 0.1 - 0.08 * float(i)) / 0.7, 0.0, 1.0)
-		if p <= 0.0:
-			continue
-		var rr: float = 50.0 + p * (520.0 + 80.0 * float(i))
-		draw_arc(Vector2(640, 310), rr, 0.0, TAU, 72, Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, (1.0 - p) * 0.5 * fade), 7.0)
-	_draw_monarch_art(Vector2(640, 250 + 60.0 * (1.0 - clamp(t / 0.5, 0.0, 1.0))), 1.15, fade * clamp(t / 0.25, 0.0, 1.0))
-	var ta: float = clamp((t - 0.14) / 0.16, 0.0, 1.0) * fade
-	if ta > 0.0:
-		var pulse: float = 1.0 + 0.04 * sin(t * 14.0)
-		var fs: int = int(lerpf(140.0, 104.0, clamp((t - 0.14) / 0.3, 0.0, 1.0)) * pulse)
-		_glow_text("ARISE", Vector2(640, 322), fs, Color(0.88, 0.96, 1.0, ta), Color(0.18, 0.4, 0.52, 0.75 * ta))
-		var nm: String = Lang.t(str(main.arise_cine_name))
-		var na: float = clamp((t - 0.45) / 0.15, 0.0, 1.0) * fade
-		if na > 0.0:
-			_draw_ctext(nm, Vector2(640, 430), 26, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, na))
-			_draw_ctext("JOINS YOUR SHADOW ARMY", Vector2(640, 468), 14, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85 * na))
 	for i in range(26):
 		var f: float = float(i) / 26.0
 		var ph: float = fposmod(f * 4.3 + t * 1.6, 1.0)
 		var ex: float = 300.0 + f * 680.0 + sin(t * 5.0 + float(i) * 1.3) * 22.0
 		var ey: float = 640.0 - ph * 560.0
 		draw_circle(Vector2(ex, ey), 3.5 + 2.5 * sin(float(i) * 2.1), Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, (1.0 - ph) * 0.75 * fade))
-
-func _draw_monarch_art(c: Vector2, sc: float, a: float) -> void:
-	var dark: Color = Color(0.03, 0.015, 0.06, 0.96 * a)
-	var glow: Color = Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.95 * a)
-	draw_circle(c + Vector2(0, 20) * sc, 200.0 * sc, Color(COL_GATE.r * 0.6, COL_GATE.g * 0.45, COL_GATE.b * 0.72, 0.28 * a))
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-180, 330) * sc, c + Vector2(-110, 100) * sc, c + Vector2(-50, 20) * sc, c + Vector2(50, 20) * sc, c + Vector2(110, 100) * sc, c + Vector2(180, 330) * sc]), dark)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-96, 40) * sc, c + Vector2(-150, -26) * sc, c + Vector2(-70, 18) * sc]), dark)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(96, 40) * sc, c + Vector2(150, -26) * sc, c + Vector2(70, 18) * sc]), dark)
-	draw_circle(c + Vector2(0, -6) * sc, 46.0 * sc, dark)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-40, -36) * sc, c + Vector2(0, -120) * sc, c + Vector2(40, -36) * sc]), glow)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-74, -30) * sc, c + Vector2(-92, -84) * sc, c + Vector2(-44, -40) * sc]), glow)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(74, -30) * sc, c + Vector2(92, -84) * sc, c + Vector2(44, -40) * sc]), glow)
-	draw_rect(Rect2(c + Vector2(-30, -12) * sc, Vector2(20, 6) * sc), Color(0.95, 0.97, 1.0, a))
-	draw_rect(Rect2(c + Vector2(10, -12) * sc, Vector2(20, 6) * sc), Color(0.95, 0.97, 1.0, a))
-	draw_circle(c + Vector2(0, 110) * sc, 16.0 * sc, glow)
 
 func _tfs(fs: int) -> int:
 	if main != null and main.has_method("acc_text_mult"):

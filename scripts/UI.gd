@@ -80,6 +80,7 @@ var gate_detail_elem: Label = null
 var gate_detail_note: Label = null
 var hub_near_label: Label = null
 var enter_btn: Button = null
+var class_gate_btn: Button = null
 var diff_btn: Button = null
 var endless_btn: Button = null
 var rush_btn: Button = null
@@ -805,7 +806,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v5.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v5.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -923,6 +924,10 @@ func _build_modal() -> void:
 	enter_btn = _mk_button(p_gates, "ENTER GATE", Vector2(480, 348), Vector2(690, 86), 27, Callable(self, "_on_enter"), BTN_BG)
 	enter_btn.add_theme_color_override("font_color", COL_GATE)
 	_style_btn(enter_btn, BTN_BG, Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.85), 2)
+	# 5.9: THE GATE - the solo B-rank instant dungeon (shown once a shadow has been extracted, until the class is set)
+	class_gate_btn = _mk_button(p_gates, "THE GATE", Vector2(14, 588), Vector2(392, 52), 14, Callable(self, "_on_class_gate"), Color(0.08, 0.06, 0.14, 0.95))
+	class_gate_btn.add_theme_color_override("font_color", Color(0.78, 0.6, 1.0))
+	class_gate_btn.visible = false
 	_mk_button(p_gates, "CHALLENGES", Vector2(470, 442), Vector2(150, 42), 10, Callable(self, "_open_panel").bind("challenges"))
 	_mk_button(p_gates, "TOWER", Vector2(630, 442), Vector2(140, 42), 10, Callable(self, "_open_panel").bind("tower"))
 	_mk_button(p_gates, "TUTORIAL", Vector2(780, 442), Vector2(150, 42), 10, Callable(self, "_on_tutorial_btn"))
@@ -1433,7 +1438,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v5.8 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v5.9 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -2032,6 +2037,9 @@ func refresh_menu() -> void:
 	gate_detail_note.text = Lang.t(note)
 	enter_btn.disabled = locked
 	enter_btn.text = Lang.t("LOCKED" if locked else "ENTER GATE")
+	if class_gate_btn != null:
+		class_gate_btn.visible = main.class_gate_available()
+		class_gate_btn.text = Lang.t("THE GATE  -  RANK B, SOLO")
 	if resume_panel != null:
 		var ri: Dictionary = main.run_snapshot_info()
 		var show_resume: bool = not ri.is_empty() and main.state == "menu"
@@ -3055,6 +3063,14 @@ func _on_enter() -> void:
 	_close_panels()
 	main.start_gate(main.selected_gate)
 
+func _on_class_gate() -> void:
+	if main == null or menu_shield > 0.0:
+		return
+	if not main.class_gate_available():
+		return
+	_close_panels()
+	main.start_class_gate()
+
 func _on_add_stat(stat: String) -> void:
 	if main.spend_stat(stat):
 		refresh_panels()
@@ -3772,6 +3788,9 @@ func _input(event: InputEvent) -> void:
 func _touch_down(index: int, pos: Vector2) -> void:
 	var lay: Dictionary = main.touch_layout()
 	var sc: float = float(lay["scale"])
+	if main.class_offer_active():
+		main.class_offer_tap(pos)
+		return
 	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0 * sc:
 		main.on_qte_tapped()
 		return
@@ -3790,8 +3809,11 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	if lay.has("support") and pos.distance_to(lay["support"]) < float(lay["support_r"]) + 8.0:
 		main.use_support()
 		return
-	if lay.has("squad") and pos.distance_to(lay["squad"]) < float(lay["squad_r"]) + 8.0:
+	if lay.has("squad") and not main.squad_control_hidden() and pos.distance_to(lay["squad"]) < float(lay["squad_r"]) + 8.0:
 		main.squad_summon()
+		return
+	if main.command_control_visible() and lay.has("command") and pos.distance_to(lay["command"]) < float(lay["command_r"]) + 8.0:
+		main.use_skill("command")
 		return
 	var jz: Rect2 = lay["joy_zone"]
 	if joy_id == -1 and pos.y > 380.0 and jz.has_point(pos):
@@ -3819,10 +3841,11 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	if ur.has_point(pos):
 		main.use_ultimate()
 		return
-	for i in range(main.SKILL_IDS.size()):
+	var sb_ids: Array = main.skill_bar_ids()
+	for i in range(sb_ids.size()):
 		var r: Rect2 = Rect2(float(lay["skill_x0"]) + float(i) * float(lay["cell"]), float(lay["skill_y"]), float(lay["box"]), float(lay["box"]))
 		if r.has_point(pos):
-			main.use_skill(str(main.SKILL_IDS[i]))
+			main.use_skill(str(sb_ids[i]))
 			return
 
 func _touch_drag(index: int, pos: Vector2) -> void:

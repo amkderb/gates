@@ -17,12 +17,34 @@ const Anim = preload("res://scripts/Anim.gd")
 const Combat = preload("res://scripts/Combat.gd")
 const Modes = preload("res://scripts/Modes.gd")
 const AriseCineScript = preload("res://scripts/AriseCine.gd")
+const ClassTable = preload("res://scripts/ClassTable.gd")
+const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
+const AriseHoloScript = preload("res://scripts/AriseHolo.gd")
 
 # 5.8: hub army standing spots - plaza edge, 6-9 m from the hub camera, biased to the sides
 # so the centre of the frame stays open (index order = left, right, inner left, inner right).
 const HUB_ARMY_SPOTS: Array = [Vector3(-6.4, 0.18, 0.8), Vector3(6.4, 0.18, 0.8), Vector3(-3.4, 0.18, -0.4), Vector3(3.4, 0.18, -0.4)]
 # 5.8: world ARISE prompt (ground telegraph ring + world-space ARISE word) fade-in time
 const ARISE_PROMPT_FADE: float = 0.2
+# 5.9: THE GATE - rank B instant dungeon, six linear rooms (rooms 1-5 waves, room 6 the boss),
+# solo: shadows off for the whole run. Tuning target: a 5.8-stat player (no shadows, no squad
+# command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
+# gate's own [[4,2],[3,2],[4,2],[3,3],[4,2,1]] because nothing helps the player in here.
+const CLASS_GATE_IDX: int = 3
+const CLASS_GATE_ROOMS: int = 6
+const CLASS_GATE_WAVES: Array = [[3, 1], [3, 2], [3, 1, 1], [4, 2], [4, 2, 1]]
+# 5.9: class gate, the offer, and the world ARISE hologram
+var class_gate: bool = false
+var class_gate_armed: bool = false
+var class_gate_prev_gate: int = -1
+var class_offer_on: bool = false
+var class_offer_step: int = 0
+var class_offer_wait: float = 0.0
+var class_offer_line: int = 0
+var class_offer_node = null
+var class_offer_pick: String = ""
+var last_player_hit = null
+var arise_holo = null
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
@@ -685,6 +707,8 @@ func _ready() -> void:
 		save["squad_lv"] = 0
 	if str(save.get("rank_seen", "")) == "":
 		save["rank_seen"] = "E"
+	if not ClassTable.has_id(str(save.get("class", ""))):
+		save["class"] = ""
 	if typeof(save.get("best_combo", 0)) != TYPE_FLOAT and typeof(save.get("best_combo", 0)) != TYPE_INT:
 		save["best_combo"] = 0
 	_migrate_p41()
@@ -715,6 +739,7 @@ func _ready() -> void:
 	apply_accessibility()
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
+	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
@@ -816,6 +841,13 @@ func _clear_world() -> void:
 	arise_prompt_ring_mat = null
 	arise_prompt_line_mat = null
 	arise_prompt_t = 0.0
+	class_offer_node = null
+	class_offer_on = false
+	class_offer_step = 0
+	class_offer_pick = ""
+	class_offer_wait = 0.0
+	arise_holo = null
+	last_player_hit = null
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
 	if env_node != null and env_node.environment != null:
@@ -1557,7 +1589,7 @@ func resume_run() -> void:
 	start_gate(gi)
 
 func _write_run_snapshot() -> void:
-	if tutorial_practice or extra_mode != "" or state != "gate" or gate_cleared:
+	if tutorial_practice or extra_mode != "" or state != "gate" or gate_cleared or class_gate:
 		return
 	if player == null or not player.alive:
 		return
@@ -1724,16 +1756,235 @@ func show_menu() -> void:
 	SaveData.save_data(save)
 	_dbg("[GATES] MENU")
 
+# ---------------- 5.9: THE CLASS, THE GATE, THE OFFER ----------------
+
+func class_id() -> String:
+	var c: String = str(save.get("class", ""))
+	return c if ClassTable.has_id(c) else ""
+
+func class_gate_def() -> Dictionary:
+	# rank B instant dungeon - B-rank scaling (selected_gate = 3), own name and waves
+	var g: Dictionary = (GATES[CLASS_GATE_IDX] as Dictionary).duplicate(true)
+	g["name"] = "B-RANK INSTANT DUNGEON"
+	g["rank"] = "B"
+	g["waves"] = CLASS_GATE_WAVES.duplicate(true)
+	g["reward_gold"] = 0
+	g["reward_xp"] = 0
+	return g
+
+func class_gate_available() -> bool:
+	# appears once the player has extracted at least one shadow; seals once the class is set
+	if class_id() != "":
+		return false
+	if typeof(save.get("shadows")) != TYPE_ARRAY or (save["shadows"] as Array).is_empty():
+		return false
+	return true
+
+func start_class_gate() -> void:
+	if state != "menu" or not class_gate_available():
+		return
+	class_gate_prev_gate = selected_gate
+	class_gate = true
+	class_gate_armed = false
+	class_offer_on = false
+	start_gate(CLASS_GATE_IDX)
+
+func class_gate_reset() -> void:
+	class_gate = false
+	class_gate_armed = false
+	class_offer_on = false
+	class_offer_step = 0
+	class_offer_wait = 0.0
+	class_offer_line = 0
+	class_offer_pick = ""
+	_class_offer_cleanup()
+	if class_gate_prev_gate >= 0:
+		selected_gate = int(clamp(class_gate_prev_gate, 0, GATES.size() - 1))
+		save["selected_gate"] = selected_gate
+	class_gate_prev_gate = -1
+
+func skill_bar_ids() -> Array:
+	# 5.9: Shadow Command leaves the 8-slot bar for Monarch (its own control beside ATK)
+	# and is hidden for the whole class gate run (shadows off)
+	var out: Array = []
+	var cid: String = class_id()
+	for id in SKILL_IDS:
+		if id == "command" and (class_gate or ClassTable.command_own(cid)):
+			continue
+		out.append(id)
+	return out
+
+func command_control_visible() -> bool:
+	if state != "gate" or class_gate:
+		return false
+	return ClassTable.command_own(class_id())
+
+func squad_control_hidden() -> bool:
+	return class_gate
+
+func monarch_command_target():
+	# 5.9: the enemy the hunter faces (60 degree cone, nearest) else the last enemy hit
+	if player == null or not is_instance_valid(player):
+		return null
+	var fwd: Vector3 = player.facing()
+	var best = null
+	var best_d: float = 16.0
+	for e in enemies:
+		if not is_instance_valid(e) or not e.alive:
+			continue
+		if bool(e.get("veiled")):
+			continue
+		var to: Vector3 = e.global_position - player.global_position
+		to.y = 0.0
+		var dd: float = to.length()
+		if dd > best_d or dd < 0.05:
+			continue
+		if to.normalized().dot(fwd) < 0.5:
+			continue
+		best_d = dd
+		best = e
+	if best != null:
+		return best
+	if last_player_hit != null and is_instance_valid(last_player_hit) and last_player_hit.alive:
+		if last_player_hit.global_position.distance_to(player.global_position) <= 16.0:
+			return last_player_hit
+	return null
+
+func _class_offer_lines() -> Array:
+	return ["[You cleared a rank B gate alone.]", "[The System has been watching.]", "[Choose what you are.]"]
+
+func _class_offer_begin() -> void:
+	class_gate_armed = false
+	if class_offer_on:
+		return
+	class_offer_on = true
+	class_offer_step = 0
+	class_offer_wait = 0.0
+	class_offer_line = 0
+	class_offer_pick = ""
+	set_joy(Vector2.ZERO)
+	_dbg("[GATES] CLASS_OFFER")
+
+func class_offer_active() -> bool:
+	return class_offer_on and class_offer_step >= 2
+
+func _class_offer_cleanup() -> void:
+	if class_offer_node != null and is_instance_valid(class_offer_node):
+		class_offer_node.queue_free()
+	class_offer_node = null
+
+func _class_offer_show_line(i: int) -> void:
+	if ui == null:
+		return
+	var lines: Array = _class_offer_lines()
+	if i >= 0 and i < lines.size():
+		ui.show_system_message(str(lines[i]), 1.5, true)
+
+func class_offer_tap(pos: Vector2) -> void:
+	if not class_offer_on or class_offer_node == null or not is_instance_valid(class_offer_node):
+		return
+	if camera == null:
+		return
+	var res: String = class_offer_node.tap(pos, camera, ui)
+	if res == "confirm":
+		class_offer_pick = str(class_offer_node.pick)
+		class_offer_step = 3
+		class_offer_wait = 0.0
+		var d: Dictionary = ClassTable.def(class_offer_pick)
+		if ui != null and str(d.get("system_line", "")) != "":
+			ui.show_system_message(str(d.get("system_line", "")), 2.0, true)
+		_dbg("[GATES] CLASS_CONFIRM %s" % class_offer_pick)
+
+func _class_offer_finish(id: String) -> void:
+	save["class"] = id
+	SaveData.save_data(save)
+	SaveData.write_backup(save)
+	_class_offer_cleanup()
+	bump_event("class_set")
+	_dbg("[GATES] CLASS_SET %s" % id)
+
+func _update_class_offer(delta: float) -> void:
+	if not class_offer_on:
+		return
+	if class_offer_step == 0:
+		# world quiet, then the three System lines one after another
+		class_offer_wait = 0.0
+		class_offer_line = 1
+		_class_offer_show_line(0)
+		class_offer_step = 1
+	elif class_offer_step == 1:
+		class_offer_wait += delta
+		if class_offer_line < 3 and class_offer_wait >= 1.6:
+			class_offer_wait = 0.0
+			_class_offer_show_line(class_offer_line)
+			class_offer_line += 1
+		if class_offer_line >= 3 and class_offer_wait >= 1.7:
+			# the three cards, in world space, in front of the hunter
+			_class_offer_cleanup()
+			class_offer_node = ClassOfferScript.new()
+			if world != null and is_instance_valid(world):
+				world.add_child(class_offer_node)
+			else:
+				add_child(class_offer_node)
+			class_offer_node.build(self)
+			class_offer_step = 2
+			class_offer_wait = 0.0
+			_dbg("[GATES] CLASS_CARDS")
+	elif class_offer_step == 2:
+		if class_offer_node != null and is_instance_valid(class_offer_node) and camera != null:
+			class_offer_node.tick(delta, camera)
+			class_offer_node.set_aim(Vector2(640.0, 360.0), camera, ui)
+	elif class_offer_step == 3:
+		if class_offer_node != null and is_instance_valid(class_offer_node) and camera != null:
+			class_offer_node.tick(delta, camera)
+			if class_offer_node.finished:
+				class_offer_step = 4
+				class_offer_wait = 0.0
+				_dbg("[GATES] CLASS_SEAL")
+	elif class_offer_step == 4:
+		class_offer_wait += delta
+		if class_offer_wait >= 1.9:
+			class_offer_step = 5
+			class_offer_on = false
+			var id: String = class_offer_pick
+			_class_offer_finish(id)
+			_to_hub_common()
+
+# 5.9: the ARISE presentation is an in-world hologram in front of the fallen boss
+func _build_arise_holo(pos: Vector3) -> void:
+	_clear_arise_holo()
+	if world == null or not is_instance_valid(world):
+		return
+	var dir_v: Vector3 = Vector3(0.0, 0.0, 1.0)
+	if player != null and is_instance_valid(player):
+		dir_v = Vector3(player.global_position.x - pos.x, 0.0, player.global_position.z - pos.z)
+	if dir_v.length() < 0.1:
+		dir_v = Vector3(0.0, 0.0, 1.0)
+	dir_v = dir_v.normalized()
+	var hpos: Vector3 = pos + dir_v * 1.9
+	var holo = AriseHoloScript.new()
+	world.add_child(holo)
+	holo.build(hpos, arise_cine_name, gate.get("accent", Color(0.72, 0.52, 1.0)), arise_cine_dur, acc_reduce_motion())
+	arise_holo = holo
+	_dbg("[GATES] ARISE_HOLO")
+
+func _clear_arise_holo() -> void:
+	if arise_holo != null and is_instance_valid(arise_holo):
+		arise_holo.queue_free()
+	arise_holo = null
+
 func start_gate(idx: int) -> void:
 	perf_acc = 0.0
 	perf_frames = 0
 	perf_downgraded = false
 	if state == "gate":
 		return
-	if not tower and idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
+	if class_gate:
+		idx = CLASS_GATE_IDX
+	elif not tower and idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
 		idx = 0
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
-	if not tutorial_practice:
+	if not tutorial_practice and not class_gate:
 		save["selected_gate"] = selected_gate
 	# 4.9 / 5.0: a failed daily or a broken gate penalty rides one gate run (resumed runs keep theirs from the snapshot)
 	run_daily_pen = false
@@ -1772,6 +2023,13 @@ func start_gate(idx: int) -> void:
 		boss_rush = false
 		tower = false
 		challenge_mode = ""
+	if class_gate:
+		endless = false
+		boss_rush = false
+		tower = false
+		challenge_mode = ""
+		extra_mode = ""
+		challenge_mods = []
 	endless_curse = {}
 	if tutorial_practice:
 		gate = (GATES[0] as Dictionary).duplicate(true)
@@ -1805,6 +2063,8 @@ func start_gate(idx: int) -> void:
 			gate["waves"] = challenge_waves(gate)
 		if extra_mode != "":
 			gate = _extra_gate_setup(gate)
+		if class_gate:
+			gate = class_gate_def()
 		endless_floor = 0
 	_gate_timer_setup()
 	get_tree().paused = false
@@ -1880,6 +2140,8 @@ func start_gate(idx: int) -> void:
 	if challenge_mode != "":
 		_dbg("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
 	_dbg("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
+	if class_gate:
+		_dbg("[GATES] CLASS_GATE rooms=%d" % CLASS_GATE_ROOMS)
 	if extra_mode != "":
 		_dbg("[GATES] EXTRA %s %s" % [extra_mode, str(gate["name"])])
 	if endless:
@@ -1916,7 +2178,7 @@ func start_gate(idx: int) -> void:
 			ui.show_system_message("Daily quest failed: max HP -30%, ultimate sealed until the first boss.", 3.6, true)
 
 func _spawn_active_shadows_at_start() -> void:
-	if extra_no_shadows():
+	if extra_no_shadows() or class_gate:
 		return
 	var actives: Array = _active_shadow_records()
 	if actives.is_empty() or player == null:
@@ -2017,7 +2279,7 @@ func derived_stats() -> Dictionary:
 		"crit": 0.08 + agi * 0.004 + gcrit + pt_crit * 0.012 + set_bonus_val("crit") + float(lb.get("crit", 0.0)),
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_v,
-		"power": 1.0 + float(save["int"]) * 0.03,
+		"power": (1.0 + float(save["int"]) * 0.03) * ClassTable.damage_out(class_id()),
 		"per": float(save.get("per", PER_START)),
 		"lead": perception_lead_mult(),
 		"detect": perception_detect_radius()
@@ -2073,7 +2335,7 @@ func cam_relative(v: Vector2) -> Vector2:
 func get_move_input() -> Vector2:
 	if player == null or not player.alive:
 		return Vector2.ZERO
-	if boss_intro_t > 0.0 or state != "gate" or arise_cine_active:
+	if boss_intro_t > 0.0 or state != "gate" or arise_cine_active or class_offer_on:
 		return Vector2.ZERO
 	if joy_vec.length() < 0.08:
 		var kx: float = 0.0
@@ -4061,8 +4323,12 @@ func _spawn_wave() -> void:
 		if is_elite:
 			_dbg("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite, hidden_elite)
-	ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
-	_dbg("[GATES] WAVE %d" % (wave_idx + 1))
+	if class_gate:
+		ui.banner("ROOM %d / %d" % [wave_idx + 1, CLASS_GATE_ROOMS], Color(0.75, 0.6, 1.0), 1.4)
+		_dbg("[GATES] ROOM %d" % (wave_idx + 1))
+	else:
+		ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
+		_dbg("[GATES] WAVE %d" % (wave_idx + 1))
 
 func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false, hidden: bool = false) -> Node3D:
 	if is_boss:
@@ -4205,6 +4471,8 @@ func do_boss_slam(e, radius: float, dmg: float) -> void:
 func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, bonus: bool, element: String = "") -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
 		return
+	if source != "shadow":
+		last_player_hit = e
 	var final_dmg: float = dmg
 	if bonus and e.fear_t > 0.0:
 		final_dmg *= 1.25 + 0.05 * float(skill_level("bloodlust") - 1)
@@ -4395,10 +4663,16 @@ func on_enemy_died(e, source: String) -> void:
 		if rng.randf() < 0.25:
 			save["abyssal"] = int(save.get("abyssal", 0)) + 1
 		boss = null
-		arise_pending = true
-		arise_timer = 7.0
 		arise_pos = bpos
 		arise_body = e
+		if class_gate:
+			# 5.9: no extraction in the class gate - the offer waits for the finisher to end
+			class_gate_armed = true
+			arise_pending = false
+			arise_timer = 0.0
+		else:
+			arise_pending = true
+			arise_timer = 7.0
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
 		cam_shake = 0.8
@@ -4407,7 +4681,10 @@ func on_enemy_died(e, source: String) -> void:
 		if audio != null:
 			audio.play("arise", 0.85, 0.8)
 		_dbg("[GATES] BOSS_DOWN")
-		_dbg("[GATES] ARISE_SHOWN")
+		if class_gate:
+			_dbg("[GATES] CLASS_BOSS_DOWN")
+		else:
+			_dbg("[GATES] ARISE_SHOWN")
 
 # ---------------- 4.0: perfect dash, shadow step, break gauge ----------------
 
@@ -4646,6 +4923,8 @@ func auto_face_nearest(p, reach: float) -> void:
 		p.rotation.y = atan2(to.x, to.z)
 
 func on_player_attack(p) -> void:
+	if class_offer_on:
+		return
 	bump_event("attack")
 	_tut_event("attack")
 	if not attack_marked:
@@ -4734,6 +5013,8 @@ func on_player_attack(p) -> void:
 		Fx.impact_star(world, p.global_position + p.facing() * 2.2 + Vector3(0.0, 1.0, 0.0), Color(ac.r, ac.g, ac.b), 0.45, 0.14)
 
 func on_player_dodge(p) -> void:
+	if class_offer_on:
+		return
 	bump_event("dodge")
 	_tut_event("dodge")
 	Fx.ring_pulse(world, p.global_position, Color(0.5, 0.9, 1.0), 1.8, 0.25)
@@ -4812,6 +5093,9 @@ func on_player_dead() -> void:
 func skill_unlocked(id: String) -> bool:
 	if test_mode:
 		return true
+	# 5.9: Shadow Command is the Shadow Monarch's from the moment the class is set
+	if id == "command" and ClassTable.command_own(class_id()):
+		return true
 	if not SKILL_UNLOCK_INFO.has(id):
 		return true
 	var u: Dictionary = SKILL_UNLOCK_INFO[id]
@@ -4872,7 +5156,8 @@ func effective_skill_cd(id: String) -> float:
 	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
 	var lv: int = skill_level(id)
 	var extra: float = set_bonus_val("cdr") + float(leader_buffs().get("mp", 0.0))
-	return float(SKILL_INFO[id]["cd"]) * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * max(0.4, 1.0 - extra) * challenge_cd()
+	var base_cd: float = ClassTable.skill_cd(class_id(), id, float(SKILL_INFO[id]["cd"]))
+	return base_cd * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * max(0.4, 1.0 - extra) * challenge_cd()
 
 func upgrade_skill(id: String) -> bool:
 	if not SKILL_INFO.has(id):
@@ -4913,6 +5198,8 @@ func upgrade_skill(id: String) -> bool:
 
 func use_ultimate() -> bool:
 	if state != "gate" or player == null or not player.alive:
+		return false
+	if class_offer_on:
 		return false
 	if ult_seq_active:
 		return false
@@ -5155,6 +5442,10 @@ func use_skill(id: String) -> void:
 		return
 	if not SKILL_INFO.has(id):
 		return
+	if class_offer_on:
+		return
+	if class_gate and id == "command":
+		return
 	if not skill_unlocked(id):
 		if ui != null:
 			ui.toast("LOCKED - %s" % skill_unlock_text(id), Color(1.0, 0.72, 0.45))
@@ -5350,8 +5641,8 @@ func _apply_skill(id: String) -> void:
 			audio.play("domain", 1.0, 0.85)
 		_dbg("[GATES] SKILL domain")
 	elif id == "command":
-		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1) + (2.0 if maxed else 0.0)
-		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1) + (0.15 if maxed else 0.0)
+		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1) + (2.0 if maxed else 0.0) + ClassTable.command_dur_add(class_id())
+		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1) + (0.15 if maxed else 0.0) + ClassTable.command_mult_add(class_id())
 		var acc_c: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 		Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), 6.2, 0.5)
 		Fx.ring_pulse(world, player.global_position, acc_c, 3.6, 0.4)
@@ -5365,9 +5656,15 @@ func _apply_skill(id: String) -> void:
 		if audio != null:
 			audio.play("ruler", 1.15, 0.8)
 		var commanded: int = 0
+		var focus_tgt = null
+		if ClassTable.commands_focus(class_id()):
+			focus_tgt = monarch_command_target()
 		for s in shadows:
 			if is_instance_valid(s) and s.alive and not s.rising:
-				s.issue_command(get_shadow_target(s), cmd_dur, cmd_mult)
+				if focus_tgt != null and is_instance_valid(focus_tgt) and focus_tgt.alive:
+					s.issue_command(focus_tgt, cmd_dur, cmd_mult)
+				else:
+					s.issue_command(get_shadow_target(s), cmd_dur, cmd_mult)
 				commanded += 1
 		for e in enemies:
 			if is_instance_valid(e) and e.alive:
@@ -5851,6 +6148,8 @@ func damage_enemy_with_projectile(e, dmg: float, pos: Vector3, element: String =
 # ---------------- ARISE & gate completion ----------------
 
 func on_arise_tapped() -> void:
+	if class_gate or class_offer_on:
+		return
 	if not arise_pending:
 		return
 	arise_pending = false
@@ -5868,6 +6167,7 @@ func on_arise_tapped() -> void:
 	if not test_mode:
 		slow_motion(0.5, 1.4)
 	_start_arise_cine(arise_pos)
+	_build_arise_holo(arise_pos)
 	_dbg("[GATES] ARISE_CINE")
 	cam_shake = max(cam_shake, 0.7)
 	var rec: Dictionary = _extract_shadow_at(arise_pos)
@@ -6008,8 +6308,11 @@ func _cleanup_arise_cine() -> void:
 	if arise_cine_node != null and is_instance_valid(arise_cine_node):
 		arise_cine_node.queue_free()
 	arise_cine_node = null
+	_clear_arise_holo()
 
 func temp_arise_available() -> bool:
+	if class_gate or class_offer_on:
+		return false
 	if state != "gate" or temp_queue.is_empty():
 		return false
 	if player == null or not player.alive:
@@ -6024,7 +6327,7 @@ func temp_arise_count() -> int:
 	return temp_queue.size()
 
 func on_temp_arise_tapped() -> void:
-	if not temp_arise_available():
+	if class_gate or not temp_arise_available():
 		return
 	var rec: Dictionary = temp_queue.pop_back()
 	var pos: Vector3 = rec["pos"]
@@ -6221,6 +6524,7 @@ func _to_hub_common() -> void:
 	challenge_failed_done = false
 	nohit_broken = false
 	_extra_reset()
+	class_gate_reset()
 	ult_ready_marked = false
 	run_daily_pen = false
 	ult_sealed = false
@@ -6454,7 +6758,7 @@ func _gate_timer_clear() -> void:
 func _gate_timer_setup() -> void:
 	_gate_timer_clear()
 	# 5.0: every gate gets a clear timer; endless, extra modes and tutorial practice do not
-	if tutorial_practice or extra_mode != "" or endless:
+	if tutorial_practice or extra_mode != "" or endless or class_gate:
 		return
 	var rk: String = str(gate.get("rank", "E"))
 	gate_timer_on = true
@@ -6490,7 +6794,7 @@ func _tick_gate_timer(delta: float) -> void:
 		_start_gate_break()
 
 func _start_gate_break() -> void:
-	if gate_broken or gate_cleared or result_pending or state != "gate":
+	if class_gate or gate_broken or gate_cleared or result_pending or state != "gate":
 		return
 	gate_broken = true
 	gate_timer_t = 0.0
@@ -6993,8 +7297,12 @@ func reset_save() -> void:
 func character_text() -> String:
 	var st: Dictionary = derived_stats()
 	var s: Dictionary = save
+	var cls_name: String = ClassTable.display_name(class_id())
+	var cls_pre: String = ""
+	if cls_name != "":
+		cls_pre = (("الفئة: %s\n\n" % Lang.t(cls_name)) if Lang.is_ar() else ("CLASS: %s\n\n" % Lang.t(cls_name)))
 	if Lang.is_ar():
-		return "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\nإدراك %d   (إنذار +%d%%، كشف المخفي %dم)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
+		return cls_pre + "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\nإدراك %d   (إنذار +%d%%، كشف المخفي %dم)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
 	var extra: String = ""
 	var hd: Dictionary = hunter_mode_def()
 	if not hd.is_empty():
@@ -7002,7 +7310,7 @@ func character_text() -> String:
 	var lbl: Dictionary = leader_buffs()
 	if not lbl.is_empty():
 		extra += "\nSHADOW LEADER BUFF: %s" % str(lbl.get("label", ""))
-	return "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\nPER %d   (telegraph lead +%d%%, hidden detect %dm)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
+	return cls_pre + "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\nPER %d   (telegraph lead +%d%%, hidden detect %dm)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
 
 func _item_stat_line(it: Dictionary) -> String:
 	var parts: Array = []
@@ -7277,7 +7585,7 @@ func touch_layout() -> Dictionary:
 	var cell: float = 70.0 * s
 	var box: float = 64.0 * s
 	var skill_y: float = 704.0 - box
-	var skill_x0: float = cx - float(SKILL_IDS.size()) * cell * 0.5 + (cell - box) * 0.5
+	var skill_x0: float = cx - float(skill_bar_ids().size()) * cell * 0.5 + (cell - box) * 0.5
 	var ult_w: float = 420.0 * s
 	var ult_h: float = 32.0 * s
 	var ult_y: float = skill_y - 12.0 * s - ult_h
@@ -7304,6 +7612,7 @@ func touch_layout() -> Dictionary:
 		"swap": atk_c + Vector2(0.0, -148.0 * s), "swap_r": 40.0 * s,
 		"support": atk_c + Vector2((122.0 if left else -122.0) * s, -148.0 * s), "support_r": 44.0 * s,
 		"squad": atk_c + Vector2(0.0, -250.0 * s), "squad_r": 44.0 * s,
+		"command": atk_c + Vector2((178.0 if left else -178.0) * s, -74.0 * s), "command_r": 46.0 * s,
 		"skill_x0": skill_x0, "skill_y": skill_y, "cell": cell, "box": box,
 		"ult": Rect2(cx - ult_w * 0.5, ult_y, ult_w, ult_h),
 		"arise": Vector2(240.0, 108.0), "arise_r": 42.0 * s,
@@ -8912,8 +9221,8 @@ func _update_finisher() -> void:
 		finisher_active = false
 		Engine.time_scale = 1.0
 		base_time_scale = 1.0
-		if state == "gate" and arise_pending and not arise_cine_active:
-			on_arise_tapped()
+		if state == "gate" and class_gate and class_gate_armed:
+			_class_offer_begin()
 
 func _update_finisher_camera(delta: float) -> void:
 	var dur: int = max(finisher_until_ms - finisher_started_ms, 1)
@@ -8945,6 +9254,7 @@ func _process(delta: float) -> void:
 	_update_finisher()
 	_update_camera(delta)
 	_update_arise_prompt(delta)
+	_update_class_offer(delta)
 	if state == "menu":
 		_update_hub_walk(delta)
 		_animate_hub()
@@ -9165,8 +9475,11 @@ func _arise_cine_tick(delta: float) -> void:
 		Fx.ring_pulse(world, arise_cine_pos, Color(0.85, 0.92, 1.0), 3.2, 0.55)
 		Fx.star_flash(world, arise_cine_pos + Vector3(0.0, 1.9, 0.0), Color(0.95, 0.9, 1.0), 1.6, 0.3)
 		Fx.shockwave(world, arise_cine_pos, Color(0.8, 0.72, 1.0), 3.0, 0.45)
+	if arise_holo != null and is_instance_valid(arise_holo):
+		arise_holo.tick(delta, camera)
 	if arise_cine_t <= 0.0:
 		arise_cine_active = false
+		_clear_arise_holo()
 
 func _update_camera(delta: float) -> void:
 	if camera == null:
@@ -9638,7 +9951,8 @@ func _roll_shadow_grade(qi: int) -> int:
 
 func shadow_army_cap() -> int:
 	# 5.1: 2 at Shadow Army Lv 0-1, 3 at Lv 2-3, 4 at Lv 4+ (on-screen cap 4)
-	return int(clamp(2 + int(floor(float(army_level()) / 2.0)), 2, SHADOW_ARMY_MAX_ONSCREEN))
+	var base_cap: int = int(clamp(2 + int(floor(float(army_level()) / 2.0)), 2, SHADOW_ARMY_MAX_ONSCREEN))
+	return ClassTable.cap(class_id(), base_cap)
 
 func _roll_shadow_quality() -> int:
 	var bonus: float = min(0.22, float(save.get("army_lv", 0)) * 0.015 + float(save["int"]) * 0.002)
@@ -9656,6 +9970,13 @@ func army_level() -> int:
 
 func army_bonus() -> float:
 	return 1.0 + 0.06 * float(army_level())
+
+# 5.9: the class hook on the shadow attack side only (health stays army_bonus())
+func shadow_atk_bonus() -> float:
+	return army_bonus() * ClassTable.shadow_atk(class_id())
+
+func shadow_hp_bonus() -> float:
+	return army_bonus() * ClassTable.shadow_hp(class_id())
 
 func army_cost() -> int:
 	var lv: int = army_level()
@@ -9753,6 +10074,8 @@ func squad_summon_cd_max() -> float:
 	return max(14.0, 34.0 - 2.0 * float(int(save.get("squad_lv", 0))))
 
 func squad_summon_available() -> bool:
+	if class_gate or class_offer_on:
+		return false
 	return state == "gate" and player != null and player.alive and not ult_seq_active and tutorial_mode != "combat"
 
 func squad_summon() -> bool:
