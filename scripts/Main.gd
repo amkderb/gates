@@ -49,6 +49,15 @@ const SQUAD_RISE_TIME: float = 0.45
 # moment summon or dismiss fires.
 const SQUAD_SPAWN_ARC: float = 1.25          # half-arc of the spawn fan behind the hunter (rad, ~72 deg)
 const SQUAD_SPAWN_RADIUS_K: float = 0.60     # spawn arc radius as a fraction of the behind-circle radius
+# 6.4: the pool circle is sized to fit the real summoned shadows (their own true size restored).
+# Radius comes from the biggest shadow's footprint (height & width, measured from its built
+# body, with margin) and the count n, so the spawn fan at 0.60 x radius holds every shadow
+# spaced out inside the disc, near edge at the hunter's heels.
+const SQUAD_FOOT_RATIO_DEF: float = 0.30     # footprint radius / height of a humanoid shadow body
+const SQUAD_FOOT_RATIO_V4: float = 0.49      # storm sovereign shade (gate 4): the wing slabs are wide
+const SQUAD_POOL_FIT_MARGIN: float = 1.18    # gap kept around the biggest footprint inside the disc
+const SQUAD_POOL_FIT_SPACING: float = 1.18   # gap kept between neighbours on the spawn arc
+const SQUAD_POOL_FIT_MIN_R: float = 1.0      # grown floor (idle radius is 0.75)
 # 5.9: THE GATE - rank B instant dungeon, six linear rooms (rooms 1-5 waves, room 6 the boss),
 # solo: shadows off for the whole run. Tuning target: a 5.8-stat player (no shadows, no squad
 # command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
@@ -466,6 +475,7 @@ var squad_blob_hidden = null
 # the pool quad is shifted back from his feet this frame (0 at idle = his normal shadow)
 var squad_behind: Vector3 = Vector3(0.0, 0.0, -1.0)
 var squad_pool_shift: float = 0.0
+var squad_fit_r: float = 1.0
 var ult_slash_base: float = 0.0
 var caption_t: float = 0.0
 var last_captions: Array = []
@@ -782,6 +792,7 @@ func _ready() -> void:
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
+	_dbg("[GATES] SQUAD_POOL_FIT 1")
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
@@ -5899,8 +5910,16 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: D
 		sh.model["root"].position.y = 0.0
 	if not adopt_rig.is_empty():
 		sh.adopt_rig(adopt_rig)
-	# 6.3: the old dead-enemy record scale multiplier is dropped - Shadow.setup and
-	# adopt_rig normalise every summoned shadow to hunter height (~1.0x) directly
+	else:
+		# 6.4: the dead enemy's recorded scale stands again (true size, as 6.2) so a boss
+		# that yielded a giant stays a giant shadow; Shadow.measure_size re-reads its size
+		var sz_v2: float = float(rec.get("scale", 1.0))
+		if sz_v2 > 0.01 and absf(sz_v2 - 1.0) > 0.02:
+			var rr_v = sh.model.get("root")
+			if rr_v != null and is_instance_valid(rr_v) and rr_v is Node3D:
+				(rr_v as Node3D).scale = (rr_v as Node3D).scale * sz_v2
+				if sh.has_method("measure_size"):
+					sh.measure_size()
 	shadows.append(sh)
 	if state == "gate" and not class_gate and not sh.is_temp:
 		if squad_anim == "" and not sh.rising and not bool(sh.get("pool_rising")):
@@ -10231,8 +10250,62 @@ func squad_on_field() -> bool:
 		return false
 	return squad_out and squad_alive_count() > 0
 
-func _squad_pool_width(n: int) -> float:
-	return 1.5 + 0.55 * float(max(n, 1))
+# 6.4: footprint radius of a shadow record, mirroring Shadow's own true size (the 6.2 scales:
+# variant / tier / evolution / the dead enemy's recorded scale, no hunter-height normalisation)
+func _shadow_rec_foot_r(rec) -> float:
+	var gate_i: int = int(clamp(int(rec.get("gate", 0)), 0, 5))
+	var tier_v: int = int(rec.get("tier", 1))
+	var h: float = 1.85
+	if gate_i == 2:
+		h *= 1.12
+	elif gate_i == 3:
+		h *= 1.08
+	elif gate_i == 5:
+		h *= 1.10
+	h *= 1.0 + 0.045 * float(clamp(tier_v - 1, 0, 6))
+	var evo_v: int = shadow_evo(rec)
+	if evo_v > 0:
+		var scls: String = Combat.shadow_class(gate_i)
+		if evo_v >= 2:
+			if scls == "knight":
+				h *= 1.34
+			elif scls == "assassin":
+				h *= 1.42
+			else:
+				h *= 1.32
+		else:
+			if scls == "knight":
+				h *= 1.18
+			elif scls == "assassin":
+				h *= 1.22
+			else:
+				h *= 1.16
+	var sz: float = float(rec.get("scale", 1.0))
+	if sz > 0.01 and absf(sz - 1.0) > 0.02:
+		h *= sz
+	var ratio: float = SQUAD_FOOT_RATIO_V4 if gate_i == 4 else SQUAD_FOOT_RATIO_DEF
+	return h * ratio
+
+# 6.4: grown pool radius from the footprints it has to hold - big enough that every shadow at
+# the spawn ring (0.60 x R) keeps its whole footprint inside the disc (margin 1.18) and that
+# neighbours along the fan (chord 2 x 0.60 R x sin(dtheta/2)) are spaced out, not cramped
+func _squad_fit_radius(rfs: Array) -> float:
+	var n: int = rfs.size()
+	if n <= 0:
+		return SQUAD_POOL_FIT_MIN_R
+	var big: float = 0.0
+	for rv in rfs:
+		big = max(big, float(rv))
+	var r_fit: float = big * SQUAD_POOL_FIT_MARGIN / max(1.0 - SQUAD_SPAWN_RADIUS_K, 0.05)
+	var r_space: float = 0.0
+	if n > 1:
+		var dth: float = 2.0 * SQUAD_SPAWN_ARC / float(n - 1)
+		var half: float = sin(dth * 0.5)
+		if half > 0.001:
+			for k in range(n - 1):
+				var pair: float = (float(rfs[k]) + float(rfs[k + 1])) * SQUAD_POOL_FIT_SPACING
+				r_space = max(r_space, pair / (2.0 * SQUAD_SPAWN_RADIUS_K * half))
+	return max(SQUAD_POOL_FIT_MIN_R, max(r_fit, r_space))
 
 func _squad_pool_free() -> void:
 	if squad_pool != null and is_instance_valid(squad_pool):
@@ -10251,6 +10324,7 @@ func _squad_reset() -> void:
 	squad_spawned = false
 	squad_pool_shift = 0.0
 	squad_behind = Vector3(0.0, 0.0, -1.0)
+	squad_fit_r = 1.0
 
 func _squad_pool_init() -> void:
 	# 6.1: the hunter's shadow pool lives under the hunter at its idle size for the gate
@@ -10330,6 +10404,10 @@ func _squad_summon_now() -> bool:
 		return false
 	var cap: int = shadow_army_cap()
 	var n: int = min(actives.size(), cap)
+	var rfs: Array = []
+	for i in range(n):
+		rfs.append(_shadow_rec_foot_r(actives[i]))
+	squad_fit_r = _squad_fit_radius(rfs)
 	_squad_latch_behind()
 	squad_summon_cd = squad_summon_cd_max()
 	squad_out = true
@@ -10338,6 +10416,7 @@ func _squad_summon_now() -> bool:
 	squad_anim_n = n
 	squad_spawned = false
 	_dbg("[GATES] SQUAD_SUMMON_START %d" % n)
+	_dbg("[GATES] SQUAD_POOL_FIT %.2f %d" % [squad_fit_r, n])
 	return true
 
 func _squad_spawn_from_pool() -> void:
@@ -10346,9 +10425,9 @@ func _squad_spawn_from_pool() -> void:
 	var actives: Array = _active_shadow_records()
 	var cap: int = shadow_army_cap()
 	var n: int = min(actives.size(), cap)
-	var tw: float = _squad_pool_width(n)
-	var pr: float = tw * 0.5
-	# 6.3: spawn arc inside the behind circle - centre offset back ~radius, near edge at his heels
+	# 6.4: circle sized to fit the shadows (squad_fit_r from their footprints and count n);
+	# spawn arc inside the behind circle - centre offset back ~radius, near edge at his heels
+	var pr: float = max(squad_fit_r, SQUAD_POOL_FIT_MIN_R)
 	var centre: Vector3 = Vector3(player.global_position.x, 0.0, player.global_position.z) + squad_behind * pr
 	var live_sids: Array = []
 	for s in shadows:
@@ -10396,11 +10475,18 @@ func _squad_dismiss() -> bool:
 	if live.is_empty():
 		squad_out = false
 		return false
+	var rfs: Array = []
+	for s in live:
+		var rv = s.get("vis_foot_r")
+		var rf: float = float(rv) if rv != null else 0.52
+		rfs.append(max(rf, 0.15))
+	squad_fit_r = _squad_fit_radius(rfs)
 	_squad_latch_behind()
 	squad_anim = "dismiss"
 	squad_anim_t = 0.0
 	squad_anim_n = live.size()
 	squad_spawned = true
+	_dbg("[GATES] SQUAD_POOL_FIT %.2f %d" % [squad_fit_r, live.size()])
 	var i: int = 0
 	for s in live:
 		if s.has_method("begin_dismiss"):
@@ -10425,7 +10511,7 @@ func _update_squad_anim(delta: float) -> void:
 	squad_anim_t += delta
 	var t: float = squad_anim_t
 	var grow: float = smoothstep(0.0, SQUAD_POOL_GROW, t)
-	var tw: float = _squad_pool_width(squad_anim_n)
+	var tw: float = max(squad_fit_r, SQUAD_POOL_FIT_MIN_R) * 2.0
 	var hold_end: float = 0.0
 	if squad_anim == "summon":
 		if not squad_spawned and t >= SQUAD_RISE_START:

@@ -1,3 +1,18 @@
+## 6.4 - shadows back to their true size, the pool circle grows to fit them
+
+- The shadows are their own size again: 6.3's hunter-height normalisation is gone and the dead
+  enemy's recorded scale is back (as in 6.2), so tier / evolution / variant / boss-scale shadows
+  stand at their true high-manhwa height; no blob under any summoned shadow stays.
+- The behind pool circle is sized to fit them: radius from the biggest summoned shadow's real
+  footprint (height and width, measured from its body meshes, with a 1.18 margin) and the count
+  n, so the spawn fan at 0.60 x radius holds every shadow inside the disc and spaced out. Near
+  edge stays at his heels on summon, and on dismiss it grows to the same size and shrinks back;
+  the idle shadow under his feet stays 1.5 m, alpha 0.42.
+- Spawn arc 0.60 x the grown radius, spacing suited to the bigger footprints, facing latched at
+  the toggle; rise/sink depth scales with shadow height so a big shadow comes out of and goes
+  back under the ground.
+- Version 6.4 / versionCode 56. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.3 - the shadow pool grows behind the hunter, no blobs under the squad, hunter-scale shadows
 
 - The pool grows behind the player: idle stays his normal shadow under his feet; on summon it

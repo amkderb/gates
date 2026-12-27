@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.4 - The hunter-height shrink of 6.3 is reversed: summoned shadows stand at their own true size again (tier / evolution / boss scale restored, as in 6.2) and the hunter's pool circle is sized to fit them - radius from the biggest shadow's real measured footprint and the count, grown behind him on summon and dismiss with the spawn fan spaced for the bigger bodies, and deep enough rise and sink that a tall shadow comes out of and goes back under the ground; no blob under any summoned shadow still.
+
 Version 6.3 - The shadow pool grows behind the hunter (the idle shadow stays under his feet; on summon and dismiss it extends backwards from his feet into a circle behind him, its edge at his heels, latched to his facing), every summoned shadow's own square blob is removed while it is out, shadows rise from a spread arc inside that circle instead of on top of him, and summoned shadows stand at hunter height (~1.0x) instead of towering enemies.
 
 Version 6.2 - No ring on the ARISE prompt (the telegraph ring read as a timer; the ARISE word and its underline stay), ARISE fires only when the prompt is pressed, and the LEAVE GATE hologram now sits in the room beside it from the moment the boss falls (leaving without arising closes the gate with no shadow). The hunter's own ground shadow is the pool that grows under his feet to summon and dismiss the squad.

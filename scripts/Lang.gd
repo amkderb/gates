@@ -242,7 +242,7 @@ const D: Dictionary = {
 	"GATES v5.7 - changes save the moment you tap them.": "GATES v5.7 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v5.9 - changes save the moment you tap them.": "GATES v5.9 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.0 - changes save the moment you tap them.": "GATES v6.0 - التغييرات تُحفظ لحظة الضغط.",
-	"GATES v6.3 - changes save the moment you tap them.": "GATES v6.3 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v6.4 - changes save the moment you tap them.": "GATES v6.4 - التغييرات تُحفظ لحظة الضغط.",
 	"DISMISS": "إخفاء",
 	"LEAVE GATE": "غادر البوابة",
 	"TAP TO LEAVE": "اضغط للمغادرة",
