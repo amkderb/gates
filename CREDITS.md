@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 5.0 - Gate timer: every gate runs a rank-scaled countdown at the top centre (E 5:00 to NATIONAL 12:00) that pauses with the pause menu and during cinematics, turns static red with one warning line in the last 60 seconds, and breaks the gate at zero: the boss never spawns, endless waves spawn for 90 seconds, 12 kills in the break is a partial clear at half rewards, and dying in the break reads GATE BROKEN, halves the run's gold and puts the 4.9 penalty on the next run.
+
 Version 4.9 - Daily quest failure state: a daily left incomplete fails once (missed days never stack); the hub shows a DAILY QUEST FAILED card (next gate: max HP -30%, ultimate sealed until the first boss); that one run starts with max HP down 30% and the ultimate sealed until the first boss spawns, with a single-line System window notice on entering the gate.
 
 Version 4.8 - PER stat: new perception stat (starts at 5, old saves migrate cleanly) that stretches enemy attack telegraph lead time (melee wind-ups, boss slams and charges, rings and QTE windows; capped at +50%) and reveals hidden elites that stay veiled until they strike (detection radius 1.5 m + 0.4 m per PER over 5, capped at 13 m); character panel shows PER and adds a + PER button.

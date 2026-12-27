@@ -61,6 +61,14 @@ const D: Dictionary = {
 	"DAILY QUEST FAILED  -  NEXT GATE: MAX HP -30%  ·  ULTIMATE SEALED UNTIL THE FIRST BOSS": "فشلت المهمة اليومية  -  البوابة التالية: الصحة القصوى -30%  ·  القدرة النهائية مقفلة حتى أول زعيم",
 	"Daily quest failed: max HP -30%, ultimate sealed until the first boss.": "فشلت المهمة اليومية: الصحة القصوى -30%، والقدرة النهائية مقفلة حتى أول زعيم.",
 	"ULTIMATE SEALED  -  UNTIL FIRST BOSS": "القدرة النهائية مقفلة  -  حتى أول زعيم",
+	"GATE TIMER": "مؤقت البوابة",
+	"GATE BROKEN": "البوابة انكسرت",
+	"60 SECONDS LEFT": "بقي 60 ثانية",
+	"PARTIAL CLEAR  -  HALF REWARDS": "نجاح جزئي  -  نصف المكافأة",
+	"Next gate: max HP -30%, ultimate sealed until the first boss.": "البوابة التالية: الصحة القصوى -30%، والقدرة النهائية مقفلة حتى أول زعيم.",
+	"Gear and level are safe.": "العتاد والمستوى في أمان.",
+	"GATE BROKEN  -  NEXT GATE: MAX HP -30%  ·  ULTIMATE SEALED UNTIL THE FIRST BOSS": "البوابة انكسرت  -  البوابة التالية: الصحة القصوى -30%  ·  القدرة النهائية مقفلة حتى أول زعيم",
+	"Gate broken: max HP -30%, ultimate sealed until the first boss.": "البوابة انكسرت: الصحة القصوى -30%، والقدرة النهائية مقفلة حتى أول زعيم.",
 	"BOARD >": "اللوحة >",
 	"CLAIM REWARD": "استلم المكافأة",
 	"CODEX": "الموسوعة",
@@ -222,6 +230,7 @@ const D: Dictionary = {
 	"GATES v4.7 - changes save the moment you tap them.": "GATES v4.7 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v4.8 - changes save the moment you tap them.": "GATES v4.8 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v4.9 - changes save the moment you tap them.": "GATES v4.9 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v5.0 - changes save the moment you tap them.": "GATES v5.0 - التغييرات تُحفظ لحظة الضغط.",
 	"SHADOWS, STRIKE": "أيها الظلال، اهجموا",
 	"NEW GAME+ OFF": "نيو جيم+ إيقاف",
 	"CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+": "نظّف بوابة الرتبة S لفتح نيو جيم+",
@@ -495,7 +504,10 @@ const R: Array = [
 	["^CHAPTER (\\d+) - (.+)$", "الفصل %s - %s"],
 	["^Codex chapters unlocked: (\\d+) / (\\d+)$", "فصول القصة المفتوحة: %s / %s"],
 	["^STREAK: (\\d+) day\\(s\\)  \\|  LOGIN DAY (\\d+)$", "سلسلة: %s يوم  |  يوم الدخول %s"],
-	["^ELITE ENEMY$", "عدو نخبة"]
+	["^ELITE ENEMY$", "عدو نخبة"],
+	["^GATE BROKEN  -  KILLS (\\d+)/(\\d+)$", "البوابة انكسرت  -  قتلات %s/%s"],
+	["^GOLD HALVED  -(\\d+)$", "نصف الذهب  -%s"],
+	["^GATE COLLAPSED  -  NOT ENOUGH KILLS \\((\\d+) / (\\d+)\\)$", "البوابة انهارت  -  قتلات غير كافية (%s / %s)"]
 ]
 
 const RAW: Dictionary = {

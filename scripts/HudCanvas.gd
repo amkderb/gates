@@ -238,11 +238,11 @@ func _draw() -> void:
 	# 4.0: boss break gauge (perfect dodges, QTEs and heavy hits fill it)
 	if main.boss != null and is_instance_valid(main.boss) and main.boss.alive and float(main.boss.brk_max) > 0.0:
 		var brk_r: float = clamp(float(main.boss.brk_val) / max(float(main.boss.brk_max), 1.0), 0.0, 1.0)
-		var br: Rect2 = Rect2(410.0, 68.0, 460.0, 10.0)
+		var br: Rect2 = Rect2(410.0, 98.0, 460.0, 8.0)
 		draw_rect(br, Color(0.02, 0.03, 0.05, 0.85))
 		draw_rect(Rect2(br.position.x + 1.0, br.position.y + 1.0, (br.size.x - 2.0) * brk_r, br.size.y - 2.0), Color(0.82, 0.88, 0.94, 0.95))
 		if float(main.boss.broken_t) > 0.0:
-			_draw_ctext("BREAK!  x1.5 DAMAGE", Vector2(640.0, 92.0), 13, Color(0.9, 0.94, 0.98, 1))
+			_draw_ctext("BREAK!  x1.5 DAMAGE", Vector2(640.0, 114.0), 13, Color(0.9, 0.94, 0.98, 1))
 
 	# boss ARISE prompt window
 	if main.arise_pending:
@@ -256,6 +256,10 @@ func _draw() -> void:
 		_draw_ctext("ARISE", Vector2(640, 92), 48, COL_SYSTEM)
 		_draw_ctext("EXTRACT THE SHADOW", Vector2(640, 130), 13, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85))
 		_draw_ctext("tap", Vector2(640, 154), 11, Color(0.78, 0.87, 0.95, 0.95))
+
+	# 5.0: gate timer, top centre, counting down
+	if main.gate_timer_on and main.state == "gate" and not main.gate_cleared and not main.arise_pending:
+		_draw_gate_timer()
 
 	# QTE counter prompt on enemy heavy attacks
 	if main.qte_active:
@@ -285,6 +289,31 @@ func _draw() -> void:
 	# ARISE cinematic (boss shadow rises)
 	if main.arise_cine_t > 0.0:
 		_draw_arise_cine()
+
+func _draw_gate_timer() -> void:
+	var w: float = 188.0
+	var h: float = 44.0
+	var r: Rect2 = Rect2(640.0 - w * 0.5, 4.0, w, h)
+	var broken: bool = bool(main.gate_broken)
+	var secs: float = float(main.break_t) if broken else float(main.gate_timer_t)
+	var ti: int = int(ceil(max(secs, 0.0)))
+	var mm: int = int(ti / 60)
+	var ss: int = ti % 60
+	var digits: String = "%02d:%02d" % [mm, ss]
+	var danger: bool = broken or bool(main.gate_timer_warn())
+	var col_c: Color = _acc(COL_SYSTEM)
+	# 5.0: static System window, top centre; no pulse, no flash. Only the digits change colour.
+	draw_rect(r, Color(0.02, 0.035, 0.055, 0.88))
+	draw_rect(r, Color(col_c.r, col_c.g, col_c.b, 0.8), false, 2.0)
+	draw_rect(Rect2(r.position.x - 4.0, r.position.y - 4.0, 16.0, 3.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
+	draw_rect(Rect2(r.position.x - 4.0, r.position.y - 4.0, 3.0, 16.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
+	draw_rect(Rect2(r.end.x + 1.0, r.end.y + 1.0, 16.0, 3.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
+	draw_rect(Rect2(r.end.x + 14.0, r.end.y - 12.0, 3.0, 16.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
+	var label: String = "GATE TIMER"
+	if broken:
+		label = "GATE BROKEN  -  KILLS %d/%d" % [int(main.break_kills), int(main.GATE_BREAK_KILLS)]
+	_draw_ctext(label, Vector2(640.0, r.position.y + 11.0), 9, Color(col_c.r, col_c.g, col_c.b, 0.95))
+	_draw_ctext(digits, Vector2(640.0, r.position.y + 29.0), 22, _acc(COL_DANGER) if danger else Color(0.95, 0.97, 1.0, 1.0))
 
 func _draw_tut_highlight(hl: String, lay: Dictionary, pulse: float) -> void:
 	var sc: float = float(lay["scale"])

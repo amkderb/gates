@@ -1,3 +1,19 @@
+## 5.0 - gate timer and gate break (BUILD 8)
+
+- Every gate has a clear timer at the top centre, counting down; length scales by rank
+  (E 5:00, D 5:50, C 6:45, B 7:35, A 8:30, S 9:25, SS 10:15, SSS 11:10, NATIONAL 12:00),
+  tuned so a competent clear finishes with about a third of the clock left.
+- The clock pauses with the pause menu and during cinematics (boss intro, ultimate cut-in,
+  ARISE cinematic, boss finisher) and rides in the run snapshot.
+- Last 60 seconds: the digits turn static danger red and one short "60 SECONDS LEFT" line
+  appears once; nothing else changes.
+- At zero the gate breaks: the boss never spawns (an active one is banished), endless waves
+  spawn for 90 seconds and the player must survive. 12 kills in the break is a PARTIAL CLEAR
+  at half rewards. Dying in the break shows GATE BROKEN, halves the run's gold and puts the
+  4.9 penalty (max HP -30%, ultimate sealed until the first boss) on the next run.
+- Endless, the extra modes and the tutorial practice dungeon have no gate timer.
+- Version 5.0 / versionCode 42. No Gauntlet, no eggs, no Google Play.
+
 ## 4.9 - daily quest failure state (BUILD 7)
 
 - A daily left incomplete when a new day rolls over fails once; missed days never stack (one penalty only).

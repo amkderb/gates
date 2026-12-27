@@ -1,5 +1,21 @@
 # Gates CHANGELOG
 
+## 5.0 (vc42) - gate timer and gate break, BUILD 8 of the nine-build plan - 2026-12-27
+- What changed:
+  - Every gate now runs on a clear timer at the top centre, counting down. It is drawn as a static System window on the HUD canvas (Rect2(546, 4, 188, 44) on the 1280x720 design canvas): a small GATE TIMER label and the digits (MM:SS).
+  - Length scales by the gate's rank: E 5:00, D 5:50, C 6:45, B 7:35, A 8:30, S 9:25, SS 10:15, SSS 11:10, NATIONAL 12:00 (`Main.GATE_TIMER_BY_RANK`), tuned so a competent clear finishes with roughly a third of the clock left (E about 3:20, S+ about 8:00). The timer runs on the 13 gates (any difficulty, NG+, boss rush, daily/weekly/blitz/no-hit challenge runs) and on Trial Tower floors by that gate's rank; it is off in Endless, the extra modes and the tutorial practice dungeon.
+  - Pauses: the timer stops while the pause menu is open (tree paused) and during cinematics (`boss_intro_t`, `ult_cut_t`, the ARISE cinematic and the boss finisher). It is stored in the 4.6 run snapshot (`time_left`, `broken`, `break_t`, `break_kills`) and a resumed run continues from the same clock.
+  - Last 60 seconds: the digits switch to the static danger red (a colour change only, no pulse, no flash) and one short line "60 SECONDS LEFT" appears once. Nothing else changes.
+  - At zero the gate breaks (`_start_gate_break`): the boss never spawns; if it is already on the field it is banished. Endless waves spawn for 90 seconds (a rank-appropriate wave of 4 to 7 enemies every 8 seconds, at most 12 alive at once) and the player must survive. The top-centre window reads GATE BROKEN  -  KILLS n/12 with the 90-second break countdown in red.
+  - Killing 12 enemies during the break is a PARTIAL CLEAR at half rewards (`_complete_gate_partial`): half the gate's gold and EXP (difficulty, challenge gold and reverse multipliers applied before the half), no first-clear bonus, no clear count and no gate_clear progress; the result screen title reads GATE BROKEN.
+  - Dying during the break: the result screen reads GATE BROKEN, half of the run's gold is lost (GOLD HALVED  -n, taken from the save, never below 0), and the next gate run carries the 4.9 penalty (max HP -30%, ultimate sealed until the first boss) through a new `gate_break_pending` save flag; the hub shows a GATE BROKEN card and the Quests panel the GATE BROKEN line until that run starts, and the single-line System notice on entering reads "Gate broken: max HP -30%, ultimate sealed until the first boss." Surviving the 90 seconds without 12 kills gives the same road (GATE COLLAPSED  -  NOT ENOUGH KILLS n/12, gold halved, next run carries the penalty).
+  - HUD layout for the timer band: the boss bar moved from y=14 to y=52 (height 18), the boss name from y=36 to y=72 (height 22), the boss break gauge from y=68 to y=98 (height 8, BREAK! text y=114) and the temporary ARISE button from (640,108) r50 to (240,108) r42. No gameplay change.
+  - Debug markers: `[GATES] GATE_TIMER_WARN`, `GATE_BREAK`, `BREAK_WAVE`, `BREAK_KILLS_OK`, `GATE_BREAK_RESUMED`, `GATE_BROKEN_DEATH`, `GOLD_HALVED`, `GATE_BROKEN_FAIL`, `GATE_BROKEN_PARTIAL`, `BREAK_PENALTY`.
+  - Version 5.0 / versionCode 42 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for GATE TIMER, GATE BROKEN, the 60-second line, the partial-clear and broken lines, the GATE BROKEN hub/Quests lines and the v5.0 Settings line. CHANGELOG 4.9 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 4.9 (vc41) - daily quest failure state, BUILD 7 of the nine-build plan - 2026-12-27
 - What changed:
   - The daily quest now has a failure state. When a new day rolls over and the previous daily was left incomplete (not all three objectives done and reward not claimed), the daily is marked failed once (`daily_fail_pending` / `daily_fail_date` in the save, defaults added in SaveData and repaired in the migration). Missed days never stack: one pending failure, one penalty run, however many days passed. A fresh save's first day never fails.
@@ -11,7 +27,7 @@
   - Version 4.9 / versionCode 41 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for the failed card, the Quests line, the System line, the sealed ultimate HUD text and the v4.9 Settings line. CHANGELOG 4.8 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52055199386 (commit 9d56ed0); Build APK run 52055263510. arm64 gates-arm64-9d56ed0.apk 28,578,007 B sha256 c59465045044858afd9a4ba30ab8af98abefcb67dfb7c39e513f032b94a4637f; arm32 gates-arm32-9d56ed0.apk 31,514,843 B sha256 18fd55e28b4128c339a1c7348a6e5e47bdc6064989185138f24a5353c12aa4d0
 
 ## 4.8 (vc40) - PER stat, BUILD 6 of the nine-build plan - 2026-12-27
 - What changed:

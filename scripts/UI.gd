@@ -89,6 +89,11 @@ var resume_discard_btn: Button = null
 # 4.9: daily failed state on the hub card and in the Quests panel
 var daily_fail_panel: Panel = null
 var quest_fail_label: Label = null
+# 5.0: gate timer / broken gate UI refs
+var daily_fail_title: Label = null
+var result_title: Label = null
+var defeat_title: Label = null
+var defeat_body: Label = null
 
 var stat_pts_label: Label = null
 var stat_label: Label = null
@@ -738,11 +743,12 @@ func _build_hud() -> void:
 	_bold_number(level_label)
 	hp_bar = _mk_bar(hud_root, Vector2(20, 646), Vector2(330, 24), NEUTRAL_FILL)
 	xp_bar = _mk_bar(hud_root, Vector2(20, 676), Vector2(330, 8), NEUTRAL_FILL)
-	boss_bar = _mk_bar(hud_root, Vector2(380, 14), Vector2(520, 20), NEUTRAL_FILL)
+	# 5.0: moved down 38 px to clear the top-centre gate timer
+	boss_bar = _mk_bar(hud_root, Vector2(380, 52), Vector2(520, 18), NEUTRAL_FILL)
 	boss_bar.set("segments", 3)
 	boss_bar.set("border_col", Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.85))
 	boss_bar.visible = false
-	boss_label = _mk_label(hud_root, "", Vector2(380, 36), Vector2(520, 24), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
+	boss_label = _mk_label(hud_root, "", Vector2(380, 72), Vector2(520, 22), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	boss_label.visible = false
 	gold_label = _mk_label(hud_root, "", Vector2(960, 12), Vector2(128, 40), 14, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(gold_label)
@@ -788,7 +794,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v4.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v5.0", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -835,7 +841,7 @@ func _build_menu() -> void:
 	daily_fail_panel = _mk_panel(menu_root, Vector2(16, 76), Vector2(258, 96), 0.94, Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.85))
 	daily_fail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_add_brackets(daily_fail_panel, Vector2(258, 96), COL_DANGER)
-	_mk_label(daily_fail_panel, "DAILY QUEST FAILED", Vector2(14, 6), Vector2(230, 26), 14, COL_DANGER, HORIZONTAL_ALIGNMENT_LEFT)
+	daily_fail_title = _mk_label(daily_fail_panel, "DAILY QUEST FAILED", Vector2(14, 6), Vector2(230, 26), 14, COL_DANGER, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(daily_fail_panel, "NEXT GATE:  MAX HP -30%", Vector2(14, 34), Vector2(230, 24), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(daily_fail_panel, "ULTIMATE SEALED UNTIL THE FIRST BOSS", Vector2(14, 60), Vector2(230, 24), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	daily_fail_panel.visible = false
@@ -1413,7 +1419,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.9 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v5.0 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1628,7 +1634,7 @@ func _build_overlays() -> void:
 	result_root.add_child(rscrim)
 	var rp: Panel = _mk_panel(result_root, Vector2(320, 40), Vector2(640, 640), 0.98, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.5))
 	rp.clip_contents = true
-	_mk_label(rp, "GATE CLEARED", Vector2(20, 18), Vector2(600, 54), 36, COL_SYSTEM)
+	result_title = _mk_label(rp, "GATE CLEARED", Vector2(20, 18), Vector2(600, 54), 36, COL_SYSTEM)
 	var r_sc: ScrollContainer = ScrollContainer.new()
 	r_sc.position = Vector2(30, 88)
 	r_sc.size = Vector2(580, 440)
@@ -1654,8 +1660,8 @@ func _build_overlays() -> void:
 	dscrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	defeat_root.add_child(dscrim)
 	var dp: Panel = _mk_panel(defeat_root, Vector2(390, 150), Vector2(500, 420), 0.98, Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.5))
-	_mk_label(dp, "YOU FELL", Vector2(20, 22), Vector2(460, 60), 40, COL_DANGER)
-	_mk_label(dp, "The gate pushed you back.\nGear and level are safe.", Vector2(40, 120), Vector2(420, 110), 17, TEXT_MAIN)
+	defeat_title = _mk_label(dp, "YOU FELL", Vector2(20, 22), Vector2(460, 60), 40, COL_DANGER)
+	defeat_body = _mk_label(dp, "The gate pushed you back.\nGear and level are safe.", Vector2(36, 104), Vector2(428, 186), 17, TEXT_MAIN)
 	_mk_button(dp, "RETURN TO HUB", Vector2(90, 300), Vector2(320, 62), 21, Callable(self, "_on_return_hub"), BTN_BG)
 
 	# ENDING
@@ -2022,6 +2028,8 @@ func refresh_menu() -> void:
 			resume_wave_label.text = Lang.t("WAVE %d / %d" % [int(ri["wave"]), int(ri["waves"])])
 	if daily_fail_panel != null:
 		daily_fail_panel.visible = main.daily_pen_pending()
+		if daily_fail_title != null:
+			daily_fail_title.text = Lang.t("GATE BROKEN" if main.pen_pending_src() == "break" else "DAILY QUEST FAILED")
 	if hub_near_label != null:
 		if main.hub_near >= 0 and main.gate_unlocked(main.hub_near):
 			hub_near_label.text = Lang.t("PORTAL: %s" % str(main.GATES[main.hub_near]["name"]))
@@ -2291,7 +2299,10 @@ func refresh_panels() -> void:
 		else:
 			(row["name"] as Label).text = "..."
 	if quest_fail_label != null:
-		quest_fail_label.text = Lang.t("DAILY QUEST FAILED  -  NEXT GATE: MAX HP -30%  ·  ULTIMATE SEALED UNTIL THE FIRST BOSS") if main.daily_pen_pending() else ""
+		if main.daily_pen_pending():
+			quest_fail_label.text = Lang.t("GATE BROKEN  -  NEXT GATE: MAX HP -30%  ·  ULTIMATE SEALED UNTIL THE FIRST BOSS" if main.pen_pending_src() == "break" else "DAILY QUEST FAILED  -  NEXT GATE: MAX HP -30%  ·  ULTIMATE SEALED UNTIL THE FIRST BOSS")
+		else:
+			quest_fail_label.text = ""
 	if quest_info_label != null:
 		quest_info_label.text = Lang.t("Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0))]) + "\n" + main.daily_quest_text()
 	if quest_claim_btn != null:
@@ -3408,7 +3419,9 @@ func handle_back() -> bool:
 		return true
 	return false
 
-func show_result(txt: String) -> void:
+func show_result(txt: String, title: String = "GATE CLEARED") -> void:
+	if result_title != null:
+		result_title.text = Lang.t(title)
 	result_body.text = Lang.t(txt)
 	result_root.visible = true
 	pause_root.visible = false
@@ -3416,6 +3429,27 @@ func show_result(txt: String) -> void:
 	pause_settings_panel.visible = false
 
 func show_defeat() -> void:
+	if defeat_title != null:
+		defeat_title.text = Lang.t("YOU FELL")
+	if defeat_body != null:
+		defeat_body.text = Lang.t("The gate pushed you back.\nGear and level are safe.")
+	defeat_root.visible = true
+	pause_root.visible = false
+	pause_panel.visible = true
+	pause_settings_panel.visible = false
+
+# 5.0: dying in a gate break - GATE BROKEN result screen (gold halved, next run carries the penalty)
+func show_defeat_broken(lost: int, kills: int, low_kills: bool) -> void:
+	if defeat_title != null:
+		defeat_title.text = Lang.t("GATE BROKEN")
+	if defeat_body != null:
+		var b: String = ""
+		if low_kills:
+			b = Lang.t("GATE COLLAPSED  -  NOT ENOUGH KILLS (%d / %d)" % [kills, int(main.GATE_BREAK_KILLS)]) + "\n"
+		b += Lang.t("GOLD HALVED  -%d" % lost) + "\n"
+		b += Lang.t("Next gate: max HP -30%, ultimate sealed until the first boss.") + "\n"
+		b += Lang.t("Gear and level are safe.")
+		defeat_body.text = b
 	defeat_root.visible = true
 	pause_root.visible = false
 	pause_panel.visible = true

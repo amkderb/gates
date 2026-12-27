@@ -253,6 +253,17 @@ const AUDIO_CUES: Dictionary = {
 	"milestone": "[milestone claimed]", "hunter": "[hunter joined]"
 }
 
+# 5.0: gate timer and gate break (BUILD 8)
+const GATE_TIMER_BY_RANK: Dictionary = {
+	"E": 300.0, "D": 350.0, "C": 405.0, "B": 455.0, "A": 510.0,
+	"S": 565.0, "SS": 615.0, "SSS": 670.0, "NATIONAL": 720.0
+}
+const GATE_TIMER_WARN_SEC: float = 60.0
+const GATE_BREAK_TIME: float = 90.0
+const GATE_BREAK_KILLS: int = 12
+const GATE_BREAK_WAVE_EVERY: float = 8.0
+const GATE_BREAK_MAX_ALIVE: int = 12
+
 var GATES: Array = [
 
 	{"name": "E-RANK GOBLIN GATE", "rank": "E", "boss": "Goblin Chief", "boss_kind": "chief",
@@ -400,6 +411,14 @@ var ult_ready_marked: bool = false
 # 4.9: failed daily penalty - one run: max HP x0.7 and the ultimate sealed until the first boss
 var run_daily_pen: bool = false
 var ult_sealed: bool = false
+var gate_timer_on: bool = false
+var gate_timer_max: float = 0.0
+var gate_timer_t: float = 0.0
+var gate_timer_warned: bool = false
+var gate_broken: bool = false
+var break_t: float = 0.0
+var break_kills: int = 0
+var break_wave_t: float = 0.0
 var challenge_mode: String = ""
 var challenge_mods: Array = []
 var challenge_failed_done: bool = false
@@ -1507,7 +1526,11 @@ func _write_run_snapshot() -> void:
 		"challenge_mode": challenge_mode,
 		"challenge_mods": challenge_mods.duplicate(true),
 		"daily_pen": run_daily_pen,
-		"ult_sealed": ult_sealed
+		"ult_sealed": ult_sealed,
+		"time_left": gate_timer_t,
+		"broken": gate_broken,
+		"break_t": break_t,
+		"break_kills": break_kills
 	}
 	SaveData.save_run(snap)
 	run_snap = snap
@@ -1550,6 +1573,20 @@ func _apply_resume_state() -> void:
 		for e in tsv:
 			if typeof(e) == TYPE_DICTIONARY:
 				_spawn_saved_temp_shadow(e)
+	# 5.0: restore the gate timer and any gate break in progress
+	if gate_timer_on:
+		if s.has("time_left"):
+			gate_timer_t = float(clamp(float(s.get("time_left", gate_timer_max)), 0.0, gate_timer_max))
+			gate_timer_warned = gate_timer_t <= GATE_TIMER_WARN_SEC
+		if bool(s.get("broken", false)):
+			gate_broken = true
+			break_t = float(clamp(float(s.get("break_t", GATE_BREAK_TIME)), 1.0, GATE_BREAK_TIME))
+			break_kills = int(clamp(int(s.get("break_kills", 0)), 0, GATE_BREAK_KILLS))
+			boss_spawned = true
+			wave_active = false
+			wave_delay = 0.0
+			break_wave_t = 1.0
+			_dbg("[GATES] GATE_BREAK_RESUMED t=%.0f kills=%d" % [break_t, break_kills])
 	run_snap = {}
 	_dbg("[GATES] RUN_RESUMED gate=%d wave=%d hp=%d gold_run=%d" % [selected_gate, wave_idx + 1, int(round(player.hp)), run_gold])
 
@@ -1591,6 +1628,7 @@ func show_menu() -> void:
 	ult_seq_active = false
 	run_daily_pen = false
 	ult_sealed = false
+	_gate_timer_clear()
 	pending_skill_id = ""
 	pending_skill_t = 0.0
 	cancel_qte()
@@ -1623,23 +1661,28 @@ func start_gate(idx: int) -> void:
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	if not tutorial_practice:
 		save["selected_gate"] = selected_gate
-	# 4.9: a failed daily's penalty rides one gate run (resumed runs keep theirs from the snapshot)
+	# 4.9 / 5.0: a failed daily or a broken gate penalty rides one gate run (resumed runs keep theirs from the snapshot)
 	run_daily_pen = false
 	ult_sealed = false
 	var pen_start: bool = false
+	var pen_src: String = "daily"
 	if resuming_run and not resume_pending.is_empty():
 		run_daily_pen = bool(resume_pending.get("daily_pen", false))
 		ult_sealed = bool(resume_pending.get("ult_sealed", false))
 	elif not tutorial_practice and not resuming_run:
 		ensure_daily()
-		if bool(save.get("daily_fail_pending", false)):
+		var dfp: bool = bool(save.get("daily_fail_pending", false))
+		var gbp: bool = bool(save.get("gate_break_pending", false))
+		if dfp or gbp:
+			pen_src = "daily" if dfp else "break"
 			save["daily_fail_pending"] = false
 			save["daily_fail_date"] = ""
+			save["gate_break_pending"] = false
 			run_daily_pen = true
 			ult_sealed = true
 			pen_start = true
 			SaveData.save_data(save)
-			_dbg("[GATES] DAILY_PENALTY")
+			_dbg("[GATES] DAILY_PENALTY" if pen_src == "daily" else "[GATES] BREAK_PENALTY")
 	# 4.6: a fresh gate start drops any older snapshot and starts counting this run's gold
 	if not resuming_run and not tutorial_practice:
 		SaveData.clear_run()
@@ -1689,6 +1732,7 @@ func start_gate(idx: int) -> void:
 		if extra_mode != "":
 			gate = _extra_gate_setup(gate)
 		endless_floor = 0
+	_gate_timer_setup()
 	get_tree().paused = false
 	_clear_world()
 	state = "gate"
@@ -1792,7 +1836,10 @@ func start_gate(idx: int) -> void:
 	if resuming_run:
 		_apply_resume_state()
 	if pen_start and ui != null:
-		ui.show_system_message("Daily quest failed: max HP -30%, ultimate sealed until the first boss.", 3.6, true)
+		if pen_src == "break":
+			ui.show_system_message("Gate broken: max HP -30%, ultimate sealed until the first boss.", 3.6, true)
+		else:
+			ui.show_system_message("Daily quest failed: max HP -30%, ultimate sealed until the first boss.", 3.6, true)
 
 func _spawn_active_shadows_at_start() -> void:
 	if extra_no_shadows():
@@ -2481,6 +2528,8 @@ func _tower_floor_clear() -> void:
 	wave_idx = 0
 	tower_cur = floor_n + 1
 	tower_apply_floor(tower_cur)
+	# 5.0: each tower floor gets a fresh gate timer for its gate rank
+	_gate_timer_setup()
 	# 4.6: floor cleared - the next wave writes a fresh snapshot
 	SaveData.clear_run()
 	run_snap = {}
@@ -2650,6 +2699,8 @@ func _migrate_p41() -> void:
 		save["daily_fail_pending"] = false
 	if typeof(save.get("daily_fail_date", "")) != TYPE_STRING:
 		save["daily_fail_date"] = ""
+	if typeof(save.get("gate_break_pending", false)) != TYPE_BOOL:
+		save["gate_break_pending"] = false
 	if typeof(save.get("weapon_copies")) != TYPE_DICTIONARY:
 		save["weapon_copies"] = {"dagger": 1, "longsword": 1}
 	_normalize_weapon_copies()
@@ -4129,6 +4180,11 @@ func on_enemy_died(e, source: String) -> void:
 				temp_ready_marked = true
 				_dbg("[GATES] TEMP_READY")
 		return
+	# 5.0: kills during a gate break count toward the partial clear
+	if gate_broken and not e.boss:
+		break_kills += 1
+		if break_kills == GATE_BREAK_KILLS:
+			_dbg("[GATES] BREAK_KILLS_OK")
 	if not e.boss:
 		hitstop(0.05)
 	run_kills += 1
@@ -4595,6 +4651,13 @@ func on_player_hit(p, dmg: float) -> void:
 func on_player_dead() -> void:
 	if not test_mode and bool(settings().get("haptics", true)):
 		Input.vibrate_handheld(160)
+	# 5.0: dying during a gate break is a GATE BROKEN result: gold halved, next run carries the 4.9 penalty
+	var broken_death: bool = gate_broken and not gate_cleared and state == "gate"
+	var lost_gold: int = 0
+	if broken_death:
+		lost_gold = _halve_run_gold()
+		save["gate_break_pending"] = true
+		_dbg("[GATES] GATE_BROKEN_DEATH kills=%d lost=%d" % [break_kills, lost_gold])
 	# 4.6: death ends the run - clear its snapshot
 	SaveData.clear_run()
 	run_snap = {}
@@ -4611,7 +4674,10 @@ func on_player_dead() -> void:
 		audio.play("defeat", 1.0, 0.9)
 	_dbg("[GATES] DEFEAT")
 	if ui != null:
-		ui.show_defeat()
+		if broken_death:
+			ui.show_defeat_broken(lost_gold, break_kills, false)
+		else:
+			ui.show_defeat()
 
 # ---------------- Skills ----------------
 
@@ -6024,6 +6090,7 @@ func _to_hub_common() -> void:
 	ult_ready_marked = false
 	run_daily_pen = false
 	ult_sealed = false
+	_gate_timer_clear()
 	state = "menu"
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -6213,10 +6280,215 @@ func ensure_daily() -> void:
 
 # ---------------- 4.9: daily failure state ----------------
 func daily_pen_pending() -> bool:
-	return bool(save.get("daily_fail_pending", false))
+	return bool(save.get("daily_fail_pending", false)) or bool(save.get("gate_break_pending", false))
+
+func pen_pending_src() -> String:
+	if bool(save.get("daily_fail_pending", false)):
+		return "daily"
+	if bool(save.get("gate_break_pending", false)):
+		return "break"
+	return ""
 
 func daily_penalty_line() -> String:
 	return "Daily quest failed: max HP -30%, ultimate sealed until the first boss."
+
+# ---------------- 5.0: gate timer and gate break ----------------
+func gate_rank_timer(rank_s: String) -> float:
+	return float(GATE_TIMER_BY_RANK.get(rank_s, 300.0))
+
+func gate_timer_text() -> String:
+	var secs: float = break_t if gate_broken else gate_timer_t
+	var ti: int = int(ceil(max(secs, 0.0)))
+	return "%02d:%02d" % [int(ti / 60), ti % 60]
+
+func gate_timer_warn() -> bool:
+	if gate_broken:
+		return true
+	return gate_timer_on and gate_timer_t <= GATE_TIMER_WARN_SEC
+
+func _gate_timer_clear() -> void:
+	gate_timer_on = false
+	gate_timer_max = 0.0
+	gate_timer_t = 0.0
+	gate_timer_warned = false
+	gate_broken = false
+	break_t = 0.0
+	break_kills = 0
+	break_wave_t = 0.0
+
+func _gate_timer_setup() -> void:
+	_gate_timer_clear()
+	# 5.0: every gate gets a clear timer; endless, extra modes and tutorial practice do not
+	if tutorial_practice or extra_mode != "" or endless:
+		return
+	var rk: String = str(gate.get("rank", "E"))
+	gate_timer_on = true
+	gate_timer_max = gate_rank_timer(rk)
+	gate_timer_t = gate_timer_max
+
+func _gate_cinematic_active() -> bool:
+	return boss_intro_t > 0.0 or ult_cut_t > 0.0 or arise_cine_active or arise_cine_t > 0.0 or finisher_active
+
+func _tick_gate_timer(delta: float) -> void:
+	if state != "gate" or not gate_timer_on or player == null:
+		return
+	if not player.alive or gate_cleared or result_pending or arise_pending:
+		return
+	if get_tree().paused or _gate_cinematic_active():
+		return
+	if gate_broken:
+		break_t = max(0.0, break_t - delta)
+		break_wave_t -= delta
+		if break_wave_t <= 0.0:
+			break_wave_t = GATE_BREAK_WAVE_EVERY
+			_spawn_break_wave()
+		if break_t <= 0.0:
+			_finish_gate_break()
+		return
+	gate_timer_t = max(0.0, gate_timer_t - delta)
+	if not gate_timer_warned and gate_timer_t <= GATE_TIMER_WARN_SEC:
+		gate_timer_warned = true
+		_dbg("[GATES] GATE_TIMER_WARN %s" % gate_timer_text())
+		if ui != null:
+			ui.toast("60 SECONDS LEFT", Color(1.0, 0.45, 0.4))
+	if gate_timer_t <= 0.0:
+		_start_gate_break()
+
+func _start_gate_break() -> void:
+	if gate_broken or gate_cleared or result_pending or state != "gate":
+		return
+	gate_broken = true
+	gate_timer_t = 0.0
+	break_t = GATE_BREAK_TIME
+	break_kills = 0
+	break_wave_t = GATE_BREAK_WAVE_EVERY
+	# the boss never rises: banish it if it is already on the field
+	if boss != null and is_instance_valid(boss):
+		var bpos: Vector3 = boss.global_position
+		boss.alive = false
+		Fx.ring_pulse(world, bpos, Color(1.0, 0.45, 0.4), 7.0, 0.7)
+		boss.queue_free()
+	boss = null
+	boss_spawned = true
+	wave_active = false
+	wave_delay = 0.0
+	cancel_qte()
+	qte_cd = 0.0
+	_dbg("[GATES] GATE_BREAK")
+	if ui != null:
+		ui.banner("GATE BROKEN", Color(1.0, 0.45, 0.4), 1.8)
+	_spawn_break_wave()
+
+func _break_alive_count() -> int:
+	var n: int = 0
+	for e in enemies:
+		if is_instance_valid(e) and e.alive:
+			n += 1
+	return n
+
+func _spawn_break_wave() -> void:
+	if state != "gate" or not gate_broken or gate_cleared or result_pending or player == null:
+		return
+	var alive_n: int = _break_alive_count()
+	if alive_n >= GATE_BREAK_MAX_ALIVE:
+		return
+	var gi: int = int(clamp(selected_gate, 0, GATES.size() - 1))
+	var want: int = 4 + int(gi / 4)
+	var n: int = int(min(want, GATE_BREAK_MAX_ALIVE - alive_n))
+	var pool: Array = ["melee", "melee", "ranged", "melee"]
+	if gi >= 2:
+		pool.append("brute")
+	if gi >= 4:
+		pool.append("assassin")
+	if gi >= 6:
+		pool.append("knight")
+	if gi >= 8:
+		pool.append("specter")
+	for i in range(n):
+		var kind: String = str(pool[i % pool.size()])
+		var ang: float = rng.randf() * TAU
+		var rad: float = 7.0 + rng.randf_range(0.0, 2.5)
+		var pos_v: Vector3 = Vector3(cos(ang) * rad, 0.0, sin(ang) * rad - 1.0)
+		_spawn_enemy(kind, pos_v, false, false, false)
+	_write_run_snapshot()
+	_dbg("[GATES] BREAK_WAVE n=%d" % n)
+
+func _halve_run_gold() -> int:
+	var lost: int = int(float(run_gold) * 0.5)
+	if lost < 0:
+		lost = 0
+	var have: int = int(save.get("gold", 0))
+	if lost > have:
+		lost = have
+	save["gold"] = have - lost
+	run_gold = max(0, run_gold - lost)
+	_dbg("[GATES] GOLD_HALVED lost=%d" % lost)
+	return lost
+
+func _finish_gate_break() -> void:
+	if not gate_broken or gate_cleared or result_pending or state != "gate":
+		return
+	# 5.0: killing enough during the 90 seconds is a partial clear at half rewards
+	if player != null and player.alive and break_kills >= GATE_BREAK_KILLS:
+		_complete_gate_partial()
+		return
+	# survived the break without enough kills: the gate is broken
+	gate_broken = false
+	gate_cleared = true
+	result_pending = true
+	var lost: int = _halve_run_gold()
+	save["gate_break_pending"] = true
+	SaveData.clear_run()
+	run_snap = {}
+	get_tree().paused = false
+	set_joy(Vector2.ZERO)
+	cancel_qte()
+	SaveData.save_data(save)
+	SaveData.write_backup(save)
+	var txt: String = "GATE COLLAPSED  -  NOT ENOUGH KILLS (%d / %d)\nGOLD HALVED  -%d\nNext gate: max HP -30%%, ultimate sealed until the first boss.\n\nGear and level are safe." % [break_kills, GATE_BREAK_KILLS, lost]
+	if ui != null:
+		ui.show_result(txt, "GATE BROKEN")
+	Engine.time_scale = 1.0
+	base_time_scale = 1.0
+	_dbg("[GATES] GATE_BROKEN_FAIL kills=%d lost=%d" % [break_kills, lost])
+
+func _complete_gate_partial() -> void:
+	if gate_cleared or state != "gate":
+		return
+	gate_broken = false
+	gate_cleared = true
+	result_pending = true
+	SaveData.clear_run()
+	run_snap = {}
+	get_tree().paused = false
+	set_joy(Vector2.ZERO)
+	cancel_qte()
+	var g: Dictionary = gate
+	var dr: float = difficulty_reward_mult() * 0.5
+	if challenge_mode != "":
+		dr *= challenge_gold()
+	if reverse_on():
+		dr *= 1.5
+	var gold_gain: int = int(round(float(g["reward_gold"]) * dr))
+	var xp_gain: int = int(round(float(g["reward_xp"]) * dr))
+	save["gold"] = int(save["gold"]) + gold_gain
+	save["total_gold_earned"] = int(save["total_gold_earned"]) + gold_gain
+	run_gold += gold_gain
+	ensure_daily()
+	set_event_value("gold", int(save["total_gold_earned"]))
+	_quest_add("gold_day", gold_gain)
+	var lvls: int = add_xp(xp_gain)
+	apply_player_stats(false)
+	SaveData.save_data(save)
+	SaveData.write_backup(save)
+	var txt: String = "PARTIAL CLEAR  -  HALF REWARDS\n+%d gold\n+%d EXP\n%d level up(s)\n\nGold: %d   Level: %d" % [gold_gain, xp_gain, lvls, int(save["gold"]), int(save["level"])]
+	if ui != null:
+		ui.show_result(txt, "GATE BROKEN")
+	if audio != null:
+		audio.play("clear", 0.8, 0.75)
+	Engine.time_scale = 1.0
+	base_time_scale = 1.0
+	_dbg("[GATES] GATE_BROKEN_PARTIAL gold=%d xp=%d kills=%d" % [gold_gain, xp_gain, break_kills])
 
 func ensure_login_streak() -> void:
 	var today: String = Time.get_date_string_from_system()
@@ -6862,7 +7134,7 @@ func touch_layout() -> Dictionary:
 		"squad": atk_c + Vector2(0.0, -250.0 * s), "squad_r": 44.0 * s,
 		"skill_x0": skill_x0, "skill_y": skill_y, "cell": cell, "box": box,
 		"ult": Rect2(cx - ult_w * 0.5, ult_y, ult_w, ult_h),
-		"arise": Vector2(640.0, 108.0), "arise_r": 50.0 * s,
+		"arise": Vector2(240.0, 108.0), "arise_r": 42.0 * s,
 		"look": look_r,
 		"joy_zone": Rect2(0.0 if not left else 950.0, 380.0, 330.0, 340.0)
 	}
@@ -8395,6 +8667,7 @@ func _process(delta: float) -> void:
 					if ui != null:
 						ui.toast("AUTO QUALITY: LOW", Color(1.0, 0.86, 0.45))
 					_dbg("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
+	_tick_gate_timer(delta)
 	if tutorial_active:
 		_tutorial_update(delta)
 	if not tutorial_demo.is_empty():
