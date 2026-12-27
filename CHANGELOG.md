@@ -10,7 +10,7 @@
   - Version 6.1 / versionCode 53 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.1" and Settings info line); Lang.gd EN/AR entries for the v6.1 Settings line, DISMISS and the dismiss toast, and the updated squad help text. Squad panel line now reads SUMMON / DISMISS toggle.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SquadPool.gd (new), scripts/Main.gd, scripts/Shadow.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52138049281 (commit e762576); Build APK run 52138169946. arm64 gates-arm64-e762576.apk 28,660,837 B sha256 ed771467020b1b41c589ed88a0d12830068f14b3a84f4b85db3666559272bc5d; arm32 gates-arm32-e762576.apk 31,593,577 B sha256 875c399632e45fe00ba74ffff6dd1a6e5b7900254397cac4e9b882b267f0f4d6
 
 ## 6.0 (vc52) - the gate only closes when you leave it: ARISE waits, free roam, exit hologram - 2026-12-27
 - What changed:
