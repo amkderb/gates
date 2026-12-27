@@ -9,7 +9,7 @@
   - Version 6.2 / versionCode 54 (project.godot, export_presets.cfg x3, SaveData, UI label "v6.2" + Settings line, Lang EN/AR v6.2 line). No texture files, no Play Services, two-light limit untouched, no balance changes.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Models.gd, scripts/SquadPool.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52144682360 (commit c17c80a); Build APK run 52144727032. arm64 gates-arm64-c17c80a.apk 28,660,837 B sha256 d5e1991c4dba7fb1bef9adeef1f5445e54e4b4b4059ce10e4ce5fedcbbe8f36f; arm32 gates-arm32-c17c80a.apk 31,593,577 B sha256 324b73b71ab83c5c73b77290b2cca5a62d99c46cbf306fee0fa82660331df94f
 
 ## 6.1 (vc53) - the ARISE prompt has no clock, SUMMON SQUAD toggle, shadow pool summon and dismiss - 2026-12-27
 - What changed:
