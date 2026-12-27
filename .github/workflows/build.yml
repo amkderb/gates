@@ -96,6 +96,10 @@ jobs:
         run: |
           ./godot/godot --headless --path . --export-debug "Android ARM32" out/gates-arm32.apk 2>&1 | tail -30 || true
           ls -la out
+      - name: Export x86_64 (emulator test build)
+        run: |
+          ./godot/godot --headless --path . --export-debug "Android x86_64" out/gates-x86_64.apk 2>&1 | tail -30 || true
+          ls -la out
       - name: Verify and name the APKs
         run: |
           SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
@@ -103,6 +107,7 @@ jobs:
           cp out/gates-arm64.apk "out/gates-arm64-$SHORT.apk"
           cp out/gates-arm64.apk out/gates.apk
           if [ -s out/gates-arm32.apk ]; then cp out/gates-arm32.apk "out/gates-arm32-$SHORT.apk"; fi
+          if [ -s out/gates-x86_64.apk ]; then cp out/gates-x86_64.apk "out/gates-x86_64-$SHORT.apk"; fi
           APKSIGNER="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --verbose --print-certs "out/gates-arm64-$SHORT.apk" | head -12
           sha256sum out/*.apk
@@ -112,12 +117,13 @@ jobs:
         with:
           tag_name: latest
           name: Gates APK
-          body: 'Gates, built from the latest commit. Use gates-arm64 on a 64-bit phone and gates-arm32 on an older 32-bit phone.'
+          body: 'Gates, built from the latest commit. Use gates-arm64 on a 64-bit phone, gates-arm32 on an older 32-bit phone, and gates-x86_64 on an emulator.'
           files: |
             out/gates-arm64-${{ env.SHORT }}.apk
             out/gates.apk
             out/gates-arm32-${{ env.SHORT }}.apk
             out/gates-arm32.apk
+            out/gates-x86_64-${{ env.SHORT }}.apk
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
