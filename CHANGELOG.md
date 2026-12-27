@@ -12,7 +12,7 @@
   - Version 6.5 / versionCode 57 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.5" + Settings line, Lang EN/AR v6.5 line).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52158374785 (commit 3d4ccfa); Build APK run 52158554894. arm64 gates-arm64-3d4ccfa.apk 28,677,221 B sha256 9874d87923220bbbdba299748efd82c0a1649a443e9d621132cbaf4fe8fd75f4; arm32 gates-arm32-3d4ccfa.apk 31,609,961 B sha256 80292879dbfcb40a2726fff17ef4f7a0d6368dce2e678718f61c2289aabd0f85
 
 ## 6.4 (vc56) - shadows back to their true size, the pool circle grows to fit them - 2026-12-27
 - What changed:
