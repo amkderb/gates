@@ -56,6 +56,28 @@ var promo: int = 0
 var qual: int = 0
 # 5.1: shadow grade (0 Normal, 1 Elite, 2 Knight) - scales ATK and HP
 var grade: int = 0
+# 6.1: summoned out of the hunter's shadow pool and dismissed back into it - rise 0.45 s
+# scaling 0.2 -> 1.0 from 0.4 m below ground; dismiss kneels on the 5.3 knee pose 0.40 s,
+# then sinks 0.50 s scaling 1.0 -> 0.15 down to 0.5 m below ground
+var dismissing: bool = false
+var dismiss_t: float = 0.0
+var dismiss_base: Vector3 = Vector3.ONE
+var pool_rising: bool = false
+var pool_rise_t: float = 0.0
+var pool_rise_base: Vector3 = Vector3.ONE
+const KNEEL_HIP_DROP: float = 0.33
+const KNEEL_HIP_TILT: float = -0.22
+const KNEEL_LEG_L: float = 0.32
+const KNEEL_SHIN_L: float = 1.47
+const KNEEL_LEG_R: float = -1.28
+const KNEEL_SHIN_R: float = 1.60
+const DISMISS_KNEEL_TIME: float = 0.40
+const DISMISS_SINK_TIME: float = 0.50
+const DISMISS_SINK_DEPTH: float = 0.5
+const DISMISS_SINK_SCALE: float = 0.15
+const POOL_RISE_DEPTH: float = 0.4
+const POOL_RISE_SCALE: float = 0.2
+const POOL_RISE_TIME: float = 0.45
 
 func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "shadow", variant_v: int = 0, evo_v: int = 0, sclass_v: String = "knight", promo_v: int = 0, qual_v: int = 0, grade_v: int = 0) -> void:
 	main = main_ref
@@ -228,7 +250,7 @@ func facing_vec() -> Vector3:
 	return Vector3(sin(rotation.y), 0.0, cos(rotation.y))
 
 func take_damage(dmg: float, from_pos: Vector3) -> void:
-	if not alive:
+	if not alive or dismissing or pool_rising:
 		return
 	if shield_hp > 0.0:
 		var absb: float = min(shield_hp, dmg * 0.7)
@@ -247,7 +269,7 @@ func take_damage(dmg: float, from_pos: Vector3) -> void:
 		queue_free()
 
 func issue_command(tgt, dur: float, mult: float) -> void:
-	if not alive or rising:
+	if not alive or rising or dismissing or pool_rising:
 		return
 	command_t = dur
 	atk_mult = mult
@@ -285,6 +307,12 @@ func _start_leap(e) -> void:
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	if dismissing:
+		_dismiss_tick(delta)
+		return
+	if pool_rising:
+		_pool_rise_tick(delta)
+		return
 	if rising:
 		rise_t -= delta
 		var r: Node3D = model["root"]
@@ -520,6 +548,103 @@ func _animate(delta: float) -> void:
 			mark_node.scale = Vector3(es, es, es)
 	if glow_t > 0.0 and mark_node != null:
 		mark_node.scale = Vector3.ONE * (1.0 + glow_t * 0.8)
+
+# 6.1: the squad dismiss animation - kneel (5.3 pose, shin_l / shin_r knees) then sink
+# into the hunter's shadow pool. Soft ease, no flash; the node frees itself at the end.
+func begin_pool_rise(delay: float = 0.0) -> void:
+	if not alive:
+		return
+	pool_rising = true
+	pool_rise_t = -max(delay, 0.0)
+	rising = false
+	rise_t = 0.0
+	var r: Node3D = model["root"]
+	pool_rise_base = r.scale
+	r.position.y = -POOL_RISE_DEPTH
+	r.scale = pool_rise_base * POOL_RISE_SCALE
+
+func _pool_rise_tick(delta: float) -> void:
+	pool_rise_t += delta
+	if pool_rise_t < 0.0:
+		return
+	var k: float = clampf(pool_rise_t / POOL_RISE_TIME, 0.0, 1.0)
+	var e: float = 1.0 - pow(1.0 - k, 3.0)
+	var r: Node3D = model["root"]
+	r.position.y = lerpf(-POOL_RISE_DEPTH, 0.0, e)
+	r.scale = pool_rise_base * lerpf(POOL_RISE_SCALE, 1.0, e)
+	if k >= 1.0:
+		pool_rising = false
+		r.position.y = 0.0
+		r.scale = pool_rise_base
+		if main != null and main.gate.has("accent"):
+			Fx.ring_pulse(main.world, global_position, main.gate["accent"], 2.2, 0.45)
+		main.on_shadow_ready(self)
+
+func begin_dismiss(delay: float = 0.0) -> void:
+	if not alive:
+		return
+	dismissing = true
+	dismiss_t = -max(delay, 0.0)
+	var r0: Node3D = model["root"]
+	dismiss_base = r0.scale
+	attack_anim = 0.0
+	cast_anim = 0.0
+	leap_t = 0.0
+	command_t = 0.0
+	atk_mult = 1.0
+	vel = Vector3.ZERO
+	knock = Vector3.ZERO
+	target = null
+
+func _dismiss_tick(delta: float) -> void:
+	dismiss_t += delta
+	if dismiss_t < 0.0:
+		return
+	var kt: float = clampf(dismiss_t / DISMISS_KNEEL_TIME, 0.0, 1.0)
+	_pose_kneel(1.0 - pow(1.0 - kt, 2.0))
+	if dismiss_t > DISMISS_KNEEL_TIME:
+		var st: float = clampf((dismiss_t - DISMISS_KNEEL_TIME) / DISMISS_SINK_TIME, 0.0, 1.0)
+		var e: float = st * st * (3.0 - 2.0 * st)
+		var r: Node3D = model["root"]
+		r.position.y = -DISMISS_SINK_DEPTH * e
+		r.scale = dismiss_base * lerpf(1.0, DISMISS_SINK_SCALE, e)
+		if st >= 1.0:
+			dismissing = false
+			alive = false
+			queue_free()
+
+func _pose_kneel(p: float) -> void:
+	var hips: Node3D = model.get("hips")
+	if hips == null or not is_instance_valid(hips):
+		return
+	if not hips.has_meta("stand_y"):
+		hips.set_meta("stand_y", hips.position.y)
+	var stand_y: float = float(hips.get_meta("stand_y"))
+	var q: float = clampf(p, 0.0, 1.0)
+	var qs: float = sqrt(q)
+	hips.position.y = stand_y - KNEEL_HIP_DROP * q * q
+	hips.rotation.x = KNEEL_HIP_TILT * q
+	var leg_l: Node3D = model.get("leg_l")
+	var leg_r: Node3D = model.get("leg_r")
+	var shin_l: Node3D = model.get("shin_l")
+	var shin_r: Node3D = model.get("shin_r")
+	if leg_l != null and is_instance_valid(leg_l):
+		leg_l.rotation.x = KNEEL_LEG_L * q
+	if shin_l != null and is_instance_valid(shin_l):
+		shin_l.rotation.x = KNEEL_SHIN_L * qs
+	if leg_r != null and is_instance_valid(leg_r):
+		leg_r.rotation.x = KNEEL_LEG_R * q
+	if shin_r != null and is_instance_valid(shin_r):
+		shin_r.rotation.x = KNEEL_SHIN_R * qs
+	var arm_l: Node3D = model.get("arm_l")
+	if arm_l != null and is_instance_valid(arm_l):
+		arm_l.rotation.x = 0.75 * q
+	var arm_r: Node3D = model.get("arm_r")
+	if arm_r != null and is_instance_valid(arm_r):
+		arm_r.rotation.x = 0.35 * q
+	var head: Node3D = model.get("head")
+	if head != null and is_instance_valid(head):
+		head.rotation.x = 0.45 * q
 
 func _dbg(line: String) -> void:
 	if OS.is_debug_build():

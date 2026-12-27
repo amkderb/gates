@@ -201,15 +201,22 @@ func _draw() -> void:
 	if lay.has("squad") and not main.squad_control_hidden():
 		var sqc: Vector2 = lay["squad"]
 		var sqr: float = float(lay["squad_r"])
+		var sout: bool = main.squad_on_field()
 		var scd: float = float(main.squad_summon_cd)
-		var sready: bool = scd <= 0.0
+		var blocked: bool = (not sout) and scd > 0.0
+		var sready: bool = sout or not blocked
 		draw_circle(sqc, sqr, _a(Color(0.04, 0.09, 0.16, 0.82) if sready else Color(0.03, 0.04, 0.05, 0.7), al))
 		draw_arc(sqc, sqr - 1.0 * sc, 0.0, TAU, 36, Color(0.8, 0.86, 0.9, 0.9) if sready else Color(0.4, 0.45, 0.5, 0.7), 3.0 * sc)
-		if not sready:
+		if blocked:
 			var sf2: float = clamp(1.0 - scd / max(float(main.squad_summon_cd_max()), 0.1), 0.0, 1.0)
 			draw_arc(sqc, sqr - 6.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * sf2, 32, Color(0.82, 0.88, 0.94, 0.95), 4.0 * sc)
 		_draw_ctext("SQUAD", sqc + Vector2(0, -7.0 * sc), int(10.0 * sc), Color(0.92, 0.95, 0.98, 1) if sready else Color(0.78, 0.83, 0.89, 0.95))
-		_draw_ctext("%s" % ("SUMMON" if sready else "%ds" % int(ceil(scd))), sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95) if sready else Color(0.84, 0.88, 0.92, 0.95))
+		if sout:
+			_draw_ctext("DISMISS", sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95))
+		elif blocked:
+			_draw_ctext("%ds" % int(ceil(scd)), sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.84, 0.88, 0.92, 0.95))
+		else:
+			_draw_ctext("SUMMON", sqc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.88, 0.93, 0.98, 0.95))
 
 	# combo counter
 	if main.combo_hits >= 3:

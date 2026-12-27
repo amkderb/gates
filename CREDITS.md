@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.1 - The ARISE prompt has no clock and the SUMMON SQUAD button is a toggle: the hunter's own shadow becomes an ink pool (1.1 m x 0.6 at idle, near-black with a faint violet edge) that widens to 0.9 + 0.45 n metres on a summon while the shadows rise out of its edge, and widens again on a dismiss while the shadows kneel on the shin_l / shin_r knee pose and sink back into it; the leftover ARISE window timer is gone and the class gate keeps shadows off.
+
 Version 6.0 - The gate only closes when you leave it: the ARISE prompt waits for the player's confirm (no timeout, no auto-close), the gate stays open for free roam after the ARISE hologram, and a hologram exit button (LEAVE GATE / TAP TO LEAVE) appears in the middle of the gate room in the shared Holo.gd language - one tap leaves the gate; the class gate goes boss -> ARISE confirm -> class cards.
 
 Version 5.9 - The Shadow Monarch class: one class table with four lookups (damage out, shadow cap, shadow attack, command cooldown) and the save string `class`; the B-rank instant dungeon from the hub (six rooms, shadows off, no penalty on death) and the Offer - three hologram cards in world space in front of the hunter that seal the class; and the boss ARISE presentation moved into the world as a hologram in front of the fallen boss, with bosses now rising only when the hunter confirms the prompt.

@@ -242,6 +242,8 @@ const D: Dictionary = {
 	"GATES v5.7 - changes save the moment you tap them.": "GATES v5.7 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v5.9 - changes save the moment you tap them.": "GATES v5.9 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.0 - changes save the moment you tap them.": "GATES v6.0 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v6.1 - changes save the moment you tap them.": "GATES v6.1 - التغييرات تُحفظ لحظة الضغط.",
+	"DISMISS": "إخفاء",
 	"LEAVE GATE": "غادر البوابة",
 	"TAP TO LEAVE": "اضغط للمغادرة",
 	"B-RANK INSTANT DUNGEON": "زنزانة فورية رتبة B",
@@ -544,7 +546,8 @@ const R: Array = [
 	["^GOLD HALVED  -(\\d+)$", "نصف الذهب  -%s"],
 	["^GATE COLLAPSED  -  NOT ENOUGH KILLS \\((\\d+) / (\\d+)\\)$", "البوابة انهارت  -  قتلات غير كافية (%s / %s)"],
 	["^(\\d+) shadows active - rest one first$", "%s ظلال نشطة - أرِح واحداً أولاً"],
-	["^SQUAD SUMMON - (\\d+) SHADOWS AT YOUR SIDE$", "استدعاء الفرقة - %s ظلال بجانبك"]
+	["^SQUAD SUMMON - (\\d+) SHADOWS AT YOUR SIDE$", "استدعاء الفرقة - %s ظلال بجانبك"],
+	["^SQUAD DISMISSED - (\\d+) SHADOWS RETURNED TO YOUR SHADOW$", "إخفاء الفرقة - %s ظلال عادت إلى ظلك"]
 ]
 
 const RAW: Dictionary = {
@@ -558,7 +561,7 @@ const AR_SPECIAL: Dictionary = {
 	"@ctl": "اللمس: العصا اليسرى للحركة، هجوم للضرب، مراوغة للانقلاب، والأزرار السبعة أسفل الشاشة تشغّل مهاراتك (أمر يأمر الظلال).\nالكيبورد: WASD أو الأسهم للحركة، SPACE أو J للهجوم، SHIFT أو K للمراوغة، الأرقام 1 إلى 7 للمهارات، ESC أو P للإيقاف المؤقت.\nإيقاف اهتزاز الشاشة يوقف اندفاع عدسة الكاميرا أيضاً، وإيقاف أرقام الضرر يخفي الأرقام الطائرة لسرعة أعلى.",
 	"@credits": "GATES - لعبة أكشن ثلاثية الأبعاد مستوحاة من Solo Leveling.\n\nالكود والعالم والشخصيات والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل من عناصر Godot 4 الأولية والشيدرز والموجات الصوتية المُصنَّعة.\n\nالمحرك: Godot 4.8 (GL Compatibility).\nلا توجد أي أصول أو فنون أو صوتيات من طرف ثالث.\n\nصُنعت لأجل Ace.",
 	"@ending": "سقط زعيم الغوبلن أولاً. ثم الجليد، ثم اللهب، ثم صدى الظل والعاصفة. وفي النهاية الكسوف نفسه.\n\nكنت رتبة E حين انفتحت أول نافذة زرقاء. وأنت الآن تقف على قمة الظلام، وكل ظل أقمته ما زال واقفاً خلفك.\n\nنيو جيم+ مفتوح - أعد أي بوابة على مستوى أعلى: كل مستوى يرفع صحة الأعداء وهجومهم، وترتفع معه كل المكافآت.\n\nتنتهي القصة الأولى هنا. والبوابة التالية تتشكل بالفعل.\n\n[ الفريق ]\nGATES - صُممت وكُتبت وبُنيت لأجل Ace.\nالمحرك: Godot 4.8، GL Compatibility.\nالشخصيات والساحة والمؤثرات وفن الواجهة والصوت والموسيقى أصلية وتُولَّد وقت التشغيل. لا توجد أي أصول أو صوتيات من طرف ثالث.",
-	"@squad": "حد الظلال النشطة 2-4 (يزيد مع جيش الظلال)  ·  أسماء ورتب عادي / نخبة / فارس  ·  100 ذهب لكل رتبة  ·  ارتقاء رتبة 4 ثم 7  ·  قيادة الفرقة +8% هجوم لكل مستوى"
+	"@squad": "حد الظلال النشطة 2-4 (يزيد مع جيش الظلال)  ·  زر الاستدعاء / الإخفاء يخرجهم من ظلك ويعيدهم إليه  ·  أسماء ورتب عادي / نخبة / فارس  ·  100 ذهب لكل رتبة  ·  ارتقاء رتبة 4 ثم 7  ·  قيادة الفرقة +8% هجوم لكل مستوى"
 }
 
 static func raw(s: String) -> String:
@@ -645,7 +648,7 @@ static func ending_body() -> String:
 static func squad_help_text() -> String:
 	if lang == "ar":
 		return "حد الظلال النشطة 2-4 (يزيد مع جيش الظلال)  ·  لكل ظل اسم ورتبة عادي / نخبة / فارس  ·  100 ذهب لكل رتبة  ·  ارتقاء رتبة 4 ثم 7  ·  قيادة الفرقة +8% هجوم لكل مستوى"
-	return "Active cap 2-4 (grows with Shadow Army)  ·  every shadow gets a name and a Normal / Elite / Knight grade  ·  100 gold per tier  ·  evolve tier 4 then 7  ·  Squad Command +8% ATK per level"
+	return "Active cap 2-4 (grows with Shadow Army)  ·  SUMMON / DISMISS toggle calls them out of your shadow and sends them back  ·  every shadow gets a name and a Normal / Elite / Knight grade  ·  100 gold per tier  ·  evolve tier 4 then 7  ·  Squad Command +8% ATK per level"
 
 static func _make_serif(weight: int) -> SystemFont:
 	# 4.5 typography: the device's generic serif family, no font file bundled in the repo.

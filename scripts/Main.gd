@@ -21,12 +21,26 @@ const ClassTable = preload("res://scripts/ClassTable.gd")
 const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
 const AriseHoloScript = preload("res://scripts/AriseHolo.gd")
 const ExitHoloScript = preload("res://scripts/ExitHolo.gd")
+const SquadPoolScript = preload("res://scripts/SquadPool.gd")
 
 # 5.8: hub army standing spots - plaza edge, 6-9 m from the hub camera, biased to the sides
 # so the centre of the frame stays open (index order = left, right, inner left, inner right).
 const HUB_ARMY_SPOTS: Array = [Vector3(-6.4, 0.18, 0.8), Vector3(6.4, 0.18, 0.8), Vector3(-3.4, 0.18, -0.4), Vector3(3.4, 0.18, -0.4)]
 # 5.8: world ARISE prompt (ground telegraph ring + world-space ARISE word) fade-in time
 const ARISE_PROMPT_FADE: float = 0.2
+# 6.1: squad toggle - the hunter's shadow pool (Instinct's 16:21Z numbers): idle 1.1 m wide
+# x 0.6 deep at alpha 0.30; summon grows it over 0.25 s to 0.9 + 0.45 n wide at alpha 0.70,
+# each shadow rises out of the disc edge 0.09 s apart over 0.45 s; dismiss kneels 0.40 s
+# then sinks 0.50 s; the disc shrinks back to idle over 0.30 s.
+const SQUAD_POOL_IDLE_W: float = 1.1
+const SQUAD_POOL_IDLE_D: float = 0.6
+const SQUAD_POOL_IDLE_ALPHA: float = 0.30
+const SQUAD_POOL_SUMMON_ALPHA: float = 0.70
+const SQUAD_POOL_GROW: float = 0.25
+const SQUAD_POOL_SHRINK: float = 0.30
+const SQUAD_RISE_START: float = 0.18
+const SQUAD_RISE_STAGGER: float = 0.09
+const SQUAD_RISE_TIME: float = 0.45
 # 5.9: THE GATE - rank B instant dungeon, six linear rooms (rooms 1-5 waves, room 6 the boss),
 # solo: shadows off for the whole run. Tuning target: a 5.8-stat player (no shadows, no squad
 # command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
@@ -380,7 +394,6 @@ var boss = null
 var boss_spawned: bool = false
 var gate_cleared: bool = false
 var arise_pending: bool = false
-var arise_timer: float = 0.0
 var arise_pos: Vector3 = Vector3.ZERO
 var result_pending: bool = false
 var cam_shake: float = 0.0
@@ -432,6 +445,14 @@ var tutorial_practice: bool = false
 var tutorial_step_t: float = 0.0
 var hunter_cds: Dictionary = {}
 var squad_summon_cd: float = 0.0
+# 6.1: SUMMON SQUAD is a toggle - the squad starts each gate dismissed and the hunter's
+# own shadow pool widens to call the active shadows out or to take them back
+var squad_out: bool = false
+var squad_anim: String = ""
+var squad_anim_t: float = 0.0
+var squad_anim_n: int = 0
+var squad_spawned: bool = false
+var squad_pool = null
 var ult_slash_base: float = 0.0
 var caption_t: float = 0.0
 var last_captions: Array = []
@@ -749,6 +770,7 @@ func _ready() -> void:
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
+	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
@@ -862,6 +884,7 @@ func _clear_world() -> void:
 	gate_exit_pressed = false
 	gate_exit_node = null
 	last_player_hit = null
+	_squad_reset()
 
 func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: String = "") -> void:
 	if env_node != null and env_node.environment != null:
@@ -2174,7 +2197,6 @@ func start_gate(idx: int) -> void:
 	boss_spawned = false
 	gate_cleared = false
 	arise_pending = false
-	arise_timer = 0.0
 	gate_boss_down = false
 	arise_done_pending = false
 	gate_exit_on = false
@@ -2271,16 +2293,17 @@ func start_gate(idx: int) -> void:
 			ui.show_system_message("Daily quest failed: max HP -30%, ultimate sealed until the first boss.", 3.6, true)
 
 func _spawn_active_shadows_at_start() -> void:
+	# 6.1: the squad starts each gate dismissed - the SUMMON toggle calls the active
+	# shadows out of the hunter's own shadow pool (class gate and no-shadow modes stay off)
+	_squad_reset()
 	if extra_no_shadows() or class_gate:
 		return
 	var actives: Array = _active_shadow_records()
-	if actives.is_empty() or player == null:
-		return
-	var offs: Array = [Vector3(-2.4, 0, 0), Vector3(2.4, 0, 0), Vector3(0, 0, -2.4), Vector3(0, 0, 2.4)]
 	var cap: int = shadow_army_cap()
 	_dbg("[GATES] ARMY_CAP %d" % cap)
-	for i in range(min(actives.size(), cap)):
-		spawn_shadow_node(actives[i], player.global_position + offs[i], false)
+	if not actives.is_empty() and player != null:
+		_dbg("[GATES] SQUAD_READY %d" % min(actives.size(), cap))
+	_squad_pool_init()
 
 func apply_player_stats(heal: bool) -> void:
 	if player == null:
@@ -4765,7 +4788,6 @@ func on_enemy_died(e, source: String) -> void:
 		gate_boss_down = true
 		gate_timer_on = false
 		arise_pending = true
-		arise_timer = 0.0
 		if class_gate:
 			class_gate_armed = true
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
@@ -5864,6 +5886,9 @@ func spawn_shadow_node(rec: Dictionary, pos: Vector3, rising: bool, adopt_rig: D
 			if rr_v != null and is_instance_valid(rr_v) and rr_v is Node3D:
 				(rr_v as Node3D).scale = (rr_v as Node3D).scale * sz_v2
 	shadows.append(sh)
+	if state == "gate" and not class_gate and not sh.is_temp:
+		if squad_anim == "" and not sh.rising and not bool(sh.get("pool_rising")):
+			squad_out = true
 
 func _normalize_shadows() -> void:
 	var arr: Array = save["shadows"]
@@ -6252,7 +6277,6 @@ func on_arise_tapped() -> void:
 	if not arise_pending:
 		return
 	arise_pending = false
-	arise_timer = 0.0
 	var acc0: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 	Fx.ground_crack(world, arise_pos, acc0, 3.6, 1.1)
 	Fx.pillar_burst(world, arise_pos, acc0.lerp(Color(0.4, 0.9, 1.0), 0.5), 2.4, 10.0, 0.95)
@@ -7558,7 +7582,7 @@ func shadows_text(sel: int = -1) -> String:
 	else:
 		lines.append("LEADER BUFF: %s" % str(lb.get("label", "")))
 	lines.append("SHADOW AUTHORITY x%.2f with INT  |  SQUAD COMMAND Lv %d/10  |  TRAINING Lv %d/15" % [1.0 + float(save["int"]) * 0.02, int(save.get("squad_lv", 0)), shadow_train_lv()])
-	lines.append("SQUAD SUMMON cooldown: %ds  (up to %d shadows fight with you)" % [int(squad_summon_cd_max()), shadow_army_cap()])
+	lines.append("SQUAD: SUMMON / DISMISS toggle  |  raise fallen shadows cooldown: %ds  |  up to %d fight with you" % [int(squad_summon_cd_max()), shadow_army_cap()])
 	lines.append("ARTIFACTS: " + "  |  ".join(artifact_set_summary()))
 	return "\n".join(lines)
 
@@ -9364,6 +9388,7 @@ func _process(delta: float) -> void:
 	_update_class_offer(delta)
 	_update_arise_done()
 	_update_gate_exit(delta)
+	_update_squad_anim(delta)
 	if state == "menu":
 		_update_hub_walk(delta)
 		_animate_hub()
@@ -10182,9 +10207,73 @@ func squad_summon_available() -> bool:
 		return false
 	return state == "gate" and player != null and player.alive and not ult_seq_active and tutorial_mode != "combat"
 
+func squad_alive_count() -> int:
+	var n: int = 0
+	for s in shadows:
+		if is_instance_valid(s) and s.alive and not s.is_temp and not bool(s.get("dismissing")):
+			n += 1
+	return n
+
+func squad_on_field() -> bool:
+	if squad_anim == "summon":
+		return true
+	if squad_anim == "dismiss":
+		return false
+	return squad_out and squad_alive_count() > 0
+
+func _squad_pool_width(n: int) -> float:
+	return 0.9 + 0.45 * float(max(n, 1))
+
+func _squad_pool_free() -> void:
+	if squad_pool != null and is_instance_valid(squad_pool):
+		squad_pool.queue_free()
+	squad_pool = null
+
+func _squad_reset() -> void:
+	_squad_pool_free()
+	squad_out = false
+	squad_anim = ""
+	squad_anim_t = 0.0
+	squad_anim_n = 0
+	squad_spawned = false
+
+func _squad_pool_init() -> void:
+	# 6.1: the hunter's shadow pool lives under the hunter at its idle size for the gate
+	# (not in the class gate or no-shadow modes); the summon/dismiss animations grow it
+	_squad_pool_free()
+	if world == null or not is_instance_valid(world):
+		return
+	if class_gate or extra_no_shadows():
+		return
+	var p = SquadPoolScript.new()
+	world.add_child(p)
+	p.build()
+	p.apply(SQUAD_POOL_IDLE_W, SQUAD_POOL_IDLE_D, SQUAD_POOL_IDLE_ALPHA)
+	squad_pool = p
+	if player != null and is_instance_valid(player):
+		p.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+
+func _squad_pool_apply(w: float, d: float, alpha_k: float) -> void:
+	if squad_pool != null and is_instance_valid(squad_pool):
+		squad_pool.apply(w, d, alpha_k)
+
+func _squad_update_pool_pos() -> void:
+	if squad_pool != null and is_instance_valid(squad_pool) and player != null and is_instance_valid(player):
+		squad_pool.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+
+# 6.1: SUMMON SQUAD toggle - one press calls the active shadows out of the hunter's
+# shadow pool, the next press kneels them and sinks them back into it. The summon takes
+# the old cooldown; a dismiss costs nothing and starts none, but never cancels one running.
 func squad_summon() -> bool:
 	if not squad_summon_available():
 		return false
+	if squad_anim != "":
+		return false
+	if squad_out and squad_alive_count() > 0:
+		return _squad_dismiss()
+	return _squad_summon_now()
+
+func _squad_summon_now() -> bool:
 	if squad_summon_cd > 0.0:
 		if ui != null:
 			ui.toast("SQUAD SUMMON: %ds" % int(ceil(squad_summon_cd)), Color(1.0, 0.8, 0.5))
@@ -10198,41 +10287,118 @@ func squad_summon() -> bool:
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
 		return false
+	var cap: int = shadow_army_cap()
+	var n: int = min(actives.size(), cap)
 	squad_summon_cd = squad_summon_cd_max()
-	var live_ids: Array = []
+	squad_out = true
+	squad_anim = "summon"
+	squad_anim_t = 0.0
+	squad_anim_n = n
+	squad_spawned = false
+	_dbg("[GATES] SQUAD_SUMMON_START %d" % n)
+	return true
+
+func _squad_spawn_from_pool() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var actives: Array = _active_shadow_records()
+	var cap: int = shadow_army_cap()
+	var n: int = min(actives.size(), cap)
+	var tw: float = _squad_pool_width(n)
+	var rx: float = tw * 0.5 * 0.78
+	var rz: float = rx * (SQUAD_POOL_IDLE_D / SQUAD_POOL_IDLE_W)
+	var live_sids: Array = []
 	for s in shadows:
 		if is_instance_valid(s) and not s.is_temp and s.alive:
-			live_ids.append(int(s.sid))
-	var offs: Array = [Vector3(-2.0, 0, 0.6), Vector3(2.0, 0, 0.6), Vector3(0, 0, 1.8), Vector3(0, 0, -1.8)]
-	var cap: int = shadow_army_cap()
-	var n: int = 0
+			live_sids.append(int(s.sid))
+	var k: int = 0
 	for rec in actives:
-		if n >= cap:
+		if k >= cap:
 			break
 		var sid_v: int = int(rec.get("sid", 0))
-		var spot: Vector3 = Vector3(player.global_position.x + offs[n].x, 0.0, player.global_position.z + offs[n].z)
-		if live_ids.has(sid_v):
-			for s in shadows:
-				if is_instance_valid(s) and not s.is_temp and int(s.sid) == sid_v:
-					var p2: Vector3 = s.global_position
-					s.global_position = spot
-					s.hp = s.max_hp
-					if s.has_method("issue_command"):
-						s.issue_command(get_shadow_target(s), 6.0, 1.28)
-					Fx.smoke_rise(world, p2, 8)
-					Fx.ring_pulse(world, spot, Color(0.55, 0.9, 1.0), 2.0, 0.35)
+		var ang: float = -PI * 0.5 + TAU * float(k) / float(max(n, 1))
+		var spot: Vector3 = Vector3(player.global_position.x + cos(ang) * rx, 0.0, player.global_position.z + sin(ang) * rz)
+		if live_sids.has(sid_v):
+			for s2 in shadows:
+				if is_instance_valid(s2) and not s2.is_temp and int(s2.sid) == sid_v:
+					s2.global_position = spot
+					s2.hp = s2.max_hp
 		else:
-			spawn_shadow_node(rec, spot, true)
-		n += 1
-	Fx.ring_pulse(world, player.global_position, Color(0.55, 0.9, 1.0), 5.0, 0.5)
-	Fx.ground_crack(world, player.global_position, Color(0.5, 0.85, 1.0), 2.6, 0.5)
+			spawn_shadow_node(rec, spot, false)
+			if shadows.size() > 0:
+				var sh = shadows[shadows.size() - 1]
+				if sh != null and is_instance_valid(sh) and sh.has_method("begin_pool_rise"):
+					sh.begin_pool_rise(SQUAD_RISE_STAGGER * float(k))
+		k += 1
 	if audio != null:
 		audio.play("summon", 1.0, 0.8)
 	if ui != null:
-		ui.toast("SQUAD SUMMON - %d SHADOWS AT YOUR SIDE" % n, Color(0.7, 0.95, 1.0))
+		ui.toast("SQUAD SUMMON - %d SHADOWS AT YOUR SIDE" % k, Color(0.7, 0.95, 1.0))
 	bump_event("squad_summon")
-	_dbg("[GATES] SQUAD_SUMMON %d" % n)
+	_dbg("[GATES] SQUAD_SUMMON %d" % k)
+
+func _squad_dismiss() -> bool:
+	var live: Array = []
+	for s in shadows:
+		if is_instance_valid(s) and s.alive and not s.is_temp and not bool(s.get("dismissing")):
+			live.append(s)
+	if live.is_empty():
+		squad_out = false
+		return false
+	squad_anim = "dismiss"
+	squad_anim_t = 0.0
+	squad_anim_n = live.size()
+	squad_spawned = true
+	var i: int = 0
+	for s in live:
+		if s.has_method("begin_dismiss"):
+			s.begin_dismiss(0.12 + SQUAD_RISE_STAGGER * float(i))
+		i += 1
+	squad_out = false
+	if audio != null:
+		audio.play("summon", 0.8, 0.5)
+	if ui != null:
+		ui.toast("SQUAD DISMISSED - %d SHADOWS RETURNED TO YOUR SHADOW" % i, Color(0.7, 0.95, 1.0))
+	_dbg("[GATES] SQUAD_DISMISS %d" % i)
 	return true
+
+func _update_squad_anim(delta: float) -> void:
+	if squad_pool != null and is_instance_valid(squad_pool):
+		_squad_update_pool_pos()
+	if squad_anim == "":
+		if squad_out and squad_alive_count() == 0:
+			squad_out = false
+		return
+	squad_anim_t += delta
+	var t: float = squad_anim_t
+	var grow: float = smoothstep(0.0, SQUAD_POOL_GROW, t)
+	var tw: float = _squad_pool_width(squad_anim_n)
+	var hold_end: float = 0.0
+	if squad_anim == "summon":
+		if not squad_spawned and t >= SQUAD_RISE_START:
+			squad_spawned = true
+			_squad_spawn_from_pool()
+		hold_end = SQUAD_RISE_START + SQUAD_RISE_STAGGER * float(max(squad_anim_n - 1, 0)) + SQUAD_RISE_TIME + 0.06
+	elif squad_anim == "dismiss":
+		hold_end = 0.12 + SQUAD_RISE_STAGGER * float(max(squad_anim_n - 1, 0)) + 0.40 + 0.50 + 0.06
+	var shrink: float = clampf((t - hold_end) / SQUAD_POOL_SHRINK, 0.0, 1.0)
+	var ww: float = lerpf(SQUAD_POOL_IDLE_W, tw, grow)
+	ww = lerpf(ww, SQUAD_POOL_IDLE_W, smoothstep(0.0, 1.0, shrink))
+	var dd: float = ww * (SQUAD_POOL_IDLE_D / SQUAD_POOL_IDLE_W)
+	var aa: float = lerpf(SQUAD_POOL_IDLE_ALPHA, SQUAD_POOL_SUMMON_ALPHA, grow)
+	aa = lerpf(aa, SQUAD_POOL_IDLE_ALPHA, smoothstep(0.0, 1.0, shrink))
+	_squad_pool_apply(ww, dd, aa)
+	if t >= hold_end + SQUAD_POOL_SHRINK:
+		var was: String = squad_anim
+		squad_anim = ""
+		squad_anim_t = 0.0
+		squad_spawned = false
+		if was == "summon":
+			squad_out = true
+			_dbg("[GATES] SQUAD_SUMMON_DONE %d" % squad_anim_n)
+		else:
+			squad_out = false
+			_dbg("[GATES] SQUAD_DISMISS_DONE")
 
 # ---- hunters ----
 func hunter_owned(hid: String) -> bool:
@@ -11336,7 +11502,6 @@ func _extra_tick(delta: float) -> void:
 			if extra_guild_lv < max_s:
 				extra_guild_lv += 1
 				arise_pending = false
-				arise_timer = 0.0
 				gate_boss_down = false
 				arise_done_pending = false
 				challenge_mods.append({"ehp": 1.4, "eatk": 1.22})

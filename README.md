@@ -1,3 +1,24 @@
+## 6.1 - the ARISE prompt has no clock, SUMMON SQUAD toggle, shadow pool summon and dismiss
+
+- Boss ARISE prompt: no time limit anywhere. The leftover window timer plumbing is gone,
+  no HUD draws an ARISE countdown, and the world prompt + HUD ARISE button wait until the
+  player confirms, for the whole gate and room. The temp ARISE queue, class cards and exit
+  hologram also wait with no clock.
+- SUMMON SQUAD is a toggle: the squad starts each gate dismissed, the button reads SUMMON
+  and behaves as before (cooldown included); with shadows out it reads DISMISS with no ring
+  and sends them back into the hunter's shadow. Dismissing costs nothing, starts no cooldown
+  and does not cancel a running one; it never touches the roster or the save. Class gate
+  keeps shadows off, the button hidden and no pool drawn.
+- The shadow pool (`scripts/SquadPool.gd`): a flat elliptical ink disc under the hunter,
+  1.1 m x 0.6 at idle (alpha 0.30, near-black core, faint violet edge, soft scan rings, one
+  quad, no new lights), following the player every frame. Summon grows it over 0.25 s to
+  0.9 + 0.45 n wide at alpha 0.70, each shadow rises out of the disc edge staggered 0.09 s
+  apart over 0.45 s (scale 0.2 -> 1.0 from 0.4 m below ground), then it shrinks back over
+  0.30 s. Dismiss kneels each shadow on the 5.3 knee pose (shin_l / shin_r) over 0.40 s,
+  then sinks it (scale 1.0 -> 0.15 down to 0.5 m below ground) over 0.50 s.
+- Soft ease timing, nothing above 2 Hz, no harsh flashes, no texture files, no Play Services.
+- Version 6.1 / versionCode 53. No Gauntlet, no eggs, no Google Play.
+
 ## 6.0 - the gate only closes when you leave it: ARISE waits, free roam, exit hologram
 
 - Boss dies: no ARISE timeout and no auto-close. The in-world ARISE prompt (ground ring +
