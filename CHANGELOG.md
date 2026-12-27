@@ -14,7 +14,7 @@
   - Version 5.7 / versionCode 49 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.7" and Settings info line); Lang.gd EN/AR entry for the v5.7 Settings line.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Models.gd, scripts/Enemy.gd, scripts/AriseCine.gd, scripts/Combat.gd, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52106176168 (commit d644a33); Build APK run 52106239802. arm64 gates-arm64-d644a33.apk 28,610,775 B sha256 1246f0642f07cae6c2673efc6682f78ca7e5b087b48c7e926c34d070640a317e; arm32 gates-arm32-d644a33.apk 31,543,515 B sha256 d9d895180824ce8fb532e4ef917d471f78802edc6ddec4c603add4b4d0a80408
 
 ## 5.6 (vc48) - PER first point visible step (dead zone fix) - 2026-12-27
 - What changed:
