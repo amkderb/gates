@@ -1,0 +1,24 @@
+name: Apply Gates 5.2 (vc44)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Gates 5.2 source and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download latest --pattern gates56-upload.tar.gz --dir /tmp/up --clobber
+          tar xzf /tmp/up/gates56-upload.tar.gz -C .
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/apply57.yml
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Gates 5.2 (vc44): damage feedback without red - vignette colour cue replaced by a shape and scale close-in pulse (180 ms soft ease, one pulse at a time, no strobe, no full-screen tint), directional pale hit sparks on the side the hit came from via the existing spark burst, no balance/timing change; CHANGELOG 5.1 build line filled"
+          git push origin HEAD:main
+          gh release delete-asset latest gates56-upload.tar.gz -y || true
