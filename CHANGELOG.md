@@ -10,7 +10,7 @@
   - Version 6.3 / versionCode 55 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.3" + Settings line, Lang EN/AR v6.3 line).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/Shadow.gd, scripts/Models.gd, scripts/AriseCine.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52149794917 (commit 515219f); Build APK run 52149899506. arm64 gates-arm64-515219f.apk 28,664,933 B sha256 634023e6c0e0ec2c90025cc46dea7ef776d074a14890f59536068d1454c2e87c; arm32 gates-arm32-515219f.apk 31,597,673 B sha256 c8006e2c4176f4efd712f6f9bc8a351c1f94415f4e1b3d2e1492c7bfa771ca89
 
 ## 6.2 (vc54) - no ring on the ARISE prompt, ARISE and LEAVE GATE side by side, the hunter's own shadow grows - 2026-12-27
 - What changed:
