@@ -699,6 +699,7 @@ func _ready() -> void:
 	apply_accessibility()
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
+	_dbg("[GATES] PER_DETECT %.2f %.2f %.2f" % [_per_detect_at(float(PER_START)), _per_detect_at(float(PER_START + 1)), _per_detect_at(float(PER_START + 25))])
 	if not run_snap.is_empty():
 		_dbg("[GATES] RUN_FOUND gate=%d wave=%d" % [int(run_snap.get("gate", 0)), int(run_snap.get("wave", 0)) + 1])
 	show_menu()
@@ -1932,12 +1933,13 @@ func active_set() -> String:
 			return ""
 	return first
 
-# ---------------- 4.8: PER stat (5.5: named constants, both caps land at PER 30) ----------------
+# ---------------- 4.8: PER stat (5.5: both caps land at PER 30; 5.6: first point gets a visible step) ----------------
 const PER_START: int = 5
 const PER_LEAD_PER_PT: float = 0.02      # +2% telegraph lead per point over 5
 const PER_LEAD_CAP: float = 0.5          # +50% at PER 30 (25 points)
 const PER_DETECT_BASE: float = 1.5       # metres at PER 5
-const PER_DETECT_PER_PT: float = 0.4     # +0.4 m per point over 5
+const PER_DETECT_STEP: float = 3.0       # 5.6: the FIRST point over 5 is worth +3.0 m, so PER 6 = 4.5 m (past every melee strike-reveal: reach 2.4 + 1.2 = 3.6 m)
+const PER_DETECT_PER_PT: float = 0.2917  # 5.6: after the first point +0.2917 m/pt ((11.5 - 4.5) / 24), so the cap still lands at PER 30
 const PER_DETECT_CAP: float = 11.5       # 5.5: capped at PER 30 (was 13 m, which needed PER 33.75)
 
 func perception_lead_mult() -> float:
@@ -1945,10 +1947,18 @@ func perception_lead_mult() -> float:
 	var per: float = max(float(save.get("per", PER_START)), float(PER_START))
 	return 1.0 + clamp((per - float(PER_START)) * PER_LEAD_PER_PT, 0.0, PER_LEAD_CAP)
 
+func _per_detect_at(per: float) -> float:
+	# 5.6: 1.5 m at PER 5; the first point jumps to 4.5 m (PER 6), then +0.2917 m/pt, 11.5 m at PER 30
+	var pts: float = max(per - float(PER_START), 0.0)
+	var r: float = PER_DETECT_BASE
+	if pts >= 1.0:
+		r += PER_DETECT_STEP + (pts - 1.0) * PER_DETECT_PER_PT
+	return clamp(r, PER_DETECT_BASE, PER_DETECT_CAP)
+
 func perception_detect_radius() -> float:
-	# PER reveals hidden elites inside this radius (1.5 m at PER 5, +0.4 m/pt, cap 11.5 m at PER 30)
+	# PER reveals hidden elites inside this radius
 	var per: float = max(float(save.get("per", PER_START)), float(PER_START))
-	return clamp(PER_DETECT_BASE + (per - float(PER_START)) * PER_DETECT_PER_PT, PER_DETECT_BASE, PER_DETECT_CAP)
+	return _per_detect_at(per)
 
 func derived_stats() -> Dictionary:
 	var s: Dictionary = save

@@ -1,3 +1,13 @@
+## 5.6 - PER first point visible step
+
+- Fixes the PER dead zone: PER 5 keeps its 1.5 m detect baseline (hidden elites still surprise early),
+  and the first point now gives a visible step - PER 6 jumps the detect radius to 4.5 m, past every
+  non-boss melee elite's strike-reveal (3.0-3.6 m), so the first point reveals melee elites before
+  they strike. After that +0.2917 m per point, cap still 11.5 m at PER 30. Ranged elites are
+  pre-empted from about PER 19-23.
+- Telegraph lead, + PER button, saves and everything else untouched.
+- Version 5.6 / versionCode 48. No Gauntlet, no eggs, no Google Play.
+
 ## 5.5 - HP bar turns red as HP drops, PER review
 
 - The HP bar is neutral pale ink at full health and eases to danger red as HP drops: neutral at 50% and

@@ -1,5 +1,17 @@
 # Gates CHANGELOG
 
+## 5.6 (vc48) - PER first point visible step (dead zone fix) - 2026-12-27
+- What changed:
+  - PER dead zone fixed via the visible-step route from Issue #3 (Instinct 10:47Z): PER 5 keeps its 1.5 m detect baseline so hidden elites still surprise early, and the first point invested now buys a visible step. `Main.perception_detect_radius()` (through new `Main._per_detect_at(per)`) jumps to 4.5 m at PER 6 (`Main.PER_DETECT_STEP` 3.0 on the first point). Every non-boss melee elite strike-reveals at reach + 1.2 m (reach 1.8-2.4 m, so 3.0-3.6 m), so 4.5 m pre-empts all of them: PER 6 now reveals melee elites before they strike.
+  - After the first point the radius climbs `Main.PER_DETECT_PER_PT` 0.2917 m per point ((11.5 - 4.5) / 24) so the cap still lands at 11.5 m on PER 30 (`Main.PER_DETECT_CAP`), same as 5.5. Ranged elites strike-reveal at 8.2-9.2 m, so the reveal pre-empts them from PER 19 (8.29 m) through PER 23 (9.46 m).
+  - Untouched: telegraph lead (+2% per point, cap +50% at PER 30), the + PER button, stat spend, saves and migrations. No balance or damage changes beyond PER detect.
+  - New debug marker printed at boot: `[GATES] PER_DETECT <PER 5> <PER 6> <PER 30>` (expected 1.50 4.50 11.50).
+  - Version 5.6 / versionCode 48 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v5.6" and Settings info line); Lang.gd EN/AR entry for the v5.6 Settings line.
+  - No harsh flashes or strobes; no Play Services.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 5.5 (vc47) - HP bar turns red as HP drops, PER review - 2026-12-27
 - What changed:
   - HP bar: the fill is no longer permanently red. At full health it is neutral pale ink (0.82, 0.88, 0.94) and eases toward danger red as HP drops: neutral at 50% and above, a soft eased blend to warning red (0.84, 0.16, 0.14) by 20%, deep red (0.58, 0.06, 0.07) near 0 (`Main.hp_fill_color(frac)`, applied in `UI._process` with the live HP fraction and in `UI._apply_accessibility`; `UI.HP_FILL` is now the neutral full-health colour). Colour only and static per HP value: no pulse, no flash, no strobe. Colourblind mode keeps blue shades (light blue-grey -> blue -> deep blue); HIGH CONTRAST uses brighter white -> bright red (1.0, 0.30, 0.22) -> deep red (0.92, 0.10, 0.12).
