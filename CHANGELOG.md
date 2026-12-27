@@ -10,7 +10,7 @@
   - No harsh flashes or strobes; no Play Services.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52099141975 (commit f03fa6f); Build APK run 52099197140. arm64 gates-arm64-f03fa6f.apk 28,606,679 B sha256 5228731e013e4d13454ba95a6d08c61806303ed52af3e84b5731fe02341329f2; arm32 gates-arm32-f03fa6f.apk 31,539,419 B sha256 6a9bdfaf1a43fb2f279af3afba473e663f25a4de6521a0cfa634d07cc7c4805a
 
 ## 5.5 (vc47) - HP bar turns red as HP drops, PER review - 2026-12-27
 - What changed:
