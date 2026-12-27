@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 4.9 - Daily quest failure state: a daily left incomplete fails once (missed days never stack); the hub shows a DAILY QUEST FAILED card (next gate: max HP -30%, ultimate sealed until the first boss); that one run starts with max HP down 30% and the ultimate sealed until the first boss spawns, with a single-line System window notice on entering the gate.
+
 Version 4.8 - PER stat: new perception stat (starts at 5, old saves migrate cleanly) that stretches enemy attack telegraph lead time (melee wind-ups, boss slams and charges, rings and QTE windows; capped at +50%) and reveals hidden elites that stay veiled until they strike (detection radius 1.5 m + 0.4 m per PER over 5, capped at 13 m); character panel shows PER and adds a + PER button.
 
 Version 4.7 - Layout pass: expand stretch with one scaled UI root for the fixed 1280x720 canvas, display-cutout safe-area insets, full-screen scrims and bars at any aspect ratio, and input mapped through the scaled root. No gameplay changes.

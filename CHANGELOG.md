@@ -1,5 +1,18 @@
 # Gates CHANGELOG
 
+## 4.9 (vc41) - daily quest failure state, BUILD 7 of the nine-build plan - 2026-12-27
+- What changed:
+  - The daily quest now has a failure state. When a new day rolls over and the previous daily was left incomplete (not all three objectives done and reward not claimed), the daily is marked failed once (`daily_fail_pending` / `daily_fail_date` in the save, defaults added in SaveData and repaired in the migration). Missed days never stack: one pending failure, one penalty run, however many days passed. A fresh save's first day never fails.
+  - Hub card: while the failure is pending the hub shows a DAILY QUEST FAILED System card (top-left) reading NEXT GATE: MAX HP -30% and ULTIMATE SEALED UNTIL THE FIRST BOSS; the QUESTS panel shows the same failed line above the three objectives, so the penalty is never a surprise. Both hide once the penalty run starts. `Main.daily_pen_pending()`.
+  - Entering a gate with a failed daily starts that run under the penalty, once only (one run; the pending flag clears as the run starts): max HP down 30% (`Main.run_daily_pen`, x0.7 in `derived_stats`) and the ultimate sealed until the first boss spawns (`Main.ult_sealed`). While sealed the HUD ultimate bar reads ULTIMATE SEALED - UNTIL FIRST BOSS and tapping the bar / key 8 is refused with a toast. The seal lifts when the first boss enters the arena (`_spawn_enemy` is_boss).
+  - On entering that penalized gate, a single-line System window notice appears once: "Daily quest failed: max HP -30%, ultimate sealed until the first boss." (flat System tone, one line, EN + AR; `UI.show_system_message` gained an optional wide layout so the line fits on one row).
+  - The 4.6 run snapshot carries `daily_pen` and `ult_sealed`, so a resumed penalized run keeps its max HP cut and seal state. Penalty state clears when the run ends (hub return); tutorial practice is never penalized; a fresh app open on a new day detects the rollover at gate entry too (`ensure_daily` called at gate start).
+  - `[GATES] DAILY_FAILED`, `[GATES] DAILY_PENALTY`, `[GATES] DAILY_PEN_UNSEAL` debug markers.
+  - Version 4.9 / versionCode 41 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for the failed card, the Quests line, the System line, the sealed ultimate HUD text and the v4.9 Settings line. CHANGELOG 4.8 build line filled.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: (run ids and APK sha filled in after the build)
+
 ## 4.8 (vc40) - PER stat, BUILD 6 of the nine-build plan - 2026-12-27
 - What changed:
   - New stat PER (perception), starting at 5 on new saves and migrating old saves cleanly: existing saves get PER 5 with no stat points lost and no respec (SaveData default fills missing "per"; restore also repairs it).
@@ -9,7 +22,7 @@
   - Version 4.8 / versionCode 40 (project.godot, export_presets.cfg x3, SaveData, UI menu label and Settings info line); Lang.gd EN/AR entries for + PER, the legend line and the v4.8 Settings line. CHANGELOG 4.7 build line filled.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/Enemy.gd, scripts/HudCanvas.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: (run ids and APK sha filled in after the build)
+- Build: apply run 52027928426 (commit fbdcc4f); Build APK run 52028032578. arm64 gates-arm64-fbdcc4f.apk 28,578,007 B sha256 9e467737470df012006b57c9368917c78f06faddfde6ab653c07cf247847dc2e; arm32 gates-arm32-fbdcc4f.apk 31,510,747 B sha256 66962205f6e41c2e97fa83d22667633f5fbaadb750c56f20ae5903d68e76ccfd
 
 ## 4.7 (vc39) - layout, BUILD 5 of the nine-build plan - 2026-12-27
 - What changed (layout only; no new systems, screens, files, gameplay, balance, numbers, save or cinematics):

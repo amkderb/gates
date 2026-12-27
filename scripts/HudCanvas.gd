@@ -110,6 +110,10 @@ func _draw() -> void:
 	if main.ult_seq_active:
 		draw_rect(ur, Color(0.92, 0.95, 0.98, 0.95), false, 3.0 * sc)
 		_draw_ctext("MONARCH'S WRATH  -  RAMPING SLASH %d" % max(int(main.ult_seq_step) - 1, 0), Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(13.0 * sc), Color(0.92, 0.95, 0.98, 0.95))
+	elif main.ult_sealed:
+		# 4.9: failed daily penalty - the ultimate is sealed until the first boss
+		draw_rect(ur, Color(0.5, 0.55, 0.65, 0.45), false, 1.0)
+		_draw_ctext("ULTIMATE SEALED  -  UNTIL FIRST BOSS", Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(13.0 * sc), Color(0.86, 0.9, 0.94, 0.9))
 	elif uq >= 1.0:
 		draw_rect(ur, Color(0.92, 0.95, 0.98, 0.95), false, 3.0 * sc)
 		_draw_ctext("ULTIMATE READY  -  TAP", Vector2(ur.position.x + ur.size.x * 0.5, ucy), int(15.0 * sc), Color(0.08, 0.06, 0.02, 0.95))

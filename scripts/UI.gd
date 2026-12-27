@@ -86,6 +86,9 @@ var resume_wave_label: Label = null
 var resume_sub_label: Label = null
 var resume_go_btn: Button = null
 var resume_discard_btn: Button = null
+# 4.9: daily failed state on the hub card and in the Quests panel
+var daily_fail_panel: Panel = null
+var quest_fail_label: Label = null
 
 var stat_pts_label: Label = null
 var stat_label: Label = null
@@ -785,7 +788,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v4.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v4.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -828,6 +831,14 @@ func _build_menu() -> void:
 	_style_btn(resume_go_btn, BTN_BG, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), 2)
 	resume_discard_btn = _mk_button(resume_panel, "DISCARD", Vector2(322, 132), Vector2(154, 48), 14, Callable(self, "_on_discard_run"), BTN_BG)
 	resume_panel.visible = false
+	# 4.9: hub card - the daily quest failed, next gate carries the penalty (hidden while none is pending)
+	daily_fail_panel = _mk_panel(menu_root, Vector2(16, 76), Vector2(258, 96), 0.94, Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.85))
+	daily_fail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_brackets(daily_fail_panel, Vector2(258, 96), COL_DANGER)
+	_mk_label(daily_fail_panel, "DAILY QUEST FAILED", Vector2(14, 6), Vector2(230, 26), 14, COL_DANGER, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(daily_fail_panel, "NEXT GATE:  MAX HP -30%", Vector2(14, 34), Vector2(230, 24), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(daily_fail_panel, "ULTIMATE SEALED UNTIL THE FIRST BOSS", Vector2(14, 60), Vector2(230, 24), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	daily_fail_panel.visible = false
 	_build_tour_ui()
 
 # ---------------- MODAL PANELS ----------------
@@ -1101,6 +1112,7 @@ func _build_modal() -> void:
 		var qbar = _mk_bar(qr, Vector2(18, 42), Vector2(740, 22), NEUTRAL_FILL)
 		var qp: Label = _mk_label(qr, "", Vector2(780, 38), Vector2(340, 32), 13, TEXT_MAIN, HORIZONTAL_ALIGNMENT_RIGHT)
 		quest_rows.append({"name": qn, "bar": qbar, "prog": qp})
+	quest_fail_label = _mk_label(p_qu, "", Vector2(36, 63), Vector2(1128, 22), 13, COL_DANGER, HORIZONTAL_ALIGNMENT_LEFT)
 	quest_info_label = _mk_label(p_qu, "", Vector2(30, 388), Vector2(1140, 88), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(quest_info_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(quest_info_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1401,7 +1413,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v4.8 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v4.9 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -2008,6 +2020,8 @@ func refresh_menu() -> void:
 				r_who = Lang.t("ENDLESS FLOOR %d" % int(ri["endless_floor"]))
 			resume_info_label.text = r_who
 			resume_wave_label.text = Lang.t("WAVE %d / %d" % [int(ri["wave"]), int(ri["waves"])])
+	if daily_fail_panel != null:
+		daily_fail_panel.visible = main.daily_pen_pending()
 	if hub_near_label != null:
 		if main.hub_near >= 0 and main.gate_unlocked(main.hub_near):
 			hub_near_label.text = Lang.t("PORTAL: %s" % str(main.GATES[main.hub_near]["name"]))
@@ -2276,6 +2290,8 @@ func refresh_panels() -> void:
 			(row["prog"] as Label).text = "%d / %d" % [int(qd.get("prog", 0)), int(qd.get("need", 1))]
 		else:
 			(row["name"] as Label).text = "..."
+	if quest_fail_label != null:
+		quest_fail_label.text = Lang.t("DAILY QUEST FAILED  -  NEXT GATE: MAX HP -30%  ·  ULTIMATE SEALED UNTIL THE FIRST BOSS") if main.daily_pen_pending() else ""
 	if quest_info_label != null:
 		quest_info_label.text = Lang.t("Reward: +%d gold  +%d EXP   |   Streak: %d day(s)   |   Endless best: floor %d" % [main.DAILY_REWARD_GOLD, main.DAILY_REWARD_XP, int(s["streak"]), int(s.get("endless_best", 0))]) + "\n" + main.daily_quest_text()
 	if quest_claim_btn != null:
@@ -2761,14 +2777,27 @@ func _build_story_overlay() -> void:
 	(sysmsg_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sysmsg_panel.visible = false
 
-func show_system_message(txt: String, dur: float = 1.8) -> void:
+func show_system_message(txt: String, dur: float = 1.8, wide: bool = false) -> void:
 	if sysmsg_panel == null:
 		return
 	sysmsg_label.text = Lang.t(txt)
+	if wide:
+		sysmsg_panel.position = Vector2(240, 96)
+		sysmsg_panel.size = Vector2(800, 104)
+		sysmsg_label.position = Vector2(16, 10)
+		sysmsg_label.size = Vector2(768, 84)
+		sysmsg_label.set_meta("base_size", Vector2(768, 84))
+		sysmsg_panel.pivot_offset = Vector2(400, 52)
+	else:
+		sysmsg_panel.position = Vector2(360, 96)
+		sysmsg_panel.size = Vector2(560, 104)
+		sysmsg_label.position = Vector2(16, 10)
+		sysmsg_label.size = Vector2(528, 84)
+		sysmsg_label.set_meta("base_size", Vector2(528, 84))
+		sysmsg_panel.pivot_offset = Vector2(280, 52)
 	sysmsg_panel.visible = true
 	sysmsg_panel.modulate.a = 0.0
 	sysmsg_panel.scale = Vector2(0.94, 0.94)
-	sysmsg_panel.pivot_offset = Vector2(280, 52)
 	if sysmsg_panel.has_meta("tw"):
 		var old: Variant = sysmsg_panel.get_meta("tw")
 		if old != null and old is Tween and (old as Tween).is_valid():

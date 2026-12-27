@@ -397,6 +397,9 @@ var hazard_marked: bool = false
 var ending_pending: bool = false
 var ult_charge: float = 0.0
 var ult_ready_marked: bool = false
+# 4.9: failed daily penalty - one run: max HP x0.7 and the ultimate sealed until the first boss
+var run_daily_pen: bool = false
+var ult_sealed: bool = false
 var challenge_mode: String = ""
 var challenge_mods: Array = []
 var challenge_failed_done: bool = false
@@ -1502,7 +1505,9 @@ func _write_run_snapshot() -> void:
 		"endless_floor": endless_floor,
 		"endless_curse": endless_curse.duplicate(true),
 		"challenge_mode": challenge_mode,
-		"challenge_mods": challenge_mods.duplicate(true)
+		"challenge_mods": challenge_mods.duplicate(true),
+		"daily_pen": run_daily_pen,
+		"ult_sealed": ult_sealed
 	}
 	SaveData.save_run(snap)
 	run_snap = snap
@@ -1584,6 +1589,8 @@ func show_menu() -> void:
 	hub_locked_marked = -1
 	ult_cut_t = 0.0
 	ult_seq_active = false
+	run_daily_pen = false
+	ult_sealed = false
 	pending_skill_id = ""
 	pending_skill_t = 0.0
 	cancel_qte()
@@ -1616,6 +1623,23 @@ func start_gate(idx: int) -> void:
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	if not tutorial_practice:
 		save["selected_gate"] = selected_gate
+	# 4.9: a failed daily's penalty rides one gate run (resumed runs keep theirs from the snapshot)
+	run_daily_pen = false
+	ult_sealed = false
+	var pen_start: bool = false
+	if resuming_run and not resume_pending.is_empty():
+		run_daily_pen = bool(resume_pending.get("daily_pen", false))
+		ult_sealed = bool(resume_pending.get("ult_sealed", false))
+	elif not tutorial_practice and not resuming_run:
+		ensure_daily()
+		if bool(save.get("daily_fail_pending", false)):
+			save["daily_fail_pending"] = false
+			save["daily_fail_date"] = ""
+			run_daily_pen = true
+			ult_sealed = true
+			pen_start = true
+			SaveData.save_data(save)
+			_dbg("[GATES] DAILY_PENALTY")
 	# 4.6: a fresh gate start drops any older snapshot and starts counting this run's gold
 	if not resuming_run and not tutorial_practice:
 		SaveData.clear_run()
@@ -1767,6 +1791,8 @@ func start_gate(idx: int) -> void:
 			ui.set_tutorial("")
 	if resuming_run:
 		_apply_resume_state()
+	if pen_start and ui != null:
+		ui.show_system_message("Daily quest failed: max HP -30%, ultimate sealed until the first boss.", 3.6, true)
 
 func _spawn_active_shadows_at_start() -> void:
 	if extra_no_shadows():
@@ -1838,6 +1864,9 @@ func derived_stats() -> Dictionary:
 	var lb: Dictionary = leader_buffs()
 	var hm: float = 1.08 if not hunter_mode_def().is_empty() else 1.0
 	var hp_v: float = (100.0 + vit * 12.0 + ghp + pt_hp * 25.0) * set_mult * (1.0 + set_bonus_val("hp")) * challenge_php()
+	if run_daily_pen:
+		# 4.9: failed daily penalty run - max HP down 30%
+		hp_v *= 0.7
 	var atk_v: float = (14.0 + strv * 3.0 + gatk + pt_atk * 4.0) * set_mult * (1.0 + set_bonus_val("atk")) * (1.0 + float(lb.get("atk", 0.0))) * hm * challenge_patk()
 	var def_v: float = def_raw / (def_raw + 60.0)
 	var cdef: float = challenge_dr() + set_bonus_val("dr")
@@ -2617,6 +2646,10 @@ func _migrate_p41() -> void:
 	var sl: Variant = save.get("shadow_leader", -1)
 	if typeof(sl) != TYPE_FLOAT and typeof(sl) != TYPE_INT:
 		save["shadow_leader"] = -1
+	if typeof(save.get("daily_fail_pending", false)) != TYPE_BOOL:
+		save["daily_fail_pending"] = false
+	if typeof(save.get("daily_fail_date", "")) != TYPE_STRING:
+		save["daily_fail_date"] = ""
 	if typeof(save.get("weapon_copies")) != TYPE_DICTIONARY:
 		save["weapon_copies"] = {"dagger": 1, "longsword": 1}
 	_normalize_weapon_copies()
@@ -3884,6 +3917,11 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false
 	if is_boss:
 		boss = e
 		boss_intro_t = 0.45 if test_mode else 1.7
+		if ult_sealed:
+			# 4.9: the failed-daily seal lifts at the first boss
+			ult_sealed = false
+			ult_ready_marked = ult_charge >= ULT_MAX
+			_dbg("[GATES] DAILY_PEN_UNSEAL")
 		bump_event("boss_intro")
 		ui.banner("BOSS - %s" % (Lang.t(str(gate["boss"])) if Lang.is_ar() else str(gate["boss"]).to_upper()), Color(1.0, 0.45, 0.35), 2.2)
 		Fx.ring_pulse(world, pos, gate["accent"], 9.0, 0.9)
@@ -4032,7 +4070,7 @@ func _add_ult(amount: float) -> void:
 	if state != "gate":
 		return
 	ult_charge = min(ULT_MAX, ult_charge + amount * (1.0 + set_bonus_val("ult_gain")))
-	if ult_charge >= ULT_MAX and not ult_ready_marked:
+	if ult_charge >= ULT_MAX and not ult_ready_marked and not ult_sealed:
 		ult_ready_marked = true
 		_dbg("[GATES] ULT_READY")
 
@@ -4683,6 +4721,10 @@ func use_ultimate() -> bool:
 	if state != "gate" or player == null or not player.alive:
 		return false
 	if ult_seq_active:
+		return false
+	if ult_sealed:
+		if ui != null:
+			ui.toast("ULTIMATE SEALED UNTIL THE FIRST BOSS", Color(0.82, 0.9, 1.0))
 		return false
 	if ult_charge < ULT_MAX:
 		if ui != null:
@@ -5980,6 +6022,8 @@ func _to_hub_common() -> void:
 	nohit_broken = false
 	_extra_reset()
 	ult_ready_marked = false
+	run_daily_pen = false
+	ult_sealed = false
 	state = "menu"
 	get_tree().paused = false
 	Engine.time_scale = 1.0
@@ -6145,6 +6189,17 @@ func ensure_daily() -> void:
 	if typeof(q) != TYPE_DICTIONARY:
 		q = {}
 	if str((q as Dictionary).get("date", "")) != today:
+		# 4.9: a daily left incomplete fails once; missed days never stack
+		var prev_date: String = str((q as Dictionary).get("date", ""))
+		if prev_date == "":
+			prev_date = str(save.get("quest_date", ""))
+		if prev_date != "" and prev_date != today and typeof(save.get("quests")) == TYPE_DICTIONARY and (save["quests"] as Dictionary).has("items"):
+			var prev_done: bool = bool(save.get("quest_claimed", false)) or quests_all_done()
+			if not prev_done:
+				if not bool(save.get("daily_fail_pending", false)):
+					_dbg("[GATES] DAILY_FAILED")
+				save["daily_fail_pending"] = true
+				save["daily_fail_date"] = today
 		var last: String = str(save.get("last_daily", ""))
 		var yday: String = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
 		if last != "" and last != yday and last != today:
@@ -6155,6 +6210,13 @@ func ensure_daily() -> void:
 		save["quest_claimed"] = false
 	if typeof(save["quests"]) != TYPE_DICTIONARY or not (save["quests"] as Dictionary).has("items"):
 		save["quests"] = _roll_daily(today)
+
+# ---------------- 4.9: daily failure state ----------------
+func daily_pen_pending() -> bool:
+	return bool(save.get("daily_fail_pending", false))
+
+func daily_penalty_line() -> String:
+	return "Daily quest failed: max HP -30%, ultimate sealed until the first boss."
 
 func ensure_login_streak() -> void:
 	var today: String = Time.get_date_string_from_system()

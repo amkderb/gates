@@ -1,3 +1,15 @@
+## 4.9 - daily quest failure state (BUILD 7)
+
+- A daily left incomplete when a new day rolls over fails once; missed days never stack (one penalty only).
+- While the failure is pending the hub shows a DAILY QUEST FAILED card (next gate: max HP -30%,
+  ultimate sealed until the first boss) and the Quests panel shows the same failed line.
+- Entering a gate with a failed daily starts that one run under the penalty: max HP down 30% for
+  the run and the ultimate sealed until the first boss spawns (HUD reads ULTIMATE SEALED - UNTIL FIRST BOSS).
+- On entering that gate one System window line appears once: "Daily quest failed: max HP -30%,
+  ultimate sealed until the first boss."
+- The run snapshot carries the penalty and seal state; tutorial practice is never penalized.
+- Version 4.9 / versionCode 41. No Gauntlet, no eggs, no Google Play.
+
 ## 4.8 - PER stat (BUILD 6)
 
 - New stat PER (perception), starts at 5; old saves gain it at 5 with no stat points lost.
