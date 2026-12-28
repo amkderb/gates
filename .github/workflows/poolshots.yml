@@ -86,6 +86,7 @@ jobs:
           S=$(adb devices | awk '/device$/{print $1; exit}')
           echo "ANDROID_SERIAL=$S" >> "$GITHUB_ENV"
           echo "using device: $S"
+          export ANDROID_SERIAL="$S"
           for i in $(seq 1 120); do [ "$(adb -s "$S" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 5; done
           echo "boot_completed=$(adb -s "$S" shell getprop sys.boot_completed | tr -d '\r')"
           bash scripts/poolshots.sh
