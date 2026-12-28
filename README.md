@@ -1,3 +1,11 @@
+## 6.9 - the job change quest is a 75 second survival, enemies ramp and never stop, the fight is locked in
+
+- The class gate is now one timed arena, not six rooms: a 75 second countdown (HUD timer box reads JOB CHANGE  -  SURVIVE, red digits and a 10 SECONDS LEFT toast at the end). Survive the clock and the job offer runs as before; the stage still comes from bonus points.
+- Enemies keep coming on a ramping spawn clock - 3.2 s between spawns at the start, 0.9 s by the end, sometimes two at once after 65% - with no wave-clear gating and no slowdown when the room or the hunter is overwhelmed (the 24-alive low-RAM cap is the only ceiling). The mix ramps from melee to ranged, assassins, brutes, casters and wraiths.
+- Locked in: no pause, back, exit or abandon while alive in the job change quest (a toast says so). Dying gives the normal defeat screen and the gate can be retried from the hub.
+- test_mode fast-forwards the survival to 10 s for smoke/emulator passes.
+- Version 6.9 / versionCode 61. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.8 - Instinct's class stages: Acolyte -> Envoy -> Ruler's Vessel, Starved -> Devourer -> Monarch of Fangs
 
 - Ruler's Vessel path (Acolyte / Envoy / Ruler's Vessel): skill damage x1.20 / x1.35 / x1.55, cooldowns x0.85 / x0.75 / x0.65, cap -1 / -1 / -2, weapon damage x1.10 / x1.20 from Envoy up, and the first skill slot gets a second charge at Ruler's Vessel.

@@ -820,7 +820,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v6.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v6.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(760, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -1454,7 +1454,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v6.8 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v6.9 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -3390,6 +3390,10 @@ func _on_pause() -> void:
 		return
 	if result_root.visible or defeat_root.visible:
 		return
+	if main.has_method("class_gate_lock_active") and main.class_gate_lock_active():
+		toast("JOB CHANGE QUEST  -  NO PAUSE", COL_SYSTEM)
+		_dbg("[GATES] CLASS_LOCKED")
+		return
 	if squad_pick_root != null and squad_pick_root.visible:
 		_on_squad_pick_cancel()
 		return
@@ -3483,6 +3487,10 @@ func handle_back() -> bool:
 	if main.state == "gate":
 		if result_root.visible or defeat_root.visible:
 			main.return_to_hub()
+			return true
+		if main.has_method("class_gate_lock_active") and main.class_gate_lock_active():
+			toast("JOB CHANGE QUEST  -  NO PAUSE", COL_SYSTEM)
+			_dbg("[GATES] CLASS_LOCKED")
 			return true
 		if pause_root.visible:
 			if acc_pause_panel != null and acc_pause_panel.visible:

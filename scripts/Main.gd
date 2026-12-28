@@ -65,8 +65,17 @@ const SQUAD_POOL_FIT_MIN_R: float = 1.0      # grown floor (idle radius is 0.75;
 # command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
 # gate's own [[4,2],[3,2],[4,2],[3,3],[4,2,1]] because nothing helps the player in here.
 const CLASS_GATE_IDX: int = 3
-const CLASS_GATE_ROOMS: int = 6
-const CLASS_GATE_WAVES: Array = [[3, 1], [3, 2], [3, 1, 1], [4, 2], [4, 2, 1]]
+# 6.9: the job change quest is a timed survival, not waves. Survive the clock; enemies keep
+# coming on a ramping spawn schedule, never waiting for the room to empty.
+const CLASS_GATE_TIME: float = 75.0
+const CLASS_GATE_TIME_TEST: float = 10.0
+const CLASS_SPAWN_FIRST: float = 1.2
+const CLASS_SPAWN_START: float = 3.2
+const CLASS_SPAWN_END: float = 0.9
+const CLASS_SPAWN_RAMP_POW: float = 1.45
+const CLASS_EXTRA_FROM: float = 0.65
+const CLASS_EXTRA_MAX: float = 1.0
+const CLASS_SURVIVE_WARN: float = 10.0
 # 5.9: class gate, the offer, and the world ARISE hologram
 var class_gate: bool = false
 var class_gate_armed: bool = false
@@ -77,6 +86,12 @@ var class_offer_wait: float = 0.0
 var class_offer_line: int = 0
 var class_offer_node = null
 var class_offer_pick: String = ""
+# 6.9: class gate survival clock, spawn clock and completion flag
+var class_survive_t: float = 0.0
+var class_survive_spawn_t: float = 0.0
+var class_survive_done: bool = false
+var class_survive_warned: bool = false
+var class_survive_spawned: int = 0
 var last_player_hit = null
 var arise_holo = null
 # 6.0: gate close flow - the boss waits for the ARISE confirm (no timeout), then the
@@ -808,6 +823,8 @@ func _ready() -> void:
 	_dbg("[GATES] CLASS_STAGE_TABLE %s" % ClassTable.stage_table_text())
 	_dbg("[GATES] CLASS_SECOND_CHARGE 1")
 	_dbg("[GATES] SHADOW_RISE_HP %.2f" % shadow_rise_frac())
+	_dbg("[GATES] CLASS_SURVIVE 1")
+	_dbg("[GATES] CLASS_SURVIVE_TABLE %s" % _class_survive_table())
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
@@ -919,6 +936,11 @@ func _clear_world() -> void:
 	class_offer_step = 0
 	class_offer_pick = ""
 	class_offer_wait = 0.0
+	class_survive_t = 0.0
+	class_survive_spawn_t = 0.0
+	class_survive_done = false
+	class_survive_warned = false
+	class_survive_spawned = 0
 	arise_holo = null
 	gate_boss_down = false
 	arise_done_pending = false
@@ -1948,14 +1970,56 @@ func job_line_text() -> String:
 	return "JOB %s  -  TIER %d/%d  -  KILLS %d  -  BONUS POINTS %d  -  %s" % [ClassTable.stage_name(cid, cst), cst + 1, ClassTable.STAGE_COUNT, int(save.get("total_kills", 0)), bonus_points(), tail]
 
 func class_gate_def() -> Dictionary:
-	# rank B instant dungeon - B-rank scaling (selected_gate = 3), own name and waves
+	# rank B instant dungeon - B-rank scaling (selected_gate = 3); 6.9: timed survival, no waves
 	var g: Dictionary = (GATES[CLASS_GATE_IDX] as Dictionary).duplicate(true)
 	g["name"] = "B-RANK INSTANT DUNGEON"
 	g["rank"] = "B"
-	g["waves"] = CLASS_GATE_WAVES.duplicate(true)
+	g["waves"] = []
 	g["reward_gold"] = 0
 	g["reward_xp"] = 0
 	return g
+
+# 6.9: the job change quest timer and the ramping spawn schedule
+func class_survive_duration() -> float:
+	return CLASS_GATE_TIME_TEST if test_mode else CLASS_GATE_TIME
+
+func class_survival_ramp() -> float:
+	var total: float = max(class_survive_duration(), 0.1)
+	return clamp(class_survive_t / total, 0.0, 1.0)
+
+func class_spawn_interval_at(u: float) -> float:
+	return lerpf(CLASS_SPAWN_START, CLASS_SPAWN_END, pow(clamp(u, 0.0, 1.0), CLASS_SPAWN_RAMP_POW))
+
+func class_gate_lock_active() -> bool:
+	# 6.9: the job change fight is locked in - no pause, back, exit or abandon while alive
+	if state != "gate" or not class_gate:
+		return false
+	if gate_cleared or result_pending:
+		return false
+	if player == null or not is_instance_valid(player):
+		return false
+	if not player.alive:
+		return false
+	return true
+
+func _class_survive_table() -> String:
+	var out: Array = []
+	for total in [CLASS_GATE_TIME, CLASS_GATE_TIME_TEST]:
+		var tt: float = 0.0
+		var ticks: int = 0
+		var spawned: float = 0.0
+		var guard: int = 0
+		while tt < float(total) - 0.001 and guard < 400:
+			guard += 1
+			var u: float = tt / float(total)
+			var ex: float = 0.0
+			if u > CLASS_EXTRA_FROM:
+				ex = (u - CLASS_EXTRA_FROM) / (1.0 - CLASS_EXTRA_FROM) * CLASS_EXTRA_MAX
+			spawned += 1.0 + ex
+			ticks += 1
+			tt += class_spawn_interval_at(u)
+		out.append("%ds[%d ticks ~%d]" % [int(round(float(total))), ticks, int(round(spawned))])
+	return " ".join(out)
 
 func class_gate_available() -> bool:
 	# appears once the player has extracted at least one shadow; seals once the class is set
@@ -1982,6 +2046,11 @@ func class_gate_reset() -> void:
 	class_offer_wait = 0.0
 	class_offer_line = 0
 	class_offer_pick = ""
+	class_survive_t = 0.0
+	class_survive_spawn_t = 0.0
+	class_survive_done = false
+	class_survive_warned = false
+	class_survive_spawned = 0
 	_class_offer_cleanup()
 	if class_gate_prev_gate >= 0:
 		selected_gate = int(clamp(class_gate_prev_gate, 0, GATES.size() - 1))
@@ -2197,7 +2266,7 @@ func _clear_gate_exit() -> void:
 	gate_exit_node = null
 
 func gate_exit_active() -> bool:
-	if state != "gate" or not gate_exit_on or gate_exit_pressed or gate_cleared or result_pending:
+	if state != "gate" or class_gate or not gate_exit_on or gate_exit_pressed or gate_cleared or result_pending:
 		return false
 	if gate_exit_node == null or not is_instance_valid(gate_exit_node):
 		return false
@@ -2343,6 +2412,11 @@ func start_gate(idx: int) -> void:
 	wave_idx = 0
 	wave_active = false
 	wave_delay = 1.0
+	class_survive_t = 0.0
+	class_survive_spawn_t = CLASS_SPAWN_FIRST
+	class_survive_done = false
+	class_survive_warned = false
+	class_survive_spawned = 0
 	boss = null
 	boss_spawned = false
 	gate_cleared = false
@@ -2408,7 +2482,9 @@ func start_gate(idx: int) -> void:
 		_dbg("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
 	_dbg("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 	if class_gate:
-		_dbg("[GATES] CLASS_GATE rooms=%d" % CLASS_GATE_ROOMS)
+		_dbg("[GATES] CLASS_GATE survival=%.1f" % class_survive_duration())
+		if ui != null:
+			ui.banner("JOB CHANGE QUEST", Color(0.75, 0.6, 1.0), 2.0)
 	if extra_mode != "":
 		_dbg("[GATES] EXTRA %s %s" % [extra_mode, str(gate["name"])])
 	if endless:
@@ -4425,6 +4501,96 @@ func wave_total() -> int:
 		return (gate["waves"] as Array).size()
 	return 0
 
+# 6.9: the job change survival spawns on a clock that never waits for the room to empty.
+func _class_survival_kind(u: float) -> String:
+	var r: float = rng.randf()
+	if u < 0.25:
+		return "melee"
+	if u < 0.50:
+		if r < 0.72:
+			return "melee"
+		if r < 0.92:
+			return "ranged"
+		if r < 0.97:
+			return "assassin"
+		return "brute"
+	if u < 0.78:
+		if r < 0.54:
+			return "melee"
+		if r < 0.72:
+			return "ranged"
+		if r < 0.83:
+			return "assassin"
+		if r < 0.94:
+			return "brute"
+		return "caster"
+	if r < 0.42:
+		return "melee"
+	if r < 0.58:
+		return "ranged"
+	if r < 0.72:
+		return "assassin"
+	if r < 0.86:
+		return "brute"
+	if r < 0.96:
+		return "caster"
+	return "wraith"
+
+func _class_survival_spawn() -> void:
+	if state != "gate" or not class_gate or class_survive_done or player == null or not player.alive:
+		return
+	var u: float = class_survival_ramp()
+	var group_n: int = 1
+	if u > CLASS_EXTRA_FROM:
+		var ep: float = (u - CLASS_EXTRA_FROM) / (1.0 - CLASS_EXTRA_FROM) * CLASS_EXTRA_MAX
+		if rng.randf() < ep:
+			group_n = 2
+	for _gi in range(group_n):
+		var kind: String = _class_survival_kind(u)
+		var ang: float = rng.randf() * TAU
+		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
+		var pos: Vector3 = Vector3(cos(ang) * rad, 0.0, sin(ang) * rad - 1.0)
+		var elite_p: float = 0.02 + 0.08 * u
+		var is_elite: bool = rng.randf() < elite_p
+		_spawn_enemy(kind, pos, false, is_elite, false)
+		class_survive_spawned += 1
+	_dbg("[GATES] CLASS_SPAWN t=%.1f u=%.2f n=%d alive=%d" % [class_survive_t, u, group_n, _break_alive_count()])
+
+func _tick_class_survival(delta: float) -> void:
+	if state != "gate" or not class_gate or class_survive_done or class_offer_on or player == null or not player.alive:
+		return
+	if get_tree().paused:
+		return
+	class_survive_spawn_t -= delta
+	var guard: int = 0
+	while class_survive_spawn_t <= 0.0 and guard < 3:
+		guard += 1
+		class_survive_spawn_t += class_spawn_interval_at(class_survival_ramp())
+		_class_survival_spawn()
+
+func _class_survive_complete() -> void:
+	if not class_gate or class_survive_done or state != "gate":
+		return
+	class_survive_done = true
+	gate_timer_on = false
+	gate_timer_t = 0.0
+	_dbg("[GATES] CLASS_SURVIVE_DONE kills=%d spawned=%d" % [run_kills, class_survive_spawned])
+	for e in enemies:
+		if is_instance_valid(e):
+			if e.alive:
+				e.alive = false
+			e.queue_free()
+	enemies.clear()
+	for pr in projectiles:
+		if is_instance_valid(pr):
+			pr.queue_free()
+	projectiles.clear()
+	boss = null
+	cancel_qte()
+	if ui != null:
+		ui.banner("JOB CHANGE COMPLETE", Color(0.75, 0.6, 1.0), 1.8)
+	_class_offer_begin()
+
 func _spawn_wave() -> void:
 	wave_active = true
 	# 4.6: snapshot the run at the start of every wave
@@ -4593,12 +4759,8 @@ func _spawn_wave() -> void:
 		if is_elite:
 			_dbg("[GATES] ELITE")
 		_spawn_enemy(kind, Vector3(cos(ang) * rad, 0, sin(ang) * rad - 1.0), false, is_elite, hidden_elite)
-	if class_gate:
-		ui.banner("ROOM %d / %d" % [wave_idx + 1, CLASS_GATE_ROOMS], Color(0.75, 0.6, 1.0), 1.4)
-		_dbg("[GATES] ROOM %d" % (wave_idx + 1))
-	else:
-		ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
-		_dbg("[GATES] WAVE %d" % (wave_idx + 1))
+	ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
+	_dbg("[GATES] WAVE %d" % (wave_idx + 1))
 
 func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false, hidden: bool = false) -> Node3D:
 	if is_boss:
@@ -6811,10 +6973,16 @@ func _complete_gate(with_shadow: bool) -> void:
 func return_to_hub() -> void:
 	if state != "gate":
 		return
+	if class_gate_lock_active():
+		_dbg("[GATES] CLASS_LOCKED")
+		return
 	_to_hub_common()
 
 func abandon_gate() -> void:
 	if state != "gate":
+		return
+	if class_gate_lock_active():
+		_dbg("[GATES] CLASS_LOCKED")
 		return
 	_challenge_fail()
 	_to_hub_common()
@@ -7059,6 +7227,8 @@ func gate_timer_text() -> String:
 func gate_timer_warn() -> bool:
 	if gate_broken:
 		return true
+	if class_gate:
+		return gate_timer_on and gate_timer_t <= CLASS_SURVIVE_WARN
 	return gate_timer_on and gate_timer_t <= GATE_TIMER_WARN_SEC
 
 func _gate_timer_clear() -> void:
@@ -7074,7 +7244,13 @@ func _gate_timer_clear() -> void:
 func _gate_timer_setup() -> void:
 	_gate_timer_clear()
 	# 5.0: every gate gets a clear timer; endless, extra modes and tutorial practice do not
-	if tutorial_practice or extra_mode != "" or endless or class_gate:
+	if tutorial_practice or extra_mode != "" or endless:
+		return
+	if class_gate:
+		# 6.9: the job change quest counts down a survival timer
+		gate_timer_on = true
+		gate_timer_max = class_survive_duration()
+		gate_timer_t = gate_timer_max
 		return
 	var rk: String = str(gate.get("rank", "E"))
 	gate_timer_on = true
@@ -7090,6 +7266,19 @@ func _tick_gate_timer(delta: float) -> void:
 	if not player.alive or gate_cleared or result_pending or arise_pending or gate_boss_down:
 		return
 	if get_tree().paused or _gate_cinematic_active():
+		return
+	if class_gate:
+		if class_survive_done or class_offer_on:
+			return
+		gate_timer_t = max(0.0, gate_timer_t - delta)
+		class_survive_t = clamp(gate_timer_max - gate_timer_t, 0.0, gate_timer_max)
+		if not class_survive_warned and gate_timer_t <= CLASS_SURVIVE_WARN:
+			class_survive_warned = true
+			_dbg("[GATES] CLASS_SURVIVE_WARN %s" % gate_timer_text())
+			if ui != null:
+				ui.toast("10 SECONDS LEFT", Color(1.0, 0.85, 0.45))
+		if gate_timer_t <= 0.0:
+			_class_survive_complete()
 		return
 	if gate_broken:
 		break_t = max(0.0, break_t - delta)
@@ -7800,6 +7989,9 @@ func skills_text() -> String:
 
 func pause_game() -> void:
 	if state != "gate" or get_tree().paused:
+		return
+	if class_gate_lock_active():
+		_dbg("[GATES] CLASS_LOCKED")
 		return
 	get_tree().paused = true
 	set_joy(Vector2.ZERO)
@@ -9604,6 +9796,8 @@ func _process(delta: float) -> void:
 						ui.toast("AUTO QUALITY: LOW", Color(1.0, 0.86, 0.45))
 					_dbg("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
 	_tick_gate_timer(delta)
+	if state == "gate" and class_gate:
+		_tick_class_survival(delta)
 	if tutorial_active:
 		_tutorial_update(delta)
 	if not tutorial_demo.is_empty():
@@ -9713,7 +9907,7 @@ func _process(delta: float) -> void:
 			alive_count += 1
 	if tutorial_active and tutorial_mode == "combat":
 		pass
-	elif not boss_spawned and not gate_cleared:
+	elif not boss_spawned and not gate_cleared and not class_gate:
 		if wave_active and alive_count == 0:
 			wave_active = false
 			wave_idx += 1

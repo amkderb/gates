@@ -342,6 +342,8 @@ func _draw_gate_timer() -> void:
 	draw_rect(Rect2(r.end.x + 1.0, r.end.y + 1.0, 16.0, 3.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
 	draw_rect(Rect2(r.end.x + 14.0, r.end.y - 12.0, 3.0, 16.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
 	var label: String = "GATE TIMER"
+	if bool(main.class_gate):
+		label = "JOB CHANGE  -  SURVIVE"
 	if broken:
 		label = "GATE BROKEN  -  KILLS %d/%d" % [int(main.break_kills), int(main.GATE_BREAK_KILLS)]
 	_draw_ctext(label, Vector2(640.0, r.position.y + 11.0), 9, Color(col_c.r, col_c.g, col_c.b, 0.95))
