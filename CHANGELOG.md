@@ -14,7 +14,7 @@
   - test_mode fast-forwards the quest with expected time 8 s.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/ClassOffer.gd, scripts/ClassTable.gd, scripts/Pickup.gd, scripts/Player.gd, scripts/Bar.gd, scripts/Combat.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: apply run 52362765252 (commit 0f327d4); Build APK run 52362849388. arm64 gates-arm64-0f327d4.apk 28,746,853 B sha256 e9d76c435f8d75ce264b1ad649c78bf5852c69af65942e60f202a0199f2bb453; arm32 gates-arm32-0f327d4.apk 31,679,593 B sha256 c0e93e9001ea24df1ac2dc3dfaf9b2969c75cc9b7aa12c83b1f64655dac3baee; x86_64 gates-x86_64-0f327d4.apk 30,696,543 B sha256 b736b5d466307c5cef1f518d4a0d4ac989154b86ff9fa70741917978f58913a1
 
 ## 7.0 (vc62) - THE JOB CHANGE QUEST: the manga trial - count-up clock, sealed cathedral (corridor -> knight hall -> great door -> throne room), Blood-Red Commander Igris, the magi trial, the four manga bonuses; gate STORE + potions; 2D class cards; 3-try boss ARISE - 2026-12-28
 - What changed:
