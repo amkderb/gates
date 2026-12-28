@@ -7,12 +7,12 @@ on:
         description: "Git ref or commit to build"
         required: false
         default: "main"
-      zip_name:
-        description: "Name of the zip asset"
+      exe_name:
+        description: "Name of the exe release asset"
         required: false
-        default: "gates-7.3-windows.zip"
+        default: "gates-7.3-windows.exe"
       release_tag:
-        description: "Release tag to attach the zip to"
+        description: "Release tag to attach the exe to"
         required: false
         default: "latest"
 
@@ -74,28 +74,27 @@ jobs:
           tail -40 out/smoke.txt
           grep -q "GATES\] BOOT" out/smoke.txt
           grep -q "GATES\] MENU" out/smoke.txt
-      - name: Export Windows Desktop x86_64 (release)
+      - name: Export Windows Desktop x86_64 (release, PCK embedded)
         run: |
           set -e
           ./godot/godot --headless --path . --export-release "Windows Desktop" out/gates.exe 2>&1 | tail -40
           ls -la out
           test -s out/gates.exe
-          test -s out/gates.pck
-      - name: Zip gates.exe and gates.pck
+          if [ -s out/gates.pck ]; then echo "pck was not embedded"; exit 1; fi
+      - name: Name the single exe and hash it
         run: |
           set -e
-          cd out
-          zip -9 "${{ inputs.zip_name }}" gates.exe gates.pck
-          sha256sum "${{ inputs.zip_name }}" | tee sha.txt
-          stat -c '%s bytes' "${{ inputs.zip_name }}"
-      - name: Publish zip to release
+          cp out/gates.exe "out/${{ inputs.exe_name }}"
+          sha256sum "out/${{ inputs.exe_name }}" | tee out/sha.txt
+          stat -c '%s bytes' "out/${{ inputs.exe_name }}"
+      - name: Publish exe to release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag }}
           append_body: true
           body: |
-            Windows desktop build (Gates 7.3, x86_64): download gates-7.3-windows.zip, unzip it, keep gates.exe and gates.pck together in one folder, run gates.exe. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
-          files: out/${{ inputs.zip_name }}
+            Windows desktop build (Gates 7.3, x86_64): one file, gates-7.3-windows.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
+          files: out/${{ inputs.exe_name }}
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
