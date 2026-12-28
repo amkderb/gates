@@ -18,7 +18,7 @@
   - Version 7.3 / versionCode 65 (project.godot, export_presets.cfg x3, SaveData VERSION, UI menu label "v7.3" + Settings line, Lang EN/AR v7.3 line). New boot marker `TAP_SELECT 1 TEAM 1 LEADER 1` (COPY_72 1 stays). Same signing key, no flashes, 1.5 GB budget, two lights, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: apply run 52368778291 (commit c43e1f9); Build APK run 52369039348. arm64 gates-arm64-c43e1f9.apk 28,763,237 B sha256 99526a6f7ee16efdfa184dfb723ca89c4e1da7bf3757500f05ad5da6b92ee018; arm32 gates-arm32-c43e1f9.apk 31,695,977 B sha256 327b82cc35888202cf537be87d7770c6dd270afe27bc2d140fe2a74d5b065055; x86_64 gates-x86_64-c43e1f9.apk 30,712,927 B sha256 abcec6f40619e90d8b3d12d6a478e08a4f7d0eea69bf79fc8fde7653c8ac8d04
 
 ## 7.2 (vc64) - Instinct's copy pass: System voice in brackets, UI chrome plain; inventory, potions, shield, replay and quest-timing wording; the word cooldown is gone from every visible line - 2026-12-28
 - What changed (Instinct's copy on issue #3 comment 8161292478, applied by Pally):
