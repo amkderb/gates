@@ -13,7 +13,7 @@
   - Version 6.7 / versionCode 59 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.7" + Settings line, Lang EN/AR v6.7 line).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/ClassTable.gd, scripts/ClassOffer.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: apply run 52317152875 (commit 75ecb5a); Build APK run 52317463976. arm64 gates-arm64-75ecb5a.apk 28,685,413 B sha256 c3050a376b156748cca86f13b7fb5535a150e4934cf48ba914ed6b641d18096c; arm32 gates-arm32-75ecb5a.apk 31,622,249 B sha256 6e200744df7bd3ae77dc7be11f9dd97345131e6ea71d79049a81c1f0f4f7a143
 
 ## 6.6 (vc58) - the shadow circle is sized from every chosen shadow's own size - 2026-12-27
 - What changed:
