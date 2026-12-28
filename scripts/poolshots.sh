@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Gates 6.6 - emulator evidence run for the squad pool circle ("pool shots").
-# Drives the real 6.6 x86_64 build over adb: seeds a save that has shadows, enters the
-# E gate, opens the squad picker and summons 1 / 2 / 3 shadows (screen-recorded),
-# dismisses each, then reloads a save with the Shadow Monarch class and 5 shadows for a
-# five-shadow pass. Saves screencaps, screen recordings and SurfaceFlinger frame-latency
-# dumps into shots/.
+# Gates 6.6 - emulator evidence run for the squad pool circle ("pool shots"), v2.
+# Same-spot comparison: for each count (1, 2, 3) the app is relaunched, a fresh E gate is
+# entered (hunter at the spawn point, camera at rest, no enemies close yet), the picker is
+# preselected to that count from the save, confirm -> summon is recorded on video.
+# Then a 5-shadow pass (Shadow Monarch, cap 5) for the picker and frame-time check.
+# Everything lands in shots/.
 set -uo pipefail
 
 OUT=shots
@@ -83,7 +83,6 @@ setup_save_access() {
     REL=$(ADB_TIMEOUT=30 adb shell "run-as $PKG find . -name gates_save.json 2>/dev/null | head -1" 2>/dev/null | tr -d '\r' | sed 's#^\./##')
   fi
   say "save access mode=$MODE rel=$REL"
-  { adb shell "run-as $PKG ls -la files" 2>&1; adb shell "ls -la /data/data/$PKG/files" 2>&1; } > "$OUT/save_dirs.txt" || true
 }
 pull_save() { # $1 out file
   local f="$1"
@@ -111,7 +110,7 @@ push_save() { # $1 local file
 
 cat > "$OUT/seed.py" <<'PY'
 import json, sys
-src, dst, phase = sys.argv[1], sys.argv[2], sys.argv[3]
+src, dst, phase, pickn = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 d = json.load(open(src))
 d["v"] = 1
 d["army_lv"] = 4
@@ -125,7 +124,6 @@ d["int"] = 10
 d["agi"] = 10
 d["per"] = 10
 d["pt_hp"] = 10
-d["squad_pick"] = []
 names = ["IRON", "TANK", "KAISEL", "BERU", "GOTO"]
 shadows = []
 for i in range(5):
@@ -139,13 +137,17 @@ if phase == "A":
 else:
     d["class"] = "shadow_monarch"
 d["shadows"] = shadows
+if pickn > 0:
+    d["squad_pick"] = [101 + i for i in range(pickn)]
+else:
+    d["squad_pick"] = []
 st = d.get("settings") if isinstance(d.get("settings"), dict) else {}
 st["fps_cap"] = 60
 st["quality"] = "MEDIUM"
 st["lang"] = "en"
 d["settings"] = st
 json.dump(d, open(dst, "w"))
-print("seeded", phase, d["class"], sum(1 for s in shadows if s["active"] == 1))
+print("seeded", phase, d["class"], "active", sum(1 for s in shadows if s["active"] == 1), "pick", d["squad_pick"])
 PY
 
 # ---- first launch so the app writes its default save ----
@@ -154,23 +156,15 @@ launch_app
 ADB_TIMEOUT=45 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 1
 setup_save_access
+if ! pull_save "$OUT/save_orig.json"; then say "ERROR could not pull the default save"; exit 1; fi
+say "default save pulled"
 
-say "seeding save phase A (4 active shadows, no class)"
-if pull_save "$OUT/save_orig.json"; then
-  python3 "$OUT/seed.py" "$OUT/save_orig.json" "$OUT/save_A.json" A >> "$PROG" 2>&1
-  if push_save "$OUT/save_A.json"; then say "save A pushed"; else say "ERROR save A push failed"; fi
-else
-  say "ERROR could not pull the default save"
-fi
-
-# ---- relaunch with save A, wait for landscape + menu, work out the design->screen mapping ----
-say "launch with save A"
-launch_app
-
-SW=0; SH=0
-for i in $(seq 1 40); do
-  ADB_TIMEOUT=45 adb exec-out screencap -p > "$OUT/.probe.png" 2>/dev/null || true
-  read SW SH < <(python3 - "$OUT/.probe.png" <<'PY'
+SC=""; OFFX=""; OFFY=""
+probe_screen() {
+  local SW=0 SH=0
+  for i in $(seq 1 40); do
+    ADB_TIMEOUT=45 adb exec-out screencap -p > "$OUT/.probe.png" 2>/dev/null || true
+    read SW SH < <(python3 - "$OUT/.probe.png" <<'PY'
 import struct, sys
 try:
     with open(sys.argv[1], 'rb') as f:
@@ -181,13 +175,12 @@ except Exception:
     print(0, 0)
 PY
 )
-  if [ "$SW" -gt "$SH" ] && [ "$SW" -gt 0 ]; then break; fi
-  sleep 1
-done
-echo "screen ${SW}x${SH}" > "$OUT/screen.txt"
-rm -f "$OUT/.probe.png"
-
-read SC OFFX OFFY < <(python3 - "$SW" "$SH" <<'PY'
+    if [ "$SW" -gt "$SH" ] && [ "$SW" -gt 0 ]; then break; fi
+    sleep 1
+  done
+  echo "screen ${SW}x${SH}" > "$OUT/screen.txt"
+  rm -f "$OUT/.probe.png"
+  read SC OFFX OFFY < <(python3 - "$SW" "$SH" <<'PY'
 import sys
 W, H = int(sys.argv[1] or 0), int(sys.argv[2] or 0)
 if W <= 0 or H <= 0:
@@ -198,7 +191,8 @@ offy = (H - 720 * sc) / 2.0
 print(sc, offx, offy)
 PY
 )
-say "scale $SC off $OFFX $OFFY"
+  say "scale $SC off $OFFX $OFFY"
+}
 
 tap_d() {
   local x y
@@ -207,14 +201,10 @@ tap_d() {
   ADB_TIMEOUT=25 adb shell input tap "$x" "$y" || true
 }
 
-# dismiss Android's one-time "Viewing full screen" hint (hits "Got it"; harmless when absent)
-tap_d 861 349
-sleep 1
-shot 00-menu
-
 enter_gate() {
   local tries=0 base last
-  tries=0
+  tap_d 861 349 || true
+  sleep 0.5
   while [ "$tries" -lt 6 ]; do
     dump_log; base=$(mark_count "GATES] GATES_MENU")
     tap_d 1180 568
@@ -222,7 +212,6 @@ enter_gate() {
     tries=$((tries+1))
   done
   sleep 1
-  shot 00b-gates-menu
   tries=0
   while [ "$tries" -lt 6 ]; do
     dump_log; base=$(mark_count "GATES] GATE_START")
@@ -231,12 +220,12 @@ enter_gate() {
     tries=$((tries+1))
   done
   wait_count "GATES] ARMY_CAP" 20 0 || say "WARN ARMY_CAP not seen"
-  sleep 3
+  sleep 2
   dump_log
   last=$(grep -F "GATES] GATE_START" "$OUT/logcat.txt" | tail -1)
   echo "$last" | tee -a "$PROG" || true
   case "$last" in
-    *TRAINING*|*"TRAINING GROUND"*) say "ERROR landed in the training ground instead of a gate" ;;
+    *TRAINING*) say "ERROR landed in the training ground instead of a gate" ;;
   esac
 }
 
@@ -290,110 +279,72 @@ dump_lat() { # name
   say "lat $name dumped ($i layers)"
 }
 
-# ================= PHASE A: 4 active shadows, no class (cap 4) =================
-say "phase A: enter gate"
-enter_gate
-sleep 1
-shot 01-idle
+# ================= same-spot pass: 1, 2 and 3 shadows, a fresh gate each =================
+for N in 1 2 3; do
+  say "=== N=$N: seed, relaunch, fresh E gate ==="
+  python3 "$OUT/seed.py" "$OUT/save_orig.json" "$OUT/save_N${N}.json" A "$N" >> "$PROG" 2>&1
+  push_save "$OUT/save_N${N}.json" && say "save N$N pushed" || say "ERROR save N$N push failed"
+  launch_app
+  if [ -z "$SC" ]; then probe_screen; fi
+  enter_gate
+  if [ "$N" = "1" ]; then sleep 1; shot 01-idle; fi
+  sleep 1
+  say "N=$N open summon picker"
+  open_summon_picker
+  sleep 1
+  shot "${N}1-picker-sel${N}"
+  dump_log; base_done=$(mark_count "GATES] SQUAD_SUMMON_DONE")
+  srecord_start "summonN${N}" 6
+  tap_d 809 576
+  wait_count "GATES] SQUAD_SUMMON_DONE" 18 "$base_done" || say "WARN summonN${N} done not seen"
+  srecord_end "summonN${N}"
+  sleep 1
+  shot "${N}2-summonN${N}-settled"
+  dump_log
+  grep -F "GATES] SQUAD_POOL_FIT" "$OUT/logcat.txt" | tail -1 | tee -a "$PROG" || true
+  cp "$OUT/logcat.txt" "$OUT/logcat_N${N}.txt"
+  say "N=$N dismiss"
+  dump_log
+  base_pick=$(mark_count "GATES] SQUAD_PICKER dismiss"); base_done=$(mark_count "GATES] SQUAD_DISMISS_DONE")
+  tap_d 1150 350
+  if [ "$N" = "1" ]; then
+    wait_count "GATES] SQUAD_DISMISS_DONE" 12 "$base_done" || say "WARN dismissN1 done not seen"
+  else
+    wait_count "GATES] SQUAD_PICKER dismiss" 10 "$base_pick" || say "WARN dismiss picker N$N not seen"
+    sleep 1
+    if [ "$N" = "3" ]; then
+      srecord_start "dismissN3" 9
+      tap_d 809 576
+      wait_count "GATES] SQUAD_DISMISS_DONE" 22 "$base_done" || say "WARN dismissN3 done not seen"
+      srecord_end "dismissN3"
+    else
+      tap_d 809 576
+      wait_count "GATES] SQUAD_DISMISS_DONE" 20 "$base_done" || say "WARN dismissN$N done not seen"
+    fi
+  fi
+  sleep 1
+  shot "${N}3-after-dismiss-N${N}"
+  cp "$OUT/logcat.txt" "$OUT/logcat_N${N}_end.txt"
+done
 
-say "A1: summon 1 shadow"
-open_summon_picker
-sleep 1
-shot 02-picker-s4-default
-tap_d 640 310; sleep 0.5
-tap_d 640 392; sleep 0.5
-tap_d 640 474; sleep 0.5
-shot 03-picker-1-selected
-dump_log; base_done=$(mark_count "GATES] SQUAD_SUMMON_DONE")
-srecord_start "summon1" 6
-tap_d 809 576
-wait_count "GATES] SQUAD_SUMMON_DONE" 18 "$base_done" || say "WARN summon1 done not seen"
-srecord_end "summon1"
-sleep 1
-shot 04-summon1-settled
-
-say "A1: dismiss 1"
-dump_log; base_done=$(mark_count "GATES] SQUAD_DISMISS_DONE")
-tap_d 1150 350
-wait_count "GATES] SQUAD_DISMISS_DONE" 12 "$base_done" || say "WARN dismiss1 done not seen"
-sleep 1
-shot 05-after-dismiss-1
-
-say "A2: summon 2 shadows"
-sleep 6
-open_summon_picker
-sleep 1
-shot 06-picker-2-preselect
-tap_d 640 310; sleep 0.5
-shot 07-picker-2-selected
-dump_log; base_done=$(mark_count "GATES] SQUAD_SUMMON_DONE")
-srecord_start "summon2" 6
-tap_d 809 576
-wait_count "GATES] SQUAD_SUMMON_DONE" 18 "$base_done" || say "WARN summon2 done not seen"
-srecord_end "summon2"
-sleep 1
-shot 08-summon2-settled
-
-say "A2: dismiss 2"
-dump_log; base_pick=$(mark_count "GATES] SQUAD_PICKER dismiss"); base_done=$(mark_count "GATES] SQUAD_DISMISS_DONE")
-tap_d 1150 350
-wait_count "GATES] SQUAD_PICKER dismiss" 10 "$base_pick" || say "WARN dismiss picker 2 not seen"
-sleep 1
-shot 09-dismiss-picker-2
-tap_d 809 576
-wait_count "GATES] SQUAD_DISMISS_DONE" 18 "$base_done" || say "WARN dismiss2 done not seen"
-sleep 1
-shot 10-after-dismiss-2
-
-say "A3: summon 3 shadows"
-sleep 6
-open_summon_picker
-sleep 1
-shot 11-picker-3-preselect
-tap_d 640 392; sleep 0.5
-shot 12-picker-3-selected
-dump_log; base_done=$(mark_count "GATES] SQUAD_SUMMON_DONE")
-srecord_start "summon3" 7
-tap_d 809 576
-wait_count "GATES] SQUAD_SUMMON_DONE" 18 "$base_done" || say "WARN summon3 done not seen"
-srecord_end "summon3"
-sleep 1
-shot 13-summon3-settled
-
-say "A3: dismiss 3"
-dump_log; base_pick=$(mark_count "GATES] SQUAD_PICKER dismiss"); base_done=$(mark_count "GATES] SQUAD_DISMISS_DONE")
-tap_d 1150 350
-wait_count "GATES] SQUAD_PICKER dismiss" 10 "$base_pick" || say "WARN dismiss picker 3 not seen"
-sleep 1
-srecord_start "dismiss3" 9
-tap_d 809 576
-wait_count "GATES] SQUAD_DISMISS_DONE" 20 "$base_done" || say "WARN dismiss3 done not seen"
-srecord_end "dismiss3"
-sleep 1
-shot 14-after-dismiss-3
-
-# ================= PHASE B: Shadow Monarch class, 5 shadows =================
-say "phase B: swap save (Shadow Monarch, 5 active shadows)"
+# ================= 5-shadow pass: Shadow Monarch, cap 5 =================
+say "=== B: 5 shadows (Shadow Monarch, cap 5) ==="
 ADB_TIMEOUT=45 adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
 sleep 1
-BASE_SAVE="$OUT/save_A.json"
-if pull_save "$OUT/save_afterA.json"; then BASE_SAVE="$OUT/save_afterA.json"; fi
-python3 "$OUT/seed.py" "$BASE_SAVE" "$OUT/save_B.json" B >> "$PROG" 2>&1
-if push_save "$OUT/save_B.json"; then say "save B pushed"; else say "ERROR save B push failed"; fi
-
+python3 "$OUT/seed.py" "$OUT/save_orig.json" "$OUT/save_B.json" B 0 >> "$PROG" 2>&1
+push_save "$OUT/save_B.json" && say "save B pushed" || say "ERROR save B push failed"
 launch_app
 enter_gate
 grep -F "GATES] ARMY_CAP" "$OUT/logcat.txt" | tail -1 | tee -a "$PROG" || true
 sleep 2
-shot 20-five-idle
+shot 51-five-idle
 dump_lat idle
 srecord_start "idle5" 5
 srecord_end "idle5"
-
-say "B: summon 5 shadows"
+say "B: open picker (5 shadows)"
 open_summon_picker
 sleep 1
-shot 21-picker-5-default
+shot 52-picker-5-default
 dump_log; base_done=$(mark_count "GATES] SQUAD_SUMMON_DONE")
 srecord_start "summon5" 10
 tap_d 809 576
@@ -403,20 +354,10 @@ wait_count "GATES] SQUAD_SUMMON_DONE" 14 "$base_done" || say "WARN summon5 done 
 srecord_end "summon5"
 sleep 1
 dump_lat stood5
-shot 22-five-settled
-
-say "B: dismiss 5"
-dump_log; base_pick=$(mark_count "GATES] SQUAD_PICKER dismiss"); base_done=$(mark_count "GATES] SQUAD_DISMISS_DONE")
-tap_d 1150 350
-wait_count "GATES] SQUAD_PICKER dismiss" 10 "$base_pick" || say "WARN dismiss picker 5 not seen"
-sleep 1
-shot 23-dismiss-picker-5
-tap_d 809 576
-wait_count "GATES] SQUAD_DISMISS_DONE" 22 "$base_done" || say "WARN dismiss5 done not seen"
-sleep 1
-shot 24-five-after-dismiss
-
+shot 53-five-settled
 dump_log
+grep -F "GATES] SQUAD_POOL_FIT" "$OUT/logcat.txt" | tail -1 | tee -a "$PROG" || true
+cp "$OUT/logcat.txt" "$OUT/logcat_B.txt"
 ADB_TIMEOUT=20 adb shell pidof "$PKG" > "$OUT/pid.txt" 2>&1 || true
 say "done"
 ls -la "$OUT" | tee -a "$PROG"
