@@ -1,5 +1,25 @@
 # Gates CHANGELOG
 
+## 7.3 (vc65) - THE HUB UPDATE: decluttered hub, tap-to-select everywhere (no choose-next / cycle buttons), Choose Leader active-soldier list, Choose Team menu with only name / level / DMG / HP / MANA - 2026-12-28
+- Rebased on main f7e74dc (Instinct's 7.2 copy pass, vc64): every 7.2 change stays - System voice in brackets, plain UI chrome, inventory/potion wording and price rows, empty POTIONS line, heartstone use confirm (YES / NO), shield break toast, replay sub-line "Change your job", quest-timing rows, GREATER HEALING POTION, ST "n" skill cost. This build sits on top of it as 7.3 / vc65.
+- What changed (Ace, 28 Dec 21:17 Cairo):
+  - HUB DECLUTTER: removed the duplicate "HUNTER'S PLAZA" subtitle under the GATES title. The job line and the walk hint no longer overlap: job line sits left (x16), the walk hint right (x668) and it still hides once the player has walked; daily-failure card moved to y92 below the job line. The right-hand hub column is one tidy stack with even gaps: VIEW (1092,70), TUTORIAL (116), MILESTONES (176), HUNTERS (236), SHOP (296), ACTIVITY (356), GATES (520). No overlapping labels or controls left on the hub.
+  - TAP-TO-SELECT, NO CHOOSE-NEXT / CYCLE BUTTONS: a shared tap-list overlay (`_build_pick_overlay`, `_pick_open`, `_pick_refresh`, `_on_pick_row`) replaces every cycle/next control in the UI.
+    - SQUAD panel: the left column is now tappable shadow rows (`_rebuild_squad_rows`, `shadow_row_text`); tapping a row selects that shadow and shows its detail (`shadow_detail_text`). The SELECT NEXT button is gone.
+    - GEAR panel: spare gear is tappable rows (`_rebuild_gear_rows`, `inventory_row_text`) instead of SELECT NEXT + text block. W1/W2 no longer cycle the loadout - each opens a tap list of the owned weapons (`set_weapon_slot`, `weapon_option_text`).
+    - INVENTORY (hub + in-gate): spare gear is tappable rows and NEXT is gone (`_fill_spare_rows`, `_on_spare_pick`); EQUIP stays for the picked row (Instinct's short labels kept).
+    - SKILLS: RUNE opens a tap list of runes (`set_skill_rune`, `skill_rune_option_text`) instead of cycling.
+    - GATE MENU: difficulty is three tappable buttons NORMAL / HARD / NIGHTMARE (`set_difficulty`, `_on_difficulty_pick`) instead of one cycling DIFFICULTY button; NEW GAME+ opens a tap list of levels 0..9 (`set_ng_plus`, `ng_plus_option_text`) instead of cycling.
+    - HUNTERS: TEAM 1/2/3 slots and PLAY AS open tap lists of owned hunters (`set_hunter_team_slot`, `set_hunter_mode`, `hunter_option_text`) instead of cycling.
+    - SETTINGS: language is two tap buttons ENGLISH / العربية (`_on_lang_set`) instead of one toggle. Quality, text size, contrast and all on/off toggles are already direct taps; number steppers (resolution, FOV, button size/opacity) stay steppers.
+    - SHOP rows already had one BUY per row; class cards were already tap-to-select (tap again to confirm). No cycle/next button remains anywhere.
+  - CHOOSE LEADER: the squad menu's SET LEADER button is now CHOOSE LEADER. Tapping it opens a list of the player's ACTIVE soldiers only; tap one to set them as leader (`set_shadow_leader`), or NO LEADER to clear. The leader is marked [LEADER] in the list and in the squad header line; only an active shadow can lead.
+  - CHOOSE TEAM: replaced the ACTIVE / REST button. It opens a menu of the player's shadows showing ONLY shadow name, level, DMG, HP and mana (no grade, origin, height or promo text - `shadow_team_line`, `shadow_team_dmg`, `shadow_team_hp`, `shadow_team_mana`). Tapping a shadow toggles/adds it to the team (`toggle_shadow_active`) and the list updates in place; the footer shows TEAM n / cap.
+  - Version 7.3 / versionCode 65 (project.godot, export_presets.cfg x3, SaveData VERSION, UI menu label "v7.3" + Settings line, Lang EN/AR v7.3 line). New boot marker `TAP_SELECT 1 TEAM 1 LEADER 1` (COPY_72 1 stays). Same signing key, no flashes, 1.5 GB budget, two lights, no texture files, no Play Services, no Google Play, no eggs.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/SaveData.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: PENDING
+
 ## 7.2 (vc64) - Instinct's copy pass: System voice in brackets, UI chrome plain; inventory, potions, shield, replay and quest-timing wording; the word cooldown is gone from every visible line - 2026-12-28
 - What changed (Instinct's copy on issue #3 comment 8161292478, applied by Pally):
   - ONE VOICE RULE: the System speaks in brackets and caps ([...]); UI chrome is plain with no [ SYSTEM ] prefix. The INVENTORY and POTIONS panel titles lost the [ SYSTEM ] prefix.

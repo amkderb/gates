@@ -322,6 +322,21 @@ var milestone_claim_btn: Button = null
 var art_label: Label = null
 var squad_army_btn: Button = null
 var squad_leader_btn: Button = null
+# 7.3: tap-to-select lists (squad rows, gear rows, and one shared chooser overlay)
+var squad_list_vb: VBoxContainer = null
+var gear_list_vb: VBoxContainer = null
+var diff_btns: Array = []
+var pick_root: Control = null
+var pick_panel: Panel = null
+var pick_title: Label = null
+var pick_sub: Label = null
+var pick_scroll: ScrollContainer = null
+var pick_vbox: VBoxContainer = null
+var pick_count_label: Label = null
+var pick_close_btn: Button = null
+var pick_mode: String = ""
+var pick_ctx: String = ""
+var pick_rows: Array = []
 var photo_root: Control = null
 var photo_on: bool = false
 var photo_from_pause: bool = false
@@ -360,6 +375,7 @@ func setup(main_ref) -> void:
 	_build_menu()
 	_build_modal()
 	_build_squad_pick()
+	_build_pick_overlay()
 	_build_overlays()
 	_build_gate_overlays()
 	_build_bless_overlay()
@@ -367,7 +383,7 @@ func setup(main_ref) -> void:
 	_build_fade()
 	_build_caption_layer()
 	_reflow_wrap(self)
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
 	_apply_ui_theme()
 	_collect_fit_rects()
 	_update_layout()
@@ -611,7 +627,7 @@ func to_design(vp_pos: Vector2) -> Vector2:
 	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
-	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
+	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
 
 func _apply_ui_theme() -> void:
 	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
@@ -859,30 +875,29 @@ func _build_menu() -> void:
 	level_menu_label = _mk_label(menu_root, "LEVEL 1", Vector2(152, 7), Vector2(260, 24), 15, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_bold_number(level_menu_label)
 	menu_xp_bar = _mk_bar(menu_root, Vector2(152, 38), Vector2(260, 8), NEUTRAL_FILL)
-	_mk_label(menu_root, "GATES", Vector2(470, 0), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
-	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	_mk_label(menu_root, "GATES", Vector2(470, 10), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.2", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.3", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
-	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(760, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(640, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
 	gates_btn.add_theme_color_override("font_color", COL_GATE)
 	_style_btn(gates_btn, BTN_BG, Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.85), 2)
-	activity_btn = _mk_button(menu_root, "ACTIVITY", Vector2(1092, 436), Vector2(176, 70), 17, Callable(self, "_open_panel").bind("activity"), BTN_BG)
+	activity_btn = _mk_button(menu_root, "ACTIVITY", Vector2(1092, 356), Vector2(176, 54), 15, Callable(self, "_open_panel").bind("activity"), BTN_BG)
 	activity_btn.add_theme_color_override("font_color", TEXT_MAIN)
-	rot_btn = _mk_button(menu_root, "VIEW", Vector2(1196, 70), Vector2(68, 40), 12, Callable(self, "_on_hub_rotate"))
-	# 4.0 Part 2: hub shortcuts (tutorial, milestones, hunters, shop)
-	tutorial_btn = _mk_button(menu_root, "TUTORIAL", Vector2(1092, 112), Vector2(176, 62), 15, Callable(self, "_on_tutorial_btn"), BTN_BG)
-	milestones_btn = _mk_button(menu_root, "MILESTONES", Vector2(1092, 182), Vector2(176, 62), 13, Callable(self, "_open_panel").bind("milestones"), BTN_BG)
-	hunters_btn = _mk_button(menu_root, "HUNTERS", Vector2(1092, 252), Vector2(176, 62), 16, Callable(self, "_open_panel").bind("hunters"), BTN_BG)
-	shop_btn = _mk_button(menu_root, "SHOP", Vector2(1092, 322), Vector2(176, 62), 16, Callable(self, "_open_panel").bind("shop"), BTN_BG)
+	rot_btn = _mk_button(menu_root, "VIEW", Vector2(1092, 70), Vector2(176, 38), 12, Callable(self, "_on_hub_rotate"))
+	# 7.3: one tidy right-hand column, even gaps, no overlapping labels
+	tutorial_btn = _mk_button(menu_root, "TUTORIAL", Vector2(1092, 116), Vector2(176, 54), 14, Callable(self, "_on_tutorial_btn"), BTN_BG)
+	milestones_btn = _mk_button(menu_root, "MILESTONES", Vector2(1092, 176), Vector2(176, 54), 12, Callable(self, "_open_panel").bind("milestones"), BTN_BG)
+	hunters_btn = _mk_button(menu_root, "HUNTERS", Vector2(1092, 236), Vector2(176, 54), 15, Callable(self, "_open_panel").bind("hunters"), BTN_BG)
+	shop_btn = _mk_button(menu_root, "SHOP", Vector2(1092, 296), Vector2(176, 54), 15, Callable(self, "_open_panel").bind("shop"), BTN_BG)
 	shop_btn.add_theme_color_override("font_color", COL_CURRENCY)
 	_style_btn(shop_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.7), 1)
 
-	hub_hint_label = _mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(300, 70), Vector2(680, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	hub_hint_label = _mk_label(menu_root, "drag the plaza to walk  ·  walk to a portal", Vector2(668, 66), Vector2(410, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_RIGHT)
 	hub_say_label = _mk_label(menu_root, "", Vector2(18, 556), Vector2(620, 60), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	hub_say_label.modulate.a = 0.0
 	hub_near_label = _mk_label(menu_root, "", Vector2(300, 606), Vector2(760, 28), 15, COL_GATE, HORIZONTAL_ALIGNMENT_CENTER)
@@ -909,7 +924,7 @@ func _build_menu() -> void:
 	resume_discard_btn = _mk_button(resume_panel, "DISCARD", Vector2(322, 132), Vector2(154, 48), 14, Callable(self, "_on_discard_run"), BTN_BG)
 	resume_panel.visible = false
 	# 4.9: hub card - the daily quest failed, next gate carries the penalty (hidden while none is pending)
-	daily_fail_panel = _mk_panel(menu_root, Vector2(16, 76), Vector2(258, 96), 0.94, Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.85))
+	daily_fail_panel = _mk_panel(menu_root, Vector2(16, 92), Vector2(258, 96), 0.94, Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.85))
 	daily_fail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_add_brackets(daily_fail_panel, Vector2(258, 96), COL_DANGER)
 	daily_fail_title = _mk_label(daily_fail_panel, "DAILY QUEST FAILED", Vector2(14, 6), Vector2(230, 26), 14, COL_DANGER, HORIZONTAL_ALIGNMENT_LEFT)
@@ -976,7 +991,14 @@ func _build_modal() -> void:
 	div.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.22)
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p_gates.add_child(div)
-	diff_btn = _mk_button(p_gates, "DIFFICULTY: NORMAL", Vector2(480, 204), Vector2(690, 44), 15, Callable(self, "_on_difficulty"))
+	diff_btns.clear()
+	var diff_n: int = main.DIFFICULTIES.size() if main != null else 3
+	for di in range(diff_n):
+		var dname: String = "NORMAL"
+		if main != null and di < main.DIFFICULTIES.size():
+			dname = str(main.DIFFICULTIES[di]["name"])
+		var db: Button = _mk_button(p_gates, dname, Vector2(480 + di * 234, 204), Vector2(222, 44), 14, Callable(self, "_on_difficulty_pick").bind(di))
+		diff_btns.append(db)
 	endless_btn = _mk_button(p_gates, "ENDLESS: OFF", Vector2(480, 254), Vector2(330, 42), 12, Callable(self, "_on_endless"))
 	rush_btn = _mk_button(p_gates, "BOSS RUSH: OFF", Vector2(824, 254), Vector2(346, 42), 12, Callable(self, "_on_rush"))
 	ng_btn = _mk_button(p_gates, "NEW GAME+: LOCKED", Vector2(480, 302), Vector2(690, 40), 12, Callable(self, "_on_ng_plus"))
@@ -1059,14 +1081,10 @@ func _build_modal() -> void:
 	inv_sc.position = Vector2(30, 284)
 	inv_sc.size = Vector2(600, 356)
 	p_gear.add_child(inv_sc)
-	var inv_vb: VBoxContainer = VBoxContainer.new()
-	inv_vb.custom_minimum_size = Vector2(576, 0)
-	inv_sc.add_child(inv_vb)
-	inv_label = _mk_label(inv_vb, "", Vector2.ZERO, Vector2(576, 100), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
-	(inv_label as Label).custom_minimum_size = Vector2(576, 0)
-	(inv_label as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	(inv_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	(inv_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gear_list_vb = VBoxContainer.new()
+	gear_list_vb.custom_minimum_size = Vector2(576, 0)
+	gear_list_vb.add_theme_constant_override("separation", 4)
+	inv_sc.add_child(gear_list_vb)
 	var g_slots: Array = ["weapon", "armor", "accessory"]
 	var g_tags: Array = ["WEAPON", "ARMOR", "ACCESSORY"]
 	for gi in range(3):
@@ -1074,52 +1092,49 @@ func _build_modal() -> void:
 		_mk_label(p_gear, str(g_tags[gi]), Vector2(712, 76 + gi * 46), Vector2(140, 40), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(p_gear, "SELECTED", Vector2(664, 224), Vector2(120, 20), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	gear_sel_icon = _mk_icon(p_gear, Vector2(664, 246), 44, "weapon", Color(0.3, 0.36, 0.42))
-	_mk_button(p_gear, "SELECT NEXT", Vector2(880, 70), Vector2(290, 44), 12, Callable(self, "_on_gear_next"))
-	_mk_button(p_gear, "EQUIP", Vector2(880, 120), Vector2(290, 44), 12, Callable(self, "_on_gear_equip"))
-	_mk_button(p_gear, "SELL", Vector2(880, 170), Vector2(290, 44), 12, Callable(self, "_on_gear_sell"))
-	gear_forge_btn = _mk_button(p_gear, "FORGE", Vector2(880, 220), Vector2(290, 44), 12, Callable(self, "_on_gear_forge"), BTN_BG)
+	_mk_button(p_gear, "EQUIP", Vector2(880, 70), Vector2(290, 44), 12, Callable(self, "_on_gear_equip"))
+	_mk_button(p_gear, "SELL", Vector2(880, 120), Vector2(290, 44), 12, Callable(self, "_on_gear_sell"))
+	gear_forge_btn = _mk_button(p_gear, "FORGE", Vector2(880, 170), Vector2(290, 44), 12, Callable(self, "_on_gear_forge"), BTN_BG)
 	gear_forge_btn.add_theme_color_override("font_color", COL_CURRENCY)
 	_style_btn(gear_forge_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.75), 1)
 	loadout_btns.clear()
-	loadout_btns.append(_mk_button(p_gear, "W1: DAGGER", Vector2(880, 274), Vector2(290, 46), 11, Callable(self, "_on_loadout_cycle").bind(0)))
-	loadout_btns.append(_mk_button(p_gear, "W2: LONGSWORD", Vector2(880, 326), Vector2(290, 46), 11, Callable(self, "_on_loadout_cycle").bind(1)))
-	_mk_button(p_gear, "ARTIFACT SETS", Vector2(880, 382), Vector2(290, 44), 12, Callable(self, "_open_panel").bind("artifacts"), BTN_BG)
-	_mk_button(p_gear, "SELL COMMONS", Vector2(880, 440), Vector2(290, 44), 11, Callable(self, "_on_gear_sell_commons"))
+	loadout_btns.append(_mk_button(p_gear, "W1: DAGGER", Vector2(880, 224), Vector2(290, 46), 11, Callable(self, "_on_loadout_pick").bind(0)))
+	loadout_btns.append(_mk_button(p_gear, "W2: LONGSWORD", Vector2(880, 276), Vector2(290, 46), 11, Callable(self, "_on_loadout_pick").bind(1)))
+	_mk_button(p_gear, "ARTIFACT SETS", Vector2(880, 332), Vector2(290, 44), 12, Callable(self, "_open_panel").bind("artifacts"), BTN_BG)
+	_mk_button(p_gear, "SELL COMMONS", Vector2(880, 388), Vector2(290, 44), 11, Callable(self, "_on_gear_sell_commons"))
 
 	# INVENTORY (7.1): items, gear, potions, quest items, weapons and the blade collection
 	var p_inv: Panel = _panel_shell("inventory", "INVENTORY")
 	_build_inventory_body(p_inv, "menu")
 
-	# SQUAD
+	# SQUAD (7.3): tap a shadow row to select it; Choose Team / Choose Leader open tap lists
 	var p_sh: Panel = _panel_shell("shadows", "SQUAD")
 	var sh_sc: ScrollContainer = ScrollContainer.new()
-	sh_sc.position = Vector2(30, 74)
-	sh_sc.size = Vector2(660, 560)
+	sh_sc.position = Vector2(24, 70)
+	sh_sc.size = Vector2(660, 380)
+	sh_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	p_sh.add_child(sh_sc)
-	var sh_vb: VBoxContainer = VBoxContainer.new()
-	sh_vb.custom_minimum_size = Vector2(636, 0)
-	sh_sc.add_child(sh_vb)
-	shadows_label = _mk_label(sh_vb, "", Vector2.ZERO, Vector2(636, 100), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
-	(shadows_label as Label).custom_minimum_size = Vector2(636, 0)
-	(shadows_label as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	squad_list_vb = VBoxContainer.new()
+	squad_list_vb.custom_minimum_size = Vector2(636, 0)
+	squad_list_vb.add_theme_constant_override("separation", 5)
+	sh_sc.add_child(squad_list_vb)
+	_mk_label(p_sh, "SELECTED SHADOW", Vector2(24, 458), Vector2(660, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	shadows_label = _mk_label(p_sh, "", Vector2(24, 480), Vector2(660, 168), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(shadows_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(shadows_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mk_button(p_sh, "SELECT NEXT", Vector2(720, 72), Vector2(450, 42), 12, Callable(self, "_on_squad_next"))
-	_mk_button(p_sh, "UPGRADE", Vector2(720, 120), Vector2(450, 42), 12, Callable(self, "_on_squad_upgrade"))
-	_mk_button(p_sh, "ACTIVE / REST", Vector2(720, 168), Vector2(450, 42), 12, Callable(self, "_on_squad_toggle"))
-	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(720, 216), Vector2(450, 42), 12, Callable(self, "_on_squad_up"))
-	squad_evo_btn = _mk_button(p_sh, "EVOLVE", Vector2(720, 264), Vector2(450, 42), 12, Callable(self, "_on_squad_evolve"), BTN_BG)
+	_mk_button(p_sh, "CHOOSE TEAM", Vector2(720, 70), Vector2(450, 44), 13, Callable(self, "_on_squad_team"), BTN_BG)
+	squad_leader_btn = _mk_button(p_sh, "CHOOSE LEADER", Vector2(720, 122), Vector2(450, 44), 13, Callable(self, "_on_squad_leader"), BTN_BG)
+	squad_leader_btn.add_theme_color_override("font_color", TEXT_MAIN)
+	_mk_button(p_sh, "UPGRADE", Vector2(720, 174), Vector2(450, 42), 12, Callable(self, "_on_squad_upgrade"))
+	squad_evo_btn = _mk_button(p_sh, "EVOLVE", Vector2(720, 224), Vector2(450, 42), 12, Callable(self, "_on_squad_evolve"), BTN_BG)
 	squad_evo_btn.add_theme_color_override("font_color", COL_CURRENCY)
 	_style_btn(squad_evo_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.75), 1)
-	squad_train_btn = _mk_button(p_sh, "TRAIN SHADOWS", Vector2(720, 312), Vector2(450, 42), 12, Callable(self, "_on_squad_train"), BTN_BG)
+	_mk_button(p_sh, "UPGRADE SQUAD", Vector2(720, 274), Vector2(450, 42), 12, Callable(self, "_on_squad_up"))
+	squad_train_btn = _mk_button(p_sh, "TRAIN SHADOWS", Vector2(720, 324), Vector2(450, 42), 12, Callable(self, "_on_squad_train"), BTN_BG)
 	squad_train_btn.add_theme_color_override("font_color", COL_CURRENCY)
-	squad_army_btn = _mk_button(p_sh, "ARMY LEVEL", Vector2(720, 360), Vector2(450, 42), 12, Callable(self, "_on_squad_army"), BTN_BG)
+	squad_army_btn = _mk_button(p_sh, "ARMY LEVEL", Vector2(720, 374), Vector2(450, 42), 12, Callable(self, "_on_squad_army"), BTN_BG)
 	squad_army_btn.add_theme_color_override("font_color", COL_CURRENCY)
-	squad_leader_btn = _mk_button(p_sh, "SET LEADER", Vector2(720, 408), Vector2(450, 42), 12, Callable(self, "_on_squad_leader"), BTN_BG)
-	squad_leader_btn.add_theme_color_override("font_color", TEXT_MAIN)
-	squad_help_label = _mk_label(p_sh, "", Vector2(720, 462), Vector2(450, 170), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	(squad_help_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	(squad_help_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	squad_help_label = _mk_label(p_sh, "", Vector2(720, 428), Vector2(450, 26), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# SKILLS
 	var p_sk: Panel = _panel_shell("skills", "SKILLS")
@@ -1475,7 +1490,8 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	_mk_button(p_parent, "-", Vector2(180, 354), Vector2(56, 38), 17, Callable(self, "_on_fov").bind(-1))
 	w["fov_label"] = _mk_label(p_parent, "62", Vector2(240, 354), Vector2(110, 38), 14, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	_mk_button(p_parent, "+", Vector2(354, 354), Vector2(56, 38), 17, Callable(self, "_on_fov").bind(1))
-	w["lang_btn"] = _mk_button(p_parent, "LANGUAGE: ENGLISH", Vector2(30, 404), Vector2(260, 40), 11, Callable(self, "_on_lang"))
+	w["lang_en"] = _mk_button(p_parent, "ENGLISH", Vector2(30, 404), Vector2(126, 40), 11, Callable(self, "_on_lang_set").bind("en"))
+	w["lang_ar"] = _mk_button(p_parent, "العربية", Vector2(164, 404), Vector2(126, 40), 11, Callable(self, "_on_lang_set").bind("ar"))
 	w["arise_prompt_btn"] = _mk_button(p_parent, "ARISE PROMPT: WORLD", Vector2(310, 404), Vector2(270, 40), 10, Callable(self, "_on_toggle").bind("arise_prompt"))
 	if extras:
 		_mk_button(p_parent, "MORE OPTIONS", Vector2(30, 456), Vector2(240, 40), 11, Callable(self, "_open_panel").bind("options"))
@@ -1504,7 +1520,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.2 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v7.3 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1991,6 +2007,10 @@ func show_hud() -> void:
 		tut_label.visible = false
 	menu_root.visible = false
 	modal_root.visible = false
+	if pick_root != null:
+		pick_root.visible = false
+	pick_mode = ""
+	pick_ctx = ""
 	bg_layer.visible = false
 	hud_root.visible = true
 	photo_on = false
@@ -2045,14 +2065,18 @@ func refresh_menu() -> void:
 	menu_gold_label.text = Lang.t("GOLD %d" % int(s["gold"]))
 	if menu_job_label != null:
 		menu_job_label.text = main.job_line_text()
-	if diff_btn != null:
-		diff_btn.text = Lang.t("DIFFICULTY: %s" % main.difficulty_name())
+	if diff_btns.size() > 0:
 		var di: int = main.difficulty_index()
-		var dc: Color = TEXT_MAIN
-		if di >= 1:
-			dc = COL_DANGER
-		diff_btn.add_theme_color_override("font_color", dc)
-		diff_btn.add_theme_color_override("font_pressed_color", dc)
+		for bi in range(diff_btns.size()):
+			var db2: Button = diff_btns[bi]
+			var dsel: bool = bi == di
+			var dc: Color = TEXT_MAIN if di == 0 else COL_DANGER
+			if dsel:
+				_style_btn(db2, Color(0.05, 0.11, 0.17, 0.96), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.9) if bi == 0 else Color(COL_DANGER.r, COL_DANGER.g, COL_DANGER.b, 0.9), 2)
+			else:
+				_style_btn(db2, BTN_BG, NEUTRAL_BORDER, 1)
+			db2.add_theme_color_override("font_color", dc if dsel else TEXT_DIM)
+			db2.add_theme_color_override("font_pressed_color", dc)
 	if endless_btn != null:
 		var eon: bool = bool(s.get("endless", false))
 		endless_btn.text = Lang.t("ENDLESS: %s" % ("ON" if eon else "OFF"))
@@ -2298,9 +2322,17 @@ func refresh_settings() -> void:
 		var fcb: Button = opt_btns["fps_cap"]
 		fcb.text = Lang.t("FPS CAP: %d" % int(st.get("fps_cap", 60)))
 	for w2 in settings_views:
-		var lb: Button = (w2 as Dictionary).get("lang_btn", null)
-		if lb != null:
-			lb.text = Lang.t("LANGUAGE: ARABIC") if Lang.is_ar() else Lang.t("LANGUAGE: ENGLISH")
+		var wd2: Dictionary = w2
+		var len_b: Button = wd2.get("lang_en", null)
+		var lar_b: Button = wd2.get("lang_ar", null)
+		if len_b != null and lar_b != null:
+			var ar_on: bool = Lang.is_ar()
+			_style_btn(len_b, BTN_BG, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95) if not ar_on else NEUTRAL_BORDER, 2 if not ar_on else 1)
+			_style_btn(lar_b, BTN_BG, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95) if ar_on else NEUTRAL_BORDER, 2 if ar_on else 1)
+			len_b.add_theme_color_override("font_color", Color(1, 1, 1) if not ar_on else TEXT_MAIN)
+			len_b.add_theme_color_override("font_pressed_color", Color(1, 1, 1) if not ar_on else TEXT_MAIN)
+			lar_b.add_theme_color_override("font_color", Color(1, 1, 1) if ar_on else TEXT_MAIN)
+			lar_b.add_theme_color_override("font_pressed_color", Color(1, 1, 1) if ar_on else TEXT_MAIN)
 		var ab: Button = (w2 as Dictionary).get("arise_prompt_btn", null)
 		if ab != null:
 			var aw: bool = str(st.get("arise_prompt", "world")) != "off"
@@ -2326,13 +2358,18 @@ func refresh_panels() -> void:
 	var inv: Array = s["inventory"]
 	if gear_sel >= inv.size():
 		gear_sel = max(0, inv.size() - 1)
-	inv_label.text = main.inventory_lines(gear_sel if inv.size() > 0 else -1)
+	_rebuild_gear_rows()
 	var arr: Array = s["shadows"]
 	if squad_sel >= arr.size():
 		squad_sel = max(0, arr.size() - 1)
-	shadows_label.text = main.shadows_text(squad_sel if arr.size() > 0 else -1)
+	_rebuild_squad_rows()
+	shadows_label.text = main.shadow_detail_text(squad_sel if arr.size() > 0 else -1)
 	if squad_help_label != null:
-		squad_help_label.text = Lang.squad_help_text()
+		var lname: String = "NONE"
+		var lrec0: Dictionary = main.shadow_leader_rec()
+		if not lrec0.is_empty():
+			lname = str(lrec0.get("name", "Shadow")).to_upper()
+		squad_help_label.text = Lang.t("TEAM %d / %d   -   LEADER: %s" % [main._active_shadow_records().size(), main.shadow_army_cap(), lname])
 	if squad_evo_btn != null:
 		var ssel: int = squad_sel if (arr.size() > 0 and squad_sel < arr.size()) else -1
 		squad_evo_btn.text = Lang.t(main.evolve_btn_text(ssel))
@@ -2491,11 +2528,7 @@ func refresh_panels() -> void:
 			squad_army_btn.text = Lang.t("SHADOW ARMY Lv %d  (%d Shades)" % [main.army_level(), main.army_cost()])
 			squad_army_btn.disabled = int(s.get("shades", 0)) < main.army_cost()
 	if squad_leader_btn != null:
-		var lrec: Dictionary = main.shadow_leader_rec()
-		if lrec.is_empty():
-			squad_leader_btn.text = Lang.t("SET LEADER: NONE")
-		else:
-			squad_leader_btn.text = Lang.t("LEADER: %s" % str(lrec.get("name", "Shadow")).to_upper())
+		squad_leader_btn.text = Lang.t("CHOOSE LEADER")
 	if hunters_label != null:
 		hunters_label.text = main.hunters_text()
 	if team_btns.size() == 3:
@@ -2578,6 +2611,10 @@ func _open_panel(name_key: String) -> void:
 		main.bump_event("panel_milestones")
 
 func _close_panels() -> void:
+	if pick_root != null:
+		pick_root.visible = false
+	pick_mode = ""
+	pick_ctx = ""
 	import_armed = false
 	if import_btn != null:
 		import_btn.text = Lang.t("IMPORT SAVE")
@@ -2635,7 +2672,23 @@ func _on_squad_army() -> void:
 func _on_squad_leader() -> void:
 	if main == null:
 		return
-	main.cycle_shadow_leader()
+	_pick_open("leader", "")
+
+func _on_squad_team() -> void:
+	if main == null:
+		return
+	_pick_open("team", "")
+
+func _on_squad_select(i: int) -> void:
+	squad_sel = i
+	refresh_panels()
+
+func _on_gear_select(i: int) -> void:
+	gear_sel = i
+	refresh_panels()
+
+func _on_spare_pick(i: int) -> void:
+	gear_sel = i
 	refresh_panels()
 
 func _on_shop_buy(i: int) -> void:
@@ -2651,14 +2704,12 @@ func _on_shop_buy(i: int) -> void:
 func _on_hunter_team(slot_i: int) -> void:
 	if main == null:
 		return
-	main.cycle_hunter_slot(slot_i)
-	refresh_panels()
+	_pick_open("hunter_team", str(slot_i))
 
 func _on_hunter_play() -> void:
 	if main == null:
 		return
-	main.cycle_hunter_mode()
-	refresh_panels()
+	_pick_open("hunter_play", "")
 
 func _on_claim_milestones() -> void:
 	if main == null:
@@ -3172,8 +3223,12 @@ func _on_add_stat(stat: String) -> void:
 func _on_skill_rune(sid: String) -> void:
 	if main == null:
 		return
-	main.cycle_skill_rune(sid)
-	refresh_panels()
+	_pick_open("rune", sid)
+
+func _on_loadout_pick(slot_i: int) -> void:
+	if main == null:
+		return
+	_pick_open("weapon", str(slot_i))
 
 func _on_loadout_cycle(slot_i: int) -> void:
 	if main == null:
@@ -3310,6 +3365,12 @@ func _on_lang() -> void:
 		return
 	main.toggle_language()
 
+func _on_lang_set(v: String) -> void:
+	if main == null:
+		return
+	main.set_language(v)
+	refresh_panels()
+
 func _on_skill_up(id: String) -> void:
 	if main == null:
 		return
@@ -3389,8 +3450,14 @@ func _close_rankup() -> void:
 func _on_difficulty() -> void:
 	if main == null:
 		return
-	main.cycle_difficulty()
+	_pick_open("difficulty", "")
+
+func _on_difficulty_pick(di: int) -> void:
+	if main == null:
+		return
+	main.set_difficulty(di)
 	refresh_menu()
+	refresh_panels()
 
 func _on_endless() -> void:
 	if main == null:
@@ -3407,8 +3474,10 @@ func _on_rush() -> void:
 func _on_ng_plus() -> void:
 	if main == null:
 		return
-	main.cycle_ng_plus()
-	refresh_menu()
+	if not main.ng_plus_unlocked():
+		main.set_ng_plus(0)
+		return
+	_pick_open("ngplus", "")
 
 func _on_backup() -> void:
 	if main == null:
@@ -3747,11 +3816,17 @@ func _build_inventory_body(parent: Control, tag: String) -> void:
 	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	gl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["gear"] = gl
-	var sl: Label = _mk_label(parent, "", Vector2(24, 494), Vector2(430, 150), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
-	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	v["spare"] = sl
-	v["spare_next"] = _mk_button(parent, "NEXT", Vector2(462, 494), Vector2(108, 36), 9, Callable(self, "_on_gear_next"), BTN_BG)
+	_mk_label(parent, "SPARE GEAR  -  TAP TO PICK", Vector2(24, 474), Vector2(430, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var sp_sc: ScrollContainer = ScrollContainer.new()
+	sp_sc.position = Vector2(24, 494)
+	sp_sc.size = Vector2(430, 150)
+	sp_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(sp_sc)
+	var sp_vb: VBoxContainer = VBoxContainer.new()
+	sp_vb.custom_minimum_size = Vector2(410, 0)
+	sp_vb.add_theme_constant_override("separation", 4)
+	sp_sc.add_child(sp_vb)
+	v["spare_vb"] = sp_vb
 	v["spare_equip"] = _mk_button(parent, "EQUIP", Vector2(462, 536), Vector2(108, 36), 9, Callable(self, "_on_gear_equip"), BTN_BG)
 	_mk_label(parent, "WEAPONS", Vector2(620, 68), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var wl: Label = _mk_label(parent, "", Vector2(620, 88), Vector2(556, 114), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
@@ -3794,11 +3869,7 @@ func _refresh_inventory_views() -> void:
 		var inv_arr: Array = main.save["inventory"]
 		if gear_sel >= inv_arr.size():
 			gear_sel = max(0, inv_arr.size() - 1)
-		if inv_arr.size() > 0:
-			(view["spare"] as Label).text = main.inventory_lines(gear_sel if gear_sel >= 0 and gear_sel < inv_arr.size() else -1)
-		else:
-			(view["spare"] as Label).text = Lang.t("Nothing here yet.")
-		(view["spare_next"] as Button).disabled = inv_arr.is_empty()
+		_fill_spare_rows(view.get("spare_vb", null), inv_arr)
 		(view["spare_equip"] as Button).disabled = inv_arr.is_empty()
 		(view["weapons"] as Label).text = main.weapons_inventory_text()
 		var wbt: Array = view["weapon_btns"]
@@ -4046,6 +4117,9 @@ func handle_back() -> bool:
 		return false
 	if heart_confirm_root != null and heart_confirm_root.visible:
 		_on_heart_confirm_no()
+		return true
+	if pick_root != null and pick_root.visible:
+		_on_pick_close()
 		return true
 	if gate_inv_root != null and gate_inv_root.visible:
 		_close_gate_inventory()
@@ -4809,3 +4883,234 @@ func _on_archive_read() -> void:
 func _dbg(line: String) -> void:
 	if OS.is_debug_build():
 		print(line)
+
+
+# ---------------- 7.3: TAP-TO-SELECT LISTS ----------------
+
+func _clear_vbox(vb: VBoxContainer) -> void:
+	if vb == null:
+		return
+	for c in vb.get_children():
+		vb.remove_child(c)
+		c.queue_free()
+
+func _mk_row_button(vb: VBoxContainer, txt: String, cb: Callable, w: float, h: float, fs: int, selected: bool = false) -> Button:
+	var b: Button = _mk_button(vb, txt, Vector2.ZERO, Vector2(w, h), fs, cb, BTN_BG)
+	b.custom_minimum_size = Vector2(w, h)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.clip_text = true
+	if selected:
+		_style_btn(b, Color(0.05, 0.11, 0.17, 0.96), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.9), 2)
+		b.add_theme_color_override("font_color", COL_SYSTEM)
+		b.add_theme_color_override("font_pressed_color", COL_SYSTEM)
+	return b
+
+func _rebuild_squad_rows() -> void:
+	if squad_list_vb == null or main == null:
+		return
+	_clear_vbox(squad_list_vb)
+	var arr: Array = main.save["shadows"]
+	if arr.is_empty():
+		var l: Label = _mk_label(squad_list_vb, Lang.t("No shadows yet. Fell a gate boss, then tap ARISE to extract its shadow."), Vector2.ZERO, Vector2(632, 60), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		l.custom_minimum_size = Vector2(632, 60)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return
+	for i in range(arr.size()):
+		_mk_row_button(squad_list_vb, main.shadow_row_text(i), Callable(self, "_on_squad_select").bind(i), 632.0, 46.0, 13, i == squad_sel)
+
+func _rebuild_gear_rows() -> void:
+	if gear_list_vb == null or main == null:
+		return
+	_clear_vbox(gear_list_vb)
+	var inv: Array = main.save["inventory"]
+	if inv.is_empty():
+		var l: Label = _mk_label(gear_list_vb, Lang.t("Nothing here yet."), Vector2.ZERO, Vector2(572, 44), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		l.custom_minimum_size = Vector2(572, 44)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return
+	for i in range(inv.size()):
+		_mk_row_button(gear_list_vb, main.inventory_row_text(i), Callable(self, "_on_gear_select").bind(i), 572.0, 42.0, 11, i == gear_sel)
+
+func _fill_spare_rows(vb: VBoxContainer, inv_arr: Array) -> void:
+	if vb == null or main == null:
+		return
+	_clear_vbox(vb)
+	if inv_arr.is_empty():
+		var l: Label = _mk_label(vb, Lang.t("Nothing here yet."), Vector2.ZERO, Vector2(410, 40), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+		l.custom_minimum_size = Vector2(410, 40)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return
+	for i in range(inv_arr.size()):
+		_mk_row_button(vb, main.inventory_row_text(i), Callable(self, "_on_spare_pick").bind(i), 408.0, 38.0, 10, i == gear_sel)
+
+func _build_pick_overlay() -> void:
+	pick_root = _mk_root(self)
+	pick_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	pick_root.visible = false
+	var scrim: ColorRect = ColorRect.new()
+	scrim.position = Vector2.ZERO
+	scrim.size = Vector2(DESIGN_W, DESIGN_H)
+	scrim.color = Color(0.005, 0.01, 0.02, 0.74)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	pick_root.add_child(scrim)
+	pick_panel = _mk_panel(pick_root, Vector2(300, 70), Vector2(680, 580), 0.97, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.6))
+	_add_brackets(pick_panel, Vector2(680, 580), COL_SYSTEM)
+	pick_title = _mk_label(pick_panel, "", Vector2(26, 12), Vector2(628, 36), 23, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	pick_sub = _mk_label(pick_panel, "", Vector2(26, 48), Vector2(628, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var line: ColorRect = ColorRect.new()
+	line.position = Vector2(26, 76)
+	line.size = Vector2(628, 1)
+	line.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.25)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pick_panel.add_child(line)
+	pick_scroll = ScrollContainer.new()
+	pick_scroll.position = Vector2(20, 86)
+	pick_scroll.size = Vector2(640, 416)
+	pick_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pick_panel.add_child(pick_scroll)
+	pick_vbox = VBoxContainer.new()
+	pick_vbox.custom_minimum_size = Vector2(620, 0)
+	pick_vbox.add_theme_constant_override("separation", 6)
+	pick_scroll.add_child(pick_vbox)
+	pick_count_label = _mk_label(pick_panel, "", Vector2(26, 508), Vector2(628, 22), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	pick_close_btn = _mk_button(pick_panel, "CLOSE", Vector2(26, 536), Vector2(628, 34), 13, Callable(self, "_on_pick_close"), BTN_BG)
+
+func pick_open() -> bool:
+	return pick_root != null and pick_root.visible
+
+func _pick_open(mode: String, ctx: String) -> void:
+	if pick_root == null or main == null:
+		return
+	pick_mode = mode
+	pick_ctx = ctx
+	_pick_refresh()
+	pick_root.visible = true
+	if pick_panel != null:
+		_anim_panel(pick_panel)
+
+func _on_pick_close() -> void:
+	if pick_root != null:
+		pick_root.visible = false
+	pick_mode = ""
+	pick_ctx = ""
+
+func _pick_refresh() -> void:
+	if main == null or pick_vbox == null:
+		return
+	_clear_vbox(pick_vbox)
+	pick_rows.clear()
+	var t_en: String = "CHOOSE"
+	var s_en: String = ""
+	var count_en: String = ""
+	match pick_mode:
+		"leader":
+			t_en = "CHOOSE LEADER"
+			s_en = "Active soldiers only. Tap one to lead your squad."
+			var lead_sid: int = int(main.save.get("shadow_leader", -1))
+			for rec in main.save["shadows"]:
+				if int(rec.get("active", 0)) == 1:
+					var sid: int = int(rec.get("sid", 0))
+					var nm: String = str(rec.get("name", "Shadow"))
+					var is_lead: bool = sid == lead_sid
+					pick_rows.append({"sid": sid, "text": "%s%s   Lv %d" % [nm, "   [LEADER]" if is_lead else "", int(rec.get("tier", 1))], "on": is_lead})
+			pick_rows.append({"sid": -1, "text": "NO LEADER", "on": lead_sid < 0})
+			count_en = "ACTIVE SHADOWS  %d" % main._active_shadow_records().size()
+		"team":
+			t_en = "CHOOSE TEAM"
+			s_en = "Tap a shadow to add or remove it."
+			for ti in range(main.save["shadows"].size()):
+				var rec2: Dictionary = main.save["shadows"][ti]
+				pick_rows.append({"idx": ti, "text": main.shadow_team_line(ti), "on": int(rec2.get("active", 0)) == 1})
+			count_en = "TEAM  %d / %d" % [main._active_shadow_records().size(), main.shadow_army_cap()]
+		"weapon":
+			var slot_i: int = int(pick_ctx)
+			t_en = "CHOOSE W%d WEAPON" % (slot_i + 1)
+			s_en = "Tap a weapon you own to put it in this hand."
+			var lo: Array = main.weapon_loadout()
+			for cls in Combat.WEAPON_IDS:
+				var cid: String = str(cls)
+				if main.weapon_slot_available(slot_i, cid):
+					pick_rows.append({"id": cid, "text": main.weapon_option_text(cid), "on": slot_i >= 0 and slot_i < lo.size() and str(lo[slot_i]) == cid})
+		"rune":
+			t_en = "CHOOSE RUNE"
+			s_en = "Tap a rune to bind it to this skill."
+			var s_id: String = pick_ctx
+			var arr_r: Array = Combat.runes_for(s_id)
+			var cur_r: int = 0
+			if typeof(main.save.get("skill_runes")) == TYPE_DICTIONARY:
+				cur_r = int((main.save["skill_runes"] as Dictionary).get(s_id, 0))
+			for ri in range(arr_r.size()):
+				pick_rows.append({"idx": ri, "text": main.skill_rune_option_text(s_id, ri), "on": ri == cur_r})
+			count_en = main.skill_rune_text(s_id)
+		"difficulty":
+			t_en = "CHOOSE DIFFICULTY"
+			s_en = "Tap a difficulty."
+			for di2 in range(main.DIFFICULTIES.size()):
+				pick_rows.append({"idx": di2, "text": main.difficulty_option_text(di2), "on": di2 == main.difficulty_index()})
+		"ngplus":
+			t_en = "NEW GAME+"
+			s_en = "Tap a New Game+ level."
+			for ni in range(main.NG_PLUS_MAX + 1):
+				pick_rows.append({"n": ni, "text": main.ng_plus_option_text(ni), "on": ni == main.ng_plus()})
+		"hunter_team":
+			var hslot: int = int(pick_ctx)
+			t_en = "CHOOSE TEAM %d HUNTER" % (hslot + 1)
+			s_en = "Tap a hunter for this support slot."
+			var hteam: Array = main.save.get("hunter_team", [])
+			var cur_h: String = str(hteam[hslot]) if hslot >= 0 and hslot < hteam.size() else ""
+			pick_rows.append({"id": "", "text": "EMPTY", "on": cur_h == ""})
+			for hid in main.save.get("hunters", []):
+				var hids: String = str(hid)
+				pick_rows.append({"id": hids, "text": main.hunter_option_text(hids), "on": cur_h == hids})
+		"hunter_play":
+			t_en = "PLAY AS"
+			s_en = "Tap a hunter to play as them."
+			var cur_mode: String = str(main.save.get("hunter_mode", ""))
+			pick_rows.append({"id": "", "text": "JINWOO", "on": cur_mode == ""})
+			for hid2 in main.save.get("hunters", []):
+				var hids2: String = str(hid2)
+				pick_rows.append({"id": hids2, "text": main.hunter_option_text(hids2), "on": cur_mode == hids2})
+		_:
+			t_en = ""
+	pick_title.set_meta("en", t_en)
+	pick_title.text = Lang.t(t_en)
+	pick_sub.set_meta("en", s_en)
+	pick_sub.text = Lang.t(s_en)
+	for pi in range(pick_rows.size()):
+		var row: Dictionary = pick_rows[pi]
+		_mk_row_button(pick_vbox, str(row.get("text", "")), Callable(self, "_on_pick_row").bind(pi), 618.0, 46.0, 12, bool(row.get("on", false)))
+	pick_count_label.set_meta("en", count_en)
+	pick_count_label.text = Lang.t(count_en)
+
+func _on_pick_row(i: int) -> void:
+	if main == null or i < 0 or i >= pick_rows.size():
+		return
+	var row: Dictionary = pick_rows[i]
+	match pick_mode:
+		"leader":
+			main.set_shadow_leader(int(row.get("sid", -1)))
+			_on_pick_close()
+		"team":
+			main.toggle_shadow_active(int(row.get("idx", -1)))
+			_pick_refresh()
+		"weapon":
+			main.set_weapon_slot(int(pick_ctx), str(row.get("id", "")))
+			_on_pick_close()
+		"rune":
+			main.set_skill_rune(pick_ctx, int(row.get("idx", 0)))
+			_on_pick_close()
+		"difficulty":
+			main.set_difficulty(int(row.get("idx", 0)))
+			_on_pick_close()
+		"ngplus":
+			main.set_ng_plus(int(row.get("n", 0)))
+			_on_pick_close()
+		"hunter_team":
+			main.set_hunter_team_slot(int(pick_ctx), str(row.get("id", "")))
+			_on_pick_close()
+		"hunter_play":
+			main.set_hunter_mode(str(row.get("id", "")))
+			_on_pick_close()
+	refresh_menu()
+	refresh_panels()

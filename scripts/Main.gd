@@ -894,6 +894,7 @@ func _ready() -> void:
 	_dbg("[GATES] POTIONS 1")
 	_dbg("[GATES] STAMINA_MANA 1 %.0f %.0f" % [STAMINA_MAX, MANA_MAX])
 	_dbg("[GATES] INVENTORY 1")
+	_dbg("[GATES] TAP_SELECT 1 TEAM 1 LEADER 1")
 	_dbg("[GATES] CLASS_REPLAY 1")
 	_dbg("[GATES] COPY_72 1")
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
@@ -2949,6 +2950,26 @@ func cycle_ng_plus() -> void:
 			ui.toast("NEW GAME+ OFF", Color(0.72, 0.96, 1.0))
 	_dbg("[GATES] NG_PLUS %d" % ng_plus())
 
+func set_ng_plus(v: int) -> void:
+	if not ng_plus_unlocked():
+		if ui != null:
+			ui.toast("CLEAR THE S-RANK GATE TO UNLOCK NEW GAME+", Color(1.0, 0.7, 0.45))
+		return
+	var n: int = clampi(v, 0, NG_PLUS_MAX)
+	save["ng_plus"] = n
+	SaveData.save_data(save)
+	if ui != null:
+		if n > 0:
+			ui.toast("NEW GAME+ %d  -  %s" % [n, ", ".join(ng_plus_mods())], Color(1.0, 0.86, 0.45))
+		else:
+			ui.toast("NEW GAME+ OFF", Color(0.72, 0.96, 1.0))
+	_dbg("[GATES] NG_PLUS %d" % ng_plus())
+
+func ng_plus_option_text(n: int) -> String:
+	if n <= 0:
+		return "NEW GAME+ OFF  -  standard run"
+	return "NEW GAME+ %d   enemy HP x%.2f   ATK x%.2f   reward x%.2f" % [n, 1.0 + 0.35 * float(n), 1.0 + 0.25 * float(n), 1.0 + 0.30 * float(n)]
+
 func _ch_key(kind: String) -> String:
 	if kind == "daily":
 		return Time.get_date_string_from_system()
@@ -3232,6 +3253,22 @@ func cycle_difficulty() -> void:
 		ui.refresh_menu()
 		ui.toast("DIFFICULTY: %s" % difficulty_name(), Color(1.0, 0.86, 0.45))
 	_dbg("[GATES] DIFFICULTY %s" % difficulty_name())
+
+func set_difficulty(idx: int) -> void:
+	if idx < 0 or idx >= DIFFICULTIES.size():
+		return
+	save["difficulty"] = idx
+	bump_event("difficulty_change")
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("DIFFICULTY: %s" % difficulty_name(), Color(1.0, 0.86, 0.45))
+	_dbg("[GATES] DIFFICULTY %s" % difficulty_name())
+
+func difficulty_option_text(i: int) -> String:
+	if i < 0 or i >= DIFFICULTIES.size():
+		return ""
+	var d: Dictionary = DIFFICULTIES[i]
+	return "%s   enemy HP x%.2f   ATK x%.2f   reward x%.2f" % [str(d["name"]), float(d["hp"]), float(d["atk"]), float(d["reward"])]
 
 func toggle_endless() -> void:
 	save["endless"] = not bool(save.get("endless", false))
@@ -4119,6 +4156,30 @@ func cycle_weapon_slot(slot_i: int) -> void:
 		ui.refresh_panels()
 	_dbg("[GATES] LOADOUT %s %s" % [str(lo[0]), str(lo[1])])
 
+func set_weapon_slot(slot_i: int, cls: String) -> void:
+	var lo: Array = weapon_loadout().duplicate()
+	if slot_i < 0 or slot_i >= lo.size():
+		return
+	if not Combat.WEAPON_IDS.has(cls):
+		return
+	if not weapon_slot_available(slot_i, cls):
+		return
+	lo[slot_i] = cls
+	if str(lo[0]) == str(lo[1]) and weapon_owned_count(cls) < 2:
+		if ui != null:
+			ui.toast("NEEDS TWO COPIES TO EQUIP THE SAME WEAPON TWICE", Color(1.0, 0.8, 0.5))
+		return
+	save["loadout"] = lo
+	save["weapon_idx"] = 0
+	SaveData.save_data(save)
+	if player != null and is_instance_valid(player):
+		apply_player_weapon_visual()
+	_dbg("[GATES] LOADOUT %s %s" % [str(lo[0]), str(lo[1])])
+
+func weapon_option_text(cls: String) -> String:
+	var wd: Dictionary = Combat.weapon(cls)
+	return "%s  -  %s  -  owned x%d" % [str(wd["name"]), Combat.element_name(str(wd["element"])), weapon_owned_count(cls)]
+
 func swap_weapon() -> bool:
 	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive or ult_seq_active:
 		return false
@@ -4310,6 +4371,30 @@ func cycle_skill_rune(id: String) -> void:
 	if ui != null:
 		ui.toast("RUNE: %s" % str(r["name"]), Combat.element_color(str(r["el"])))
 	_dbg("[GATES] RUNE %s %s" % [id, str(r["name"])])
+
+func set_skill_rune(id: String, idx: int) -> void:
+	var arr: Array = Combat.runes_for(id)
+	if arr.is_empty():
+		return
+	var i: int = ((idx % arr.size()) + arr.size()) % arr.size()
+	var sr: Dictionary = {}
+	if typeof(save.get("skill_runes")) == TYPE_DICTIONARY:
+		sr = save["skill_runes"]
+	sr[id] = i
+	save["skill_runes"] = sr
+	SaveData.save_data(save)
+	var r: Dictionary = arr[i]
+	if ui != null:
+		ui.toast("RUNE: %s" % str(r["name"]), Combat.element_color(str(r["el"])))
+	_dbg("[GATES] RUNE %s %s" % [id, str(r["name"])])
+
+func skill_rune_option_text(id: String, i: int) -> String:
+	var arr: Array = Combat.runes_for(id)
+	if i < 0 or i >= arr.size():
+		return ""
+	var r: Dictionary = arr[i]
+	var rar: int = cur_rune_rarity(id)
+	return "%s  -  %s  -  %s x%.2f" % [str(r["name"]), Combat.element_name(str(r["el"])), str(Combat.RUNE_RAR_NAMES[rar]), Combat.rune_rarity_mult(rar)]
 
 func dmg_element_for(source: String) -> String:
 	if source == "skill":
@@ -11250,6 +11335,103 @@ func cycle_shadow_leader() -> void:
 		ui.refresh_panels()
 	_dbg("[GATES] SHADOW_LEADER %d" % int(save.get("shadow_leader", -1)))
 
+func set_shadow_leader(sid: int) -> void:
+	if sid >= 0:
+		var ok: bool = false
+		for rec in save["shadows"]:
+			if int(rec.get("sid", 0)) == sid:
+				if int(rec.get("active", 0)) != 1:
+					if ui != null:
+						ui.toast("ONLY AN ACTIVE SHADOW CAN LEAD", Color(1.0, 0.8, 0.5))
+					return
+				ok = true
+				break
+		if not ok:
+			return
+	save["shadow_leader"] = sid
+	SaveData.save_data(save)
+	if ui != null:
+		if sid < 0:
+			ui.toast("SHADOW LEADER: NONE", Color(0.85, 0.9, 1.0))
+		else:
+			var rec_l: Dictionary = shadow_leader_rec()
+			ui.toast("SHADOW LEADER: %s" % str(rec_l.get("name", "Shadow")).to_upper(), Color(1.0, 0.86, 0.45))
+	_dbg("[GATES] SHADOW_LEADER %d" % int(save.get("shadow_leader", -1)))
+
+func shadow_team_dmg(rec: Dictionary) -> int:
+	var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
+	return int(round(float(rec.get("atk", 0.0)) * squad_bonus() * army_bonus() * float(Combat.SHADOW_GRADE_MULT[gr])))
+
+func shadow_team_hp(rec: Dictionary) -> int:
+	var tier: int = int(rec.get("tier", 1))
+	var evo: int = shadow_evo(rec)
+	var pr: int = Combat.promo_for_tier(tier)
+	var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
+	var v: float = 55.0 + float(tier) * 25.0
+	if evo > 0:
+		v *= 1.0 + 0.35 * float(evo)
+	if pr > 0:
+		v *= 1.0 + 0.12 * float(pr)
+	if gr > 0:
+		v *= float(Combat.SHADOW_GRADE_MULT[gr])
+	v *= shadow_train_hp_bonus()
+	v *= shadow_hp_bonus()
+	v *= 1.0 + float(set_bonus_val("shadow_hp"))
+	return int(round(v))
+
+func shadow_team_mana(rec: Dictionary) -> int:
+	var tier: int = int(rec.get("tier", 1))
+	var qi: int = clampi(int(rec.get("qual", 0)), 0, 3)
+	return 30 + tier * 8 + qi * 6
+
+# 7.3: CHOOSE TEAM row - ONLY name, level, dmg, health, mana (no grade/origin/height)
+func shadow_team_line(idx: int) -> String:
+	var arr: Array = save["shadows"]
+	if idx < 0 or idx >= arr.size():
+		return ""
+	var rec: Dictionary = arr[idx]
+	var box: String = "[X]" if int(rec.get("active", 0)) == 1 else "[  ]"
+	return "%s  %s   Lv %d   DMG %d   HP %d   MANA %d" % [box, str(rec.get("name", "Shadow")), int(rec.get("tier", 1)), shadow_team_dmg(rec), shadow_team_hp(rec), shadow_team_mana(rec)]
+
+func shadow_row_text(i: int) -> String:
+	var arr: Array = save["shadows"]
+	if i < 0 or i >= arr.size():
+		return ""
+	var rec: Dictionary = arr[i]
+	var on: bool = int(rec.get("active", 0)) == 1
+	var lead: bool = int(save.get("shadow_leader", -1)) == int(rec.get("sid", 0))
+	var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
+	var tag: String = "[ACTIVE]" if on else "[RESTING]"
+	if lead:
+		tag += " [LEADER]"
+	return "%d.  %s  -  %s  -  Lv %d  %s" % [i + 1, str(rec.get("name", "Shadow")), str(Combat.SHADOW_GRADE_NAMES[gr]).to_upper(), int(rec.get("tier", 1)), tag]
+
+func shadow_detail_text(i: int) -> String:
+	var arr: Array = save["shadows"]
+	if i < 0 or i >= arr.size():
+		return "No shadow selected."
+	var rec: Dictionary = arr[i]
+	var tier: int = int(rec.get("tier", 1))
+	var evo: int = shadow_evo(rec)
+	var qi: int = clampi(int(rec.get("qual", 0)), 0, 3)
+	var pr: int = Combat.promo_for_tier(tier)
+	var gr: int = clampi(int(rec.get("grade", 0)), 0, 2)
+	var gidx: int = clamp(int(rec.get("gate", 0)), 0, GATES.size() - 1)
+	var sk_txt: String = str(Combat.SHADOW_PROMO_SKILLS[pr])
+	if sk_txt == "":
+		sk_txt = "Next promotion at Lv %d" % (4 if pr == 0 else (7 if pr == 1 else (10 if pr == 2 else 13)))
+	var scls_t: String = str(Combat.SHADOW_CLASS_INFO[Combat.shadow_class(gidx)]["name"])
+	return "%s  -  %s\n%s  -  %s  -  EVO %d/2  -  ATK %d  (%s)\nUpgrade %dg  -  %s" % [str(Combat.SHADOW_PROMOS[pr]), str(Combat.SHADOW_QUAL_NAMES[qi]), str(Combat.SHADOW_GRADE_NAMES[gr]), Combat.shadow_origin_name(gidx), evo, shadow_team_dmg(rec), scls_t, 100 * tier, sk_txt]
+
+# 7.3: one spare gear row, in Instinct's 7.2 inventory copy style
+func inventory_row_text(i: int) -> String:
+	var inv: Array = save["inventory"]
+	if i < 0 or i >= inv.size():
+		return ""
+	var it: Dictionary = inv[i]
+	var rar: int = clampi(int(it.get("rarity", 0)), 0, 4)
+	return "%d. %s  x1  -  %s  -  %s  %s" % [i + 1, item_name(it), str(RARITY_NAMES[rar]).to_upper(), str(it.get("slot", "?")).to_upper(), _item_stat_line(it)]
+
 func leader_buffs() -> Dictionary:
 	var out: Dictionary = {}
 	var rec: Dictionary = shadow_leader_rec()
@@ -11873,6 +12055,50 @@ func cycle_hunter_mode() -> void:
 	if ui != null:
 		ui.refresh_panels()
 	_dbg("[GATES] HUNTER_MODE %s" % str(save.get("hunter_mode", "")))
+
+func set_hunter_team_slot(slot_i: int, hid: String) -> void:
+	if slot_i < 0 or slot_i > 2:
+		return
+	_ensure_hunter_team()
+	var team: Array = (save["hunter_team"] as Array).duplicate()
+	var owned_h: Array = save.get("hunters", [])
+	if hid != "" and not owned_h.has(hid):
+		return
+	if hid != "":
+		for i in range(3):
+			if i != slot_i and str(team[i]) == hid:
+				if ui != null:
+					ui.toast("ALREADY IN ANOTHER TEAM SLOT", Color(1.0, 0.8, 0.5))
+				return
+	team[slot_i] = hid
+	save["hunter_team"] = team
+	SaveData.save_data(save)
+	if ui != null:
+		ui.refresh_panels()
+	_dbg("[GATES] HUNTER_TEAM %s" % str(team))
+
+func set_hunter_mode(hid: String) -> void:
+	var owned_h2: Array = save.get("hunters", [])
+	if hid != "" and not owned_h2.has(hid):
+		return
+	save["hunter_mode"] = hid
+	SaveData.save_data(save)
+	if ui != null:
+		var nm: String = "JINWOO"
+		if hid != "":
+			nm = str(Combat.hunter_def(hid).get("name", "?"))
+		ui.toast("PLAY AS: %s" % nm, Color(0.85, 0.95, 1.0))
+	if player != null and is_instance_valid(player):
+		apply_player_weapon_visual()
+	if ui != null:
+		ui.refresh_panels()
+	_dbg("[GATES] HUNTER_MODE %s" % str(save.get("hunter_mode", "")))
+
+func hunter_option_text(hid: String) -> String:
+	if hid == "":
+		return "EMPTY"
+	var hd: Dictionary = Combat.hunter_def(hid)
+	return str(hd.get("name", hid)).to_upper()
 
 func hunter_mode_def() -> Dictionary:
 	var hid: String = str(save.get("hunter_mode", ""))

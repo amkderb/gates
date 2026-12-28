@@ -1,3 +1,13 @@
+## 7.3 - THE HUB UPDATE: a clean hub, tap-to-select everywhere, Choose Leader and Choose Team menus
+
+Built on 7.2 (Instinct's copy pass, main f7e74dc) with all of its copy, titles, potion popup and heartstone confirm kept.
+
+- HUB DECLUTTER: the duplicate HUNTER'S PLAZA subtitle is gone (just the GATES title), the job line and the walk hint no longer overlap (job line left, hint right, hint hides after the first walk), the daily-failure card moved below the job line, and the right-hand hub column is one tidy stack with even gaps: VIEW, TUTORIAL, MILESTONES, HUNTERS, SHOP, ACTIVITY, GATES.
+- TAP TO SELECT, NO CHOOSE-NEXT / CYCLE BUTTONS: the squad list is tappable rows (tap a shadow to select it and see its detail), spare gear is a tappable row list in both GEAR and INVENTORY (tap the item itself instead of SELECT NEXT / NEXT), W1/W2 open a tap list of owned weapons (no more cycling the loadout), skill runes open a tap list, difficulty is three tappable buttons (NORMAL / HARD / NIGHTMARE) instead of one cycling button, NEW GAME+ opens a tap list of levels, hunter TEAM slots and PLAY AS open tap lists, and language is two buttons (ENGLISH / العربية) instead of a toggle. Shop rows already had one BUY per row; class cards were already tap-to-select, tap again to confirm; numeric settings steps stay steppers.
+- CHOOSE LEADER: the squad menu's button now opens a list of the player's ACTIVE soldiers; tap one to make them the leader (or NO LEADER to clear). The current leader is marked in the list and in the squad header line.
+- CHOOSE TEAM: replaced the ACTIVE / REST button. It opens a menu of the player's shadows showing ONLY name, level, DMG, HP and MANA (no grade, origin, height or promo text). Tap a shadow to add or remove it from the team; the count shows TEAM n / cap.
+- Version 7.3 / versionCode 65. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 7.2 - Instinct's copy pass (System voice in brackets, UI chrome plain)
 
 - One voice rule: the System speaks in brackets and caps; UI chrome is plain. The INVENTORY and POTIONS panel titles lost the [ SYSTEM ] prefix.

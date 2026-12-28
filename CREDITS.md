@@ -2,6 +2,10 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.3 - THE HUB UPDATE (on top of Instinct's 7.2 copy pass): decluttered hub (no overlapping labels, one tidy right-hand column), tap-to-select everywhere instead of choose-next / cycle buttons (squad rows, spare gear rows, weapon loadout lists, rune lists, difficulty buttons, New Game+ list, hunter team and play-as lists, English/Arabic buttons), Choose Leader opening a list of active soldiers, and Choose Team replacing Active/Rest with a menu showing only shadow name, level, DMG, HP and mana.
+
+Version 7.2 - Instinct's copy pass: System voice in brackets, UI chrome plain; inventory, potions, shield, replay and quest-timing wording; the word cooldown gone from every visible line; heartstone use confirm and potion price rows.
+
 Version 7.1 - The job change replay (replay the gate from the hub and change job), expected fall time lowered to 02:00 with a clear award that never forfeits the job, the inventory screen (potions, quest items, gear, weapon switching and the blade collection) with the heartstone moved into it (used only by tapping it there), magi potion drops, stamina and mana potions, stamina + mana skill costs replacing per-skill cooldowns (Ruler's Vessel bonuses adapted), and Yoo Jinho's visible cracking shield bubble.
 
 Version 7.0 - The Job Change Quest: the manga trial as a sealed cathedral run (count-up clock, colonnade corridor, knight hall, great door, throne room with Blood-Red Commander Igris, the hooded-magi puppet trial), the four manga class bonuses and the perfect limit, 3-try dice-roll boss ARISE with the exact Failed lines and Igris as a Lv.7 Knight shadow, settings reachable while locked in, the in-gate STORE with potions, and 2D class cards.
