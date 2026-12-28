@@ -1,5 +1,21 @@
 # Gates CHANGELOG
 
+## 7.5 (vc67) - THE MAGE NERF + ONE-FILE WINDOWS EXE: the hooded magi's bolts are slower and fairer to close in on, and Gates ships a single self-contained Windows desktop .exe (PCK embedded, no zip) - 2026-12-29
+- What changed (Ace, 29 Dec 00:21 Cairo, from his uncle's playtest: "the magi are too OP - you need to dodge all their bullets just to reach them"):
+  - MAGI NERF (scripts/Enemy.gd, named constants): the hooded magi of the Job Change trial trial fire slower and weaker bolts so the hunter can close in:
+    - fire rate: first shot waits 2.6 s (was 1.7 s), then one bolt every 3.2 s (was 2.1 s) - a longer pause between shots.
+    - firing range: they only start shooting inside 10 m (was 13 m) - shorter range.
+    - bolt speed: 7.0 m/s (was 10.5 m/s; test_mode 5.0, was 7.0).
+    - bolt damage: x0.50 ATK (was x0.80 ATK) - less damage.
+    - bolt lifetime: 2.0 s (was 3.2 s) - the bolts die out sooner.
+    - aim: each bolt is thrown with a small random spread (+-0.12 rad) instead of laser-perfect aim - wider gaps to slip through.
+    - one aimed bolt per magus per shot (unchanged count); puppet summoning, HP, speed and everything else in the trial untouched.
+  - WINDOWS DESKTOP BUILD: one self-contained Gates-7.5.exe (Windows x86_64, PCK embedded via binary_format/embed_pck=true, no .pck file, no zip) published to the latest release. Same desktop input as 7.3's desktop pass: mouse click = tap, drag = touch drag; keyboard WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause. Built from the same main commit as the APKs by the Windows Desktop workflow (export preset.3 Windows Desktop, embed_pck true).
+  - Version 7.5 / versionCode 67 (project.godot, export_presets.cfg x4, SaveData VERSION, UI menu label "v7.5" + Settings line, Lang EN/AR v7.5 line). New boot marker `MAGI_NERF 1 cd=3.2 range=10 speed=7.0 test=5.0 dmg=0.50 life=2.0`. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Enemy.gd, scripts/Main.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: PENDING
+
 ## 7.4 (vc66) - THE STORY UPDATE: the story campaign rewritten to be manhwa-accurate (all 58 chapters, 22 arcs), no save/perf/difficulty work in this build - 2026-12-28
 - What changed (Ace, 28 Dec 22:00 Cairo: "7.4 is THE STORY UPDATE, not save safety/perf... rewrite Gates' story to be lore-accurate to the dot to the Solo Leveling manhwa"):
   - ALL 58 CHAPTERS REWRITTEN in scripts/Story.gd from the manhwa itself (tmp/solo-manhwa.zip): real arcs and chapter ranges - D-RANK DUNGEON (ch 1-10), REAWAKENING (11-12), INSTANT DUNGEON (13-17), DUNGEON & LIZARDS (18-24), DUNGEON & PRISONERS (25-34), YOO JINHO RAID PARTY (35-37), JOB CHANGE (38-45), RED GATE (46-55), DEMON CASTLE (56-61), RETESTING RANK (61-64), HUNTERS GUILD GATE (65-75), RETURN TO DEMON CASTLE (76-89), JEJU ISLAND (90-107), RECRUITMENT (108-110), AHJIN GUILD (111-122), DOUBLE DUNGEON (123-131), JAPAN CRISIS (132-139), INTERNATIONAL GUILD CONFERENCE (140-149), MONARCHS WAR (150-166), FINAL BATTLE (167-177), EPILOGUE (178-179), ACADEMY (180-200). Each chapter's "arc", "src", "title", "cast", "summary", "sys" and "lines" redone from the manhwa's beats.
@@ -12,7 +28,7 @@
   - Version 7.4 / versionCode 66 (project.godot, export_presets.cfg x3, SaveData VERSION, UI menu label "v7.4" + Settings line, Lang EN/AR v7.4 line). New boot marker STORY_MANHWA 58 arcs=22. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Story.gd, scripts/Main.gd, scripts/Modes.gd, scripts/Cast.gd, scripts/StoryArt.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: Build: apply run 52398441771 (commit e8ef5ca); Build APK run 52398555591. arm64 gates-arm64-e8ef5ca.apk 28,763,237 B sha256 e7450b1f5793fe2d3a3bb145a0773c346bfbe8c2a7ab2a79bf5f1396f0eea9e4; arm32 gates-arm32-e8ef5ca.apk 31,700,073 B sha256 e8bd9fccf9dd091597fdeba8cc4f185de6d5988eef5f6d2daa38b69522c4dbec; x86_64 gates-x86_64-e8ef5ca.apk 30,717,023 B sha256 de7a536fe337728e3423e0e49ff88fd6b94241dc80615dab5c524c8346b5946a
+- Build: apply run 52398441771 (commit e8ef5ca); Build APK run 52398555591. arm64 gates-arm64-e8ef5ca.apk 28,763,237 B sha256 e7450b1f5793fe2d3a3bb145a0773c346bfbe8c2a7ab2a79bf5f1396f0eea9e4; arm32 gates-arm32-e8ef5ca.apk 31,700,073 B sha256 e8bd9fccf9dd091597fdeba8cc4f185de6d5988eef5f6d2daa38b69522c4dbec; x86_64 gates-x86_64-e8ef5ca.apk 30,717,023 B sha256 de7a536fe337728e3423e0e49ff88fd6b94241dc80615dab5c524c8346b5946a
 
 ## 7.3 (vc65) - THE HUB UPDATE: decluttered hub, tap-to-select everywhere (no choose-next / cycle buttons), Choose Leader active-soldier list, Choose Team menu with only name / level / DMG / HP / MANA - 2026-12-28
 - Rebased on main f7e74dc (Instinct's 7.2 copy pass, vc64): every 7.2 change stays - System voice in brackets, plain UI chrome, inventory/potion wording and price rows, empty POTIONS line, heartstone use confirm (YES / NO), shield break toast, replay sub-line "Change your job", quest-timing rows, GREATER HEALING POTION, ST "n" skill cost. This build sits on top of it as 7.3 / vc65.

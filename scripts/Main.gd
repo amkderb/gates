@@ -898,6 +898,7 @@ func _ready() -> void:
 	_dbg("[GATES] CLASS_REPLAY 1")
 	_dbg("[GATES] COPY_72 1")
 	_dbg("[GATES] STORY_MANHWA 58 arcs=22")
+	_dbg("[GATES] MAGI_NERF 1 cd=%.1f range=%.0f speed=%.1f test=%.1f dmg=%.2f life=%.1f" % [EnemyScript.MAGI_SHOOT_CD, EnemyScript.MAGI_FIRE_RANGE, EnemyScript.MAGI_BOLT_SPEED, EnemyScript.MAGI_BOLT_SPEED_TEST, EnemyScript.MAGI_BOLT_DMG, EnemyScript.MAGI_BOLT_LIFE])
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
@@ -7294,13 +7295,15 @@ func on_boss_enrage(e) -> void:
 
 # ---------------- Projectiles ----------------
 
-func spawn_enemy_projectile(pos: Vector3, vel: Vector3, atk_v: float, owner_node) -> void:
+func spawn_enemy_projectile(pos: Vector3, vel: Vector3, atk_v: float, owner_node, life_v: float = -1.0) -> void:
 	var p = ProjectileScript.new()
 	world.add_child(p)
 	var col: Color = Color(0.4, 0.8, 1.0)
 	if gate.has("accent"):
 		col = gate["accent"]
 	p.setup(self, "enemy", atk_v, vel, col, owner_node)
+	if life_v > 0.0:
+		p.life = life_v
 	p.global_position = pos
 	projectiles.append(p)
 

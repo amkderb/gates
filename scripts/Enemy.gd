@@ -4,6 +4,16 @@ const Models = preload("res://scripts/Models.gd")
 const Fx = preload("res://scripts/Fx.gd")
 const Combat = preload("res://scripts/Combat.gd")
 
+# 7.5: hooded magi trial nerf (slower, weaker, shorter-range bolts with spread)
+const MAGI_SHOOT_CD_INIT := 2.6
+const MAGI_SHOOT_CD := 3.2
+const MAGI_FIRE_RANGE := 10.0
+const MAGI_BOLT_SPEED := 7.0
+const MAGI_BOLT_SPEED_TEST := 5.0
+const MAGI_BOLT_DMG := 0.5
+const MAGI_BOLT_LIFE := 2.0
+const MAGI_BOLT_SPREAD := 0.12
+
 var main = null
 var kind: String = "melee"
 var gate_idx: int = 0
@@ -299,7 +309,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		atk = 9.0 * gm
 		speed = 2.1
 		reach = 8.0
-		shoot_cd = 1.7
+		shoot_cd = MAGI_SHOOT_CD_INIT
 	elif kind == "serpent":
 		max_hp = 120.0 * gm
 		atk = 14.0 * gm
@@ -825,14 +835,16 @@ func _process(delta: float) -> void:
 				vel_dir = Vector3(-dir.z, 0.0, dir.x) * spd * 0.6
 			if dist > 0.01:
 				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
-			if shoot_cd <= 0.0 and dist < 13.0:
-				shoot_cd = 2.1
+			if shoot_cd <= 0.0 and dist < MAGI_FIRE_RANGE:
+				shoot_cd = MAGI_SHOOT_CD
 				cast_style = "nova"
 				attack_anim = 0.4
-				var mspeed: float = 10.5
+				var mspeed: float = MAGI_BOLT_SPEED
 				if main.test_mode:
-					mspeed = 7.0
-				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, dir * mspeed, atk * 0.8, self)
+					mspeed = MAGI_BOLT_SPEED_TEST
+				var maim: float = randf_range(-MAGI_BOLT_SPREAD, MAGI_BOLT_SPREAD)
+				var mdir: Vector3 = dir.rotated(Vector3.UP, maim)
+				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, mdir * mspeed, atk * MAGI_BOLT_DMG, self, MAGI_BOLT_LIFE)
 		elif kind == "serpent" and not boss:
 			if dist > reach - 0.3:
 				vel_dir = dir * spd

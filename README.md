@@ -1,3 +1,9 @@
+## 7.5 - THE MAGE NERF + ONE-FILE WINDOWS EXE: fair magi, single Gates-7.5.exe
+
+- The hooded magi of the Job Change trial are nerfed so you can close in: first shot after 2.6 s then one bolt every 3.2 s (was 1.7 s / 2.1 s), they only start firing inside 10 m (was 13 m), bolts travel 7.0 m/s (was 10.5), hit for x0.50 ATK (was x0.80), live 2.0 s (was 3.2 s), and each bolt has a small random aim spread (+-0.12 rad). One bolt per magus per shot, puppet summoning and everything else unchanged.
+- Windows desktop: one self-contained Gates-7.5.exe (PCK embedded, no zip, no other files). Mouse click = tap, drag = touch drag; keyboard WASD/arrows, Space/J attack, Shift/K dodge, 1-9 skills + ult (8), R swap, Q/E counter, G squad, H support, F shadow step, , / . camera, Esc/P pause.
+- Version 7.5 / versionCode 67. No eggs, no Google Play, no texture files.
+
 ## 7.4 - THE STORY UPDATE: the campaign rewritten straight from the Solo Leveling manhwa
 
 - ALL 58 STORY CHAPTERS REWRITTEN from the manhwa (webtoon) chapters in `solo-manhwa.zip`, arc by arc: D-RANK DUNGEON (ch 1-10) -> REAWAKENING (11-12) -> INSTANT DUNGEON (13-17) -> DUNGEON & LIZARDS (18-24) -> DUNGEON & PRISONERS (25-34) -> YOO JINHO RAID PARTY (35-37) -> JOB CHANGE (38-45) -> RED GATE (46-55) -> DEMON CASTLE (56-61) -> RETESTING RANK (61-64) -> HUNTERS GUILD GATE (65-75) -> RETURN TO DEMON CASTLE (76-89) -> JEJU ISLAND (90-107) -> RECRUITMENT (108-110) -> AHJIN GUILD (111-122) -> DOUBLE DUNGEON (123-131) -> JAPAN CRISIS (132-139) -> INTERNATIONAL GUILD CONFERENCE (140-149) -> MONARCHS WAR (150-166) -> FINAL BATTLE (167-177) -> EPILOGUE (178-179) -> ACADEMY (180-200).
