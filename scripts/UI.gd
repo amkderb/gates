@@ -83,6 +83,7 @@ var gate_detail_note: Label = null
 var hub_near_label: Label = null
 var enter_btn: Button = null
 var class_gate_btn: Button = null
+var class_gate_sub: Label = null
 var diff_btn: Button = null
 var endless_btn: Button = null
 var rush_btn: Button = null
@@ -306,6 +307,9 @@ var inv_views: Array = []
 var potion_pop_root: Control = null
 var potion_pop_labels: Array = []
 var potion_pop_btns: Array = []
+var potion_pop_rows: Array = []
+var potion_pop_empty: Label = null
+var heart_confirm_root: Control = null
 var inv_hud_btn: Button = null
 var stamina_bar = null
 var mana_bar = null
@@ -363,7 +367,7 @@ func setup(main_ref) -> void:
 	_build_fade()
 	_build_caption_layer()
 	_reflow_wrap(self)
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
 	_apply_ui_theme()
 	_collect_fit_rects()
 	_update_layout()
@@ -607,7 +611,7 @@ func to_design(vp_pos: Vector2) -> Vector2:
 	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
-	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root]
+	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
 
 func _apply_ui_theme() -> void:
 	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
@@ -859,7 +863,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.1", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.2", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(760, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -980,9 +984,12 @@ func _build_modal() -> void:
 	enter_btn.add_theme_color_override("font_color", COL_GATE)
 	_style_btn(enter_btn, BTN_BG, Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.85), 2)
 	# 5.9: THE GATE - the solo B-rank instant dungeon (shown once a shadow has been extracted, until the class is set)
-	class_gate_btn = _mk_button(p_gates, "THE GATE", Vector2(14, 588), Vector2(392, 52), 14, Callable(self, "_on_class_gate"), Color(0.08, 0.06, 0.14, 0.95))
+	class_gate_btn = _mk_button(p_gates, "THE GATE", Vector2(14, 584), Vector2(392, 46), 14, Callable(self, "_on_class_gate"), Color(0.08, 0.06, 0.14, 0.95))
 	class_gate_btn.add_theme_color_override("font_color", Color(0.78, 0.6, 1.0))
 	class_gate_btn.visible = false
+	# 7.2: the replay entry carries the sub-line "Change your job" under the button (Instinct's copy)
+	class_gate_sub = _mk_label(p_gates, "Change your job", Vector2(14, 634), Vector2(392, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
+	class_gate_sub.visible = false
 	_mk_button(p_gates, "CHALLENGES", Vector2(470, 442), Vector2(150, 42), 10, Callable(self, "_open_panel").bind("challenges"))
 	_mk_button(p_gates, "TOWER", Vector2(630, 442), Vector2(140, 42), 10, Callable(self, "_open_panel").bind("tower"))
 	_mk_button(p_gates, "TUTORIAL", Vector2(780, 442), Vector2(150, 42), 10, Callable(self, "_on_tutorial_btn"))
@@ -1497,7 +1504,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.1 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v7.2 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -2122,7 +2129,10 @@ func refresh_menu() -> void:
 		var cg_first: bool = main.class_gate_available()
 		var cg_retake: bool = main.has_method("class_gate_retake_available") and main.class_gate_retake_available()
 		class_gate_btn.visible = cg_first or cg_retake
-		class_gate_btn.text = Lang.t("THE GATE  -  RANK B, SOLO" if cg_first else "REPLAY THE GATE  -  CHANGE YOUR JOB")
+		class_gate_btn.text = Lang.t("THE GATE  -  RANK B, SOLO" if cg_first else "REPLAY THE GATE")
+		if class_gate_sub != null:
+			class_gate_sub.visible = class_gate_btn.visible and cg_retake
+			class_gate_sub.text = Lang.t("Change your job")
 	if resume_panel != null:
 		var ri: Dictionary = main.run_snapshot_info()
 		var show_resume: bool = not ri.is_empty() and main.state == "menu"
@@ -3530,7 +3540,7 @@ func _build_gate_overlays() -> void:
 	gate_inv_panel = _mk_panel(gate_inv_root, Vector2(PANEL_X, PANEL_Y), Vector2(PANEL_W, PANEL_H), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
 	gate_inv_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_add_brackets(gate_inv_panel, Vector2(PANEL_W, PANEL_H), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-	_mk_label(gate_inv_panel, "[ SYSTEM ]  INVENTORY", Vector2(24, 12), Vector2(600, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(gate_inv_panel, "INVENTORY", Vector2(24, 12), Vector2(600, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(gate_inv_panel, "CLOSE", Vector2(PANEL_W - 140.0, 14), Vector2(104, 40), 12, Callable(self, "_close_gate_inventory"))
 	_build_inventory_body(gate_inv_panel, "gate")
 	# 7.1: POTION button quick popup (healing, greater, stamina, mana)
@@ -3546,7 +3556,7 @@ func _build_gate_overlays() -> void:
 	var pp: Panel = _mk_panel(potion_pop_root, Vector2(400, 120), Vector2(480, 470), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
 	pp.mouse_filter = Control.MOUSE_FILTER_STOP
 	_add_brackets(pp, Vector2(480, 470), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-	_mk_label(pp, "[ SYSTEM ]  POTIONS", Vector2(24, 10), Vector2(300, 30), 18, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(pp, "POTIONS", Vector2(24, 10), Vector2(300, 30), 18, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_button(pp, "CLOSE", Vector2(374, 12), Vector2(90, 36), 11, Callable(self, "_close_potion_pop"))
 	for i in range(4):
 		var prow: Panel = _mk_panel(pp, Vector2(20, 60 + i * 98), Vector2(440, 86), 0.8, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.2))
@@ -3554,8 +3564,30 @@ func _build_gate_overlays() -> void:
 		plbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		plbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		potion_pop_labels.append(plbl)
+		potion_pop_rows.append(prow)
 		var pbtn: Button = _mk_button(prow, "USE", Vector2(324, 22), Vector2(100, 42), 13, Callable(self, "_on_potion_pop_use").bind(i), BTN_BG)
 		potion_pop_btns.append(pbtn)
+	# 7.2: empty popup line (Instinct's copy); the rows hide while the bag holds no potion
+	potion_pop_empty = _mk_label(pp, "No potions.", Vector2(24, 70), Vector2(432, 40), 13, TEXT_DIM)
+	potion_pop_empty.visible = false
+	# 7.2: heartstone use confirm - System line in brackets, YES / NO (Instinct's copy)
+	heart_confirm_root = _mk_root(self)
+	heart_confirm_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	heart_confirm_root.visible = false
+	var hcscrim: ColorRect = ColorRect.new()
+	hcscrim.position = Vector2.ZERO
+	hcscrim.size = Vector2(1280, 720)
+	hcscrim.color = Color(0.005, 0.01, 0.02, 0.78)
+	hcscrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	heart_confirm_root.add_child(hcscrim)
+	var hcp: Panel = _mk_panel(heart_confirm_root, Vector2(310, 220), Vector2(660, 250), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
+	hcp.mouse_filter = Control.MOUSE_FILTER_STOP
+	_add_brackets(hcp, Vector2(660, 250), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
+	var hcl: Label = _mk_label(hcp, "[USING THE HEARTSTONE WILL END THE JOB CHANGE QUEST. CONTINUE?]", Vector2(30, 30), Vector2(600, 120), 16, COL_SYSTEM)
+	hcl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hcl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mk_button(hcp, "YES", Vector2(110, 174), Vector2(200, 52), 16, Callable(self, "_on_heart_confirm_yes"), BTN_BG)
+	_mk_button(hcp, "NO", Vector2(350, 174), Vector2(200, 52), 16, Callable(self, "_on_heart_confirm_no"), BTN_BG)
 
 func _on_gate_shop() -> void:
 	if main == null or main.state != "gate":
@@ -3631,9 +3663,17 @@ func _refresh_potion_pop() -> void:
 	if main == null:
 		return
 	var kinds: Array = _tab_potion_kinds()
+	var total_n: int = 0
+	for kk in kinds:
+		total_n += main.potion_count(str(kk))
+	if potion_pop_empty != null:
+		potion_pop_empty.visible = total_n <= 0
+	for i in range(potion_pop_rows.size()):
+		(potion_pop_rows[i] as Panel).visible = total_n > 0
 	for i in range(potion_pop_labels.size()):
 		var k: String = str(kinds[i])
-		(potion_pop_labels[i] as Label).text = "%s x%d  -  %s" % [main.potion_display_name(k), main.potion_count(k), main.potion_effect_text(k)]
+		# 7.2 copy: name, count, effect, price (HEALING POTION 40% HP 60G)
+		(potion_pop_labels[i] as Label).text = "%s  x%d  -  %s  -  %dG" % [main.potion_display_name(k), main.potion_count(k), main.potion_effect_text(k), main.potion_price(k)]
 		if i < potion_pop_btns.size():
 			(potion_pop_btns[i] as Button).disabled = main.potion_count(k) <= 0
 
@@ -3677,6 +3717,8 @@ func _on_gate_inventory() -> void:
 func _close_gate_inventory() -> void:
 	if gate_inv_root == null or not gate_inv_root.visible:
 		return
+	if heart_confirm_root != null:
+		heart_confirm_root.visible = false
 	gate_inv_root.visible = false
 	if main != null and main.state == "gate":
 		main.resume_game()
@@ -3684,12 +3726,12 @@ func _close_gate_inventory() -> void:
 func _build_inventory_body(parent: Control, tag: String) -> void:
 	var v: Dictionary = {"tag": tag}
 	v["summary"] = _mk_label(parent, "", Vector2(24, 68), Vector2(1150, 24), 12, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_label(parent, "CONSUMABLES  -  POTIONS", Vector2(24, 100), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(parent, "CONSUMABLES", Vector2(24, 100), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var pl: Label = _mk_label(parent, "", Vector2(24, 120), Vector2(560, 88), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	pl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["potions"] = pl
 	var pbtns: Array = []
-	var pnames: Array = ["USE HEAL", "USE GREATER", "USE STAMINA", "USE MANA"]
+	var pnames: Array = ["USE", "USE", "USE", "USE"]
 	var pkinds: Array = ["heal", "great", "stamina", "mana"]
 	for i in range(4):
 		pbtns.append(_mk_button(parent, str(pnames[i]), Vector2(24 + i * 136, 212), Vector2(128, 38), 9, Callable(self, "_on_inv_potion").bind(str(pkinds[i])), BTN_BG))
@@ -3699,20 +3741,19 @@ func _build_inventory_body(parent: Control, tag: String) -> void:
 	ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ql.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["quest"] = ql
-	v["heart_btn"] = _mk_button(parent, "USE HEARTSTONE", Vector2(410, 284), Vector2(168, 44), 9, Callable(self, "_on_inv_heartstone"), BTN_BG)
-	_mk_label(parent, "EQUIPPED GEAR", Vector2(24, 362), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	v["heart_btn"] = _mk_button(parent, "USE", Vector2(410, 284), Vector2(168, 44), 9, Callable(self, "_on_inv_heartstone"), BTN_BG)
+	_mk_label(parent, "EQUIPMENT", Vector2(24, 362), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var gl: Label = _mk_label(parent, "", Vector2(24, 382), Vector2(560, 88), 9, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	gl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["gear"] = gl
-	_mk_label(parent, "SPARE GEAR", Vector2(24, 474), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var sl: Label = _mk_label(parent, "", Vector2(24, 494), Vector2(430, 150), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["spare"] = sl
-	v["spare_next"] = _mk_button(parent, "NEXT SPARE", Vector2(462, 494), Vector2(108, 36), 9, Callable(self, "_on_gear_next"), BTN_BG)
-	v["spare_equip"] = _mk_button(parent, "EQUIP SPARE", Vector2(462, 536), Vector2(108, 36), 9, Callable(self, "_on_gear_equip"), BTN_BG)
-	_mk_label(parent, "WEAPONS  (EQUIP / SWITCH)", Vector2(620, 68), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	v["spare_next"] = _mk_button(parent, "NEXT", Vector2(462, 494), Vector2(108, 36), 9, Callable(self, "_on_gear_next"), BTN_BG)
+	v["spare_equip"] = _mk_button(parent, "EQUIP", Vector2(462, 536), Vector2(108, 36), 9, Callable(self, "_on_gear_equip"), BTN_BG)
+	_mk_label(parent, "WEAPONS", Vector2(620, 68), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var wl: Label = _mk_label(parent, "", Vector2(620, 88), Vector2(556, 114), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	wl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["weapons"] = wl
@@ -3722,7 +3763,7 @@ func _build_inventory_body(parent: Control, tag: String) -> void:
 		var by: float = 208.0 + float(int(i / 2)) * 44.0
 		wbtns.append(_mk_button(parent, "EQUIP", Vector2(bx, by), Vector2(274, 38), 10, Callable(self, "_on_inv_weapon").bind(i), BTN_BG))
 	v["weapon_btns"] = wbtns
-	_mk_label(parent, "BLADE COLLECTION  (OWNED / COLLECTED)", Vector2(620, 352), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(parent, "BLADE COLLECTION", Vector2(620, 352), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var cl: Label = _mk_label(parent, "", Vector2(620, 372), Vector2(556, 150), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	cl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	v["collection"] = cl
@@ -3744,11 +3785,11 @@ func _refresh_inventory_views() -> void:
 			var k: String = str(kinds[i])
 			var pb: Button = pbt[i]
 			pb.disabled = main.state != "gate" or main.potion_count(k) <= 0
-			pb.text = Lang.t("USE %s x%d" % [str(k).to_upper(), main.potion_count(k)])
+			pb.text = Lang.t("USE")
 		(view["quest"] as Label).text = main.quest_items_text()
 		var hb: Button = view["heart_btn"]
 		hb.disabled = not main.can_use_heartstone_now()
-		hb.text = Lang.t("USE HEARTSTONE x%d" % main.heartstone_count()) if main.heartstone_count() > 0 else Lang.t("USE HEARTSTONE")
+		hb.text = Lang.t("USE")
 		(view["gear"] as Label).text = main.gear_text()
 		var inv_arr: Array = main.save["inventory"]
 		if gear_sel >= inv_arr.size():
@@ -3756,7 +3797,7 @@ func _refresh_inventory_views() -> void:
 		if inv_arr.size() > 0:
 			(view["spare"] as Label).text = main.inventory_lines(gear_sel if gear_sel >= 0 and gear_sel < inv_arr.size() else -1)
 		else:
-			(view["spare"] as Label).text = Lang.t("No spare gear. Drops you do not equip land here.")
+			(view["spare"] as Label).text = Lang.t("Nothing here yet.")
 		(view["spare_next"] as Button).disabled = inv_arr.is_empty()
 		(view["spare_equip"] as Button).disabled = inv_arr.is_empty()
 		(view["weapons"] as Label).text = main.weapons_inventory_text()
@@ -3768,11 +3809,11 @@ func _refresh_inventory_views() -> void:
 				var wd: Dictionary = wlines[i]
 				wb.visible = true
 				if bool(wd["equipped"]):
-					wb.text = Lang.t("EQUIPPED: %s" % str(wd["name"]).to_upper())
+					wb.text = Lang.t("EQUIPPED")
 				elif bool(wd["owned"]):
-					wb.text = Lang.t("EQUIP %s x%d" % [str(wd["name"]).to_upper(), int(wd["count"])])
+					wb.text = Lang.t("EQUIP")
 				else:
-					wb.text = Lang.t("NOT COLLECTED: %s" % str(wd["name"]).to_upper())
+					wb.text = Lang.t("NOT FOUND")
 				wb.disabled = not bool(wd["owned"]) or bool(wd["equipped"])
 			else:
 				wb.visible = false
@@ -3789,6 +3830,12 @@ func _on_inv_potion(kind: String) -> void:
 func _on_inv_heartstone() -> void:
 	if main == null:
 		return
+	if not main.can_use_heartstone_now():
+		return
+	# 7.2: a confirm before the heartstone is used (Instinct's copy): USE -> YES / NO
+	if heart_confirm_root != null:
+		heart_confirm_root.visible = true
+		return
 	var used: bool = false
 	if main.has_method("use_heartstone_item"):
 		used = main.use_heartstone_item()
@@ -3797,6 +3844,24 @@ func _on_inv_heartstone() -> void:
 			_close_gate_inventory()
 		return
 	_refresh_inventory_views()
+
+func _on_heart_confirm_yes() -> void:
+	if heart_confirm_root != null:
+		heart_confirm_root.visible = false
+	if main == null:
+		return
+	var used: bool = false
+	if main.has_method("use_heartstone_item"):
+		used = main.use_heartstone_item()
+	if used:
+		if gate_inv_root != null and gate_inv_root.visible:
+			_close_gate_inventory()
+		return
+	_refresh_inventory_views()
+
+func _on_heart_confirm_no() -> void:
+	if heart_confirm_root != null:
+		heart_confirm_root.visible = false
 
 func _on_inv_weapon(i: int) -> void:
 	if main == null:
@@ -3979,6 +4044,9 @@ func _on_return_hub() -> void:
 func handle_back() -> bool:
 	if main == null:
 		return false
+	if heart_confirm_root != null and heart_confirm_root.visible:
+		_on_heart_confirm_no()
+		return true
 	if gate_inv_root != null and gate_inv_root.visible:
 		_close_gate_inventory()
 		return true

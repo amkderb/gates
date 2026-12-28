@@ -1,3 +1,14 @@
+## 7.2 - Instinct's copy pass (System voice in brackets, UI chrome plain)
+
+- One voice rule: the System speaks in brackets and caps; UI chrome is plain. The INVENTORY and POTIONS panel titles lost the [ SYSTEM ] prefix.
+- INVENTORY: headers CONSUMABLES / QUEST ITEMS / EQUIPMENT / WEAPONS / BLADE COLLECTION; empty sections read "Nothing here yet."; buttons USE / EQUIP / NEXT; blade collection states OWNED / COLLECTED / NOT FOUND; weapons list shows owned count and element or NOT FOUND.
+- HEARTSTONE: IGRIS'S HEARTSTONE row with "Using it ends the trial and forfeits the job."; USE opens the confirm "[USING THE HEARTSTONE WILL END THE JOB CHANGE QUEST. CONTINUE?]" with YES / NO.
+- STAMINA / MANA: bars stay; skill cost uses ST (HUD "ST 24"); refusals "[NOT ENOUGH STAMINA]" / "[NOT ENOUGH MANA]"; the word "cooldown" is gone from every visible line.
+- POTIONS popup: title POTIONS; rows name, count, effect, price; "No potions." when empty; use toast "[YOU USED A <name>.]"; GREATER HEALING POTION name.
+- SHIELD: break toast "[THE SHIELD HAS BROKEN.]". REPLAY: hub entry REPLAY THE GATE with the sub-line "Change your job"; confirm line "[YOUR JOB HAS CHANGED.]".
+- QUEST TIMING: result rows OUTLASTED THE PREDICTION +25 and QUEST CLEARED +25.
+- Version 7.2 / versionCode 64. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 7.1 - the job change replay, inventory, magi potions, stamina/mana skills, shield bubble
 
 - REPLAY THE GATE AND CHANGE JOB: the hub's gate menu has a REPLAY THE GATE  -  CHANGE YOUR JOB entry once the job is set; the trial runs again and the class offer lets the player pick a different job of the three chains, saving it (CURRENT JOB marked on the card they hold). Bonus points and stage still come from kills.

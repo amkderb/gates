@@ -1,5 +1,21 @@
 # Gates CHANGELOG
 
+## 7.2 (vc64) - Instinct's copy pass: System voice in brackets, UI chrome plain; inventory, potions, shield, replay and quest-timing wording; the word cooldown is gone from every visible line - 2026-12-28
+- What changed (Instinct's copy on issue #3 comment 8161292478, applied by Pally):
+  - ONE VOICE RULE: the System speaks in brackets and caps ([...]); UI chrome is plain with no [ SYSTEM ] prefix. The INVENTORY and POTIONS panel titles lost the [ SYSTEM ] prefix.
+  - INVENTORY: section headers CONSUMABLES / QUEST ITEMS / EQUIPMENT / WEAPONS / BLADE COLLECTION (merged the two gear headers); empty sections read "Nothing here yet."; buttons are USE / EQUIP / NEXT; spare gear rows read name, x1, rarity, slot, stats; weapons list shows owned count and element or NOT FOUND; blade collection uses OWNED / COLLECTED / NOT FOUND (the [ ] and not-collected marks are gone).
+  - HEARTSTONE: row IGRIS'S HEARTSTONE with the sub-line "Using it ends the trial and forfeits the job."; USE opens a confirm System window "[USING THE HEARTSTONE WILL END THE JOB CHANGE QUEST. CONTINUE?]" with YES / NO (back closes it).
+  - STAMINA AND MANA: bars stay STAMINA / MANA; skill cost short form ST (HUD skill cell "ST 24", skills panel "ST n - MANA n"); refusals are System voice "[NOT ENOUGH STAMINA]" / "[NOT ENOUGH MANA]"; "cooldown" is gone from every visible line (squad help "SUMMON recharge", leader buff "SKILL COST -12%", Extra Modes descriptions now say skill costs / ready again after 10 minutes).
+  - POTIONS: popup title POTIONS; rows name, count, effect, price (HEALING POTION 40% HP 60G, GREATER HEALING POTION 75% HP 140G, STAMINA POTION 60% STAMINA 50G, MANA POTION 60% MANA 60G); "No potions." with the rows hidden when the bag is empty; use toast "[YOU USED A <name>.]"; GREATER POTION is renamed GREATER HEALING POTION; HUD button keeps the H G S M counts.
+  - SHIELD: break toast "[THE SHIELD HAS BROKEN.]" (no full-screen flash; cracks and toast only, already true in code).
+  - REPLAY: hub entry REPLAY THE GATE with the sub-line "Change your job" under the button (label added); title CHANGE YOUR JOB and CURRENT JOB marker unchanged; the confirm line on a replay is "[YOUR JOB HAS CHANGED.]".
+  - QUEST TIMING: result rows OUTLASTED THE PREDICTION +25 and QUEST CLEARED +25 (long parentheses dropped); the prediction line is unchanged ([THE SYSTEM PREDICTS YOU WILL FALL AT 00:02:00.]).
+  - Instinct's two notes kept: QUEST CLEARED stays on every clear; the 120 s prediction still needs a real playtest.
+  - Version 7.2 / versionCode 64 (project.godot, export_presets.cfg x3, SaveData VERSION, UI menu label "v7.2" + Settings line, Lang EN/AR v7.2 line). New boot marker COPY_72 1.
+- Files touched: CHANGELOG.md, README.md, project.godot, export_presets.cfg, scripts/SaveData.gd, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/Modes.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: PENDING
+
 ## 7.1 (vc63) - replay the gate to change job, lower expected fall time with a clear award, inventory (heartstone, potions, weapons), magi potion drops, stamina + mana instead of skill cooldowns, Yoo Jinho shield bubble - 2026-12-28
 - What changed (Ace, 28 Dec 20:35-20:39 Cairo):
   - REPLAY THE JOB CHANGE GATE AND CHANGE JOB: after the job change, the hub's gate menu keeps a REPLAY THE GATE  -  CHANGE YOUR JOB entry (`class_gate_retake_available`, `class_gate_entry_available`). The full manga trial runs again (cathedral, Igris, the magi trial), and the class offer at the end lets the player pick any of the three chains again, saving the new job (`_class_offer_finish`, `CLASS_CHANGED` marker, "CHANGE YOUR JOB" title, CURRENT JOB marked on the card they hold now). Bonus points and stage stay tied to kills as before.

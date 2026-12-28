@@ -5,7 +5,7 @@ extends RefCounted
 
 const MODES: Array = [
 	{"id": "daily_dungeon", "name": "DAILY DUNGEON", "kind": "waves", "desc": "Today's rotating elemental dungeon. First clear each day pays bonus Traces."},
-	{"id": "instant", "name": "INSTANT DUNGEON", "kind": "waves", "desc": "One short run, quick loot. 10 minute cooldown."},
+	{"id": "instant", "name": "INSTANT DUNGEON", "kind": "waves", "desc": "One short run, quick loot. Ready again after 10 minutes."},
 	{"id": "red_gate", "name": "RED GATE", "kind": "waves", "desc": "The air drains your health every 2 seconds. Rewards x2.5 and a daily Trace."},
 	{"id": "unstable", "name": "UNSTABLE DUNGEON", "kind": "waves", "desc": "Three random modifiers roll every hour. Rewards x1.6."},
 	{"id": "mind_rift", "name": "MIND RIFT", "kind": "waves", "desc": "A rift of wraiths and casters. Pays Shades."},
@@ -55,10 +55,10 @@ const BLESSINGS: Array = [
 	{"id": "b_atk2", "name": "BLESSING: MONARCH'S CRUELTY", "desc": "+40% damage", "mod": {"patk": 1.4}},
 	{"id": "b_hp", "name": "BLESSING: IRON VOW", "desc": "+25% max health", "mod": {"php": 1.25}},
 	{"id": "b_aegis", "name": "BLESSING: AEGIS", "desc": "Enemies hit 20% weaker", "mod": {"eatk": 0.8}},
-	{"id": "b_swift", "name": "BLESSING: WIND STEP", "desc": "Cooldowns 25% faster", "mod": {"cd": 0.75}},
+	{"id": "b_swift", "name": "BLESSING: WIND STEP", "desc": "Skill costs 25% lower", "mod": {"cd": 0.75}},
 	{"id": "b_wealth", "name": "BLESSING: GILDED PATH", "desc": "Rewards +60%", "mod": {"gold": 1.6}},
 	{"id": "b_curse_power", "name": "CURSE: BLOOD PRICE", "desc": "+50% damage, -15% health", "mod": {"patk": 1.5, "php": 0.85}},
-	{"id": "b_curse_haste", "name": "CURSE: SHORTENED FATE", "desc": "Cooldowns 35% faster, enemies +15% health", "mod": {"cd": 0.65, "ehp": 1.15}}
+	{"id": "b_curse_haste", "name": "CURSE: SHORTENED FATE", "desc": "Skill costs 35% lower, enemies +15% health", "mod": {"cd": 0.65, "ehp": 1.15}}
 ]
 
 const BOARD_DAILY: Array = [

@@ -895,6 +895,7 @@ func _ready() -> void:
 	_dbg("[GATES] STAMINA_MANA 1 %.0f %.0f" % [STAMINA_MAX, MANA_MAX])
 	_dbg("[GATES] INVENTORY 1")
 	_dbg("[GATES] CLASS_REPLAY 1")
+	_dbg("[GATES] COPY_72 1")
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
@@ -2269,8 +2270,11 @@ func class_offer_tap(pos: Vector2) -> void:
 		class_offer_step = 3
 		class_offer_wait = 0.0
 		var d: Dictionary = ClassTable.def(class_offer_pick, class_preview_stage(class_offer_pick))
-		if ui != null and str(d.get("system_line", "")) != "":
-			ui.show_system_message(str(d.get("system_line", "")), 2.0, true)
+		var sys_line: String = str(d.get("system_line", ""))
+		if class_id() != "":
+			sys_line = "[YOUR JOB HAS CHANGED.]"
+		if ui != null and sys_line != "":
+			ui.show_system_message(sys_line, 2.0, true)
 		_dbg("[GATES] CLASS_CONFIRM %s" % class_offer_pick)
 
 func _class_offer_finish(id: String) -> void:
@@ -4620,7 +4624,7 @@ func collect_pickup(pk) -> void:
 		SaveData.save_data(save)
 		if ui != null:
 			ui.toast("HEARTSTONE -> INVENTORY  (TAP IT THERE TO USE)", Color(1.0, 0.6, 0.5))
-			ui.show_system_message("[HEARTSTONE ACQUIRED. IT IS IN YOUR INVENTORY: OPEN THE INVENTORY AND TAP USE HEARTSTONE TO LEAVE.]", 2.6, true)
+			ui.show_system_message("[HEARTSTONE ACQUIRED. IT IS IN YOUR INVENTORY. USING IT ENDS THE TRIAL AND FORFEITS THE JOB.]", 2.6, true)
 		if audio != null:
 			audio.play("pickup", 0.95, 0.55)
 		_dbg("[GATES] CLASS_HEARTSTONE_PICKED %d" % item_count("heartstone"))
@@ -4932,8 +4936,8 @@ func _class_quest_result_messages(time_ok: bool, no_stone: bool, hp_ok: bool, al
 	lines.append("[ALL THE MONSTERS IN THE ROOM HAVE BEEN SLAIN. THE QUEST WILL END NOW!]")
 	lines.append("[THE JOB CHANGE QUEST IS COMPLETE.]")
 	lines.append("PLAY TIME %s  -  THE SYSTEM PREDICTED YOU WOULD FALL AT %s" % [class_quest_clock_text(elapsed), class_quest_clock_text(class_quest_expected_time())])
-	lines.append("OUTLASTED THE PREDICTION: %s  +%d" % ["YES" if time_ok else "NO", CLASS_QUEST_BONUS_POINTS if time_ok else 0])
-	lines.append("QUEST CLEARED: +%d  (THE JOB IS GRANTED EVEN IF YOU CLEAR BEFORE THE PREDICTION)" % CLASS_QUEST_CLEAR_POINTS)
+	lines.append("OUTLASTED THE PREDICTION  +%d" % (CLASS_QUEST_BONUS_POINTS if time_ok else 0))
+	lines.append("QUEST CLEARED  +%d" % CLASS_QUEST_CLEAR_POINTS)
 	lines.append("DID NOT USE THE HEARTSTONE: %s  +%d" % ["YES" if no_stone else "NO", CLASS_QUEST_BONUS_POINTS if no_stone else 0])
 	lines.append("FINAL HP ABOVE 50%%: %s  +%d" % ["YES" if hp_ok else "NO", CLASS_QUEST_BONUS_POINTS if hp_ok else 0])
 	lines.append("ALL ENEMIES SLAIN: %s  +%d" % ["YES" if all_slain else "NO", CLASS_QUEST_BONUS_POINTS if all_slain else 0])
@@ -6119,7 +6123,7 @@ func _end_yoo_shield(broken: bool) -> void:
 		if player.invuln > 0.0:
 			player.invuln = 0.0
 	if ui != null and broken:
-		ui.toast("SHIELD BROKEN", Color(0.75, 0.85, 0.95))
+		ui.toast("[THE SHIELD HAS BROKEN.]", Color(0.75, 0.85, 0.95))
 	_dbg("[GATES] YOO_SHIELD_END %s" % ("break" if broken else "timeout"))
 
 # ---------------- Skills ----------------
@@ -6220,7 +6224,7 @@ func skill_mana_cost(id: String) -> int:
 	return max(2, int(ceil(base_cost)))
 
 func skill_cost_text(id: String) -> String:
-	return "STAMINA %d  ·  MANA %d" % [skill_stamina_cost(id), skill_mana_cost(id)]
+	return "ST %d  ·  MANA %d" % [skill_stamina_cost(id), skill_mana_cost(id)]
 
 func upgrade_skill(id: String) -> bool:
 	if not SKILL_INFO.has(id):
@@ -6522,14 +6526,14 @@ func use_skill(id: String) -> void:
 	var mcost: int = skill_mana_cost(id)
 	if stamina + 0.001 < float(scost):
 		if ui != null:
-			ui.toast("NOT ENOUGH STAMINA", Color(1.0, 0.72, 0.45))
+			ui.toast("[NOT ENOUGH STAMINA]", Color(1.0, 0.72, 0.45))
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
 		_dbg("[GATES] SKILL_NO_STAMINA %s" % id)
 		return
 	if mana + 0.001 < float(mcost):
 		if ui != null:
-			ui.toast("NOT ENOUGH MANA", Color(0.6, 0.78, 1.0))
+			ui.toast("[NOT ENOUGH MANA]", Color(0.6, 0.78, 1.0))
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
 		_dbg("[GATES] SKILL_NO_MANA %s" % id)
@@ -8560,7 +8564,7 @@ func inventory_lines(sel: int = -1) -> String:
 	var inv: Array = save["inventory"]
 	var ar: bool = Lang.is_ar()
 	if inv.is_empty():
-		return "لا يوجد عتاد احتياطي. الغنائم التي لا تجهزها تصل هنا." if ar else "No spare gear. Drops you do not equip land here."
+		return "لا يوجد عتاد احتياطي. الغنائم التي لا تجهزها تصل هنا." if ar else "Nothing here yet."
 	var lines: Array = []
 	var lim: int = min(inv.size(), 12)
 	for i in range(lim):
@@ -8570,7 +8574,7 @@ func inventory_lines(sel: int = -1) -> String:
 		if ar:
 			lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, Lang.t(str(it.get("slot", "?")).to_upper()), Lang.t(str(RARITY_NAMES[clamp(rar, 0, 4)])), item_name(it), item_stat_line_ar(it)])
 		else:
-			lines.append("%s %d. %s  [%s]  %s  %s" % [mark, i + 1, str(it.get("slot", "?")).to_upper(), str(RARITY_NAMES[clamp(rar, 0, 4)]), item_name(it), _item_stat_line(it)])
+			lines.append("%s %d. %s  x1  -  %s  -  %s  %s" % [mark, i + 1, item_name(it), str(RARITY_NAMES[clamp(rar, 0, 4)]).to_upper(), str(it.get("slot", "?")).to_upper(), _item_stat_line(it)])
 	if inv.size() > lim:
 		lines.append("... و%d أخرى" % (inv.size() - lim) if ar else "... and %d more" % (inv.size() - lim))
 	if sel >= 0 and sel < inv.size():
@@ -8639,7 +8643,7 @@ func shadows_text(sel: int = -1) -> String:
 	else:
 		lines.append("LEADER BUFF: %s" % str(lb.get("label", "")))
 	lines.append("SHADOW AUTHORITY x%.2f with INT  |  SQUAD COMMAND Lv %d/10  |  TRAINING Lv %d/15" % [1.0 + float(save["int"]) * 0.02, int(save.get("squad_lv", 0)), shadow_train_lv()])
-	lines.append("SQUAD: SUMMON / DISMISS opens a shadow pick list (the gate pauses while you pick)  |  raise fallen shadows cooldown: %ds  |  up to %d fight with you" % [int(squad_summon_cd_max()), shadow_army_cap()])
+	lines.append("SQUAD: SUMMON / DISMISS opens a shadow pick list (the gate pauses while you pick)  |  SUMMON recharge: %ds  |  up to %d fight with you" % [int(squad_summon_cd_max()), shadow_army_cap()])
 	lines.append("ARTIFACTS: " + "  |  ".join(artifact_set_summary()))
 	return "\n".join(lines)
 
@@ -8660,7 +8664,7 @@ func skills_text() -> String:
 			lines.append("%s  [%s]  مستوى %d/%d  ستامينا %d / مانا %d  التالي %s" % [Lang.t(str(info["name"])), Lang.t(str(info["short"])), lv, SKILL_LV_MAX, skill_stamina_cost(id), skill_mana_cost(id), cost_txt])
 			lines.append(Lang.t(str(info["desc"])))
 		else:
-			lines.append("%s  [%s]  Lv %d/%d  STAMINA %d / MANA %d  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, skill_stamina_cost(id), skill_mana_cost(id), cost_txt])
+			lines.append("%s  [%s]  Lv %d/%d  ST %d / MANA %d  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, skill_stamina_cost(id), skill_mana_cost(id), cost_txt])
 			lines.append(str(info["desc"]))
 	return "\n".join(lines)
 
@@ -11265,7 +11269,7 @@ func leader_buffs() -> Dictionary:
 	else:
 		out["elem"] = 0.15
 		out["mp"] = 0.12
-		out["label"] = "ELEMENTAL +15%, COOLDOWN -12%"
+		out["label"] = "ELEMENTAL +15%, SKILL COST -12%"
 	return out
 
 func squad_summon_cd_max() -> float:
@@ -12245,7 +12249,7 @@ func potion_count(kind: String = "heal") -> int:
 func potion_display_name(kind: String) -> String:
 	match potion_key(kind):
 		"great":
-			return "GREATER POTION"
+			return "GREATER HEALING POTION"
 		"stamina":
 			return "STAMINA POTION"
 		"mana":
@@ -12265,12 +12269,27 @@ func potion_color(kind: String) -> Color:
 func potion_effect_text(kind: String) -> String:
 	match potion_key(kind):
 		"great":
-			return "Restores 75% HP."
+			return "75% HP"
 		"stamina":
-			return "Restores 60% stamina."
+			return "60% STAMINA"
 		"mana":
-			return "Restores 60% mana."
-	return "Restores 40% HP."
+			return "60% MANA"
+	return "40% HP"
+
+func potion_price(kind: String) -> int:
+	# 7.2: the price shown on the POTIONS popup rows comes from the gate store itself
+	var pid: String = "potion"
+	match potion_key(kind):
+		"great":
+			pid = "gpotion"
+		"stamina":
+			pid = "spotion"
+		"mana":
+			pid = "mpotion"
+	for it in GATE_SHOP_ITEMS:
+		if str((it as Dictionary).get("id", "")) == pid:
+			return int((it as Dictionary).get("cost", 0))
+	return 0
 
 # ---- 7.1: items (quest items such as the heartstone) and the inventory ----
 func _items_dict() -> Dictionary:
@@ -12399,37 +12418,44 @@ func inventory_summary_text() -> String:
 	return "%s  ·  STAMINA %d/%d  ·  MANA %d/%d  ·  GOLD %d" % [hp_s, int(round(stamina)), int(stamina_max()), int(round(mana)), int(mana_max()), int(save.get("gold", 0))]
 
 func potions_inventory_text() -> String:
+	# 7.2 copy (Instinct): one row per potion held, name and count; an empty bag reads Nothing here yet.
 	var d: Dictionary = _potions_dict()
 	var out: Array = []
 	for pk in POTION_KINDS:
-		out.append("%s x%d  -  %s" % [potion_display_name(str(pk)), int(d.get(str(pk), 0)), potion_effect_text(str(pk))])
+		var n: int = int(d.get(str(pk), 0))
+		if n > 0:
+			out.append("%s  x%d  -  %s" % [potion_display_name(str(pk)), n, potion_effect_text(str(pk))])
+	if out.is_empty():
+		return "Nothing here yet."
 	return "\n".join(out)
 
 func quest_items_text() -> String:
 	var lines: Array = []
 	var hs: int = heartstone_count()
 	if hs > 0:
-		lines.append("HEARTSTONE x%d  -  Quest item from Igris." % hs)
-		lines.append("Tap USE HEARTSTONE to drink it: full heal, leave the dungeon and FORFEIT the job change quest.")
+		lines.append("IGRIS'S HEARTSTONE  x%d" % hs)
+		lines.append("Using it ends the trial and forfeits the job.")
 	else:
-		lines.append("HEARTSTONE - not held. It drops from Igris in the job change quest and stays in the inventory once picked up.")
+		lines.append("Nothing here yet.")
 	return "\n".join(lines)
 
 func weapons_inventory_text() -> String:
 	var lines: Array = []
 	for w in weapon_class_lines():
 		var wd: Dictionary = w
-		var mark: String = "[EQUIPPED]" if bool(wd["equipped"]) else ("[OWNED]" if bool(wd["owned"]) else "[NOT COLLECTED]")
-		var cnt: String = (" x%d" % int(wd["count"])) if bool(wd["owned"]) else ""
-		lines.append("%s  %s%s  -  %s" % [mark, str(wd["name"]).to_upper(), cnt, str(wd["element"])])
+		if bool(wd["owned"]):
+			lines.append("%s  x%d  -  %s" % [str(wd["name"]).to_upper(), int(wd["count"]), str(wd["element"])])
+		else:
+			lines.append("%s  -  NOT FOUND" % str(wd["name"]).to_upper())
 	return "\n".join(lines)
 
 func blade_collection_text() -> String:
 	var lines: Array = []
 	for b in blade_collection_lines():
 		var bd: Dictionary = b
-		var mark: String = "[OWNED - EQUIPPED]" if bool(bd["equipped"]) else ("[OWNED]" if bool(bd["owned"]) else ("[COLLECTED]" if bool(bd["collected"]) else "[  ]"))
-		lines.append("%s  %s  -  %s" % [mark, str(bd["name"]), str(bd["rarity"])])
+		var state: String = "OWNED" if bool(bd["owned"]) else ("COLLECTED" if bool(bd["collected"]) else "NOT FOUND")
+		var eq: String = "  (EQUIPPED)" if bool(bd["equipped"]) else ""
+		lines.append("%s  %s  -  %s%s" % [state, str(bd["name"]), str(bd["rarity"]), eq])
 	return "\n".join(lines)
 
 func gate_shop_item(i: int) -> Dictionary:
@@ -12556,8 +12582,7 @@ func use_potion(kind: String = "heal") -> bool:
 		mana = min(mana_max(), mana + mana_max() * frac)
 	SaveData.save_data(save)
 	if ui != null:
-		var what: String = "HP" if (key == "heal" or key == "great") else ("STAMINA" if key == "stamina" else "MANA")
-		ui.toast("%s USED  +%d%% %s" % [potion_display_name(key), int(round(frac * 100.0)), what], potion_color(key).lerp(Color(1, 1, 1), 0.35))
+		ui.toast("[YOU USED A %s.]" % potion_display_name(key), potion_color(key).lerp(Color(1, 1, 1), 0.35))
 	if audio != null:
 		audio.play("pickup", 1.0, 0.6)
 	_dbg("[GATES] POTION %s" % key)

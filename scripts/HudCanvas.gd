@@ -172,7 +172,7 @@ func _draw() -> void:
 			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.78, 0.85, 0.93, 0.95))
 		else:
 			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0 * sc, Color(0.82, 0.9, 0.95), 1.0)
-			_draw_ctext("%s %d" % [main.skill_short(id), scost], Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.93, 0.96, 0.99, 0.95))
+			_draw_ctext("ST %d" % scost, Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.93, 0.96, 0.99, 0.95))
 
 	# 4.0: weapon swap button and current weapon / element
 	var swc: Vector2 = lay["swap"]
