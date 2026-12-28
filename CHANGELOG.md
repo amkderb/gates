@@ -19,7 +19,7 @@
   - `test_mode` fast-forwards the quest for smoke/emulator passes (expected time 12 s, short phase clocks, 2 kills corridor / 4 kills hall, 0.35 s result gaps).
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/ClassOffer.gd, scripts/Enemy.gd, scripts/Models.gd, scripts/Pickup.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: Build: apply run 52355405246 (commit 73b265a); Build APK run 52355648806. arm64 gates-arm64-73b265a.apk 28,722,277 B sha256 c9d51a53bd4ea2858c6ecc77d76f180397ddc7fc293cbce269b116f8eb0cd7de; arm32 gates-arm32-73b265a.apk 31,655,017 B sha256 5a4ebdaf552a6d1da97f3425a67eefba57a05d141bf3490f3c1ef3b3f3d260dc
 
 ## 6.9 (vc61) - the job change quest is a timed survival, not waves; enemies keep coming on a ramping spawn, the fight is locked in - 2026-12-28
 - What changed:
