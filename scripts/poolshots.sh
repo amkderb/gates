@@ -213,7 +213,7 @@ sleep 1
 shot 00-menu
 
 enter_gate() {
-  local tries=0 base
+  local tries=0 base last
   tries=0
   while [ "$tries" -lt 6 ]; do
     dump_log; base=$(mark_count "GATES] GATES_MENU")
@@ -222,17 +222,22 @@ enter_gate() {
     tries=$((tries+1))
   done
   sleep 1
+  shot 00b-gates-menu
   tries=0
   while [ "$tries" -lt 6 ]; do
     dump_log; base=$(mark_count "GATES] GATE_START")
-    tap_d 852 479
+    tap_d 825 391
     if wait_count "GATES] GATE_START" 8 "$base"; then break; fi
     tries=$((tries+1))
   done
   wait_count "GATES] ARMY_CAP" 20 0 || say "WARN ARMY_CAP not seen"
   sleep 3
   dump_log
-  grep -F "GATES] ARMY_CAP" "$OUT/logcat.txt" | tail -1 | tee -a "$PROG" || true
+  last=$(grep -F "GATES] GATE_START" "$OUT/logcat.txt" | tail -1)
+  echo "$last" | tee -a "$PROG" || true
+  case "$last" in
+    *TRAINING*|*"TRAINING GROUND"*) say "ERROR landed in the training ground instead of a gate" ;;
+  esac
 }
 
 open_summon_picker() {
@@ -269,10 +274,13 @@ dump_lat() { # name
   local name="$1" i=0 L
   if [ -z "$SF_LAYERS" ]; then
     ADB_TIMEOUT=30 adb shell dumpsys SurfaceFlinger --list 2>/dev/null | tr -d '\r' > "$OUT/sf_layers.txt" || true
-    SF_LAYERS=$(cat "$OUT/sf_layers.txt")
+    SF_LAYERS=$(grep -E 'com.ace.gates' "$OUT/sf_layers.txt" | grep -vE 'InputSink|Background' | grep -E 'SurfaceView' || true)
+    if [ -z "$SF_LAYERS" ]; then
+      SF_LAYERS=$(grep -E 'com.ace.gates' "$OUT/sf_layers.txt" | grep -vE 'InputSink|Background' || true)
+    fi
   fi
   while IFS= read -r L; do
-    case "$L" in *com.ace.gates*) ;; *) continue ;; esac
+    [ -z "$L" ] && continue
     i=$((i+1))
     [ "$i" -gt 3 ] && break
     ADB_TIMEOUT=30 adb shell "dumpsys SurfaceFlinger --latency '$L'" > "$OUT/lat_${name}_${i}.txt" 2>&1 || true
