@@ -12,7 +12,7 @@ jobs:
           python3 - <<'EOF'
           p='CHANGELOG.md'
           s=open(p,encoding='utf-8').read()
-          line='- Build: apply run 52319125652 (commit c514e89); Build APK run 52319563510. arm64 gates-arm64-c514e89.apk 28,689,509 B sha256 99b28b50343f60e1f64a092c7ccbc061ca3713adb7c3249976713039662529a7; arm32 gates-arm32-c514e89.apk 31,622,249 B sha256 3ea0b32fd3baeed7b5a83317efa8e8bda0f63f7acbe29f797f7728b5fcac4915'
+          line='- Build: apply run 52319416405 (commit c514e89); Build APK run 52319563510. arm64 gates-arm64-c514e89.apk 28,689,509 B sha256 99b28b50343f60e1f64a092c7ccbc061ca3713adb7c3249976713039662529a7; arm32 gates-arm32-c514e89.apk 31,622,249 B sha256 3ea0b32fd3baeed7b5a83317efa8e8bda0f63f7acbe29f797f7728b5fcac4915'
           s=s.replace('- Build: PENDING', line, 1)
           open(p,'w',encoding='utf-8').write(s)
           EOF
