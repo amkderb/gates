@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.4 - THE STORY UPDATE: all 58 story chapters rewritten from the Solo Leveling manhwa arc by arc (D-Rank Dungeon to Academy), with the manhwa's real cast, ranks, chapter ranges, System windows and lines; Igris spelling fixed; Archive lore corrected.
+
 Version 7.3 - THE HUB UPDATE (on top of Instinct's 7.2 copy pass): decluttered hub (no overlapping labels, one tidy right-hand column), tap-to-select everywhere instead of choose-next / cycle buttons (squad rows, spare gear rows, weapon loadout lists, rune lists, difficulty buttons, New Game+ list, hunter team and play-as lists, English/Arabic buttons), Choose Leader opening a list of active soldiers, and Choose Team replacing Active/Rest with a menu showing only shadow name, level, DMG, HP and mana.
 
 Version 7.2 - Instinct's copy pass: System voice in brackets, UI chrome plain; inventory, potions, shield, replay and quest-timing wording; the word cooldown gone from every visible line; heartstone use confirm and potion price rows.

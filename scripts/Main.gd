@@ -897,6 +897,7 @@ func _ready() -> void:
 	_dbg("[GATES] TAP_SELECT 1 TEAM 1 LEADER 1")
 	_dbg("[GATES] CLASS_REPLAY 1")
 	_dbg("[GATES] COPY_72 1")
+	_dbg("[GATES] STORY_MANHWA 58 arcs=22")
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
@@ -10174,7 +10175,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tpos = Vector3(-0.2, 2.5, 5.6)
 		story_cam_tlook = Vector3(0.0, 2.0, -0.6)
 		if ui != null:
-			ui.show_system_message("You have met the qualifications to be a Player.", 2.2)
+			ui.show_system_message("YOU HAVE EARNED THE RIGHT TO BECOME A PLAYER.", 2.2)
 		_dbg("[GATES] STORY_CUT_QUALIFY %d" % story_chapter)
 	elif cut == "wake":
 		slow_motion(0.5, 0.4)
@@ -10239,7 +10240,7 @@ func _story_cut(cut: String, line_idx: int, w: String, total: int) -> void:
 		story_cam_tpos = Vector3(0.6, 1.5, 4.2)
 		story_cam_tlook = Vector3(tpos.x, 1.0, tpos.z)
 		if ui != null:
-			ui.show_system_message("SHADOW EXTRACTION FAILED", 1.8)
+			ui.show_system_message("YOU FAILED TO EXTRACT THE SHADOW!", 1.8)
 		_dbg("[GATES] STORY_ARISE_FAIL %d" % story_chapter)
 	elif cut == "summon":
 		slow_motion(0.4, 0.45)

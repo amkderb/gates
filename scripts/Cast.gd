@@ -76,7 +76,7 @@ static func spec(who: String) -> Dictionary:
 		return {"skin": Color(0.90, 0.76, 0.74), "armor": Color(0.36, 0.16, 0.40), "cape": Color(0.24, 0.10, 0.28), "glow": Color(1.00, 0.60, 0.90), "hair": Color(0.96, 0.62, 0.82), "style": "horns", "weapon": "none", "scale": 0.90, "aura": Color(1.00, 0.55, 0.90), "trim": Color(0.66, 0.36, 0.72)}
 	if k == "BARUKA":
 		return {"skin": Color(0.60, 0.76, 0.88), "armor": Color(0.40, 0.58, 0.74), "cape": Color(0.26, 0.40, 0.56), "glow": Color(0.80, 0.96, 1.00), "hair": Color(0.92, 0.96, 1.00), "style": "long", "weapon": "baruka", "scale": 1.10, "aura": Color(0.70, 0.92, 1.00), "trim": Color(0.70, 0.85, 0.95)}
-	if k == "IGIRS":
+	if k == "IGRIS" or k == "IGIRS":
 		return {"skin": Color(0.10, 0.06, 0.07), "armor": Color(0.38, 0.06, 0.07), "cape": Color(0.20, 0.03, 0.04), "glow": Color(1.00, 0.26, 0.20), "hair": Color(0.10, 0.03, 0.03), "style": "helm", "weapon": "igris", "scale": 1.14, "aura": Color(1.00, 0.25, 0.20), "trim": Color(0.62, 0.12, 0.12)}
 	if k == "KARGALGAN":
 		return {"skin": Color(0.36, 0.50, 0.28), "armor": Color(0.30, 0.20, 0.14), "cape": Color(0.22, 0.14, 0.10), "glow": Color(1.00, 0.50, 0.20), "hair": Color(0.12, 0.10, 0.08), "style": "tusk", "weapon": "staff", "scale": 1.22, "aura": Color(1.00, 0.55, 0.25), "trim": Color(0.60, 0.44, 0.24)}
@@ -219,7 +219,7 @@ static func _prof(who: String, sp: Dictionary) -> Dictionary:
 		p = {"h": 0.88, "w": 0.82, "outfit": "robe", "prop": "", "head": 1.08}
 	elif k == "BARUKA":
 		p = {"h": 1.12, "w": 1.02, "outfit": "assassin", "prop": "", "head": 1.0}
-	elif k == "IGIRS":
+	elif k == "IGRIS" or k == "IGIRS":
 		p = {"h": 1.14, "w": 1.1, "outfit": "brute", "prop": "", "head": 1.0}
 	elif k == "KARGALGAN":
 		p = {"h": 1.22, "w": 1.26, "outfit": "brute", "prop": "", "head": 1.0}

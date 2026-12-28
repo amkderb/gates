@@ -81,21 +81,21 @@ const BOARD_WEEKLY: Array = [
 
 const ARCHIVE: Array = [
 	{"id": "ar_igris", "who": "IGRIS", "title": "THE FIRST SHADOW", "gold": 80, "xp": 60,
-		"text": "The knight at the end of the Job Change quest fought Jinwoo to the last blade and did not kneel. When the fight was over, the System let Jinwoo raise what he had killed. Igris was the first shadow he ever pulled out of the dark: the Blood-Red Commander, the one who answers first and never speaks a word back."},
+		"text": "Blood-Red Commander Igris guarded an empty throne at the end of the Job Change Quest. When he fell, the System gave Jinwoo three tries to pull his shadow out. Two failed. The third rose as Igris, Lv.7, Knight rank - the first shadow Jinwoo ever named, and the one who kneels to no one else."},
 	{"id": "ar_beru", "who": "BERU", "title": "THE ANT KING", "gold": 90, "xp": 70,
-		"text": "The ants of Jeju Island were a nightmare for every hunter in Korea until their king walked out onto the shore. After the raid on Jeju, Jinwoo's army gained Beru: an ant who had served a king and bowed to a stronger monarch. He counts every enemy out loud in the middle of a fight."},
+		"text": "The Ant King of Jeju Island killed S-ranks from Japan and Korea before Jinwoo reached the island. After it fell it rose as Beru, and the first thing it called him was 'my king'. He is the one shadow who talks back, and he does it constantly."},
 	{"id": "ar_chae", "who": "CHA HAE-IN", "title": "THE SWORDSWOMAN", "gold": 90, "xp": 70,
-		"text": "Cha Hae-In is an S-rank hunter of the Hunters Guild. She fights with a sword and can smell mana the way other people smell rain. She is one of the few hunters who spoke to the E-rank Jinwoo like he was in the room, long before the rankings ever agreed with her."},
+		"text": "Cha Hae-In is an S-rank hunter and the vice-master of the Hunters Guild. She can smell mana, and when she met the porter Sung Jinwoo she noticed what nobody else did: he had no smell at all. She joins the Ahjin Guild after beating Igris in the yard and losing to Beru five moves later."},
 	{"id": "ar_jinah", "who": "SUNG JINAH", "title": "HIS SISTER", "gold": 70, "xp": 50,
-		"text": "Jinah keeps the apartment running while her mother sleeps in a hospital bed and her brother walks into gates. She argues with him about money, school, and coming home bleeding. In the new timeline she is a high schooler who never learns there was a war, and her brother is in her class."},
+		"text": "Sung Jinah is Jinwoo's little sister. She keeps the apartment running while their mother sleeps in a hospital bed and her brother walks into gates. In the new timeline she is in high school with Jinwoo in her class, and she never learns there was a war."},
 	{"id": "ar_jinho", "who": "YOO JINHO", "title": "THE LITTLE BROTHER", "gold": 80, "xp": 60,
-		"text": "Yoo Jinho is a young hunter with a rich father and a clean set of armor. He hired an E-rank named Sung Jinwoo, followed him into every gate after that, and calls him hyung with a completely straight face. He knows he is not the strongest hunter in the story. He shows up anyway."},
+		"text": "Yoo Jinho is the heir of a rich family who hired an E-rank hunter named Sung Jinwoo and never left his side. He is vice-master of the Ahjin Guild, calls Jinwoo hyung, and shows up to every gate with clean armour and a straight face."},
 	{"id": "ar_thomas", "who": "THOMAS ANDRE", "title": "THE GOLIATH", "gold": 110, "xp": 90,
-		"text": "Thomas Andre is a National Level hunter from the United States who fights with his hands and grins before he does it. In the war against the Monarchs he stands in the line and takes on the dragons' general Tarnak. He is one of the few hunters on the planet that a Monarch has to take seriously."},
+		"text": "Thomas Andre is one of the five National Level hunters and master of the Scavenger Guild in the United States. He fights with his hands and grins while he does it. In the final battle he crushes the dragon Tarnak's skull with both hands."},
 	{"id": "ar_kaisel", "who": "KAISEL", "title": "THE SHADOW WYVERN", "gold": 80, "xp": 60,
-		"text": "Kaisel is the shadow wyvern, a rider's mount with wings as wide as a gate's ceiling. When the army marches, Kaisel carries the Shadow Monarch above the battlefield while the shadows run underneath. A wyvern in the sky over a gate means the Monarch has stopped watching."},
+		"text": "Kaisel is the shadow of Kaisellin, the red wyvern that guarded the Demon Castle's upper floors. When the army marches, Kaisel carries the Shadow Monarch above the battlefield while the shadows run underneath."},
 	{"id": "ar_gunhee", "who": "GO GUNHEE", "title": "THE CHAIRMAN", "gold": 100, "xp": 80,
-		"text": "Go Gunhee is the chairman of the Korean Hunters Association, an old hunter who has watched more gates open than anyone alive. He sees something in the E-rank Jinwoo long before the rankings catch up, and he keeps a seat open for him when the rest of the Association would not. In the war against the Monarchs he makes his last stand."}
+		"text": "Go Gunhee is the chairman of the Korean Hunters Association. He backed Jinwoo through the Association when nobody else would, and died in his office in the Association building when the Frost Monarch Sillad came for him."}
 ]
 
 static func finisher_style(kind_s: String) -> String:

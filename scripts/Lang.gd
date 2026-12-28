@@ -246,7 +246,7 @@ const D: Dictionary = {
 	"GATES v6.7 - changes save the moment you tap them.": "GATES v6.7 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.8 - changes save the moment you tap them.": "GATES v6.8 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.9 - changes save the moment you tap them.": "GATES v6.9 - التغييرات تُحفظ لحظة الضغط.",
-	"GATES v7.3 - changes save the moment you tap them.": "GATES v7.3 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v7.4 - the story is the manhwa's story.": "GATES v7.4 - القصة هي قصة المانهوا.",
 	"GREATER HEALING POTION": "جرعة الشفاء الكبرى",
 	"Nothing here yet.": "لا شيء هنا بعد.",
 	"No potions.": "لا توجد جرعات.",

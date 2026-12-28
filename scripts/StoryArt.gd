@@ -265,7 +265,7 @@ func _draw_speaker(w: float, h: float, acc: Color) -> void:
 		# dagger across the shoulder
 		draw_line(bc + Vector2(60, 130) * sc, bc + Vector2(128, 14) * sc, Color(0.82, 0.94, 1.0, 0.85), 4.0)
 		draw_line(bc + Vector2(60, 130) * sc, bc + Vector2(84, 112) * sc, Color(0.55, 0.35, 0.85, 0.9), 8.0)
-	elif speaker == "IGIRS" or speaker == "BARUKA" or speaker == "BERU":
+	elif speaker == "IGRIS" or speaker == "IGIRS" or speaker == "BARUKA" or speaker == "BERU":
 		draw_colored_polygon(PackedVector2Array([
 			bc + Vector2(-40, -70) * sc, bc + Vector2(0, -130) * sc,
 			bc + Vector2(40, -70) * sc
