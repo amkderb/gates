@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "6.7"
+const VERSION := "6.8"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save

@@ -1,3 +1,10 @@
+## 6.8 - Instinct's class stages: Acolyte -> Envoy -> Ruler's Vessel, Starved -> Devourer -> Monarch of Fangs
+
+- Ruler's Vessel path (Acolyte / Envoy / Ruler's Vessel): skill damage x1.20 / x1.35 / x1.55, cooldowns x0.85 / x0.75 / x0.65, cap -1 / -1 / -2, weapon damage x1.10 / x1.20 from Envoy up, and the first skill slot gets a second charge at Ruler's Vessel.
+- Devourer path (Starved / Devourer / Monarch of Fangs): kill stacks +2% / +3% / +4% to 30 / 45 / 60, cleared on a hit, halved on a hit at Monarch of Fangs.
+- Shadow Monarch path: shadows summoned at the final stage rise at 50% health.
+- Version 6.8 / versionCode 60. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.7 - three job paths with stages, bonus points from kills, picker draws every shadow
 
 - Three job paths, three stages each, chosen by kills: Shadow Monarch (`Necromancer -> Necromancer King -> Shadow Monarch`), Ruler's Vessel (`Fragment of Brilliant Light -> Ruler's Vessel -> Ruler`), Devourer (`Beast -> Beast King -> Beast Monarch`).

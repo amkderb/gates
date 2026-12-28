@@ -56,8 +56,8 @@ const CLASSES: Dictionary = {
 			},
 			{
 				"name": "SHADOW MONARCH",
-				"line": "Three more shadows rise at your command and strike 60 percent harder. Shadow Command returns on an 8 second cooldown.",
-				"number": "ARMY +3 TO 7  ·  SHADOW ATK x1.60  ·  COMMAND 8s",
+				"line": "Three more shadows rise at your command and strike 60 percent harder. Shadow Command returns on an 8 second cooldown, and summoned shadows rise at 50 percent health instead of full.",
+				"number": "ARMY +3 TO 7  ·  SHADOW ATK x1.60  ·  COMMAND 8s  ·  SHADOWS RISE AT 50% HP",
 				"system_line": "[Your job has advanced. You are the Shadow Monarch.]",
 				"damage_out": 1.0,
 				"cap_add": 3, "cap_min": 1, "cap_max": 7,
@@ -69,7 +69,7 @@ const CLASSES: Dictionary = {
 				"skill_dmg": 1.0, "weapon_dmg": 1.0,
 				"cd_refund": 0.0,
 				"kill_stack_pct": 0.0, "kill_stack_cap": 0, "kill_stack_halve": false,
-				"second_charge": false, "shadow_rise_hp": 1.0
+				"second_charge": false, "shadow_rise_hp": 0.5
 			}
 		]
 	},
@@ -77,10 +77,10 @@ const CLASSES: Dictionary = {
 		"path": "RULER'S VESSEL",
 		"stages": [
 			{
-				"name": "FRAGMENT OF BRILLIANT LIGHT",
-				"line": "A fragment of a Ruler's light settles in you: your skills land 12 percent harder and cool 15 percent sooner, and every kill refunds 0.6 seconds of cooldown. Your army holds one fewer.",
-				"number": "SKILL DMG x1.12  ·  CD x0.85  ·  ARMY -1  ·  KILL REFUND 0.6s",
-				"system_line": "[A Fragment of Brilliant Light answers you.]",
+				"name": "ACOLYTE",
+				"line": "The light answers you: your skills land 20 percent harder and cool 15 percent sooner. Your shadow army holds one fewer.",
+				"number": "SKILL DMG x1.20  ·  CD x0.85  ·  ARMY -1",
+				"system_line": "[You are an Acolyte.]",
 				"damage_out": 1.0,
 				"cap_add": -1, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
@@ -88,16 +88,16 @@ const CLASSES: Dictionary = {
 				"command_own": false,
 				"command_dur_add": 0.0, "command_mult_add": 0.0,
 				"commands_focus": false,
-				"skill_dmg": 1.12, "weapon_dmg": 1.0,
-				"cd_refund": 0.6,
+				"skill_dmg": 1.20, "weapon_dmg": 1.0,
+				"cd_refund": 0.0,
 				"kill_stack_pct": 0.0, "kill_stack_cap": 0, "kill_stack_halve": false,
 				"second_charge": false, "shadow_rise_hp": 1.0
 			},
 			{
-				"name": "RULER'S VESSEL",
-				"line": "The light takes hold: your skills land 24 percent harder, your weapon 10 percent harder, cooldowns run 25 percent shorter and every kill refunds 0.9 seconds. Your army holds one fewer.",
-				"number": "SKILL DMG x1.24  ·  WEAPON DMG x1.10  ·  CD x0.75  ·  ARMY -1  ·  KILL REFUND 0.9s",
-				"system_line": "[You are a Ruler's Vessel.]",
+				"name": "ENVOY",
+				"line": "Your skills land 35 percent harder, your weapon 10 percent harder, cooldowns run 25 percent shorter. Your army holds one fewer.",
+				"number": "SKILL DMG x1.35  ·  WEAPON DMG x1.10  ·  CD x0.75  ·  ARMY -1",
+				"system_line": "[You are an Envoy.]",
 				"damage_out": 1.0,
 				"cap_add": -1, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
@@ -105,16 +105,16 @@ const CLASSES: Dictionary = {
 				"command_own": false,
 				"command_dur_add": 0.0, "command_mult_add": 0.0,
 				"commands_focus": false,
-				"skill_dmg": 1.24, "weapon_dmg": 1.10,
-				"cd_refund": 0.9,
+				"skill_dmg": 1.35, "weapon_dmg": 1.10,
+				"cd_refund": 0.0,
 				"kill_stack_pct": 0.0, "kill_stack_cap": 0, "kill_stack_halve": false,
 				"second_charge": false, "shadow_rise_hp": 1.0
 			},
 			{
-				"name": "RULER",
-				"line": "The Ruler's power is yours: your skills land 38 percent harder, your weapon 20 percent harder, cooldowns run 35 percent shorter and every kill refunds 1.2 seconds. Your army holds two fewer.",
-				"number": "SKILL DMG x1.38  ·  WEAPON DMG x1.20  ·  CD x0.65  ·  ARMY -2  ·  KILL REFUND 1.2s",
-				"system_line": "[You are a Ruler.]",
+				"name": "RULER'S VESSEL",
+				"line": "Your skills land 55 percent harder, your weapon 20 percent harder, cooldowns run 35 percent shorter, and your first skill can be used twice before it recharges. Your army holds two fewer.",
+				"number": "SKILL DMG x1.55  ·  WEAPON DMG x1.20  ·  CD x0.65  ·  ARMY -2  ·  FIRST SKILL 2 CHARGES",
+				"system_line": "[You are a Ruler's Vessel.]",
 				"damage_out": 1.0,
 				"cap_add": -2, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
@@ -122,10 +122,10 @@ const CLASSES: Dictionary = {
 				"command_own": false,
 				"command_dur_add": 0.0, "command_mult_add": 0.0,
 				"commands_focus": false,
-				"skill_dmg": 1.38, "weapon_dmg": 1.20,
-				"cd_refund": 1.2,
+				"skill_dmg": 1.55, "weapon_dmg": 1.20,
+				"cd_refund": 0.0,
 				"kill_stack_pct": 0.0, "kill_stack_cap": 0, "kill_stack_halve": false,
-				"second_charge": false, "shadow_rise_hp": 1.0
+				"second_charge": true, "shadow_rise_hp": 1.0
 			}
 		]
 	},
@@ -133,10 +133,10 @@ const CLASSES: Dictionary = {
 		"path": "DEVOURER",
 		"stages": [
 			{
-				"name": "BEAST",
-				"line": "Every kill feeds you: each one adds 2 percent damage, up to 30 stacks. One hit breaks the stack.",
+				"name": "STARVED",
+				"line": "The hunger wakes: every kill adds 2 percent damage, up to 30 stacks. One hit breaks the stack.",
 				"number": "KILL STACK +2%  ·  MAX 30  ·  CLEARED ON HIT",
-				"system_line": "[The beast wakes in you.]",
+				"system_line": "[The hunger takes hold: you are Starved.]",
 				"damage_out": 1.0,
 				"cap_add": 0, "cap_min": 1, "cap_max": 4,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
@@ -149,10 +149,10 @@ const CLASSES: Dictionary = {
 				"second_charge": false, "shadow_rise_hp": 1.0
 			},
 			{
-				"name": "BEAST KING",
+				"name": "DEVOURER",
 				"line": "Every kill feeds you harder: each one adds 3 percent damage, up to 45 stacks. One hit breaks the stack.",
 				"number": "KILL STACK +3%  ·  MAX 45  ·  CLEARED ON HIT",
-				"system_line": "[Your job has advanced. You are the Beast King.]",
+				"system_line": "[You are the Devourer.]",
 				"damage_out": 1.0,
 				"cap_add": 0, "cap_min": 1, "cap_max": 4,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
@@ -165,10 +165,10 @@ const CLASSES: Dictionary = {
 				"second_charge": false, "shadow_rise_hp": 1.0
 			},
 			{
-				"name": "BEAST MONARCH",
+				"name": "MONARCH OF FANGS",
 				"line": "Every kill adds 4 percent damage, up to 60 stacks. A hit only halves the stack instead of breaking it.",
 				"number": "KILL STACK +4%  ·  MAX 60  ·  HALVED ON HIT",
-				"system_line": "[Your job has advanced. You are the Beast Monarch.]",
+				"system_line": "[You are the Monarch of Fangs.]",
 				"damage_out": 1.0,
 				"cap_add": 0, "cap_min": 1, "cap_max": 4,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,

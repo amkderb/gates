@@ -422,6 +422,7 @@ var perf_acc: float = 0.0
 var perf_frames: int = 0
 var perf_downgraded: bool = false
 var skill_cds: Dictionary = {}
+var sc_charges: int = 0
 var joy_vec: Vector2 = Vector2.ZERO
 var hub_model: Dictionary = {}
 var domain_node: Node3D = null
@@ -805,6 +806,8 @@ func _ready() -> void:
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
 	_dbg("[GATES] CLASS_STAGES %d %d %d" % [ClassTable.STAGE_COUNT, int(ClassTable.STAGE_KILLS[0]), int(ClassTable.STAGE_KILLS[1])])
 	_dbg("[GATES] CLASS_STAGE_TABLE %s" % ClassTable.stage_table_text())
+	_dbg("[GATES] CLASS_SECOND_CHARGE 1")
+	_dbg("[GATES] SHADOW_RISE_HP %.2f" % shadow_rise_frac())
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
@@ -1862,6 +1865,19 @@ func class_job_name() -> String:
 		return ""
 	return ClassTable.stage_name(id, class_stage())
 
+# 6.8: Ruler's Vessel final stage - the first skill slot gets a second charge
+func second_charge_slot() -> String:
+	if not ClassTable.second_charge(class_id(), class_stage()):
+		return ""
+	var ids: Array = skill_bar_ids()
+	if ids.is_empty():
+		return ""
+	return str(ids[0])
+
+# 6.8: Shadow Monarch final stage - summoned squad shadows rise at 50% health
+func shadow_rise_frac() -> float:
+	return clamp(ClassTable.shadow_rise_hp(class_id(), class_stage()), 0.05, 1.0)
+
 func kill_stack_mult() -> float:
 	if class_id() == "":
 		return 1.0
@@ -2359,6 +2375,7 @@ func start_gate(idx: int) -> void:
 	skill_cds = {}
 	for id in SKILL_IDS:
 		skill_cds[id] = 0.0
+	sc_charges = 1 if second_charge_slot() != "" else 0
 	kill_marked = false
 	attack_marked = false
 	move_marked = false
@@ -5729,7 +5746,11 @@ func use_skill(id: String) -> void:
 	if ult_seq_active or pending_skill_id != "":
 		return
 	if float(skill_cds.get(id, 0.0)) > 0.0:
-		return
+		if id == second_charge_slot() and sc_charges > 0:
+			sc_charges -= 1
+			_dbg("[GATES] SECOND_CHARGE %s" % id)
+		else:
+			return
 	skill_cds[id] = effective_skill_cd(id)
 	bump_event("skill_use")
 	_tut_event("skill")
@@ -9599,7 +9620,13 @@ func _process(delta: float) -> void:
 				player.try_attack()
 	for id in SKILL_IDS:
 		if float(skill_cds.get(id, 0.0)) > 0.0:
-			skill_cds[id] = max(0.0, float(skill_cds[id]) - delta)
+			var cd_prev: float = float(skill_cds[id])
+			skill_cds[id] = max(0.0, cd_prev - delta)
+			if cd_prev > 0.0 and float(skill_cds[id]) <= 0.0:
+				if id == second_charge_slot() and sc_charges < 1:
+					sc_charges = 1
+					skill_cds[id] = effective_skill_cd(id)
+					_dbg("[GATES] SECOND_CHARGE_READY %s" % id)
 	if pending_skill_id != "":
 		pending_skill_t -= delta
 		if pending_skill_t <= 0.0:
@@ -10748,7 +10775,7 @@ func _squad_spawn_from_pool() -> void:
 			for s2 in shadows:
 				if is_instance_valid(s2) and not s2.is_temp and int(s2.sid) == sid_v:
 					s2.global_position = spot
-					s2.hp = s2.max_hp
+					s2.hp = max(1.0, s2.max_hp * shadow_rise_frac())
 		else:
 			spawn_shadow_node(rec, spot, false)
 			if shadows.size() > 0:
@@ -10756,6 +10783,7 @@ func _squad_spawn_from_pool() -> void:
 				if sh != null and is_instance_valid(sh):
 					if player != null and is_instance_valid(player):
 						sh.rotation.y = player.rotation.y
+					sh.hp = max(1.0, sh.max_hp * shadow_rise_frac())
 					if sh.has_method("begin_pool_rise"):
 						sh.begin_pool_rise(SQUAD_RISE_STAGGER * float(k))
 		k += 1

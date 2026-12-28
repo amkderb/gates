@@ -244,6 +244,7 @@ const D: Dictionary = {
 	"GATES v6.0 - changes save the moment you tap them.": "GATES v6.0 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.6 - changes save the moment you tap them.": "GATES v6.6 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.7 - changes save the moment you tap them.": "GATES v6.7 - التغييرات تُحفظ لحظة الضغط.",
+	"GATES v6.8 - changes save the moment you tap them.": "GATES v6.8 - التغييرات تُحفظ لحظة الضغط.",
 	"DISMISS": "إخفاء",
 	"SUMMON": "استدعاء",
 	"KNIGHT": "فارس",

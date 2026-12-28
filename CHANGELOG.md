@@ -1,5 +1,19 @@
 # Gates CHANGELOG
 
+## 6.8 (vc60) - Instinct's class-stages spec: Acolyte -> Envoy -> Ruler's Vessel, Starved -> Devourer -> Monarch of Fangs, shadows rise at 50% HP, second skill charge - 2026-12-28
+- What changed:
+  - INSTINCT'S CLASS-STAGES SPEC LANDED AS WRITTEN (issue #3 comment 8153529381, Pally's gap picks in 8153573932):
+    - RULER'S VESSEL path is now `ACOLYTE -> ENVOY -> RULER'S VESSEL`: Acolyte skill damage x1.20, cooldowns x0.85, cap -1; Envoy skill damage x1.35, cooldowns x0.75, cap -1, weapon damage x1.10; Ruler's Vessel skill damage x1.55, cooldowns x0.65, cap -2, weapon damage x1.20 and ONE SKILL GETS A SECOND CHARGE - the first skill slot (enough for two uses before it waits to recharge; the first charge recharges on the normal timer, then the second). The 6.7 kill cooldown refund is gone so the stage numbers are exactly the spec.
+    - DEVOURER path is now `STARVED -> DEVOURER -> MONARCH OF FANGS`: 2% damage per kill to 30 stacks, cleared on a hit; 3% to 45, cleared on a hit; 4% to 60, halved on hit instead of cleared.
+    - SHADOW MONARCH path unchanged in names and numbers, and at the final stage summoned squad shadows now rise at 50% health instead of full (ClassTable.shadow_rise_hp 0.5, applied in _squad_spawn_from_pool).
+  - BONUS POINTS / STAGES: 0-59 kills base, 60-149 second, 150+ final (one point per enemy killed, kills keep counting after the class choice until the final stage), class cards show the stage you would get right now and the kills left to the next one (same card labels as 6.7), hub job line, character panel and profile unchanged.
+  - Cap reading kept as posted: Acolyte / Envoy / Ruler's Vessel cap -1 / -1 / -2 with ceiling left at 5. Second charge on slot 1 as posted.
+  - New boot markers `CLASS_SECOND_CHARGE 1`, `SHADOW_RISE_HP 0.50`; debug markers `SECOND_CHARGE <id>`, `SECOND_CHARGE_READY <id>`.
+  - Version 6.8 / versionCode 60 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.8" + Settings line, Lang EN/AR v6.8 line). Same signing key, no flashes, 1.5 GB budget, two lights, no texture files, no Play Services, no Google Play, no eggs.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/ClassTable.gd, scripts/SaveData.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: PENDING
+
 ## 6.7 (vc59) - three job paths with stages, bonus points from kills, every class does something different, picker draws every shadow - 2026-12-28
 - What changed:
   - THREE REAL JOB PATHS, EACH A THREE-STAGE CHAIN TIED TO KILLS (Ace, 28 Dec 16:22 Cairo, after Instinct's "what's left" list, pick 3): every class is now a job chain instead of one flat stat line, and each stage is its own working numbers, not a skin.

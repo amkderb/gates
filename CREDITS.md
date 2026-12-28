@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.8 - Instinct's class stages: Acolyte -> Envoy -> Ruler's Vessel (skill and weapon damage, faster cooldowns, smaller army, second charge on the first skill slot), Starved -> Devourer -> Monarch of Fangs (kill stacks), and shadows rising at 50% health at Shadow Monarch.
+
 Version 6.7 - Three job paths with three stages each, driven by bonus points (one per kill; 60 and 150 unlock the higher jobs), each with its own working mechanic (Shadow Monarch army and Command, Ruler's Vessel skill/weapon power with kill cooldown refunds, Devourer kill stacks), and the shadow picker now draws and toggles up to 7 rows.
 
 Version 6.6 - The shadow pool circle is sized from every chosen shadow's own size: each chosen shadow contributes its own footprint radius (the biggest sets the base at 1.4x its half-width, every other shadow adds 1.15x its own half-width), so 1, 2, 3 and 5 shadows and big vs small shadows give clearly different circles behind the hunter instead of the same disc.
