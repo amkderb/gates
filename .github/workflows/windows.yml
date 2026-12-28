@@ -1,0 +1,101 @@
+name: Windows Desktop build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref or commit to build"
+        required: false
+        default: "main"
+      zip_name:
+        description: "Name of the zip asset"
+        required: false
+        default: "gates-7.3-windows.zip"
+      release_tag:
+        description: "Release tag to attach the zip to"
+        required: false
+        default: "latest"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - name: Apply desktop mouse patch and commit to main
+        run: |
+          python3 ci/desktop_patch.py scripts/UI.gd
+          if ! git diff --quiet scripts/UI.gd; then
+            git config user.name "Pally"
+            git config user.email "amkderb@users.noreply.github.com"
+            git add scripts/UI.gd
+            git commit -m "Pally: desktop mouse works as touch (click = tap, drag = touch drag) [skip ci]"
+            git push origin HEAD:main || echo "push to main skipped"
+          fi
+      - name: Install Godot 4.8 and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable" godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q -o godot.zip -d godot
+          BIN=$(find godot -maxdepth 2 -name 'Godot_v4.8-stable_linux.x86_64' | head -1)
+          cp "$BIN" godot/godot
+          chmod +x godot/godot
+          ./godot/godot --version || true
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+          mkdir -p tpl && unzip -q -o templates.tpz -d tpl
+          mv tpl/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          echo "4.8.stable" > "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
+          rm -rf templates.tpz tpl godot.zip
+          ls "$HOME/.local/share/godot/export_templates/4.8.stable" | grep -i windows
+      - name: Import project
+        run: |
+          mkdir -p out
+          ./godot/godot --headless --path . --import 2>&1 | tail -20 || true
+      - name: Script check and headless smoke test
+        run: |
+          set -e
+          for f in scripts/*.gd; do
+            if ! ./godot/godot --headless --path . --check-only --script "res://$f" > out/parse.txt 2>&1; then
+              echo "parse failed: $f"
+              cat out/parse.txt
+              exit 1
+            fi
+          done
+          timeout 40 ./godot/godot --headless --path . --quit-after 150 > out/smoke.txt 2>&1 || true
+          tail -40 out/smoke.txt
+          grep -q "GATES\] BOOT" out/smoke.txt
+          grep -q "GATES\] MENU" out/smoke.txt
+      - name: Export Windows Desktop x86_64 (release)
+        run: |
+          set -e
+          ./godot/godot --headless --path . --export-release "Windows Desktop" out/gates.exe 2>&1 | tail -40
+          ls -la out
+          test -s out/gates.exe
+          test -s out/gates.pck
+      - name: Zip gates.exe and gates.pck
+        run: |
+          set -e
+          cd out
+          zip -9 "${{ inputs.zip_name }}" gates.exe gates.pck
+          sha256sum "${{ inputs.zip_name }}" | tee sha.txt
+          stat -c '%s bytes' "${{ inputs.zip_name }}"
+      - name: Publish zip to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          append_body: true
+          body: |
+            Windows desktop build (Gates 7.3, x86_64): download gates-7.3-windows.zip, unzip it, keep gates.exe and gates.pck together in one folder, run gates.exe. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
+          files: out/${{ inputs.zip_name }}
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
