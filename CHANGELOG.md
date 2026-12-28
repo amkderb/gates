@@ -14,7 +14,7 @@
   - Version 7.5 / versionCode 67 (project.godot, export_presets.cfg x4, SaveData VERSION, UI menu label "v7.5" + Settings line, Lang EN/AR v7.5 line). New boot marker `MAGI_NERF 1 cd=3.2 range=10 speed=7.0 test=5.0 dmg=0.50 life=2.0`. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Enemy.gd, scripts/Main.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: Build: apply run 52401441374 (commit 7e15420); Build APK run 52401602019 + Windows Desktop run 52401605503 on main b3ce894. arm64 gates-arm64-b3ce894.apk 28,767,333 B sha256 d973a8046d099e3475f681e80289400659240f6ca844db108c3736a7ce6e351e; arm32 gates-arm32-b3ce894.apk 31,700,073 B sha256 f4a12f20afb483e7406acc92666df7cc9e27f464e969b174c4bd3fdccd1808aa; x86_64 gates-x86_64-b3ce894.apk 30,717,023 B sha256 2f8c5a8f3e7879841b0fff0b418ebda038be88a5cf6fe18af98376d6aedbdd47; Windows Gates-7.5.exe 105,615,464 B sha256 3f93d4442c7046f90f2a507fec7ac3d930d74e3ff246e35ffbe1262509e5aab1 (single file, PCK embedded, no .pck)
 
 ## 7.4 (vc66) - THE STORY UPDATE: the story campaign rewritten to be manhwa-accurate (all 58 chapters, 22 arcs), no save/perf/difficulty work in this build - 2026-12-28
 - What changed (Ace, 28 Dec 22:00 Cairo: "7.4 is THE STORY UPDATE, not save safety/perf... rewrite Gates' story to be lore-accurate to the dot to the Solo Leveling manhwa"):
