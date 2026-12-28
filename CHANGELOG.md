@@ -12,7 +12,7 @@
   - Version 6.8 / versionCode 60 (project.godot, export_presets.cfg x3, SaveData, UI menu label "v6.8" + Settings line, Lang EN/AR v6.8 line). Same signing key, no flashes, 1.5 GB budget, two lights, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/ClassTable.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: apply run 52319416405 (commit c514e89); Build APK run 52319563510. arm64 gates-arm64-c514e89.apk 28,689,509 B sha256 99b28b50343f60e1f64a092c7ccbc061ca3713adb7c3249976713039662529a7; arm32 gates-arm32-c514e89.apk 31,622,249 B sha256 3ea0b32fd3baeed7b5a83317efa8e8bda0f63f7acbe29f797f7728b5fcac4915
 
 ## 6.7 (vc59) - three job paths with stages, bonus points from kills, every class does something different, picker draws every shadow - 2026-12-28
 - What changed:
