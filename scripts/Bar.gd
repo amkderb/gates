@@ -16,6 +16,7 @@ var back_col: Color = Color(0.04, 0.06, 0.09, 0.88)
 var border_col: Color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85)
 var label_text: String = ""
 var segments: int = 0
+var label_size: int = 20
 
 func set_values(v: float, m: float, txt: String = "") -> void:
 	value = v
@@ -36,4 +37,5 @@ func _draw() -> void:
 	if label_text != "":
 		# 4.5: HP numbers use the heavy serif face and stay bright white for contrast.
 		var font: Font = Lang.serif_font(true)
-		draw_string(font, Vector2(10, size.y - 9), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.98))
+		var ty: float = size.y - 9.0 if label_size >= 16 else size.y - 3.0
+		draw_string(font, Vector2(10, ty), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, Color(1, 1, 1, 0.98))

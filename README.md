@@ -1,3 +1,15 @@
+## 7.1 - the job change replay, inventory, magi potions, stamina/mana skills, shield bubble
+
+- REPLAY THE GATE AND CHANGE JOB: the hub's gate menu has a REPLAY THE GATE  -  CHANGE YOUR JOB entry once the job is set; the trial runs again and the class offer lets the player pick a different job of the three chains, saving it (CURRENT JOB marked on the card they hold). Bonus points and stage still come from kills.
+- EXPECTED PLAY TIME is the System's prediction of when the hunter would fall and is now 02:00 (test mode 8 s): shown in the quest window (`[THE SYSTEM PREDICTS YOU WILL FALL AT 00:02:00.]`) and on the results. Outlasting it gives the +25 bonus; clearing BEFORE it never forfeits the job or points - every clear gets a QUEST CLEARED +25 `CLASS_QUEST_CLEAR_POINTS` on top of time points, kills and the other bonuses.
+- INVENTORY screen (hub nav + in-gate INV): potions, quest items, equipped and spare gear (next / equip), the five weapon classes with an EQUIP button to switch weapon or loadout, and the BLADE COLLECTION (names, rarity, OWNED / COLLECTED).
+- HEARTSTONE goes to the inventory when picked up (never auto-used on touch, saved in `items.heartstone`) and is only used by tapping USE HEARTSTONE in the inventory: full heal, exit, forfeit. Shown in the job-change quest; the fight holds while it is open.
+- MAGI DROP POTIONS: each slain magus drops a potion (heal / stamina / mana / greater) collected into the shared counts; potions can be drunk in the job-change quest, the shop stays restricted.
+- FOUR POTIONS in the gate store: Healing 40% HP 60g, Greater 75% HP 140g, Stamina 60% 50g, Mana 60% 60g. The HUD POTION button shows all four counts and opens a potion popup; the inventory shows the same counts.
+- STAMINA + MANA instead of skill cooldowns: skills cost stamina (100, 16/s regen) and mana (100, 5/s regen); a visible stamina bar and mana bar sit under HP. No per-skill cooldown timers. INT, skill level, set cdr, leader MP, SWIFT and Ruler's Vessel reduce stamina cost (Ruler's Vessel x0.85 / x0.75 / x0.65 and first skill half stamina; Shadow Monarch Command 24 / 20 / 16).
+- YOO JINHO SHIELD BUBBLE: Shield Wall raises a visible blue shield (2.5 s, 4 blocked hits) that cracks in stages with every hit taken and disappears or breaks when spent.
+- Version 7.1 / versionCode 63. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 7.0 - the Job Change Quest update: the manga trial, Igris, the magi, the four bonuses, the gate store and 2D class cards
 
 - The job change quest is the Solo Leveling trial (ch 37-45): it opens `[THE JOB CHANGE QUEST WILL BEGIN.]` with the "longer you last, more points" window, then the locked-in and restricted-potion/shop/no-level-heal lines. The clock counts UP from 00:00:00.

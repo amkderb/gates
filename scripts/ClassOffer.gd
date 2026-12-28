@@ -32,6 +32,7 @@ var finished: bool = false
 var appear_t: float = 0.0
 var aim_id: String = ""
 var dissolve_t: float = 0.0
+var cur_id: String = ""
 
 func build(main_ref) -> void:
 	main = main_ref
@@ -43,6 +44,9 @@ func build(main_ref) -> void:
 	dissolve_t = 0.0
 	aim_id = ""
 	cards = []
+	cur_id = ""
+	if main != null and main.has_method("class_id"):
+		cur_id = str(main.class_id())
 	var bp: int = 0
 	if main != null and main.has_method("bonus_points"):
 		bp = int(main.bonus_points())
@@ -60,7 +64,8 @@ func build(main_ref) -> void:
 		cards.append({
 			"id": id, "rect": r, "tier": st + 1, "tiers": ClassTable.STAGE_COUNT,
 			"path": ClassTable.path_name(id), "name": str(d.get("name", "")),
-			"line": str(d.get("line", "")), "number": str(d.get("number", "")), "prog": prog_txt
+			"line": str(d.get("line", "")), "number": str(d.get("number", "")), "prog": prog_txt,
+			"current": (cur_id != "" and id == cur_id)
 		})
 	queue_redraw()
 
@@ -118,7 +123,7 @@ func _draw() -> void:
 	var ap: float = clamp(appear_t / 0.4, 0.0, 1.0)
 	ap = ap * ap * (3.0 - 2.0 * ap)
 	draw_string(f_n, Vector2(0, 46), Lang.t("[ SYSTEM ]"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 15, _col(COL_SYSTEM, 0.9 * ap))
-	draw_string(f_b, Vector2(0, 88), Lang.t("CHOOSE YOUR JOB"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, _col(COL_TEXT, ap))
+	draw_string(f_b, Vector2(0, 88), Lang.t("CHANGE YOUR JOB" if cur_id != "" else "CHOOSE YOUR JOB"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, _col(COL_TEXT, ap))
 	if not confirmed:
 		draw_string(f_n, Vector2(0, 692), Lang.t("TAP A CARD TO SELECT  -  TAP IT AGAIN TO CONFIRM"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 14, _col(COL_SYSTEM, 0.85 * ap))
 	for c in cards:
@@ -149,6 +154,8 @@ func _draw() -> void:
 		draw_string(f_n, Vector2(x0, y), Lang.t(str(card["path"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 15, _col(COL_GOLD, 0.95 * a))
 		y += 22.0
 		draw_string(f_n, Vector2(x0, y), Lang.t("TIER %d / %d" % [int(card["tier"]), int(card["tiers"])]), HORIZONTAL_ALIGNMENT_LEFT, cw, 11, _col(COL_DIM, 0.95 * a))
+		if bool(card.get("current", false)):
+			draw_string(f_n, Vector2(x0, y), Lang.t("CURRENT JOB"), HORIZONTAL_ALIGNMENT_RIGHT, cw, 11, _col(COL_GOLD, 0.95 * a))
 		y += 40.0
 		draw_string(f_b, Vector2(x0, y), Lang.t(str(card["name"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 25, _col(COL_TEXT, a))
 		y += 22.0

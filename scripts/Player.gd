@@ -60,6 +60,10 @@ var _blend = null
 var _anim_state: String = ""
 var _sway = null
 var gait_phase: float = 0.0
+# 7.1: Yoo Jinho Shield Wall bubble with crack stages
+var yoo_shield_node: Node3D = null
+var yoo_shield_bubble: MeshInstance3D = null
+var yoo_shield_cracks: Array = []
 
 func setup(main_ref) -> void:
 	main = main_ref
@@ -71,6 +75,62 @@ func setup(main_ref) -> void:
 	model["root"].position = Vector3.ZERO
 	_blend = Anim41.PoseBlend.new()
 	_sway = Anim41.CapeSway.new(model.get("cape"))
+
+func show_yoo_shield() -> void:
+	if yoo_shield_node == null or not is_instance_valid(yoo_shield_node):
+		yoo_shield_node = Node3D.new()
+		add_child(yoo_shield_node)
+		yoo_shield_node.position = Vector3(0.0, 1.0, 0.0)
+		var bm: StandardMaterial3D = Models.mat(Color(0.45, 0.72, 1.0, 0.22), Color(0.55, 0.82, 1.0), 1.1, 0.2, 0.0, 0.22, true)
+		bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		yoo_shield_bubble = Models.add_sphere(yoo_shield_node, 1.15, bm, Vector3.ZERO)
+		yoo_shield_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cm: StandardMaterial3D = Models.mat(Color(0.04, 0.06, 0.1, 0.85), Color(0.0, 0.0, 0.0), 0.0, 0.4, 0.0, 0.85, true)
+		yoo_shield_cracks = []
+		var pts: Array = [
+			[Vector3(0.45, 0.32, 0.97), Vector3(0.02, 0.02, 0.42), Vector3(48.0, -18.0, 28.0)],
+			[Vector3(0.72, 0.6, 0.72), Vector3(0.02, 0.02, 0.3), Vector3(20.0, -30.0, -42.0)],
+			[Vector3(-0.3, 0.55, 1.0), Vector3(0.02, 0.02, 0.34), Vector3(30.0, 18.0, 40.0)],
+			[Vector3(-0.62, 0.15, 0.88), Vector3(0.02, 0.02, 0.26), Vector3(70.0, 24.0, -34.0)],
+			[Vector3(0.1, -0.35, 1.03), Vector3(0.02, 0.02, 0.36), Vector3(96.0, -12.0, 8.0)],
+			[Vector3(0.55, -0.55, 0.78), Vector3(0.02, 0.02, 0.24), Vector3(122.0, -8.0, -36.0)]
+		]
+		for i in range(pts.size()):
+			var grp: Node3D = Node3D.new()
+			yoo_shield_node.add_child(grp)
+			var p: Array = pts[i]
+			for k in range(3):
+				var seg: MeshInstance3D = Models.add_box(grp, p[1], cm, Vector3.ZERO)
+				seg.position = (p[0] as Vector3).rotated(Vector3.UP, 0.2 * float(k - 1)) * 0.98
+				seg.rotation_degrees = (p[2] as Vector3) + Vector3(0.0, 22.0 * float(k - 1), 16.0 * float(k - 1))
+				seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			grp.visible = false
+			yoo_shield_cracks.append(grp)
+	if yoo_shield_node != null:
+		yoo_shield_node.visible = true
+	set_yoo_shield_stage(0)
+
+func set_yoo_shield_stage(stage: int) -> void:
+	# crack stages 0..3: each hit taken while the shield is up reveals more cracks
+	var lut: Array = [0, 2, 4, 6]
+	var show_n: int = int(lut[clampi(stage, 0, 3)])
+	for i in range(yoo_shield_cracks.size()):
+		var g: Node3D = yoo_shield_cracks[i]
+		if g != null and is_instance_valid(g):
+			g.visible = i < show_n
+
+func hide_yoo_shield() -> void:
+	if yoo_shield_node != null and is_instance_valid(yoo_shield_node):
+		yoo_shield_node.visible = false
+
+func update_yoo_shield(dur_frac: float, stage: int) -> void:
+	if yoo_shield_node == null or not is_instance_valid(yoo_shield_node) or not yoo_shield_node.visible:
+		return
+	set_yoo_shield_stage(stage)
+	if yoo_shield_bubble != null:
+		var sc: float = 0.92 + 0.08 * clamp(dur_frac, 0.0, 1.0)
+		yoo_shield_bubble.scale = Vector3(sc, sc, sc)
 
 func apply_stats(max_hp_v: float, atk_v: float, crit_v: float, speed_v: float, defense_v: float, heal: bool) -> void:
 	max_hp = max_hp_v
@@ -141,6 +201,8 @@ func start_stealth(dur: float) -> void:
 
 func take_damage(amount: float, from_pos: Vector3) -> bool:
 	if not alive:
+		return false
+	if main != null and main.has_method("yoo_shield_block") and main.yoo_shield_block():
 		return false
 	if invuln > 0.0 or dodge_t > 0.0:
 		return false

@@ -22,7 +22,7 @@ func setup(main_ref, kind_str: String, value_v: int, gear: Dictionary, pos: Vect
 	base_z = pos.z
 	var m: StandardMaterial3D = null
 	if kind == "heartstone":
-		# 7.0: the heartstone - a red crystal at rest; walking onto it uses it and forfeits the job
+		# 7.1: the heartstone - a red crystal at rest; walking onto it picks it up into the inventory (never auto-used)
 		m = Models.mat(Color(0.75, 0.12, 0.12), Color(1.0, 0.25, 0.2), 2.2, 0.3, 0.2, 1.0, true)
 		mesh_node = Models.add_sphere(self, 0.26, m, Vector3(0, 0.9, 0))
 		mesh_node.scale = Vector3(0.8, 1.5, 0.8)
@@ -31,6 +31,20 @@ func setup(main_ref, kind_str: String, value_v: int, gear: Dictionary, pos: Vect
 		hm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var hbeam: MeshInstance3D = Models.add_cyl(self, 0.08, 0.2, 3.4, hm, Vector3(0, 1.8, 0))
 		hbeam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif kind == "potion":
+		# 7.1: magi potion drop - a small glowing vial, magnetised like gold and xp
+		var pkey: String = str(gear_item.get("potion", "heal"))
+		var pcol: Color = Color(0.95, 0.32, 0.3)
+		if pkey == "great":
+			pcol = Color(1.0, 0.5, 0.72)
+		elif pkey == "stamina":
+			pcol = Color(0.5, 0.92, 0.6)
+		elif pkey == "mana":
+			pcol = Color(0.45, 0.7, 1.0)
+		m = Models.mat(pcol, pcol, 1.9, 0.3, 0.1, 1.0, true)
+		mesh_node = Models.add_sphere(self, 0.17, m, Vector3(0, 0.82, 0))
+		var pneck: MeshInstance3D = Models.add_cyl(self, 0.045, 0.06, 0.14, Models.mat(pcol, pcol, 1.5, 0.3, 0.0, 0.95, true), Vector3(0, 1.04, 0))
+		pneck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif kind == "xp":
 		m = Models.mat(Color(0.3, 0.85, 1.0), Color(0.3, 0.85, 1.0), 2.4, 0.2, 0.0, 1.0, true)
 		mesh_node = Models.add_sphere(self, 0.17, m, Vector3(0, 0.8, 0))
@@ -66,7 +80,7 @@ func _process(delta: float) -> void:
 	var to: Vector3 = Vector3(ppos.x - global_position.x, 0.0, ppos.z - global_position.z)
 	var dist: float = to.length()
 	if kind == "heartstone":
-		# 7.0: the heartstone never magnetises - it only triggers when the hunter walks onto it
+		# 7.1: the heartstone never magnetises - walking onto it collects it into the inventory
 		if dist < 1.15:
 			main.collect_pickup(self)
 			queue_free()

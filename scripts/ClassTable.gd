@@ -22,13 +22,13 @@ const CLASSES: Dictionary = {
 		"stages": [
 			{
 				"name": "NECROMANCER",
-				"line": "Your shadow army grows by one and strikes 25 percent harder. Shadow Command is yours on a 12 second cooldown. Your own strikes weaken 8 percent.",
-				"number": "ARMY +1 TO 5  ·  SHADOW ATK x1.25  ·  COMMAND 12s  ·  OWN DMG x0.92",
+				"line": "Your shadow army grows by one and strikes 25 percent harder. Shadow Command is yours and costs 24 stamina. Your own strikes weaken 8 percent.",
+				"number": "ARMY +1 TO 5  ·  SHADOW ATK x1.25  ·  COMMAND STAMINA 24  ·  OWN DMG x0.92",
 				"system_line": "[You are the Necromancer.]",
 				"damage_out": 0.92,
 				"cap_add": 1, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.25, "shadow_hp": 1.0,
-				"cd": {"command": 12.0},
+				"command_stamina": 24.0,
 				"command_own": true,
 				"command_dur_add": 2.0, "command_mult_add": 0.15,
 				"commands_focus": true,
@@ -39,13 +39,13 @@ const CLASSES: Dictionary = {
 			},
 			{
 				"name": "NECROMANCER KING",
-				"line": "Two more shadows answer your call and strike 40 percent harder. Shadow Command returns on a 10 second cooldown.",
-				"number": "ARMY +2 TO 6  ·  SHADOW ATK x1.40  ·  COMMAND 10s",
+				"line": "Two more shadows answer your call and strike 40 percent harder. Shadow Command costs 20 stamina.",
+				"number": "ARMY +2 TO 6  ·  SHADOW ATK x1.40  ·  COMMAND STAMINA 20",
 				"system_line": "[Your job has advanced. You are the Necromancer King.]",
 				"damage_out": 1.0,
 				"cap_add": 2, "cap_min": 1, "cap_max": 6,
 				"shadow_atk": 1.40, "shadow_hp": 1.0,
-				"cd": {"command": 10.0},
+				"command_stamina": 20.0,
 				"command_own": true,
 				"command_dur_add": 2.0, "command_mult_add": 0.15,
 				"commands_focus": true,
@@ -56,13 +56,13 @@ const CLASSES: Dictionary = {
 			},
 			{
 				"name": "SHADOW MONARCH",
-				"line": "Three more shadows rise at your command and strike 60 percent harder. Shadow Command returns on an 8 second cooldown, and summoned shadows rise at 50 percent health instead of full.",
-				"number": "ARMY +3 TO 7  ·  SHADOW ATK x1.60  ·  COMMAND 8s  ·  SHADOWS RISE AT 50% HP",
+				"line": "Three more shadows rise at your command and strike 60 percent harder. Shadow Command costs 16 stamina, and summoned shadows rise at 50 percent health instead of full.",
+				"number": "ARMY +3 TO 7  ·  SHADOW ATK x1.60  ·  COMMAND STAMINA 16  ·  SHADOWS RISE AT 50% HP",
 				"system_line": "[Your job has advanced. You are the Shadow Monarch.]",
 				"damage_out": 1.0,
 				"cap_add": 3, "cap_min": 1, "cap_max": 7,
 				"shadow_atk": 1.60, "shadow_hp": 1.0,
-				"cd": {"command": 8.0},
+				"command_stamina": 16.0,
 				"command_own": true,
 				"command_dur_add": 2.0, "command_mult_add": 0.15,
 				"commands_focus": true,
@@ -78,13 +78,13 @@ const CLASSES: Dictionary = {
 		"stages": [
 			{
 				"name": "ACOLYTE",
-				"line": "The light answers you: your skills land 20 percent harder and cool 15 percent sooner. Your shadow army holds one fewer.",
-				"number": "SKILL DMG x1.20  ·  CD x0.85  ·  ARMY -1",
+				"line": "The light answers you: your skills land 20 percent harder and cost 15 percent less stamina. Your shadow army holds one fewer.",
+				"number": "SKILL DMG x1.20  ·  STAMINA COST x0.85  ·  ARMY -1",
 				"system_line": "[You are an Acolyte.]",
 				"damage_out": 1.0,
 				"cap_add": -1, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
-				"cd_mult": 0.85,
+				"stamina_mult": 0.85,
 				"command_own": false,
 				"command_dur_add": 0.0, "command_mult_add": 0.0,
 				"commands_focus": false,
@@ -95,13 +95,13 @@ const CLASSES: Dictionary = {
 			},
 			{
 				"name": "ENVOY",
-				"line": "Your skills land 35 percent harder, your weapon 10 percent harder, cooldowns run 25 percent shorter. Your army holds one fewer.",
-				"number": "SKILL DMG x1.35  ·  WEAPON DMG x1.10  ·  CD x0.75  ·  ARMY -1",
+				"line": "Your skills land 35 percent harder, your weapon 10 percent harder, and your skills cost 25 percent less stamina. Your army holds one fewer.",
+				"number": "SKILL DMG x1.35  ·  WEAPON DMG x1.10  ·  STAMINA COST x0.75  ·  ARMY -1",
 				"system_line": "[You are an Envoy.]",
 				"damage_out": 1.0,
 				"cap_add": -1, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
-				"cd_mult": 0.75,
+				"stamina_mult": 0.75,
 				"command_own": false,
 				"command_dur_add": 0.0, "command_mult_add": 0.0,
 				"commands_focus": false,
@@ -112,13 +112,13 @@ const CLASSES: Dictionary = {
 			},
 			{
 				"name": "RULER'S VESSEL",
-				"line": "Your skills land 55 percent harder, your weapon 20 percent harder, cooldowns run 35 percent shorter, and your first skill can be used twice before it recharges. Your army holds two fewer.",
-				"number": "SKILL DMG x1.55  ·  WEAPON DMG x1.20  ·  CD x0.65  ·  ARMY -2  ·  FIRST SKILL 2 CHARGES",
+				"line": "Your skills land 55 percent harder, your weapon 20 percent harder, your skills cost 35 percent less stamina, and your first skill costs half stamina (two uses for one). Your army holds two fewer.",
+				"number": "SKILL DMG x1.55  ·  WEAPON DMG x1.20  ·  STAMINA COST x0.65  ·  ARMY -2  ·  FIRST SKILL HALF STAMINA",
 				"system_line": "[You are a Ruler's Vessel.]",
 				"damage_out": 1.0,
 				"cap_add": -2, "cap_min": 1, "cap_max": 5,
 				"shadow_atk": 1.0, "shadow_hp": 1.0,
-				"cd_mult": 0.65,
+				"stamina_mult": 0.65,
 				"command_own": false,
 				"command_dur_add": 0.0, "command_mult_add": 0.0,
 				"commands_focus": false,
@@ -253,14 +253,15 @@ static func shadow_atk(id: String, stage: int = 0) -> float:
 static func shadow_hp(id: String, stage: int = 0) -> float:
 	return float(def(id, stage).get("shadow_hp", 1.0))
 
-static func skill_cd(id: String, sid: String, base: float, stage: int = 0) -> float:
+static func stamina_cost(id: String, sid: String, base_cost: float, stage: int = 0) -> float:
+	# 7.1: per-skill cooldowns are replaced by stamina costs; the class stage shortens them
 	var d: Dictionary = def(id, stage)
 	if d.is_empty():
-		return base
-	var cds: Variant = d.get("cd", {})
-	if typeof(cds) == TYPE_DICTIONARY and (cds as Dictionary).has(sid):
-		return float((cds as Dictionary)[sid])
-	return base * float(d.get("cd_mult", 1.0))
+		return base_cost
+	var cs: Variant = d.get("command_stamina", 0.0)
+	if sid == "command" and float(cs) > 0.0:
+		return float(cs)
+	return base_cost * float(d.get("stamina_mult", 1.0))
 
 static func command_own(id: String, stage: int = 0) -> bool:
 	return bool(def(id, stage).get("command_own", false))

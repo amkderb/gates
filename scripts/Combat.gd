@@ -167,7 +167,7 @@ static var ARTIFACT_SETS: Array = [
 		"pieces": ["Crown of Shadows", "Monarch's Pauldron", "Sovereign Gauntlets", "Eclipse Cuirass", "Regal Greaves", "Nightwalker Boots", "Ring of the Ruler", "Tear of the Monarch"],
 		"b2": {"desc": "ATK +8%", "atk": 0.08},
 		"b4": {"desc": "Shadow damage +20%, shadow HP +20%", "shadow_dmg": 0.20, "shadow_hp": 0.20},
-		"b8": {"desc": "ULT charge +25%, skill cooldown -10%", "ult_gain": 0.25, "cdr": 0.10}},
+		"b8": {"desc": "ULT charge +25%, skill stamina cost -10%", "ult_gain": 0.25, "cdr": 0.10}},
 	{"id": "vanguard", "name": "Abyssal Vanguard", "col": Color(0.5, 0.85, 1.0),
 		"pieces": ["Vanguard Helm", "Abyssal Cuirass", "Dread Pauldrons", "Void Gauntlets", "Warden Greaves", "Abyss Striders", "Sigil of the Deep", "Heart of the Abyss"],
 		"b2": {"desc": "HP +10%, damage taken -6%", "hp": 0.10, "dr": 0.06},
@@ -176,7 +176,7 @@ static var ARTIFACT_SETS: Array = [
 ]
 
 static var HUNTERS: Array = [
-	{"id": "yoo_jinho", "name": "Yoo Jinho", "role": "Tank", "wclass": "dual", "el": "light", "skill": "Shield Wall", "desc": "Heals 18% HP and grants 2.5s of invulnerability.", "cd": 26.0, "col": Color(0.45, 0.65, 1.0), "unlock": {"kind": "start", "n": 0}},
+	{"id": "yoo_jinho", "name": "Yoo Jinho", "role": "Tank", "wclass": "dual", "el": "light", "skill": "Shield Wall", "desc": "Heals 18% HP and raises a shield bubble (2.5s, cracks per hit, breaks when spent).", "cd": 26.0, "col": Color(0.45, 0.65, 1.0), "unlock": {"kind": "start", "n": 0}},
 	{"id": "cha_hae_in", "name": "Cha Hae-In", "role": "Sword Dancer", "wclass": "longsword", "el": "light", "skill": "Dancing Blade", "desc": "Five golden slashes tear through enemies around you.", "cd": 18.0, "col": Color(1.0, 0.82, 0.5), "unlock": {"kind": "level", "n": 4}},
 	{"id": "baek_yoonho", "name": "Baek Yoonho", "role": "Beast King", "wclass": "dagger", "el": "wind", "skill": "Beast Roar", "desc": "A roar stuns and blasts every nearby enemy back.", "cd": 22.0, "col": Color(0.95, 0.85, 0.55), "unlock": {"kind": "clear", "n": 2}},
 	{"id": "choi_jong_in", "name": "Choi Jong-In", "role": "Flame Mage", "wclass": "spear", "el": "fire", "skill": "Flame Barrage", "desc": "Ten fireballs sweep out in a ring around you.", "cd": 20.0, "col": Color(1.0, 0.45, 0.2), "unlock": {"kind": "clear", "n": 4}},

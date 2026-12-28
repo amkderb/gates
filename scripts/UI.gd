@@ -299,6 +299,16 @@ var gate_settings_root: Control = null
 var gate_settings_panel: Control = null
 var gate_acc_panel: Control = null
 var hud_settings_mode: bool = false
+# 7.1: inventory screen (items / gear / potions / quest items / weapons), in-gate inventory overlay and potion popup
+var gate_inv_root: Control = null
+var gate_inv_panel: Panel = null
+var inv_views: Array = []
+var potion_pop_root: Control = null
+var potion_pop_labels: Array = []
+var potion_pop_btns: Array = []
+var inv_hud_btn: Button = null
+var stamina_bar = null
+var mana_bar = null
 var class_offer_node: Control = null
 var hunters_label: Label = null
 var team_btns: Array = []
@@ -353,7 +363,7 @@ func setup(main_ref) -> void:
 	_build_fade()
 	_build_caption_layer()
 	_reflow_wrap(self)
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root]
 	_apply_ui_theme()
 	_collect_fit_rects()
 	_update_layout()
@@ -597,7 +607,7 @@ func to_design(vp_pos: Vector2) -> Vector2:
 	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
-	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root]
+	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root]
 
 func _apply_ui_theme() -> void:
 	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
@@ -784,8 +794,13 @@ func _build_hud() -> void:
 	gate_label = _mk_label(hud_root, "", Vector2(52, 12), Vector2(520, 24), 14, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	level_label = _mk_label(hud_root, "", Vector2(52, 36), Vector2(520, 22), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_bold_number(level_label)
-	hp_bar = _mk_bar(hud_root, Vector2(20, 646), Vector2(330, 24), HP_FILL)
-	xp_bar = _mk_bar(hud_root, Vector2(20, 676), Vector2(330, 8), NEUTRAL_FILL)
+	hp_bar = _mk_bar(hud_root, Vector2(20, 638), Vector2(330, 24), HP_FILL)
+	# 7.1: visible stamina bar (skills drain it, it regenerates over time) and mana bar
+	stamina_bar = _mk_bar(hud_root, Vector2(20, 666), Vector2(330, 14), Color(0.45, 0.9, 0.62))
+	stamina_bar.set("label_size", 10)
+	mana_bar = _mk_bar(hud_root, Vector2(20, 682), Vector2(330, 14), Color(0.45, 0.7, 1.0))
+	mana_bar.set("label_size", 10)
+	xp_bar = _mk_bar(hud_root, Vector2(20, 698), Vector2(330, 5), NEUTRAL_FILL)
 	# 5.0: moved down 38 px to clear the top-centre gate timer
 	boss_bar = _mk_bar(hud_root, Vector2(380, 52), Vector2(520, 18), NEUTRAL_FILL)
 	boss_bar.set("segments", 3)
@@ -798,10 +813,11 @@ func _build_hud() -> void:
 	_mk_button(hud_root, "II", Vector2(1202, 10), Vector2(58, 44), 17, Callable(self, "_on_pause"))
 	# 7.0: SET (settings stays reachable even while the job change quest is locked in), SHOP and POTION
 	set_hud_btn = _mk_button(hud_root, "SET", Vector2(1092, 10), Vector2(102, 44), 11, Callable(self, "_on_gate_settings"))
-	shop_hud_btn = _mk_button(hud_root, "SHOP", Vector2(16, 64), Vector2(92, 38), 12, Callable(self, "_on_gate_shop"))
+	shop_hud_btn = _mk_button(hud_root, "SHOP", Vector2(16, 64), Vector2(90, 38), 12, Callable(self, "_on_gate_shop"))
 	shop_hud_btn.add_theme_color_override("font_color", COL_CURRENCY)
 	_style_btn(shop_hud_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.7), 1)
-	potion_hud_btn = _mk_button(hud_root, "POTION 0", Vector2(114, 64), Vector2(116, 38), 11, Callable(self, "_on_gate_potion"))
+	potion_hud_btn = _mk_button(hud_root, "POTION  H0 G0 S0 M0", Vector2(112, 64), Vector2(200, 38), 10, Callable(self, "_on_gate_potion"))
+	inv_hud_btn = _mk_button(hud_root, "INV", Vector2(16, 104), Vector2(90, 38), 12, Callable(self, "_on_gate_inventory"))
 	wave_label = _mk_label(hud_root, "", Vector2(240, 170), Vector2(800, 88), 48, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	wave_label.modulate.a = 0.0
 	toast_label = _mk_label(hud_root, "", Vector2(290, 536), Vector2(700, 34), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
@@ -843,7 +859,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.0", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.1", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(760, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -870,10 +886,10 @@ func _build_menu() -> void:
 	menu_toast_label.modulate.a = 0.0
 
 	# bottom navigation
-	var nav: Array = [["STORY", "story"], ["CHARACTER", "character"], ["GEAR", "gear"], ["SQUAD", "shadows"], ["SKILLS", "skills"], ["CODEX", "codex"], ["ACHIEVEMENTS", "achievements"], ["QUESTS", "quests"], ["SETTINGS", "settings"]]
+	var nav: Array = [["STORY", "story"], ["CHARACTER", "character"], ["GEAR", "gear"], ["INVENTORY", "inventory"], ["SQUAD", "shadows"], ["SKILLS", "skills"], ["CODEX", "codex"], ["ACHIEVEMENTS", "achievements"], ["QUESTS", "quests"], ["SETTINGS", "settings"]]
 	for i in range(nav.size()):
 		var item: Array = nav[i]
-		_mk_button(menu_root, str(item[0]), Vector2(10 + i * 140, 654), Vector2(134, 52), 10, Callable(self, "_open_panel").bind(str(item[1])), Color(0.05, 0.085, 0.13, 0.96))
+		_mk_button(menu_root, str(item[0]), Vector2(10 + i * 125, 654), Vector2(120, 52), 9, Callable(self, "_open_panel").bind(str(item[1])), Color(0.05, 0.085, 0.13, 0.96))
 	# 4.6: RESUME GATE prompt - hidden until an unfinished run snapshot exists
 	resume_panel = _mk_panel(menu_root, Vector2(380, 92), Vector2(520, 196), 0.97, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.8))
 	_add_brackets(resume_panel, Vector2(520, 196), COL_SYSTEM)
@@ -1000,7 +1016,7 @@ func _build_modal() -> void:
 	var stat_caps: Array = ["+ STR", "+ AGI", "+ VIT", "+ INT", "+ PER"]
 	for i in range(5):
 		stat_btns[str(stat_names[i])] = _mk_button(p_char, str(stat_caps[i]), Vector2(720, 84 + i * 64), Vector2(420, 56), 19, Callable(self, "_on_add_stat").bind(str(stat_names[i])))
-	var stat_legend: Label = _mk_label(p_char, "+ STR  raises attack\n+ AGI  raises speed and crit\n+ VIT  raises health and armor\n+ INT  raises skill power and cooldown\n+ PER  earlier telegraphs, reveals hidden elites", Vector2(720, 402), Vector2(420, 96), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var stat_legend: Label = _mk_label(p_char, "+ STR  raises attack\n+ AGI  raises speed and crit\n+ VIT  raises health and armor\n+ INT  raises skill power, lowers stamina costs\n+ PER  earlier telegraphs, reveals hidden elites", Vector2(720, 402), Vector2(420, 96), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	stat_legend.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	# gear lines live in a scroll box so a long list never spills past the panel
 	var gsc: ScrollContainer = ScrollContainer.new()
@@ -1062,6 +1078,10 @@ func _build_modal() -> void:
 	loadout_btns.append(_mk_button(p_gear, "W2: LONGSWORD", Vector2(880, 326), Vector2(290, 46), 11, Callable(self, "_on_loadout_cycle").bind(1)))
 	_mk_button(p_gear, "ARTIFACT SETS", Vector2(880, 382), Vector2(290, 44), 12, Callable(self, "_open_panel").bind("artifacts"), BTN_BG)
 	_mk_button(p_gear, "SELL COMMONS", Vector2(880, 440), Vector2(290, 44), 11, Callable(self, "_on_gear_sell_commons"))
+
+	# INVENTORY (7.1): items, gear, potions, quest items, weapons and the blade collection
+	var p_inv: Panel = _panel_shell("inventory", "INVENTORY")
+	_build_inventory_body(p_inv, "menu")
 
 	# SQUAD
 	var p_sh: Panel = _panel_shell("shadows", "SQUAD")
@@ -1477,7 +1497,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.0 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v7.1 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1932,6 +1952,10 @@ func show_menu() -> void:
 		gate_shop_root.visible = false
 	if gate_settings_root != null:
 		gate_settings_root.visible = false
+	if gate_inv_root != null:
+		gate_inv_root.visible = false
+	if potion_pop_root != null:
+		potion_pop_root.visible = false
 	if class_offer_node != null and is_instance_valid(class_offer_node):
 		class_offer_node.visible = false
 	photo_on = false
@@ -1974,6 +1998,10 @@ func show_hud() -> void:
 		gate_shop_root.visible = false
 	if gate_settings_root != null:
 		gate_settings_root.visible = false
+	if gate_inv_root != null:
+		gate_inv_root.visible = false
+	if potion_pop_root != null:
+		potion_pop_root.visible = false
 	if acc_pause_panel != null:
 		acc_pause_panel.visible = false
 	result_root.visible = false
@@ -2091,8 +2119,10 @@ func refresh_menu() -> void:
 	enter_btn.disabled = locked
 	enter_btn.text = Lang.t("LOCKED" if locked else "ENTER GATE")
 	if class_gate_btn != null:
-		class_gate_btn.visible = main.class_gate_available()
-		class_gate_btn.text = Lang.t("THE GATE  -  RANK B, SOLO")
+		var cg_first: bool = main.class_gate_available()
+		var cg_retake: bool = main.has_method("class_gate_retake_available") and main.class_gate_retake_available()
+		class_gate_btn.visible = cg_first or cg_retake
+		class_gate_btn.text = Lang.t("THE GATE  -  RANK B, SOLO" if cg_first else "REPLAY THE GATE  -  CHANGE YOUR JOB")
 	if resume_panel != null:
 		var ri: Dictionary = main.run_snapshot_info()
 		var show_resume: bool = not ri.is_empty() and main.state == "menu"
@@ -2338,7 +2368,7 @@ func refresh_panels() -> void:
 			var lvlbl: Label = skill_row_lv[sid]
 			lvlbl.text = Lang.t("Lv %d / %d" % [lv, main.SKILL_LV_MAX]) if unlocked else Lang.t("LOCKED")
 			lvlbl.add_theme_color_override("font_color", TEXT_MAIN if unlocked else Color(0.72, 0.79, 0.88))
-			(skill_row_cd[sid] as Label).text = Lang.t("CD %.1fs" % main.effective_skill_cd(sid)) if unlocked else ""
+			(skill_row_cd[sid] as Label).text = main.skill_cost_text(sid) if unlocked else ""
 			(skill_row_desc[sid] as Label).text = Lang.t(str(main.SKILL_INFO[sid]["desc"])) if unlocked else (Lang.t("LOCKED") + " - " + Lang.t(main.skill_unlock_text(sid)))
 			var sbar = skill_row_bar[sid]
 			sbar.set_values(float(lv if unlocked else 0), float(main.SKILL_LV_MAX), "")
@@ -2489,6 +2519,7 @@ func refresh_panels() -> void:
 		_refresh_tower()
 	_refresh_m4()
 	_refresh_activity()
+	_refresh_inventory_views()
 	refresh_settings()
 
 # ---------------- ACTIONS ----------------
@@ -3119,7 +3150,7 @@ func _on_enter() -> void:
 func _on_class_gate() -> void:
 	if main == null or menu_shield > 0.0:
 		return
-	if not main.class_gate_available():
+	if not main.class_gate_entry_available():
 		return
 	_close_panels()
 	main.start_class_gate()
@@ -3433,22 +3464,22 @@ func _build_gate_overlays() -> void:
 	gscrim.color = Color(0.005, 0.01, 0.02, 0.78)
 	gscrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	gate_shop_root.add_child(gscrim)
-	gate_shop_panel = _mk_panel(gate_shop_root, Vector2(170, 66), Vector2(940, 588), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
+	gate_shop_panel = _mk_panel(gate_shop_root, Vector2(150, 40), Vector2(980, 640), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
 	gate_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_add_brackets(gate_shop_panel, Vector2(940, 588), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-	_mk_label(gate_shop_panel, "[ SYSTEM ]  STORE", Vector2(30, 14), Vector2(560, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
-	_mk_label(gate_shop_panel, "Spend gold inside the gate. Potions are drunk from the POTION button.", Vector2(30, 48), Vector2(680, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	gate_shop_gold_label = _mk_label(gate_shop_panel, "GOLD 0", Vector2(660, 14), Vector2(250, 34), 18, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
+	_add_brackets(gate_shop_panel, Vector2(980, 640), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
+	_mk_label(gate_shop_panel, "[ SYSTEM ]  STORE", Vector2(24, 10), Vector2(520, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(gate_shop_panel, "Spend gold inside the gate. Potions are drunk from the POTION button or the inventory.", Vector2(24, 44), Vector2(600, 20), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_shop_gold_label = _mk_label(gate_shop_panel, "GOLD 0", Vector2(620, 10), Vector2(200, 34), 18, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(gate_shop_gold_label)
-	_mk_button(gate_shop_panel, "CLOSE", Vector2(792, 14), Vector2(118, 40), 12, Callable(self, "_close_gate_shop"))
+	_mk_button(gate_shop_panel, "CLOSE", Vector2(830, 12), Vector2(130, 40), 12, Callable(self, "_close_gate_shop"))
 	for i in range(main.GATE_SHOP_ITEMS.size()):
-		var row: Panel = _mk_panel(gate_shop_panel, Vector2(30, 84 + i * 98), Vector2(880, 88), 0.8, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.2))
+		var row: Panel = _mk_panel(gate_shop_panel, Vector2(20, 76 + i * 76), Vector2(940, 70), 0.8, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.2))
 		gate_shop_rows.append(row)
-		var lbl: Label = _mk_label(row, "", Vector2(18, 6), Vector2(660, 76), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+		var lbl: Label = _mk_label(row, "", Vector2(14, 4), Vector2(710, 62), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		gate_shop_labels.append(lbl)
-		var gb: Button = _mk_button(row, "BUY", Vector2(700, 24), Vector2(160, 40), 13, Callable(self, "_on_gate_buy").bind(i), BTN_BG)
+		var gb: Button = _mk_button(row, "BUY", Vector2(748, 14), Vector2(170, 42), 12, Callable(self, "_on_gate_buy").bind(i), BTN_BG)
 		gb.add_theme_color_override("font_color", COL_CURRENCY)
 		_style_btn(gb, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.6), 1)
 		gate_shop_btns.append(gb)
@@ -3486,12 +3517,51 @@ func _build_gate_overlays() -> void:
 	gss2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gate_acc_panel.add_child(gss2)
 	access_views.append(_build_access_view(gate_acc_panel))
+	# 7.1: in-gate inventory overlay (items, gear, potions, quest items, heartstone, weapons)
+	gate_inv_root = _mk_root(self)
+	gate_inv_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_inv_root.visible = false
+	var giscrim: ColorRect = ColorRect.new()
+	giscrim.position = Vector2.ZERO
+	giscrim.size = Vector2(1280, 720)
+	giscrim.color = Color(0.005, 0.01, 0.02, 0.78)
+	giscrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_inv_root.add_child(giscrim)
+	gate_inv_panel = _mk_panel(gate_inv_root, Vector2(PANEL_X, PANEL_Y), Vector2(PANEL_W, PANEL_H), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
+	gate_inv_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_add_brackets(gate_inv_panel, Vector2(PANEL_W, PANEL_H), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
+	_mk_label(gate_inv_panel, "[ SYSTEM ]  INVENTORY", Vector2(24, 12), Vector2(600, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(gate_inv_panel, "CLOSE", Vector2(PANEL_W - 140.0, 14), Vector2(104, 40), 12, Callable(self, "_close_gate_inventory"))
+	_build_inventory_body(gate_inv_panel, "gate")
+	# 7.1: POTION button quick popup (healing, greater, stamina, mana)
+	potion_pop_root = _mk_root(self)
+	potion_pop_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	potion_pop_root.visible = false
+	var ppscrim: ColorRect = ColorRect.new()
+	ppscrim.position = Vector2.ZERO
+	ppscrim.size = Vector2(1280, 720)
+	ppscrim.color = Color(0.005, 0.01, 0.02, 0.78)
+	ppscrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	potion_pop_root.add_child(ppscrim)
+	var pp: Panel = _mk_panel(potion_pop_root, Vector2(400, 120), Vector2(480, 470), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
+	pp.mouse_filter = Control.MOUSE_FILTER_STOP
+	_add_brackets(pp, Vector2(480, 470), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
+	_mk_label(pp, "[ SYSTEM ]  POTIONS", Vector2(24, 10), Vector2(300, 30), 18, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(pp, "CLOSE", Vector2(374, 12), Vector2(90, 36), 11, Callable(self, "_close_potion_pop"))
+	for i in range(4):
+		var prow: Panel = _mk_panel(pp, Vector2(20, 60 + i * 98), Vector2(440, 86), 0.8, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.2))
+		var plbl: Label = _mk_label(prow, "", Vector2(14, 8), Vector2(300, 70), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+		plbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		plbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		potion_pop_labels.append(plbl)
+		var pbtn: Button = _mk_button(prow, "USE", Vector2(324, 22), Vector2(100, 42), 13, Callable(self, "_on_potion_pop_use").bind(i), BTN_BG)
+		potion_pop_btns.append(pbtn)
 
 func _on_gate_shop() -> void:
 	if main == null or main.state != "gate":
 		return
 	if bool(main.class_gate):
-		toast("[POTION AND SHOP ABILITY IS RESTRICTED]", COL_SYSTEM)
+		toast("[SHOP ABILITY IS RESTRICTED]", COL_SYSTEM)
 		return
 	if result_root.visible or defeat_root.visible or pause_root.visible:
 		return
@@ -3533,10 +3603,210 @@ func _on_gate_buy(i: int) -> void:
 	main.buy_gate_shop_item(str(it["id"]))
 	_refresh_gate_shop()
 
+func _tab_potion_kinds() -> Array:
+	return ["heal", "great", "stamina", "mana"]
+
 func _on_gate_potion() -> void:
+	if main == null or main.state != "gate":
+		return
+	if result_root.visible or defeat_root.visible or pause_root.visible:
+		return
+	if potion_pop_root == null or potion_pop_root.visible:
+		return
+	if main.has_method("class_gate_lock_active") and main.class_gate_lock_active():
+		main.pause_for_settings()
+	else:
+		main.pause_game()
+	if not main.get_tree().paused:
+		return
+	potion_pop_root.visible = true
+	_refresh_potion_pop()
+	joy_id = -1
+	joy_knob = Vector2.ZERO
+	attack_hold_id = -1
+	look_id = -1
+	main.set_joy(Vector2.ZERO)
+
+func _refresh_potion_pop() -> void:
 	if main == null:
 		return
-	main.use_potion("heal")
+	var kinds: Array = _tab_potion_kinds()
+	for i in range(potion_pop_labels.size()):
+		var k: String = str(kinds[i])
+		(potion_pop_labels[i] as Label).text = "%s x%d  -  %s" % [main.potion_display_name(k), main.potion_count(k), main.potion_effect_text(k)]
+		if i < potion_pop_btns.size():
+			(potion_pop_btns[i] as Button).disabled = main.potion_count(k) <= 0
+
+func _on_potion_pop_use(i: int) -> void:
+	if main == null:
+		return
+	var kinds: Array = _tab_potion_kinds()
+	if i < 0 or i >= kinds.size():
+		return
+	main.use_potion(str(kinds[i]))
+	_refresh_potion_pop()
+
+func _close_potion_pop() -> void:
+	if potion_pop_root == null or not potion_pop_root.visible:
+		return
+	potion_pop_root.visible = false
+	if main != null and main.state == "gate":
+		main.resume_game()
+
+func _on_gate_inventory() -> void:
+	if main == null or main.state != "gate":
+		return
+	if result_root.visible or defeat_root.visible or pause_root.visible:
+		return
+	if gate_inv_root == null or gate_inv_root.visible:
+		return
+	if main.has_method("class_gate_lock_active") and main.class_gate_lock_active():
+		main.pause_for_settings()
+	else:
+		main.pause_game()
+	if not main.get_tree().paused:
+		return
+	gate_inv_root.visible = true
+	_refresh_inventory_views()
+	joy_id = -1
+	joy_knob = Vector2.ZERO
+	attack_hold_id = -1
+	look_id = -1
+	main.set_joy(Vector2.ZERO)
+
+func _close_gate_inventory() -> void:
+	if gate_inv_root == null or not gate_inv_root.visible:
+		return
+	gate_inv_root.visible = false
+	if main != null and main.state == "gate":
+		main.resume_game()
+
+func _build_inventory_body(parent: Control, tag: String) -> void:
+	var v: Dictionary = {"tag": tag}
+	v["summary"] = _mk_label(parent, "", Vector2(24, 68), Vector2(1150, 24), 12, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(parent, "CONSUMABLES  -  POTIONS", Vector2(24, 100), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var pl: Label = _mk_label(parent, "", Vector2(24, 120), Vector2(560, 88), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	pl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	v["potions"] = pl
+	var pbtns: Array = []
+	var pnames: Array = ["USE HEAL", "USE GREATER", "USE STAMINA", "USE MANA"]
+	var pkinds: Array = ["heal", "great", "stamina", "mana"]
+	for i in range(4):
+		pbtns.append(_mk_button(parent, str(pnames[i]), Vector2(24 + i * 136, 212), Vector2(128, 38), 9, Callable(self, "_on_inv_potion").bind(str(pkinds[i])), BTN_BG))
+	v["potion_btns"] = pbtns
+	_mk_label(parent, "QUEST ITEMS", Vector2(24, 262), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var ql: Label = _mk_label(parent, "", Vector2(24, 282), Vector2(380, 76), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ql.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	v["quest"] = ql
+	v["heart_btn"] = _mk_button(parent, "USE HEARTSTONE", Vector2(410, 284), Vector2(168, 44), 9, Callable(self, "_on_inv_heartstone"), BTN_BG)
+	_mk_label(parent, "EQUIPPED GEAR", Vector2(24, 362), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var gl: Label = _mk_label(parent, "", Vector2(24, 382), Vector2(560, 88), 9, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	v["gear"] = gl
+	_mk_label(parent, "SPARE GEAR", Vector2(24, 474), Vector2(540, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var sl: Label = _mk_label(parent, "", Vector2(24, 494), Vector2(430, 150), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	v["spare"] = sl
+	v["spare_next"] = _mk_button(parent, "NEXT SPARE", Vector2(462, 494), Vector2(108, 36), 9, Callable(self, "_on_gear_next"), BTN_BG)
+	v["spare_equip"] = _mk_button(parent, "EQUIP SPARE", Vector2(462, 536), Vector2(108, 36), 9, Callable(self, "_on_gear_equip"), BTN_BG)
+	_mk_label(parent, "WEAPONS  (EQUIP / SWITCH)", Vector2(620, 68), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var wl: Label = _mk_label(parent, "", Vector2(620, 88), Vector2(556, 114), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	wl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	v["weapons"] = wl
+	var wbtns: Array = []
+	for i in range(5):
+		var bx: float = 620.0 + float(i % 2) * 282.0
+		var by: float = 208.0 + float(int(i / 2)) * 44.0
+		wbtns.append(_mk_button(parent, "EQUIP", Vector2(bx, by), Vector2(274, 38), 10, Callable(self, "_on_inv_weapon").bind(i), BTN_BG))
+	v["weapon_btns"] = wbtns
+	_mk_label(parent, "BLADE COLLECTION  (OWNED / COLLECTED)", Vector2(620, 352), Vector2(556, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	var cl: Label = _mk_label(parent, "", Vector2(620, 372), Vector2(556, 150), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	cl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	v["collection"] = cl
+	var hint: Label = _mk_label(parent, "Potion counts here are the same counts the POTION button and the gate store use. Gear and weapon changes save at once.", Vector2(620, 536), Vector2(556, 76), 9, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	inv_views.append(v)
+
+func _refresh_inventory_views() -> void:
+	if main == null:
+		return
+	for vv in inv_views:
+		var view: Dictionary = vv
+		(view["summary"] as Label).text = main.inventory_summary_text()
+		(view["potions"] as Label).text = main.potions_inventory_text()
+		var kinds: Array = _tab_potion_kinds()
+		var pbt: Array = view["potion_btns"]
+		for i in range(pbt.size()):
+			var k: String = str(kinds[i])
+			var pb: Button = pbt[i]
+			pb.disabled = main.state != "gate" or main.potion_count(k) <= 0
+			pb.text = Lang.t("USE %s x%d" % [str(k).to_upper(), main.potion_count(k)])
+		(view["quest"] as Label).text = main.quest_items_text()
+		var hb: Button = view["heart_btn"]
+		hb.disabled = not main.can_use_heartstone_now()
+		hb.text = Lang.t("USE HEARTSTONE x%d" % main.heartstone_count()) if main.heartstone_count() > 0 else Lang.t("USE HEARTSTONE")
+		(view["gear"] as Label).text = main.gear_text()
+		var inv_arr: Array = main.save["inventory"]
+		if gear_sel >= inv_arr.size():
+			gear_sel = max(0, inv_arr.size() - 1)
+		if inv_arr.size() > 0:
+			(view["spare"] as Label).text = main.inventory_lines(gear_sel if gear_sel >= 0 and gear_sel < inv_arr.size() else -1)
+		else:
+			(view["spare"] as Label).text = Lang.t("No spare gear. Drops you do not equip land here.")
+		(view["spare_next"] as Button).disabled = inv_arr.is_empty()
+		(view["spare_equip"] as Button).disabled = inv_arr.is_empty()
+		(view["weapons"] as Label).text = main.weapons_inventory_text()
+		var wbt: Array = view["weapon_btns"]
+		var wlines: Array = main.weapon_class_lines()
+		for i in range(wbt.size()):
+			var wb: Button = wbt[i]
+			if i < wlines.size():
+				var wd: Dictionary = wlines[i]
+				wb.visible = true
+				if bool(wd["equipped"]):
+					wb.text = Lang.t("EQUIPPED: %s" % str(wd["name"]).to_upper())
+				elif bool(wd["owned"]):
+					wb.text = Lang.t("EQUIP %s x%d" % [str(wd["name"]).to_upper(), int(wd["count"])])
+				else:
+					wb.text = Lang.t("NOT COLLECTED: %s" % str(wd["name"]).to_upper())
+				wb.disabled = not bool(wd["owned"]) or bool(wd["equipped"])
+			else:
+				wb.visible = false
+		(view["collection"] as Label).text = main.blade_collection_text()
+
+func _on_inv_potion(kind: String) -> void:
+	if main == null:
+		return
+	main.use_potion(kind)
+	_refresh_inventory_views()
+	if potion_pop_root != null and potion_pop_root.visible:
+		_refresh_potion_pop()
+
+func _on_inv_heartstone() -> void:
+	if main == null:
+		return
+	var used: bool = false
+	if main.has_method("use_heartstone_item"):
+		used = main.use_heartstone_item()
+	if used:
+		if gate_inv_root != null and gate_inv_root.visible:
+			_close_gate_inventory()
+		return
+	_refresh_inventory_views()
+
+func _on_inv_weapon(i: int) -> void:
+	if main == null:
+		return
+	var wlines: Array = main.weapon_class_lines()
+	if i < 0 or i >= wlines.size():
+		return
+	var wd: Dictionary = wlines[i]
+	main.equip_weapon_class(str(wd["id"]))
+	_refresh_inventory_views()
 
 func _on_gate_settings() -> void:
 	if main == null or main.state != "gate" or main.player == null:
@@ -3709,6 +3979,12 @@ func _on_return_hub() -> void:
 func handle_back() -> bool:
 	if main == null:
 		return false
+	if gate_inv_root != null and gate_inv_root.visible:
+		_close_gate_inventory()
+		return true
+	if potion_pop_root != null and potion_pop_root.visible:
+		_close_potion_pop()
+		return true
 	if gate_shop_root != null and gate_shop_root.visible:
 		_close_gate_shop()
 		return true
@@ -3902,6 +4178,10 @@ func _process(delta: float) -> void:
 		var p = main.player
 		hp_bar.set_values(p.hp, p.max_hp, Lang.t("HP %d / %d" % [int(ceil(p.hp)), int(ceil(p.max_hp))]))
 		hp_bar.set("fill_col", main.hp_fill_color(p.hp / max(p.max_hp, 0.0001)))
+		if stamina_bar != null:
+			stamina_bar.set_values(main.stamina, main.stamina_max(), Lang.t("STAMINA %d" % int(round(main.stamina))))
+		if mana_bar != null:
+			mana_bar.set_values(main.mana, main.mana_max(), Lang.t("MANA %d" % int(round(main.mana))))
 		var lv: int = int(main.save["level"])
 		xp_bar.set_values(float(main.save["xp"]), float(main.xp_needed(lv)), "")
 		level_label.text = Lang.t("LV %d  ·  RANK %s  ·  SP %d" % [lv, main.rank_display(), int(main.save["stat_points"])])
@@ -3909,9 +4189,12 @@ func _process(delta: float) -> void:
 		if shop_hud_btn != null:
 			shop_hud_btn.visible = not bool(main.class_gate)
 		if potion_hud_btn != null:
-			var pc_n: int = main.potion_count("heal")
-			potion_hud_btn.text = Lang.t("POTION") + " %d" % pc_n
-			if bool(main.class_gate) or pc_n <= 0:
+			var pc_h: int = main.potion_count("heal")
+			var pc_g: int = main.potion_count("great")
+			var pc_s: int = main.potion_count("stamina")
+			var pc_m: int = main.potion_count("mana")
+			potion_hud_btn.text = Lang.t("POTION  H%d G%d S%d M%d" % [pc_h, pc_g, pc_s, pc_m])
+			if pc_h + pc_g + pc_s + pc_m <= 0:
 				potion_hud_btn.add_theme_color_override("font_color", Color(0.62, 0.68, 0.76))
 			else:
 				potion_hud_btn.add_theme_color_override("font_color", TEXT_MAIN)
@@ -4024,7 +4307,7 @@ func _input(event: InputEvent) -> void:
 				if event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or event.keycode == KEY_P):
 					_on_squad_pick_cancel()
 				return
-			if not pause_root.visible and not result_root.visible and not defeat_root.visible and not (gate_shop_root != null and gate_shop_root.visible) and not (gate_settings_root != null and gate_settings_root.visible):
+			if not pause_root.visible and not result_root.visible and not defeat_root.visible and not (gate_shop_root != null and gate_shop_root.visible) and not (gate_settings_root != null and gate_settings_root.visible) and not (gate_inv_root != null and gate_inv_root.visible) and not (potion_pop_root != null and potion_pop_root.visible):
 				if _key_action(event):
 					return
 		return
@@ -4066,7 +4349,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not hud_root.visible:
 		return
-	if result_root.visible or defeat_root.visible or pause_root.visible or (squad_pick_root != null and squad_pick_root.visible) or (gate_shop_root != null and gate_shop_root.visible) or (gate_settings_root != null and gate_settings_root.visible):
+	if result_root.visible or defeat_root.visible or pause_root.visible or (squad_pick_root != null and squad_pick_root.visible) or (gate_shop_root != null and gate_shop_root.visible) or (gate_settings_root != null and gate_settings_root.visible) or (gate_inv_root != null and gate_inv_root.visible) or (potion_pop_root != null and potion_pop_root.visible):
 		joy_id = -1
 		main.set_joy(Vector2.ZERO)
 		return

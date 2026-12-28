@@ -66,17 +66,17 @@ func _draw() -> void:
 	if main.command_control_visible() and lay.has("command"):
 		var cdc: Vector2 = lay["command"]
 		var cdr: float = float(lay["command_r"])
-		var ccd: float = float(main.skill_cds.get("command", 0.0))
-		var crdy: bool = ccd <= 0.0
+		var csc: int = main.skill_stamina_cost("command")
+		var cmc: int = main.skill_mana_cost("command")
+		var crdy: bool = main.stamina >= float(csc) and main.mana >= float(cmc)
 		draw_circle(cdc, cdr, _a(Color(0.05, 0.06, 0.12, 0.85), al))
 		draw_arc(cdc, cdr - 2.0 * sc, 0.0, TAU, 40, _a(Color(COL_GATE.r, COL_GATE.g, COL_GATE.b, 0.9 if crdy else 0.45), al), 3.0 * sc)
-		if not crdy:
-			var cf: float = clamp(1.0 - ccd / max(main.effective_skill_cd("command"), 0.1), 0.0, 1.0)
-			draw_arc(cdc, cdr - 6.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * cf, 32, Color(0.72, 0.52, 1.0, 0.95), 4.0 * sc)
-			_draw_ctext(str(int(ceil(ccd))), cdc, int(18.0 * sc), Color(0.95, 0.97, 1.0, 1))
-		else:
+		if crdy:
 			_draw_ctext(main.skill_short("command"), cdc + Vector2(0, -7.0 * sc), int(11.0 * sc), Color(0.92, 0.95, 1.0, 1))
 			_draw_ctext("COMMAND", cdc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.86, 0.9, 0.98, 0.95))
+		else:
+			_draw_ctext("ORDER", cdc + Vector2(0, -7.0 * sc), int(11.0 * sc), Color(0.7, 0.75, 0.82, 0.9))
+			_draw_ctext("ST %d" % csc, cdc + Vector2(0, 9.0 * sc), int(9.0 * sc), Color(0.78, 0.83, 0.89, 0.9))
 
 	# dodge button (4.0: glows gold inside an enemy wind-up = perfect dash timing)
 	var dc: Vector2 = lay["dodge"]
@@ -150,8 +150,10 @@ func _draw() -> void:
 		var id: String = str(skill_ids[i])
 		var r: Rect2 = Rect2(sx0 + float(i) * cell, sy, box, box)
 		var c: Vector2 = Vector2(r.position.x + box * 0.5, r.position.y + box * 0.5)
-		var cd: float = float(main.skill_cds.get(id, 0.0))
 		var unlocked: bool = main.skill_unlocked(id)
+		var scost: int = main.skill_stamina_cost(id)
+		var mcost: int = main.skill_mana_cost(id)
+		var afford: bool = main.stamina >= float(scost) and main.mana >= float(mcost)
 		if unlocked:
 			draw_rect(r, _a(Color(0.035, 0.07, 0.11, 0.88), al))
 			draw_rect(r, Color(0.8, 0.86, 0.9, 0.7), false, 2.0 * sc)
@@ -163,13 +165,14 @@ func _draw() -> void:
 		if not unlocked:
 			_draw_lock(c + Vector2(0, -6), 20.0 * sc, Color(0.55, 0.62, 0.7, 0.9))
 			_draw_ctext(main.skill_lock_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.78, 0.85, 0.93, 0.95))
-		elif cd > 0.0:
-			SkillArt.draw_icon(self, id, c + Vector2(0, -4), 34.0 * sc, Color(0.45, 0.62, 0.75), 0.35)
-			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, box - 4.0, box - 4.0), Color(0.0, 0.0, 0.0, 0.5))
-			_draw_ctext(str(int(ceil(cd))), c + Vector2(0, -4), int(22.0 * sc), Color(0.95, 0.97, 1.0, 1))
+		elif not afford:
+			SkillArt.draw_icon(self, id, c + Vector2(0, -4), 34.0 * sc, Color(0.45, 0.62, 0.75), 0.4)
+			draw_rect(Rect2(r.position.x + 2, r.position.y + 2, box - 4.0, box - 4.0), Color(0.0, 0.0, 0.0, 0.35))
+			_draw_ctext("ST %d" % scost, c + Vector2(0, -4), int(14.0 * sc), Color(0.95, 0.82, 0.6, 1))
+			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.78, 0.85, 0.93, 0.95))
 		else:
 			SkillArt.draw_icon(self, id, c + Vector2(0, -5), 34.0 * sc, Color(0.82, 0.9, 0.95), 1.0)
-			_draw_ctext(main.skill_short(id), Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.93, 0.96, 0.99, 0.95))
+			_draw_ctext("%s %d" % [main.skill_short(id), scost], Vector2(c.x, r.position.y + box * 0.86), int(8.0 * sc), Color(0.93, 0.96, 0.99, 0.95))
 
 	# 4.0: weapon swap button and current weapon / element
 	var swc: Vector2 = lay["swap"]

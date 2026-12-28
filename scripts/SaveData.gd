@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "7.0"
+const VERSION := "7.1"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save
@@ -63,7 +63,9 @@ static func default_data() -> Dictionary:
 		"skill_rune_rar": {},
 		"artifacts": {},
 		"shades": 0,
-		"potions": {"heal": 0, "great": 0},
+		"potions": {"heal": 0, "great": 0, "stamina": 0, "mana": 0},
+		"items": {},
+		"weapon_collection": {},
 		"traces": 0,
 		"abyssal": 0,
 		"army_lv": 0,
@@ -151,13 +153,16 @@ static func load_data() -> Dictionary:
 		d["settings"] = st
 	d.erase("eggs")
 	if typeof(d.get("potions")) != TYPE_DICTIONARY:
-		d["potions"] = {"heal": 0, "great": 0}
+		d["potions"] = {"heal": 0, "great": 0, "stamina": 0, "mana": 0}
 	else:
 		var pd: Dictionary = d["potions"]
-		if not pd.has("heal"):
-			pd["heal"] = 0
-		if not pd.has("great"):
-			pd["great"] = 0
+		for pk in ["heal", "great", "stamina", "mana"]:
+			if not pd.has(pk):
+				pd[pk] = 0
+	if typeof(d.get("items")) != TYPE_DICTIONARY:
+		d["items"] = {}
+	if typeof(d.get("weapon_collection")) != TYPE_DICTIONARY:
+		d["weapon_collection"] = {}
 	d["version"] = VERSION
 	return d
 

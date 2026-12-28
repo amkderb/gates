@@ -67,9 +67,10 @@ const SQUAD_POOL_FIT_MIN_R: float = 1.0      # grown floor (idle radius is 0.75;
 # Locked in: no pause/back/exit while alive, but Settings stays reachable; potions and the
 # shop are restricted here; level ups give no status healing.
 const CLASS_GATE_IDX: int = 3
-const CLASS_QUEST_EXPECTED_TIME: float = 180.0
-const CLASS_QUEST_EXPECTED_TIME_TEST: float = 12.0
+const CLASS_QUEST_EXPECTED_TIME: float = 120.0
+const CLASS_QUEST_EXPECTED_TIME_TEST: float = 8.0
 const CLASS_QUEST_BONUS_POINTS: int = 25
+const CLASS_QUEST_CLEAR_POINTS: int = 25
 const CLASS_QUEST_PERFECT_LIMIT: int = 150
 const CLASS_QUEST_TIME_POINTS_EVERY: float = 10.0
 const CLASS_CORRIDOR_KILLS: int = 5
@@ -87,16 +88,26 @@ const CLASS_TRIAL_SUMMON_RAMP: float = 45.0
 const CLASS_ARISE_TRIES: int = 3
 # 7.0: the in-gate store (every normal gate; the job change gate is restricted)
 const GATE_SHOP_ITEMS: Array = [
-	{"id": "potion", "name": "HEALING POTION", "cost": 60, "desc": "Restores 40% health. Drink it from the POTION button in a gate."},
-	{"id": "gpotion", "name": "GREATER POTION", "cost": 140, "desc": "Restores 75% health. Drink it from the POTION button in a gate."},
+	{"id": "potion", "name": "HEALING POTION", "cost": 60, "desc": "Restores 40% health. Drink it from the POTION button or the inventory."},
+	{"id": "gpotion", "name": "GREATER POTION", "cost": 140, "desc": "Restores 75% health. Drink it from the POTION button or the inventory."},
+	{"id": "spotion", "name": "STAMINA POTION", "cost": 50, "desc": "Restores 60% stamina. Drink it from the POTION button or the inventory."},
+	{"id": "mpotion", "name": "MANA POTION", "cost": 60, "desc": "Restores 60% mana. Drink it from the POTION button or the inventory."},
 	{"id": "weapon_copy", "name": "WEAPON COPY", "cost": 500, "desc": "Adds a copy of a weapon you own (or unlocks the next weapon class)."},
 	{"id": "gear_cache", "name": "GEAR CACHE", "cost": 200, "desc": "A random piece of gear for your rank."},
 	{"id": "shades5", "name": "5 SHADES", "cost": 120, "desc": "Shades raise your Shadow Army level."}
 ]
+# 7.1: skills are gated by stamina (spent per skill, regenerating over time) and drawn from mana;
+# per-skill cooldown timers are gone. Potions: heal, greater heal, stamina and mana.
+const STAMINA_MAX: float = 100.0
+const STAMINA_REGEN: float = 16.0
+const MANA_MAX: float = 100.0
+const MANA_REGEN: float = 5.0
+const POTION_KINDS: Array = ["heal", "great", "stamina", "mana"]
 # 5.9: class gate, the offer, and the world ARISE hologram
 var class_gate: bool = false
 var class_gate_armed: bool = false
 var class_gate_prev_gate: int = -1
+var class_gate_replay: bool = false
 var class_offer_on: bool = false
 var class_offer_step: int = 0
 var class_offer_wait: float = 0.0
@@ -112,7 +123,9 @@ var class_quest_kills_phase: int = 0
 var class_quest_spawn_t: float = 0.0
 var class_quest_win_t: float = 0.0
 var class_quest_magi_alive: int = 0
+var class_quest_magi_drops: int = 0
 var class_quest_puppets: int = 0
+var class_quest_heartstone_picked: bool = false
 var class_quest_heartstone_used: bool = false
 var class_quest_trial_pending: float = -1.0
 var class_quest_result_lines: Array = []
@@ -178,7 +191,7 @@ const CH_MODS: Array = [
 	{"id": "brutal", "name": "BRUTAL", "desc": "enemies hit 25% harder", "eatk": 1.25},
 	{"id": "iron", "name": "IRON HIDE", "desc": "enemies have 30% more health", "ehp": 1.3},
 	{"id": "fury", "name": "HUNTER'S FURY", "desc": "you deal 30% more damage", "patk": 1.3},
-	{"id": "swift", "name": "SWIFT", "desc": "skill cooldowns 25% faster", "cd": 0.75},
+	{"id": "swift", "name": "SWIFT", "desc": "skill stamina costs 25% less", "cd": 0.75},
 	{"id": "rich", "name": "GOLD RUSH", "desc": "gold rewards +70%", "gold": 1.7},
 	{"id": "tank", "name": "STONE SKIN", "desc": "you take 20% less damage", "def": 0.2}
 ]
@@ -474,6 +487,12 @@ var perf_frames: int = 0
 var perf_downgraded: bool = false
 var skill_cds: Dictionary = {}
 var sc_charges: int = 0
+var stamina: float = 100.0
+var mana: float = 100.0
+var yoo_shield_t: float = 0.0
+var yoo_shield_dur: float = 2.5
+var yoo_shield_hp: int = 0
+var yoo_shield_max: int = 4
 var joy_vec: Vector2 = Vector2.ZERO
 var hub_model: Dictionary = {}
 var domain_node: Node3D = null
@@ -792,6 +811,15 @@ func _ready() -> void:
 	for id in SKILL_UNLOCK_ORDER:
 		if skill_unlocked(id):
 			seen0[id] = true
+	if typeof(save.get("items")) != TYPE_DICTIONARY:
+		save["items"] = {}
+	if typeof(save.get("weapon_collection")) != TYPE_DICTIONARY:
+		save["weapon_collection"] = {}
+	var pd0: Dictionary = _potions_dict()
+	for pk0 in POTION_KINDS:
+		if not pd0.has(pk0):
+			pd0[pk0] = 0
+	_sync_weapon_collection()
 	if typeof(save["achievements"]) != TYPE_DICTIONARY:
 		save["achievements"] = {}
 	if typeof(save["quests"]) != TYPE_DICTIONARY:
@@ -864,6 +892,10 @@ func _ready() -> void:
 	_dbg("[GATES] ARISE_TRIES %d" % CLASS_ARISE_TRIES)
 	_dbg("[GATES] GATE_SHOP %d" % GATE_SHOP_ITEMS.size())
 	_dbg("[GATES] POTIONS 1")
+	_dbg("[GATES] STAMINA_MANA 1 %.0f %.0f" % [STAMINA_MAX, MANA_MAX])
+	_dbg("[GATES] INVENTORY 1")
+	_dbg("[GATES] CLASS_REPLAY 1")
+	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
@@ -2076,7 +2108,7 @@ func class_gate_lock_active() -> bool:
 
 func _class_quest_table() -> String:
 	var exp_t: float = CLASS_QUEST_EXPECTED_TIME_TEST
-	return "expected=%ds(test %ds) perfect=%d bonuses=4x%d magi=%d summon=%.1f->%.1fs/%.0fs arise_tries=%d shop=%d" % [int(CLASS_QUEST_EXPECTED_TIME), int(exp_t), CLASS_QUEST_PERFECT_LIMIT, CLASS_QUEST_BONUS_POINTS, CLASS_TRIAL_MAGI, CLASS_TRIAL_SUMMON_START, CLASS_TRIAL_SUMMON_END, CLASS_TRIAL_SUMMON_RAMP, CLASS_ARISE_TRIES, GATE_SHOP_ITEMS.size()]
+	return "expected=%ds(test %ds) perfect=%d bonuses=4x%d clear=%d magi=%d summon=%.1f->%.1fs/%.0fs arise_tries=%d shop=%d" % [int(CLASS_QUEST_EXPECTED_TIME), int(exp_t), CLASS_QUEST_PERFECT_LIMIT, CLASS_QUEST_BONUS_POINTS, CLASS_QUEST_CLEAR_POINTS, CLASS_TRIAL_MAGI, CLASS_TRIAL_SUMMON_START, CLASS_TRIAL_SUMMON_END, CLASS_TRIAL_SUMMON_RAMP, CLASS_ARISE_TRIES, GATE_SHOP_ITEMS.size()]
 
 func _class_quest_reset_state() -> void:
 	class_quest_phase = ""
@@ -2088,7 +2120,9 @@ func _class_quest_reset_state() -> void:
 	class_quest_win_t = 0.0
 	class_quest_magi_alive = 0
 	class_quest_puppets = 0
+	class_quest_magi_drops = 0
 	class_quest_heartstone_used = false
+	class_quest_heartstone_picked = false
 	class_quest_trial_pending = -1.0
 	class_quest_result_lines = []
 	class_quest_result_step = 0
@@ -2108,11 +2142,19 @@ func class_gate_available() -> bool:
 		return false
 	return true
 
+func class_gate_retake_available() -> bool:
+	# 7.1: after the job change, the gate can be replayed from the hub to pick a different job
+	return class_id() != ""
+
+func class_gate_entry_available() -> bool:
+	return class_gate_available() or class_gate_retake_available()
+
 func start_class_gate() -> void:
-	if state != "menu" or not class_gate_available():
+	if state != "menu" or not class_gate_entry_available():
 		return
 	class_gate_prev_gate = selected_gate
 	class_gate = true
+	class_gate_replay = class_id() != ""
 	class_gate_armed = false
 	class_offer_on = false
 	start_gate(CLASS_GATE_IDX)
@@ -2120,6 +2162,7 @@ func start_class_gate() -> void:
 func class_gate_reset() -> void:
 	class_gate = false
 	class_gate_armed = false
+	class_gate_replay = false
 	class_offer_on = false
 	class_offer_step = 0
 	class_offer_wait = 0.0
@@ -2182,6 +2225,8 @@ func monarch_command_target():
 	return null
 
 func _class_offer_lines() -> Array:
+	if class_id() != "":
+		return ["[You cleared the trial again.]", "[The System has been watching.]", "[Choose what you are.]"]
 	return ["[You cleared a rank B gate alone.]", "[The System has been watching.]", "[Choose what you are.]"]
 
 func _class_offer_begin() -> void:
@@ -2229,12 +2274,16 @@ func class_offer_tap(pos: Vector2) -> void:
 		_dbg("[GATES] CLASS_CONFIRM %s" % class_offer_pick)
 
 func _class_offer_finish(id: String) -> void:
+	var prev_id: String = class_id()
 	save["class"] = id
 	save["class_stage_seen"] = class_stage()
 	SaveData.save_data(save)
 	SaveData.write_backup(save)
 	_class_offer_cleanup()
 	bump_event("class_set")
+	if prev_id != "" and prev_id != id:
+		bump_event("class_change")
+		_dbg("[GATES] CLASS_CHANGED %s -> %s" % [prev_id, id])
 	_dbg("[GATES] CLASS_SET %s" % id)
 
 func _update_class_offer(delta: float) -> void:
@@ -2530,7 +2579,13 @@ func start_gate(idx: int) -> void:
 	skill_cds = {}
 	for id in SKILL_IDS:
 		skill_cds[id] = 0.0
-	sc_charges = 1 if second_charge_slot() != "" else 0
+	sc_charges = 0
+	stamina = stamina_max()
+	mana = mana_max()
+	yoo_shield_t = 0.0
+	yoo_shield_hp = 0
+	if player != null and is_instance_valid(player) and player.has_method("hide_yoo_shield"):
+		player.hide_yoo_shield()
 	kill_marked = false
 	attack_marked = false
 	move_marked = false
@@ -3613,7 +3668,8 @@ func _tut_set_step(step: int) -> void:
 		shadow_step_enemy = tutorial_dummy
 		cancel_qte()
 	elif id == "skill":
-		skill_cds["ruler"] = 0.0
+		stamina = stamina_max()
+		mana = mana_max()
 		if tutorial_dummy == null or not is_instance_valid(tutorial_dummy) or not tutorial_dummy.alive:
 			_tut_spawn_dummy("Training Brute", 999999.0, Vector3(2.6, 0.0, 1.2), "brute")
 	elif id == "swap":
@@ -4397,6 +4453,7 @@ func _gear_score(it: Dictionary) -> float:
 func _inv_add(item: Dictionary) -> void:
 	if item.is_empty():
 		return
+	_collect_weapon_item(item)
 	var inv: Array = save["inventory"]
 	if inv.size() >= INV_MAX:
 		var sold: int = (int(item.get("rarity", 0)) + 1) * 18
@@ -4411,6 +4468,7 @@ func _inv_add(item: Dictionary) -> void:
 func _apply_gear(item: Dictionary) -> void:
 	if item.is_empty():
 		return
+	_collect_weapon_item(item)
 	var slot: String = str(item.get("slot", "weapon"))
 	var cur: Dictionary = save["gear"].get(slot, {})
 	if cur == null:
@@ -4556,7 +4614,27 @@ func collect_pickup(pk) -> void:
 	if state != "gate" or pk == null:
 		return
 	if pk.kind == "heartstone":
-		_use_heartstone()
+		# 7.1: collected into the inventory, never auto-used on pickup
+		add_item("heartstone", 1)
+		class_quest_heartstone_picked = true
+		SaveData.save_data(save)
+		if ui != null:
+			ui.toast("HEARTSTONE -> INVENTORY  (TAP IT THERE TO USE)", Color(1.0, 0.6, 0.5))
+			ui.show_system_message("[HEARTSTONE ACQUIRED. IT IS IN YOUR INVENTORY: OPEN THE INVENTORY AND TAP USE HEARTSTONE TO LEAVE.]", 2.6, true)
+		if audio != null:
+			audio.play("pickup", 0.95, 0.55)
+		_dbg("[GATES] CLASS_HEARTSTONE_PICKED %d" % item_count("heartstone"))
+		return
+	if pk.kind == "potion":
+		var pkey: String = str(pk.gear_item.get("potion", "heal"))
+		var pd_pk: Dictionary = _potions_dict()
+		pd_pk[pkey] = int(pd_pk.get(pkey, 0)) + 1
+		SaveData.save_data(save)
+		if ui != null:
+			ui.toast("%s +1  (x%d)" % [potion_display_name(pkey), int(pd_pk[pkey])], potion_color(pkey))
+		if audio != null:
+			audio.play("pickup", 1.15, 0.55)
+		_dbg("[GATES] POTION_DROP %s" % pkey)
 		return
 	if pk.kind == "xp":
 		# 7.0: in the job change quest there is no status healing on level up (add_xp skips it)
@@ -4604,6 +4682,7 @@ func _class_quest_intro_lines() -> Array:
 	return [
 		"[THE JOB CHANGE QUEST WILL BEGIN.]",
 		"THE LONGER YOU LAST, THE MORE POINTS YOU CAN COLLECT THAT WILL PLACE YOU INTO A HIGHER-RANK JOB.",
+		"[THE SYSTEM PREDICTS YOU WILL FALL AT %s.]" % class_quest_clock_text(class_quest_expected_time()),
 		"[YOU CANNOT LEAVE THIS DUNGEON UNTIL YOU HAVE CLEARED IT.]",
 		"[IN THIS AREA, YOUR POTION AND SHOP ABILITY IS RESTRICTED. ON LEVEL UP, YOU DO NOT RECEIVE STATUS HEALING.]"
 	]
@@ -4757,14 +4836,39 @@ func _class_trial_tick(delta: float) -> void:
 func _class_quest_magi_down() -> void:
 	class_quest_magi_alive = max(class_quest_magi_alive - 1, 0)
 	_dbg("[GATES] CLASS_MAGI_DOWN %d" % class_quest_magi_alive)
+
+func _class_quest_drop_magi_potion(pos: Vector3) -> void:
+	# 7.1: every slain magus drops a potion (heal / stamina / mana / greater, in that cycle)
+	var order: Array = ["heal", "stamina", "mana", "great"]
+	var key: String = str(order[class_quest_magi_drops % order.size()])
+	class_quest_magi_drops += 1
+	_spawn_pickup("potion", 0, {"potion": key}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0.0, rng.randf_range(-0.4, 0.4)))
+	_dbg("[GATES] MAGI_POTION_DROP %s" % key)
 	if class_quest_magi_alive <= 0 and ui != null:
 		ui.show_system_message("[THE SUMMONING STOPS. SLAIN ALL THE MONSTERS IN THE ROOM.]", 2.2, true)
 
 func _class_quest_drop_heartstone(bpos: Vector3) -> void:
-	# 7.0: the heartstone drops from the boss. Using it heals fully and exits the dungeon,
-	# forfeiting the job; not using it is one of the four manga bonuses.
+	# 7.1: the heartstone drops from the boss; walking onto it puts it in the inventory (never
+	# auto-used). It is only used by tapping it in the inventory: full heal, exit, job forfeited.
 	_spawn_pickup("heartstone", 0, {}, Vector3(bpos.x + 3.6, 0.0, bpos.z + 1.6))
 	_dbg("[GATES] CLASS_HEARTSTONE_DROP")
+
+func player_alive_for_item() -> bool:
+	return player != null and is_instance_valid(player) and player.alive
+
+func use_heartstone_item() -> bool:
+	# 7.1: the only way to use the heartstone - tapped in the inventory
+	if state != "gate" or not class_gate or item_count("heartstone") <= 0:
+		return false
+	if class_quest_phase == "results" or class_quest_phase == "forfeit" or class_quest_phase == "done":
+		return false
+	if class_quest_results_on or class_offer_on:
+		return false
+	if not player_alive_for_item():
+		return false
+	remove_item("heartstone", 1)
+	_use_heartstone()
+	return true
 
 func _use_heartstone() -> void:
 	if not class_gate or class_quest_phase == "results" or class_quest_phase == "forfeit" or class_quest_phase == "done":
@@ -4772,6 +4876,7 @@ func _use_heartstone() -> void:
 	class_quest_heartstone_used = true
 	if player != null and is_instance_valid(player):
 		player.hp = player.max_hp
+	SaveData.save_data(save)
 	_dbg("[GATES] CLASS_HEARTSTONE_USED")
 	if ui != null:
 		ui.banner("JOB CHANGE QUEST FORFEITED", Color(1.0, 0.45, 0.4), 2.0)
@@ -4795,13 +4900,14 @@ func _class_quest_complete() -> void:
 	var all_slain: bool = _break_alive_count() <= 0
 	var time_points: int = int(elapsed / CLASS_QUEST_TIME_POINTS_EVERY)
 	var bonus_n: int = (1 if time_ok else 0) + (1 if no_stone else 0) + (1 if hp_ok else 0) + (1 if all_slain else 0)
-	var added: int = time_points + bonus_n * CLASS_QUEST_BONUS_POINTS
+	var add_clear: int = CLASS_QUEST_CLEAR_POINTS
+	var added: int = add_clear + time_points + bonus_n * CLASS_QUEST_BONUS_POINTS
 	save["bonus_points"] = int(save.get("bonus_points", 0)) + added
 	class_quest_total = bonus_points()
 	class_quest_phase = "results"
 	class_quest_phase_t = 0.0
 	gate_timer_on = false
-	_dbg("[GATES] CLASS_QUEST_COMPLETE time=%.1f time_pts=%d bonuses=%d added=%d total=%d" % [elapsed, time_points, bonus_n, added, class_quest_total])
+	_dbg("[GATES] CLASS_QUEST_COMPLETE time=%.1f time_pts=%d bonuses=%d clear=%d added=%d total=%d" % [elapsed, time_points, bonus_n, add_clear, added, class_quest_total])
 	for e in enemies:
 		if is_instance_valid(e):
 			if e.alive:
@@ -4825,8 +4931,9 @@ func _class_quest_result_messages(time_ok: bool, no_stone: bool, hp_ok: bool, al
 	var lines: Array = []
 	lines.append("[ALL THE MONSTERS IN THE ROOM HAVE BEEN SLAIN. THE QUEST WILL END NOW!]")
 	lines.append("[THE JOB CHANGE QUEST IS COMPLETE.]")
-	lines.append("PLAY TIME %s  -  EXPECTED %s" % [class_quest_clock_text(elapsed), class_quest_clock_text(class_quest_expected_time())])
-	lines.append("EXCEEDED THE EXPECTED PLAY TIME: %s  +%d" % ["YES" if time_ok else "NO", CLASS_QUEST_BONUS_POINTS if time_ok else 0])
+	lines.append("PLAY TIME %s  -  THE SYSTEM PREDICTED YOU WOULD FALL AT %s" % [class_quest_clock_text(elapsed), class_quest_clock_text(class_quest_expected_time())])
+	lines.append("OUTLASTED THE PREDICTION: %s  +%d" % ["YES" if time_ok else "NO", CLASS_QUEST_BONUS_POINTS if time_ok else 0])
+	lines.append("QUEST CLEARED: +%d  (THE JOB IS GRANTED EVEN IF YOU CLEAR BEFORE THE PREDICTION)" % CLASS_QUEST_CLEAR_POINTS)
 	lines.append("DID NOT USE THE HEARTSTONE: %s  +%d" % ["YES" if no_stone else "NO", CLASS_QUEST_BONUS_POINTS if no_stone else 0])
 	lines.append("FINAL HP ABOVE 50%%: %s  +%d" % ["YES" if hp_ok else "NO", CLASS_QUEST_BONUS_POINTS if hp_ok else 0])
 	lines.append("ALL ENEMIES SLAIN: %s  +%d" % ["YES" if all_slain else "NO", CLASS_QUEST_BONUS_POINTS if all_slain else 0])
@@ -5512,6 +5619,7 @@ func on_enemy_died(e, source: String) -> void:
 			elif str(e.kind) == "magi":
 				bump_event("magi_kill")
 				_class_quest_magi_down()
+				_class_quest_drop_magi_potion(pos)
 			else:
 				temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
 			_add_ult(3.0)
@@ -5981,6 +6089,39 @@ func on_player_dead() -> void:
 		else:
 			ui.show_defeat()
 
+# ---------------- 7.1: Yoo Jinho shield wall ----------------
+func yoo_shield_block() -> bool:
+	# a hit landed while Yoo Jinho's shield is up: it cracks the shield instead of hurting the hunter
+	if yoo_shield_t <= 0.0:
+		return false
+	yoo_shield_hp = max(0, yoo_shield_hp - 1)
+	_update_yoo_shield_visual()
+	if audio != null:
+		audio.play("hit", 1.2, 0.5)
+	if yoo_shield_hp <= 0:
+		_end_yoo_shield(true)
+	else:
+		_dbg("[GATES] YOO_SHIELD_HIT %d" % yoo_shield_hp)
+	return true
+
+func _update_yoo_shield_visual() -> void:
+	if player == null or not is_instance_valid(player) or not player.has_method("update_yoo_shield"):
+		return
+	var stage: int = clampi(yoo_shield_max - yoo_shield_hp, 0, 3)
+	player.update_yoo_shield(clamp(yoo_shield_t / max(yoo_shield_dur, 0.1), 0.0, 1.0), stage)
+
+func _end_yoo_shield(broken: bool) -> void:
+	yoo_shield_t = 0.0
+	yoo_shield_hp = 0
+	if player != null and is_instance_valid(player):
+		if player.has_method("hide_yoo_shield"):
+			player.hide_yoo_shield()
+		if player.invuln > 0.0:
+			player.invuln = 0.0
+	if ui != null and broken:
+		ui.toast("SHIELD BROKEN", Color(0.75, 0.85, 0.95))
+	_dbg("[GATES] YOO_SHIELD_END %s" % ("break" if broken else "timeout"))
+
 # ---------------- Skills ----------------
 
 func skill_unlocked(id: String) -> bool:
@@ -6046,11 +6187,40 @@ func skill_upgrade_cost(id: String) -> int:
 	return 120 * lv
 
 func effective_skill_cd(id: String) -> float:
+	# 7.1: per-skill cooldown timers are gone - skills are gated by stamina (and spend mana).
+	return 0.0
+
+func stamina_max() -> float:
+	return STAMINA_MAX
+
+func mana_max() -> float:
+	return MANA_MAX
+
+func _skill_cost_mult(id: String) -> float:
 	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
 	var lv: int = skill_level(id)
 	var extra: float = set_bonus_val("cdr") + float(leader_buffs().get("mp", 0.0))
-	var base_cd: float = ClassTable.skill_cd(class_id(), id, float(SKILL_INFO[id]["cd"]), class_stage())
-	return base_cd * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * max(0.4, 1.0 - extra) * challenge_cd()
+	var m: float = (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * max(0.4, 1.0 - extra) * challenge_cd()
+	if id == second_charge_slot():
+		# Ruler's Vessel final stage: the first skill costs half stamina (two uses for one)
+		m *= 0.5
+	return clamp(m, 0.2, 2.0)
+
+func skill_stamina_cost(id: String) -> int:
+	if not SKILL_INFO.has(id):
+		return 0
+	var base_cost: float = float(SKILL_INFO[id]["cd"]) * 2.0 * _skill_cost_mult(id)
+	var out: float = ClassTable.stamina_cost(class_id(), id, base_cost, class_stage())
+	return max(4, int(ceil(out)))
+
+func skill_mana_cost(id: String) -> int:
+	if not SKILL_INFO.has(id):
+		return 0
+	var base_cost: float = float(SKILL_INFO[id]["cd"]) * 0.55 * _skill_cost_mult(id)
+	return max(2, int(ceil(base_cost)))
+
+func skill_cost_text(id: String) -> String:
+	return "STAMINA %d  ·  MANA %d" % [skill_stamina_cost(id), skill_mana_cost(id)]
 
 func upgrade_skill(id: String) -> bool:
 	if not SKILL_INFO.has(id):
@@ -6348,13 +6518,24 @@ func use_skill(id: String) -> void:
 		return
 	if ult_seq_active or pending_skill_id != "":
 		return
-	if float(skill_cds.get(id, 0.0)) > 0.0:
-		if id == second_charge_slot() and sc_charges > 0:
-			sc_charges -= 1
-			_dbg("[GATES] SECOND_CHARGE %s" % id)
-		else:
-			return
-	skill_cds[id] = effective_skill_cd(id)
+	var scost: int = skill_stamina_cost(id)
+	var mcost: int = skill_mana_cost(id)
+	if stamina + 0.001 < float(scost):
+		if ui != null:
+			ui.toast("NOT ENOUGH STAMINA", Color(1.0, 0.72, 0.45))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		_dbg("[GATES] SKILL_NO_STAMINA %s" % id)
+		return
+	if mana + 0.001 < float(mcost):
+		if ui != null:
+			ui.toast("NOT ENOUGH MANA", Color(0.6, 0.78, 1.0))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		_dbg("[GATES] SKILL_NO_MANA %s" % id)
+		return
+	stamina = max(0.0, stamina - float(scost))
+	mana = max(0.0, mana - float(mcost))
 	bump_event("skill_use")
 	_tut_event("skill")
 	var acc: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
@@ -8319,7 +8500,7 @@ func character_text() -> String:
 	var lbl: Dictionary = leader_buffs()
 	if not lbl.is_empty():
 		extra += "\nSHADOW LEADER BUFF: %s" % str(lbl.get("label", ""))
-	return cls_pre + "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, cooldown)\nPER %d   (telegraph lead +%d%%, hidden detect %dm)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
+	return cls_pre + "LEVEL %d   RANK %s\n\nSTR %d   (attack +%d)\nAGI %d   (speed, crit)\nVIT %d   (health, armor)\nINT %d   (skill power, stamina cost)\nPER %d   (telegraph lead +%d%%, hidden detect %dm)\n\nHP  %d\nATK %d\nCRIT %d%%\nSPEED %.1f\nDEFENSE %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))] + extra
 
 func _item_stat_line(it: Dictionary) -> String:
 	var parts: Array = []
@@ -8476,10 +8657,10 @@ func skills_text() -> String:
 		var lv: int = skill_level(id)
 		var cost_txt: String = "MAX" if lv >= SKILL_LV_MAX else "%dg" % skill_upgrade_cost(id)
 		if ar:
-			lines.append("%s  [%s]  مستوى %d/%d  تبريد %.1fث  التالي %s" % [Lang.t(str(info["name"])), Lang.t(str(info["short"])), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
+			lines.append("%s  [%s]  مستوى %d/%d  ستامينا %d / مانا %d  التالي %s" % [Lang.t(str(info["name"])), Lang.t(str(info["short"])), lv, SKILL_LV_MAX, skill_stamina_cost(id), skill_mana_cost(id), cost_txt])
 			lines.append(Lang.t(str(info["desc"])))
 		else:
-			lines.append("%s  [%s]  Lv %d/%d  CD %.1fs  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, effective_skill_cd(id), cost_txt])
+			lines.append("%s  [%s]  Lv %d/%d  STAMINA %d / MANA %d  next %s" % [str(info["name"]), str(info["short"]), lv, SKILL_LV_MAX, skill_stamina_cost(id), skill_mana_cost(id), cost_txt])
 			lines.append(str(info["desc"]))
 	return "\n".join(lines)
 
@@ -10317,15 +10498,14 @@ func _process(delta: float) -> void:
 			var atk_held: bool = ui.attack_hold_id != -1 or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_J)
 			if atk_held and player.attack_cd <= 0.0 and player.dodge_t <= 0.0 and not player.ult_lock:
 				player.try_attack()
-	for id in SKILL_IDS:
-		if float(skill_cds.get(id, 0.0)) > 0.0:
-			var cd_prev: float = float(skill_cds[id])
-			skill_cds[id] = max(0.0, cd_prev - delta)
-			if cd_prev > 0.0 and float(skill_cds[id]) <= 0.0:
-				if id == second_charge_slot() and sc_charges < 1:
-					sc_charges = 1
-					skill_cds[id] = effective_skill_cd(id)
-					_dbg("[GATES] SECOND_CHARGE_READY %s" % id)
+	# 7.1: stamina and mana regenerate over time; the Yoo shield timer ticks and breaks when exhausted
+	stamina = min(stamina_max(), stamina + STAMINA_REGEN * delta)
+	mana = min(mana_max(), mana + MANA_REGEN * delta)
+	if yoo_shield_t > 0.0:
+		yoo_shield_t = max(0.0, yoo_shield_t - delta)
+		_update_yoo_shield_visual()
+		if yoo_shield_t <= 0.0:
+			_end_yoo_shield(false)
 	if pending_skill_id != "":
 		pending_skill_t -= delta
 		if pending_skill_t <= 0.0:
@@ -11768,8 +11948,14 @@ func use_support() -> bool:
 	Fx.ring_pulse(world, from, col, 4.2, 0.45)
 	Fx.star_flash(world, from + Vector3(0.0, 1.5, 0.0), col, 1.0, 0.26)
 	if hid == "yoo_jinho":
+		# 7.1: a visible shield bubble (2.5 s / up to 4 blocked hits); cracks on every hit taken
 		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.18)
-		player.invuln = max(player.invuln, 2.5)
+		player.invuln = max(player.invuln, yoo_shield_dur)
+		yoo_shield_t = yoo_shield_dur
+		yoo_shield_hp = yoo_shield_max
+		if player.has_method("show_yoo_shield"):
+			player.show_yoo_shield()
+		_update_yoo_shield_visual()
 		Fx.ring_pulse(world, from, Color(1.0, 0.86, 0.45), 2.2, 0.5)
 	elif hid == "cha_hae_in":
 		var fdir2: Vector3 = player.facing()
@@ -12036,23 +12222,215 @@ func _missing_artifacts() -> Array:
 				out.append(pid)
 	return out
 
-# ---- 7.0: the in-gate store and potions (every normal gate; restricted in the job change quest) ----
+# ---- 7.0/7.1: the in-gate store and potions (shop stays restricted in the job change quest) ----
 func potions_allowed() -> bool:
-	return not class_gate
+	return true
 
 func _potions_dict() -> Dictionary:
 	if typeof(save.get("potions")) != TYPE_DICTIONARY:
-		save["potions"] = {"heal": 0, "great": 0}
+		save["potions"] = {"heal": 0, "great": 0, "stamina": 0, "mana": 0}
 	var d: Dictionary = save["potions"]
-	if not d.has("heal"):
-		d["heal"] = 0
-	if not d.has("great"):
-		d["great"] = 0
+	for pk in POTION_KINDS:
+		if not d.has(pk):
+			d[pk] = 0
 	return d
+
+func potion_key(kind: String) -> String:
+	return kind if POTION_KINDS.has(kind) else "heal"
 
 func potion_count(kind: String = "heal") -> int:
 	var d: Dictionary = _potions_dict()
-	return int(d.get("heal" if kind == "heal" else "great", 0))
+	return int(d.get(potion_key(kind), 0))
+
+func potion_display_name(kind: String) -> String:
+	match potion_key(kind):
+		"great":
+			return "GREATER POTION"
+		"stamina":
+			return "STAMINA POTION"
+		"mana":
+			return "MANA POTION"
+	return "HEALING POTION"
+
+func potion_color(kind: String) -> Color:
+	match potion_key(kind):
+		"great":
+			return Color(1.0, 0.5, 0.72)
+		"stamina":
+			return Color(0.5, 0.92, 0.6)
+		"mana":
+			return Color(0.45, 0.7, 1.0)
+	return Color(0.95, 0.32, 0.3)
+
+func potion_effect_text(kind: String) -> String:
+	match potion_key(kind):
+		"great":
+			return "Restores 75% HP."
+		"stamina":
+			return "Restores 60% stamina."
+		"mana":
+			return "Restores 60% mana."
+	return "Restores 40% HP."
+
+# ---- 7.1: items (quest items such as the heartstone) and the inventory ----
+func _items_dict() -> Dictionary:
+	if typeof(save.get("items")) != TYPE_DICTIONARY:
+		save["items"] = {}
+	return save["items"]
+
+func item_count(id: String) -> int:
+	return int((_items_dict() as Dictionary).get(id, 0))
+
+func add_item(id: String, n: int = 1) -> void:
+	if id == "" or n <= 0:
+		return
+	var itd: Dictionary = _items_dict()
+	itd[id] = int(itd.get(id, 0)) + n
+	save["items"] = itd
+
+func remove_item(id: String, n: int = 1) -> void:
+	var itd: Dictionary = _items_dict()
+	itd[id] = max(0, int(itd.get(id, 0)) - n)
+	if int(itd[id]) <= 0:
+		itd.erase(id)
+	save["items"] = itd
+
+func heartstone_count() -> int:
+	return item_count("heartstone")
+
+func can_use_heartstone_now() -> bool:
+	if state != "gate" or not class_gate or heartstone_count() <= 0:
+		return false
+	if class_quest_results_on or class_offer_on:
+		return false
+	return not ["results", "forfeit", "done"].has(class_quest_phase)
+
+# ---- 7.1: weapon collection and switching weapons from the inventory ----
+func _sync_weapon_collection() -> void:
+	if typeof(save.get("weapon_collection")) != TYPE_DICTIONARY:
+		save["weapon_collection"] = {}
+	var wc: Dictionary = save["weapon_collection"]
+	var gv: Variant = save.get("gear", {})
+	if typeof(gv) == TYPE_DICTIONARY:
+		var gw: Variant = (gv as Dictionary).get("weapon", {})
+		if typeof(gw) == TYPE_DICTIONARY and not (gw as Dictionary).is_empty():
+			wc[str((gw as Dictionary).get("name", ""))] = true
+	var invv: Variant = save.get("inventory", [])
+	if typeof(invv) == TYPE_ARRAY:
+		for it in (invv as Array):
+			if typeof(it) == TYPE_DICTIONARY and str((it as Dictionary).get("slot", "")) == "weapon":
+				wc[str((it as Dictionary).get("name", ""))] = true
+	save["weapon_collection"] = wc
+
+func _collect_weapon_item(it: Dictionary) -> void:
+	if it.is_empty() or str(it.get("slot", "")) != "weapon":
+		return
+	var nm: String = str(it.get("name", ""))
+	if nm == "":
+		return
+	if typeof(save.get("weapon_collection")) != TYPE_DICTIONARY:
+		save["weapon_collection"] = {}
+	(save["weapon_collection"] as Dictionary)[nm] = true
+
+func weapon_collection_has(nm: String) -> bool:
+	if typeof(save.get("weapon_collection")) != TYPE_DICTIONARY:
+		return false
+	return bool((save["weapon_collection"] as Dictionary).get(nm, false))
+
+func weapon_class_lines() -> Array:
+	var out: Array = []
+	var wi: int = weapon_idx()
+	var lo: Array = weapon_loadout()
+	var cur: String = str(lo[wi]) if wi < lo.size() else ""
+	for cls in Combat.WEAPON_IDS:
+		var id: String = str(cls)
+		var wd: Dictionary = Combat.weapon(id)
+		var n: int = weapon_owned_count(id)
+		out.append({"id": id, "name": str(wd["name"]), "element": Combat.element_name(str(wd["element"])), "count": n, "owned": n > 0, "equipped": id == cur})
+	return out
+
+func blade_collection_lines() -> Array:
+	var out: Array = []
+	var equipped_name: String = ""
+	var gw: Variant = save.get("gear", {})
+	if typeof(gw) == TYPE_DICTIONARY:
+		var gi: Variant = (gw as Dictionary).get("weapon", {})
+		if typeof(gi) == TYPE_DICTIONARY and not (gi as Dictionary).is_empty():
+			equipped_name = str((gi as Dictionary).get("name", ""))
+	for r in range(5):
+		var nm: String = weapon_name_for(r)
+		var in_inv: bool = false
+		var invv: Variant = save.get("inventory", [])
+		if typeof(invv) == TYPE_ARRAY:
+			for it in (invv as Array):
+				if typeof(it) == TYPE_DICTIONARY and str((it as Dictionary).get("slot", "")) == "weapon" and str((it as Dictionary).get("name", "")) == nm:
+					in_inv = true
+					break
+		out.append({"name": nm, "rarity": str(RARITY_NAMES[clamp(r, 0, 4)]), "collected": weapon_collection_has(nm) or in_inv or nm == equipped_name, "owned": in_inv or nm == equipped_name, "equipped": nm == equipped_name})
+	return out
+
+func equip_weapon_class(cls: String) -> bool:
+	if not Combat.WEAPON_IDS.has(cls) or not owns_weapon(cls):
+		return false
+	var lo: Array = weapon_loadout().duplicate()
+	var wi: int = weapon_idx()
+	if str(lo[wi]) == cls:
+		return true
+	var at: int = lo.find(cls)
+	if at >= 0:
+		save["weapon_idx"] = at
+	else:
+		lo[wi] = cls
+		save["loadout"] = lo
+		save["weapon_idx"] = wi
+	SaveData.save_data(save)
+	if player != null and is_instance_valid(player):
+		apply_player_weapon_visual()
+	_dbg("[GATES] WEAPON_EQUIP %s" % cls)
+	if ui != null:
+		ui.toast("WEAPON: %s" % str(Combat.weapon(cls)["name"]).to_upper(), Combat.element_color(str(Combat.weapon(cls)["element"])))
+		ui.refresh_panels()
+	return true
+
+func inventory_summary_text() -> String:
+	var hp_s: String = "HP -"
+	if player != null and is_instance_valid(player):
+		hp_s = "HP %d/%d" % [int(ceil(player.hp)), int(ceil(player.max_hp))]
+	return "%s  ·  STAMINA %d/%d  ·  MANA %d/%d  ·  GOLD %d" % [hp_s, int(round(stamina)), int(stamina_max()), int(round(mana)), int(mana_max()), int(save.get("gold", 0))]
+
+func potions_inventory_text() -> String:
+	var d: Dictionary = _potions_dict()
+	var out: Array = []
+	for pk in POTION_KINDS:
+		out.append("%s x%d  -  %s" % [potion_display_name(str(pk)), int(d.get(str(pk), 0)), potion_effect_text(str(pk))])
+	return "\n".join(out)
+
+func quest_items_text() -> String:
+	var lines: Array = []
+	var hs: int = heartstone_count()
+	if hs > 0:
+		lines.append("HEARTSTONE x%d  -  Quest item from Igris." % hs)
+		lines.append("Tap USE HEARTSTONE to drink it: full heal, leave the dungeon and FORFEIT the job change quest.")
+	else:
+		lines.append("HEARTSTONE - not held. It drops from Igris in the job change quest and stays in the inventory once picked up.")
+	return "\n".join(lines)
+
+func weapons_inventory_text() -> String:
+	var lines: Array = []
+	for w in weapon_class_lines():
+		var wd: Dictionary = w
+		var mark: String = "[EQUIPPED]" if bool(wd["equipped"]) else ("[OWNED]" if bool(wd["owned"]) else "[NOT COLLECTED]")
+		var cnt: String = (" x%d" % int(wd["count"])) if bool(wd["owned"]) else ""
+		lines.append("%s  %s%s  -  %s" % [mark, str(wd["name"]).to_upper(), cnt, str(wd["element"])])
+	return "\n".join(lines)
+
+func blade_collection_text() -> String:
+	var lines: Array = []
+	for b in blade_collection_lines():
+		var bd: Dictionary = b
+		var mark: String = "[OWNED - EQUIPPED]" if bool(bd["equipped"]) else ("[OWNED]" if bool(bd["owned"]) else ("[COLLECTED]" if bool(bd["collected"]) else "[  ]"))
+		lines.append("%s  %s  -  %s" % [mark, str(bd["name"]), str(bd["rarity"])])
+	return "\n".join(lines)
 
 func gate_shop_item(i: int) -> Dictionary:
 	if i < 0 or i >= GATE_SHOP_ITEMS.size():
@@ -12074,7 +12452,7 @@ func gate_shop_can_buy(i: int) -> bool:
 func buy_gate_shop_item(id: String) -> bool:
 	if class_gate:
 		if ui != null:
-			ui.toast("[SHOP IS RESTRICTED HERE]", Color(1.0, 0.85, 0.45))
+			ui.toast("[SHOP ABILITY IS RESTRICTED HERE]", Color(1.0, 0.85, 0.45))
 		return false
 	var idx: int = -1
 	for i in range(GATE_SHOP_ITEMS.size()):
@@ -12091,10 +12469,16 @@ func buy_gate_shop_item(id: String) -> bool:
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
 		return false
-	if id == "potion" or id == "gpotion":
+	if id == "potion" or id == "gpotion" or id == "spotion" or id == "mpotion":
 		save["gold"] = int(save["gold"]) - cost
 		var pd: Dictionary = _potions_dict()
-		var key: String = "heal" if id == "potion" else "great"
+		var key: String = "heal"
+		if id == "gpotion":
+			key = "great"
+		elif id == "spotion":
+			key = "stamina"
+		elif id == "mpotion":
+			key = "mana"
 		pd[key] = int(pd.get(key, 0)) + 1
 		if ui != null:
 			ui.toast("%s x%d" % [str(it["name"]), int(pd[key])], Color(0.7, 0.95, 1.0))
@@ -12134,31 +12518,46 @@ func buy_gate_shop_item(id: String) -> bool:
 func use_potion(kind: String = "heal") -> bool:
 	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive:
 		return false
-	if class_gate:
-		# 7.0: "[IN THIS AREA, YOUR POTION AND SHOP ABILITY IS RESTRICTED.]"
-		if ui != null:
-			ui.toast("[POTION AND SHOP ABILITY IS RESTRICTED]", Color(1.0, 0.85, 0.45))
-		_dbg("[GATES] POTION_RESTRICTED")
-		return false
-	var key: String = "heal" if kind == "heal" else "great"
+	var key: String = potion_key(kind)
 	var cnt: int = potion_count(key)
 	if cnt <= 0:
 		if ui != null:
-			ui.toast("NO POTIONS  -  BUY ONE IN THE SHOP", Color(1.0, 0.65, 0.5))
+			ui.toast("NO %s  -  BUY ONE IN THE SHOP" % potion_display_name(key), Color(1.0, 0.65, 0.5))
 		if audio != null:
 			audio.play("deny", 1.0, 0.6)
 		return false
-	if player.hp >= player.max_hp - 0.5:
-		if ui != null:
-			ui.toast("HP IS ALREADY FULL", Color(0.85, 0.9, 0.95))
-		return false
-	var frac: float = 0.40 if key == "heal" else 0.75
+	var frac: float = 0.40
+	if key == "great":
+		frac = 0.75
+	elif key == "stamina" or key == "mana":
+		frac = 0.60
+	if key == "heal" or key == "great":
+		if player.hp >= player.max_hp - 0.5:
+			if ui != null:
+				ui.toast("HP IS ALREADY FULL", Color(0.85, 0.9, 0.95))
+			return false
+	elif key == "stamina":
+		if stamina >= stamina_max() - 0.5:
+			if ui != null:
+				ui.toast("STAMINA IS ALREADY FULL", Color(0.85, 0.9, 0.95))
+			return false
+	else:
+		if mana >= mana_max() - 0.5:
+			if ui != null:
+				ui.toast("MANA IS ALREADY FULL", Color(0.85, 0.9, 0.95))
+			return false
 	var pd: Dictionary = _potions_dict()
 	pd[key] = cnt - 1
-	player.hp = min(player.max_hp, player.hp + player.max_hp * frac)
+	if key == "heal" or key == "great":
+		player.hp = min(player.max_hp, player.hp + player.max_hp * frac)
+	elif key == "stamina":
+		stamina = min(stamina_max(), stamina + stamina_max() * frac)
+	else:
+		mana = min(mana_max(), mana + mana_max() * frac)
 	SaveData.save_data(save)
 	if ui != null:
-		ui.toast("POTION USED  +%d%% HP" % int(round(frac * 100.0)), Color(0.6, 0.95, 0.7))
+		var what: String = "HP" if (key == "heal" or key == "great") else ("STAMINA" if key == "stamina" else "MANA")
+		ui.toast("%s USED  +%d%% %s" % [potion_display_name(key), int(round(frac * 100.0)), what], potion_color(key).lerp(Color(1, 1, 1), 0.35))
 	if audio != null:
 		audio.play("pickup", 1.0, 0.6)
 	_dbg("[GATES] POTION %s" % key)
