@@ -1,3 +1,14 @@
+## 7.0 - the Job Change Quest update: the manga trial, Igris, the magi, the four bonuses, the gate store and 2D class cards
+
+- The job change quest is the Solo Leveling trial (ch 37-45): it opens `[THE JOB CHANGE QUEST WILL BEGIN.]` with the "longer you last, more points" window, then the locked-in and restricted-potion/shop/no-level-heal lines. The clock counts UP from 00:00:00.
+- Sealed cathedral dungeon in four phases: colonnade corridor -> vaulted knight hall -> the great door -> the throne room, where BLOOD-RED COMMANDER IGRIS (new crimson greatsword boss) waits. Enemies keep spawning on ramping clocks and never wait for a clear.
+- After the boss: the heartstone drops (use it to heal fully - and forfeit the job), ARISE takes 3 tries with a fresh dice roll each and the exact `Failed. 2 tries left` / `Failed. 1 try left` / `Failed. 0 tries left` lines (Igris rises as a Lv.7 Knight shadow); then three hooded MAGI summon knight puppets non-stop (no XP for puppets) until the magi die and the room is cleared.
+- Class assignment with the manga bonuses at 25 points each: exceeded the expected play time, did not use the heartstone, final HP above 50%, all enemies slain; a total at or past the perfect limit of 150 grants the higher-rank job (the 6.8 chains unchanged).
+- LOCKED IN, BUT SETTINGS REACHABLE: the new SET button opens settings even while the quest is locked in.
+- GATE STORE in every normal gate (not the job change gate): potions, gear and shades for gold; HUD POTION button to drink one.
+- The class choice is three readable 2D on-screen cards now (tap to select, tap again to confirm), not 3D holograms.
+- Version 7.0 / versionCode 62. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.9 - the job change quest is a 75 second survival, enemies ramp and never stop, the fight is locked in
 
 - The class gate is now one timed arena, not six rooms: a 75 second countdown (HUD timer box reads JOB CHANGE  -  SURVIVE, red digits and a 10 SECONDS LEFT toast at the end). Survive the clock and the job offer runs as before; the stage still comes from bonus points.

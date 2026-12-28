@@ -8,6 +8,7 @@ const StoryArtScript = preload("res://scripts/StoryArt.gd")
 const TowerMapScript = preload("res://scripts/TowerMap.gd")
 const Lang = preload("res://scripts/Lang.gd")
 const Combat = preload("res://scripts/Combat.gd")
+const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
 
 # 4.4 palette: one job per colour.
 const COL_SYSTEM: Color = Color(0.45, 0.85, 1.0)     # cyan - System windows, borders and the name card
@@ -284,6 +285,21 @@ var hunters_btn: Button = null
 var milestones_btn: Button = null
 var shop_labels: Array = []
 var shop_btns: Array = []
+# 7.0: in-gate HUD buttons, the gate STORE overlay, gate settings, and the 2D class cards
+var shop_hud_btn: Button = null
+var potion_hud_btn: Button = null
+var set_hud_btn: Button = null
+var gate_shop_root: Control = null
+var gate_shop_panel: Panel = null
+var gate_shop_labels: Array = []
+var gate_shop_btns: Array = []
+var gate_shop_rows: Array = []
+var gate_shop_gold_label: Label = null
+var gate_settings_root: Control = null
+var gate_settings_panel: Control = null
+var gate_acc_panel: Control = null
+var hud_settings_mode: bool = false
+var class_offer_node: Control = null
 var hunters_label: Label = null
 var team_btns: Array = []
 var hunter_play_btn: Button = null
@@ -331,12 +347,13 @@ func setup(main_ref) -> void:
 	_build_modal()
 	_build_squad_pick()
 	_build_overlays()
+	_build_gate_overlays()
 	_build_bless_overlay()
 	_build_story_overlay()
 	_build_fade()
 	_build_caption_layer()
 	_reflow_wrap(self)
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root]
 	_apply_ui_theme()
 	_collect_fit_rects()
 	_update_layout()
@@ -580,7 +597,7 @@ func to_design(vp_pos: Vector2) -> Vector2:
 	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
-	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label]
+	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root]
 
 func _apply_ui_theme() -> void:
 	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
@@ -779,6 +796,12 @@ func _build_hud() -> void:
 	gold_label = _mk_label(hud_root, "", Vector2(960, 12), Vector2(128, 40), 14, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(gold_label)
 	_mk_button(hud_root, "II", Vector2(1202, 10), Vector2(58, 44), 17, Callable(self, "_on_pause"))
+	# 7.0: SET (settings stays reachable even while the job change quest is locked in), SHOP and POTION
+	set_hud_btn = _mk_button(hud_root, "SET", Vector2(1092, 10), Vector2(102, 44), 11, Callable(self, "_on_gate_settings"))
+	shop_hud_btn = _mk_button(hud_root, "SHOP", Vector2(16, 64), Vector2(92, 38), 12, Callable(self, "_on_gate_shop"))
+	shop_hud_btn.add_theme_color_override("font_color", COL_CURRENCY)
+	_style_btn(shop_hud_btn, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.7), 1)
+	potion_hud_btn = _mk_button(hud_root, "POTION 0", Vector2(114, 64), Vector2(116, 38), 11, Callable(self, "_on_gate_potion"))
 	wave_label = _mk_label(hud_root, "", Vector2(240, 170), Vector2(800, 88), 48, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	wave_label.modulate.a = 0.0
 	toast_label = _mk_label(hud_root, "", Vector2(290, 536), Vector2(700, 34), 16, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER)
@@ -820,7 +843,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v6.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.0", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(760, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -1454,7 +1477,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v6.9 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v7.0 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1904,6 +1927,13 @@ func show_menu() -> void:
 	pause_root.visible = false
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
+	hud_settings_mode = false
+	if gate_shop_root != null:
+		gate_shop_root.visible = false
+	if gate_settings_root != null:
+		gate_settings_root.visible = false
+	if class_offer_node != null and is_instance_valid(class_offer_node):
+		class_offer_node.visible = false
 	photo_on = false
 	if photo_root != null:
 		photo_root.visible = false
@@ -1939,6 +1969,11 @@ func show_hud() -> void:
 	pause_root.visible = false
 	pause_panel.visible = true
 	pause_settings_panel.visible = false
+	hud_settings_mode = false
+	if gate_shop_root != null:
+		gate_shop_root.visible = false
+	if gate_settings_root != null:
+		gate_settings_root.visible = false
 	if acc_pause_panel != null:
 		acc_pause_panel.visible = false
 	result_root.visible = false
@@ -3385,6 +3420,191 @@ func _on_reset() -> void:
 		refresh_panels()
 		refresh_menu()
 
+# ---------------- 7.0: the gate STORE, gate settings and the 2D class cards ----------------
+
+func _build_gate_overlays() -> void:
+	# the in-gate STORE (every normal gate; the job change quest is restricted): System frame, gold prices
+	gate_shop_root = _mk_root(self)
+	gate_shop_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_shop_root.visible = false
+	var gscrim: ColorRect = ColorRect.new()
+	gscrim.position = Vector2.ZERO
+	gscrim.size = Vector2(1280, 720)
+	gscrim.color = Color(0.005, 0.01, 0.02, 0.78)
+	gscrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_shop_root.add_child(gscrim)
+	gate_shop_panel = _mk_panel(gate_shop_root, Vector2(170, 66), Vector2(940, 588), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
+	gate_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_add_brackets(gate_shop_panel, Vector2(940, 588), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
+	_mk_label(gate_shop_panel, "[ SYSTEM ]  STORE", Vector2(30, 14), Vector2(560, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(gate_shop_panel, "Spend gold inside the gate. Potions are drunk from the POTION button.", Vector2(30, 48), Vector2(680, 20), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	gate_shop_gold_label = _mk_label(gate_shop_panel, "GOLD 0", Vector2(660, 14), Vector2(250, 34), 18, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
+	_bold_number(gate_shop_gold_label)
+	_mk_button(gate_shop_panel, "CLOSE", Vector2(792, 14), Vector2(118, 40), 12, Callable(self, "_close_gate_shop"))
+	for i in range(main.GATE_SHOP_ITEMS.size()):
+		var row: Panel = _mk_panel(gate_shop_panel, Vector2(30, 84 + i * 98), Vector2(880, 88), 0.8, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.2))
+		gate_shop_rows.append(row)
+		var lbl: Label = _mk_label(row, "", Vector2(18, 6), Vector2(660, 76), 12, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		gate_shop_labels.append(lbl)
+		var gb: Button = _mk_button(row, "BUY", Vector2(700, 24), Vector2(160, 40), 13, Callable(self, "_on_gate_buy").bind(i), BTN_BG)
+		gb.add_theme_color_override("font_color", COL_CURRENCY)
+		_style_btn(gb, BTN_BG, Color(COL_CURRENCY.r, COL_CURRENCY.g, COL_CURRENCY.b, 0.6), 1)
+		gate_shop_btns.append(gb)
+	# gate settings overlay - reachable from the SET button in any gate, including the locked-in job change quest
+	gate_settings_root = _mk_root(self)
+	gate_settings_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_settings_root.visible = false
+	var gsscrim: ColorRect = ColorRect.new()
+	gsscrim.position = Vector2.ZERO
+	gsscrim.size = Vector2(1280, 720)
+	gsscrim.color = Color(0.005, 0.01, 0.02, 0.78)
+	gsscrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	gate_settings_root.add_child(gsscrim)
+	gate_settings_panel = _mk_panel(gate_settings_root, Vector2(PANEL_X, PANEL_Y), Vector2(PANEL_W, PANEL_H), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.45))
+	(gate_settings_panel as Control).clip_contents = true
+	_mk_label(gate_settings_panel, "SETTINGS", Vector2(34, 10), Vector2(760, 46), 25, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(gate_settings_panel, "X", Vector2(PANEL_W - 60.0, 14), Vector2(44, 40), 18, Callable(self, "_close_gate_settings"))
+	var gss: ColorRect = ColorRect.new()
+	gss.position = Vector2(34, 60)
+	gss.size = Vector2(PANEL_W - 68.0, 1)
+	gss.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.22)
+	gss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gate_settings_panel.add_child(gss)
+	settings_views.append(_build_settings_view(gate_settings_panel, false))
+	gate_acc_panel = _mk_panel(gate_settings_root, Vector2(PANEL_X, PANEL_Y), Vector2(PANEL_W, PANEL_H), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.45))
+	(gate_acc_panel as Control).visible = false
+	(gate_acc_panel as Control).clip_contents = true
+	_mk_label(gate_acc_panel, "ACCESSIBILITY", Vector2(34, 10), Vector2(760, 46), 25, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_button(gate_acc_panel, "BACK", Vector2(PANEL_W - 164.0, 14), Vector2(92, 40), 12, Callable(self, "_on_gate_access_back"))
+	_mk_button(gate_acc_panel, "X", Vector2(PANEL_W - 60.0, 14), Vector2(44, 40), 18, Callable(self, "_close_gate_access"))
+	var gss2: ColorRect = ColorRect.new()
+	gss2.position = Vector2(34, 60)
+	gss2.size = Vector2(PANEL_W - 68.0, 1)
+	gss2.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.22)
+	gss2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gate_acc_panel.add_child(gss2)
+	access_views.append(_build_access_view(gate_acc_panel))
+
+func _on_gate_shop() -> void:
+	if main == null or main.state != "gate":
+		return
+	if bool(main.class_gate):
+		toast("[POTION AND SHOP ABILITY IS RESTRICTED]", COL_SYSTEM)
+		return
+	if result_root.visible or defeat_root.visible or pause_root.visible:
+		return
+	main.pause_game()
+	if not main.get_tree().paused:
+		return
+	gate_shop_root.visible = true
+	_refresh_gate_shop()
+	joy_id = -1
+	joy_knob = Vector2.ZERO
+	attack_hold_id = -1
+	look_id = -1
+	main.set_joy(Vector2.ZERO)
+
+func _refresh_gate_shop() -> void:
+	if main == null:
+		return
+	if gate_shop_gold_label != null:
+		gate_shop_gold_label.text = Lang.t("GOLD %d" % int(main.save["gold"]))
+	for i in range(gate_shop_labels.size()):
+		(gate_shop_labels[i] as Label).text = main.gate_shop_item_text(i)
+		if i < gate_shop_btns.size():
+			(gate_shop_btns[i] as Button).disabled = not main.gate_shop_can_buy(i)
+
+func _close_gate_shop() -> void:
+	if gate_shop_root == null or not gate_shop_root.visible:
+		return
+	gate_shop_root.visible = false
+	if main != null and main.state == "gate":
+		main.resume_game()
+
+func _on_gate_buy(i: int) -> void:
+	if main == null:
+		return
+	var it: Dictionary = main.gate_shop_item(i)
+	if it.is_empty():
+		return
+	main.bump_event("panel_shop")
+	main.buy_gate_shop_item(str(it["id"]))
+	_refresh_gate_shop()
+
+func _on_gate_potion() -> void:
+	if main == null:
+		return
+	main.use_potion("heal")
+
+func _on_gate_settings() -> void:
+	if main == null or main.state != "gate" or main.player == null:
+		return
+	if result_root.visible or defeat_root.visible:
+		return
+	if main.has_method("class_gate_lock_active") and main.class_gate_lock_active():
+		# 7.0: the job change quest is locked in, but Settings stays reachable
+		if main.has_method("pause_for_settings"):
+			main.pause_for_settings()
+		if not main.get_tree().paused:
+			return
+		gate_settings_root.visible = true
+		gate_settings_panel.visible = true
+		if gate_acc_panel != null:
+			gate_acc_panel.visible = false
+		refresh_settings()
+		joy_id = -1
+		joy_knob = Vector2.ZERO
+		attack_hold_id = -1
+		look_id = -1
+		main.set_joy(Vector2.ZERO)
+		return
+	if pause_root.visible:
+		return
+	hud_settings_mode = true
+	_on_pause()
+	if pause_root.visible:
+		_on_pause_settings()
+	else:
+		hud_settings_mode = false
+
+func _close_gate_settings() -> void:
+	if gate_settings_root == null:
+		return
+	gate_settings_root.visible = false
+	if gate_acc_panel != null:
+		gate_acc_panel.visible = false
+	gate_settings_panel.visible = true
+	if main != null and main.state == "gate":
+		main.resume_game()
+
+func _on_gate_access_back() -> void:
+	if gate_acc_panel != null:
+		gate_acc_panel.visible = false
+	if gate_settings_panel != null:
+		gate_settings_panel.visible = true
+	refresh_settings()
+
+func _close_gate_access() -> void:
+	_on_gate_access_back()
+
+func open_class_offer(main_ref) -> Control:
+	if class_offer_node == null or not is_instance_valid(class_offer_node):
+		class_offer_node = ClassOfferScript.new()
+		class_offer_node.position = Vector2.ZERO
+		class_offer_node.size = Vector2(DESIGN_W, DESIGN_H)
+		class_offer_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		scaled_root.add_child(class_offer_node)
+	class_offer_node.build(main_ref)
+	return class_offer_node
+
+func close_class_offer() -> void:
+	if class_offer_node != null and is_instance_valid(class_offer_node):
+		class_offer_node.visible = false
+		class_offer_node.queue_free()
+	class_offer_node = null
+
 func _on_pause() -> void:
 	if main == null or main.state != "gate":
 		return
@@ -3418,6 +3638,13 @@ func _on_pause_settings() -> void:
 	refresh_settings()
 
 func _on_pause_access() -> void:
+	if gate_settings_root != null and gate_settings_root.visible:
+		if gate_settings_panel != null:
+			gate_settings_panel.visible = false
+		if gate_acc_panel != null:
+			gate_acc_panel.visible = true
+		refresh_settings()
+		return
 	pause_panel.visible = false
 	pause_settings_panel.visible = false
 	if acc_pause_panel != null:
@@ -3438,6 +3665,16 @@ func _close_pause_access() -> void:
 	refresh_settings()
 
 func _close_pause_settings() -> void:
+	if hud_settings_mode:
+		hud_settings_mode = false
+		pause_settings_panel.visible = false
+		if acc_pause_panel != null:
+			acc_pause_panel.visible = false
+		pause_panel.visible = true
+		pause_root.visible = false
+		if main != null and main.state == "gate":
+			main.resume_game()
+		return
 	pause_settings_panel.visible = false
 	if acc_pause_panel != null:
 		acc_pause_panel.visible = false
@@ -3472,6 +3709,15 @@ func _on_return_hub() -> void:
 func handle_back() -> bool:
 	if main == null:
 		return false
+	if gate_shop_root != null and gate_shop_root.visible:
+		_close_gate_shop()
+		return true
+	if gate_settings_root != null and gate_settings_root.visible:
+		if gate_acc_panel != null and gate_acc_panel.visible:
+			_on_gate_access_back()
+		else:
+			_close_gate_settings()
+		return true
 	if ending_root != null and ending_root.visible:
 		_on_ending_continue()
 		return true
@@ -3660,6 +3906,17 @@ func _process(delta: float) -> void:
 		xp_bar.set_values(float(main.save["xp"]), float(main.xp_needed(lv)), "")
 		level_label.text = Lang.t("LV %d  ·  RANK %s  ·  SP %d" % [lv, main.rank_display(), int(main.save["stat_points"])])
 		gold_label.text = Lang.t("GOLD %d" % int(main.save["gold"]))
+		if shop_hud_btn != null:
+			shop_hud_btn.visible = not bool(main.class_gate)
+		if potion_hud_btn != null:
+			var pc_n: int = main.potion_count("heal")
+			potion_hud_btn.text = Lang.t("POTION") + " %d" % pc_n
+			if bool(main.class_gate) or pc_n <= 0:
+				potion_hud_btn.add_theme_color_override("font_color", Color(0.62, 0.68, 0.76))
+			else:
+				potion_hud_btn.add_theme_color_override("font_color", TEXT_MAIN)
+		if set_hud_btn != null:
+			set_hud_btn.text = Lang.t("SET")
 		var gname: String = Lang.t(str(main.gate.get("name", "")))
 		if main.ng_plus() > 0:
 			gname = Lang.t("NG+%d  %s" % [main.ng_plus(), gname])
@@ -3679,7 +3936,10 @@ func _process(delta: float) -> void:
 		else:
 			boss_bar.visible = false
 			boss_label.visible = false
-			gate_label.text = Lang.t("%s%s  ·  WAVE %d/%d" % [gname, efl, min(main.wave_idx + 1, main.wave_total()), main.wave_total()])
+			if bool(main.class_gate):
+				gate_label.text = Lang.t("%s  -  %s" % [gname, str(main.class_quest_phase_label())])
+			else:
+				gate_label.text = Lang.t("%s%s  ·  WAVE %d/%d" % [gname, efl, min(main.wave_idx + 1, main.wave_total()), main.wave_total()])
 		hud_canvas.queue_redraw()
 
 # ---------------- INPUT ----------------
@@ -3764,7 +4024,7 @@ func _input(event: InputEvent) -> void:
 				if event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or event.keycode == KEY_P):
 					_on_squad_pick_cancel()
 				return
-			if not pause_root.visible and not result_root.visible and not defeat_root.visible:
+			if not pause_root.visible and not result_root.visible and not defeat_root.visible and not (gate_shop_root != null and gate_shop_root.visible) and not (gate_settings_root != null and gate_settings_root.visible):
 				if _key_action(event):
 					return
 		return
@@ -3806,7 +4066,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not hud_root.visible:
 		return
-	if result_root.visible or defeat_root.visible or pause_root.visible or (squad_pick_root != null and squad_pick_root.visible):
+	if result_root.visible or defeat_root.visible or pause_root.visible or (squad_pick_root != null and squad_pick_root.visible) or (gate_shop_root != null and gate_shop_root.visible) or (gate_settings_root != null and gate_settings_root.visible):
 		joy_id = -1
 		main.set_joy(Vector2.ZERO)
 		return

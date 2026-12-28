@@ -37,6 +37,8 @@ var can_lean: bool = true
 var status_pose: bool = false
 var name_str: String = ""
 var boss_kind: String = "chief"
+# 7.0: true for the knight puppets summoned by the trial magi (no XP, no bonus points)
+var puppet: bool = false
 var charge_wind: float = 0.0
 var charge_t: float = 0.0
 var charge_dir: Vector3 = Vector3.ZERO
@@ -140,6 +142,13 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		name_str = "Gate Summoner"
 		model["root"].scale = Vector3(1.12, 1.12, 1.12)
 		model["height"] = float(model.get("height", 1.3)) * 1.12
+	elif kind == "magi":
+		# 7.0: the hooded magi of the job change trial (dark hood, red sigil)
+		var robe_m: Color = Color(0.09, 0.08, 0.13)
+		model = Models.build_shaman(robe_m, Color(0.85, 0.25, 0.22))
+		name_str = "Hooded Magus"
+		model["root"].scale = Vector3(1.02, 1.02, 1.02)
+		model["height"] = float(model.get("height", 1.3)) * 1.02
 	elif kind == "serpent":
 		model = Models.build_boss_variant("serpent", Color(0.5, 0.95, 0.35))
 		name_str = "Giant Serpent"
@@ -184,6 +193,11 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 			max_hp *= 1.25
 			speed = 2.2
 			reach = 3.1
+		elif boss_kind == "igris":
+			# 7.0: Blood-Red Commander Igris - fast greatsword knight
+			max_hp *= 1.15
+			speed = 3.1
+			reach = 3.0
 		elif boss_kind == "echo":
 			max_hp *= 0.9
 			speed = 3.1
@@ -280,6 +294,12 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		speed = 2.3
 		reach = 7.5
 		shoot_cd = 2.2
+	elif kind == "magi":
+		max_hp = 95.0 * gm
+		atk = 9.0 * gm
+		speed = 2.1
+		reach = 8.0
+		shoot_cd = 1.7
 	elif kind == "serpent":
 		max_hp = 120.0 * gm
 		atk = 14.0 * gm
@@ -335,7 +355,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		max_hp *= 0.45
 		atk *= 0.32
 		speed *= 0.75
-		if (kind == "ranged" or kind == "caster" or kind == "wraith" or kind == "seer" or kind == "summoner") and not boss:
+		if (kind == "ranged" or kind == "caster" or kind == "wraith" or kind == "seer" or kind == "summoner" or kind == "magi") and not boss:
 			reach = 2.0
 	hp = max_hp
 	element = Combat.gate_element(gate_idx)
@@ -795,6 +815,24 @@ func _process(delta: float) -> void:
 					var ea2: float = (float(ke) - 1.5) * 0.2
 					var edir: Vector3 = dir.rotated(Vector3.UP, ea2)
 					main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + edir * 0.7, edir * espeed, atk * 0.62, self)
+		elif kind == "magi" and not boss:
+			# 7.0: the magi hold the back line and fire dark bolts while their puppets hold the front
+			if dist > reach + 1.5:
+				vel_dir = dir * spd
+			elif dist < reach - 3.0:
+				vel_dir = -dir * spd
+			else:
+				vel_dir = Vector3(-dir.z, 0.0, dir.x) * spd * 0.6
+			if dist > 0.01:
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clamp(10.0 * delta, 0.0, 1.0))
+			if shoot_cd <= 0.0 and dist < 13.0:
+				shoot_cd = 2.1
+				cast_style = "nova"
+				attack_anim = 0.4
+				var mspeed: float = 10.5
+				if main.test_mode:
+					mspeed = 7.0
+				main.spawn_enemy_projectile(global_position + Vector3(0, 1.2, 0) + dir * 0.7, dir * mspeed, atk * 0.8, self)
 		elif kind == "serpent" and not boss:
 			if dist > reach - 0.3:
 				vel_dir = dir * spd

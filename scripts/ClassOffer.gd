@@ -1,29 +1,28 @@
-extends Node3D
+extends Control
 
-# 5.9: THE OFFER - the three class cards as in-world holograms in front of the hunter.
-# Instinct's numbers (issue #3, 15:09Z): each card 1.2 m tall and 0.85 m wide, on an arc 2.2 m
-# in front of the player centred on the player's facing, spaced 1.15 m apart along the arc,
-# tilted 8 degrees inward and billboarding to the camera, hanging at eye height.
-# Additive unshaded material, alpha 0.75, the shared scanline + corner bracket shader
-# (Holo.gd, the same one the ARISE hologram uses). No backing panel, no dark fill.
-# Look at a card -> brackets brighten. Tap -> select (lifts 0.15 m, others dim to 0.35).
-# Second tap on the same card -> confirm (brackets solid), the chosen card dissolves into a
-# projector cone rising from the floor and the other two fade out over 0.3 s.
-# Nothing above 2 Hz, no full-screen brightness change, no red.
+# 7.0: THE OFFER, as readable 2D on-screen cards (the 5.9-6.9 3D holograms are gone).
+# Three cards side by side on the 1280x720 design canvas, drawn in the System's ink/cyan
+# language with gold currency accents. Each card carries the path, the tier, the job name,
+# the paragraph, the stat numbers and the bonus-points progress. Tap a card to select it
+# (gold frame, others dim), tap the same card again to confirm: the chosen card stays lit
+# and the other two fade out over 0.25 s, then finished goes true.
+# Nothing above 2 Hz, no full-screen brightness change, no flashes, no red.
 
 const ClassTable = preload("res://scripts/ClassTable.gd")
-const Holo = preload("res://scripts/Holo.gd")
 const Lang = preload("res://scripts/Lang.gd")
 
-const CARD_W: float = 0.85
-const CARD_H: float = 1.2
-const ARC_R: float = 2.2
-const ARC_GAP: float = 1.15
-const TILT_DEG: float = 8.0
-const EYE_Y: float = 1.55
-const LIFT: float = 0.15
-const DIM: float = 0.35
-const BASE_ALPHA: float = 0.75
+const CARD_W: float = 372.0
+const CARD_H: float = 520.0
+const CARD_GAP: float = 28.0
+const CARD_X0: float = 54.0
+const CARD_Y0: float = 112.0
+
+const COL_BG: Color = Color(0.02, 0.035, 0.06, 0.95)
+const COL_SYSTEM: Color = Color(0.45, 0.85, 1.0)
+const COL_GOLD: Color = Color(1.0, 0.84, 0.45)
+const COL_TEXT: Color = Color(0.93, 0.96, 1.0)
+const COL_DIM: Color = Color(0.6, 0.68, 0.78)
+const COL_LINE: Color = Color(0.86, 0.93, 1.0)
 
 var main = null
 var cards: Array = []
@@ -33,186 +32,62 @@ var finished: bool = false
 var appear_t: float = 0.0
 var aim_id: String = ""
 var dissolve_t: float = 0.0
-var cone_node: MeshInstance3D = null
-var cone_mat: StandardMaterial3D = null
 
 func build(main_ref) -> void:
 	main = main_ref
-	var fwd: Vector3 = Vector3(0.0, 0.0, 1.0)
-	var base: Vector3 = Vector3.ZERO
-	var p = main.player
-	if p != null and is_instance_valid(p):
-		fwd = p.facing()
-		base = p.global_position
-	# 6.7: each card previews the stage the player would get right now from their bonus points
+	visible = true
+	pick = ""
+	confirmed = false
+	finished = false
+	appear_t = 0.0
+	dissolve_t = 0.0
+	aim_id = ""
+	cards = []
 	var bp: int = 0
-	if main_ref != null and main_ref.has_method("bonus_points"):
-		bp = int(main_ref.bonus_points())
+	if main != null and main.has_method("bonus_points"):
+		bp = int(main.bonus_points())
 	for i in range(ClassTable.IDS.size()):
 		var id: String = str(ClassTable.IDS[i])
 		var st: int = ClassTable.stage_for(id, bp)
 		var d: Dictionary = ClassTable.def(id, st)
-		var k: float = float(i) - 1.0
-		var ang: float = k * ARC_GAP / ARC_R
-		var dir: Vector3 = fwd.rotated(Vector3.UP, ang)
-		var root: Node3D = Node3D.new()
-		add_child(root)
-		root.position = Vector3(base.x + dir.x * ARC_R, EYE_Y, base.z + dir.z * ARC_R)
-		var pane: MeshInstance3D = MeshInstance3D.new()
-		var qm: QuadMesh = QuadMesh.new()
-		qm.size = Vector2(CARD_W, CARD_H)
-		pane.mesh = qm
-		var mat: ShaderMaterial = Holo.pane_material(Holo.SYSTEM)
-		pane.material_override = mat
-		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(pane)
-		var path_txt: String = "%s  -  TIER %d / %d" % [ClassTable.path_name(id), st + 1, ClassTable.STAGE_COUNT]
 		var nk: int = ClassTable.kills_to_next(id, bp)
 		var prog_txt: String = ""
 		if nk > 0:
 			prog_txt = "BONUS %d  -  %d MORE KILLS TO %s" % [bp, nk, ClassTable.stage_name(id, st + 1)]
 		else:
 			prog_txt = "BONUS %d  -  FINAL TIER" % bp
-		var l_path: Label3D = _mk_label(root, path_txt, 0.53, 17, 0.0013, 0.0, Holo.GOLD)
-		var l_name: Label3D = _mk_label(root, str(d.get("name", "")), 0.34, 40, 0.0017, 0.0, Color(0.88, 0.96, 1.0))
-		var l_line: Label3D = _mk_label(root, str(d.get("line", "")), 0.02, 26, 0.0010, 660.0, Color(0.74, 0.9, 1.0))
-		var l_num: Label3D = _mk_label(root, str(d.get("number", "")), -0.38, 18, 0.0011, 0.0, Holo.GOLD)
-		var l_prog: Label3D = _mk_label(root, prog_txt, -0.52, 16, 0.0011, 0.0, Color(0.7, 0.95, 1.0))
-		cards.append({"id": id, "root": root, "k": k, "mat": mat, "path": l_path, "name": l_name, "line": l_line, "num": l_num, "prog": l_prog, "base_y": EYE_Y, "lift": 0.0, "alpha": 0.0, "brk": 1.0, "col_path": l_path.modulate, "col_name": l_name.modulate, "col_line": l_line.modulate, "col_num": l_num.modulate, "col_prog": l_prog.modulate})
-	appear_t = 0.0
+		var r: Rect2 = Rect2(CARD_X0 + float(i) * (CARD_W + CARD_GAP), CARD_Y0, CARD_W, CARD_H)
+		cards.append({
+			"id": id, "rect": r, "tier": st + 1, "tiers": ClassTable.STAGE_COUNT,
+			"path": ClassTable.path_name(id), "name": str(d.get("name", "")),
+			"line": str(d.get("line", "")), "number": str(d.get("number", "")), "prog": prog_txt
+		})
+	queue_redraw()
 
-func _mk_label(parent: Node3D, txt: String, y: float, fs: int, px: float, wrap_px: float, col: Color) -> Label3D:
-	var lab: Label3D = Label3D.new()
-	lab.text = Lang.t(txt)
-	lab.font = Lang.serif_font()
-	lab.font_size = fs
-	lab.pixel_size = px
-	lab.modulate = col
-	lab.outline_size = 0
-	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.no_depth_test = false
-	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if wrap_px > 0.0:
-		lab.width = wrap_px
-		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lab.position = Vector3(0.0, y, 0.02)
-	parent.add_child(lab)
-	return lab
-
-func tick(delta: float, cam: Camera3D) -> void:
-	if cam == null:
-		return
+func tick(delta: float, _cam) -> void:
 	appear_t += delta
 	if confirmed:
 		dissolve_t += delta
-		if cone_node != null and is_instance_valid(cone_node) and cone_mat != null:
-			var ck: float = clamp(dissolve_t / 0.45, 0.0, 1.0)
-			var cc: Color = cone_mat.albedo_color
-			cone_mat.albedo_color = Color(cc.r, cc.g, cc.b, 0.16 * (1.0 - ck))
-			cone_node.scale = Vector3(0.5 + 0.5 * ck, 0.15 + 0.85 * ck, 0.5 + 0.5 * ck)
-		if dissolve_t >= 0.5 and not finished:
+		if dissolve_t >= 0.5:
 			finished = true
-	var ap: float = clamp(appear_t / 0.45, 0.0, 1.0)
-	ap = ap * ap * (3.0 - 2.0 * ap)
+	queue_redraw()
+
+func _hit(pos: Vector2) -> String:
 	for c in cards:
 		var card: Dictionary = c
-		var root: Node3D = card["root"]
-		var kk: float = float(card["k"])
-		var cid: String = str(card["id"])
-		var to_c: Vector3 = cam.global_position - root.global_position
-		root.rotation.y = atan2(to_c.x, to_c.z) - kk * deg_to_rad(TILT_DEG)
-		var sel: bool = pick != "" and pick == cid
-		var lift_want: float = LIFT if sel else 0.0
-		card["lift"] = lerpf(float(card["lift"]), lift_want, clamp(delta * 10.0, 0.0, 1.0))
-		root.position.y = float(card["base_y"]) + float(card["lift"])
-		var a_want: float = 1.0
-		if confirmed:
-			if sel:
-				a_want = clamp(1.0 - dissolve_t / 0.45, 0.0, 1.0)
-			else:
-				a_want = clamp(1.0 - dissolve_t / 0.3, 0.0, 1.0)
-		elif pick != "":
-			a_want = 1.0 if sel else DIM
-		card["alpha"] = lerpf(float(card["alpha"]), a_want * ap, clamp(delta * 8.0, 0.0, 1.0))
-		var a: float = float(card["alpha"])
-		var brk_want: float = 0.8
-		if confirmed and sel:
-			brk_want = 2.0
-		elif sel:
-			brk_want = 1.55
-		elif aim_id == cid:
-			brk_want = 1.25
-		card["brk"] = lerpf(float(card["brk"]), brk_want, clamp(delta * 10.0, 0.0, 1.0))
-		var mat: ShaderMaterial = card["mat"]
-		mat.set_shader_parameter("k", BASE_ALPHA * a)
-		mat.set_shader_parameter("brk", float(card["brk"]))
-		var cp: Color = card["col_path"]
-		var cn: Color = card["col_name"]
-		var cl: Color = card["col_line"]
-		var cm: Color = card["col_num"]
-		var cq: Color = card["col_prog"]
-		(card["path"] as Label3D).modulate = Color(cp.r, cp.g, cp.b, 0.9 * a)
-		(card["name"] as Label3D).modulate = Color(cn.r, cn.g, cn.b, 0.88 * a)
-		(card["line"] as Label3D).modulate = Color(cl.r, cl.g, cl.b, 0.85 * a)
-		(card["num"] as Label3D).modulate = Color(cm.r, cm.g, cm.b, 0.9 * a)
-		(card["prog"] as Label3D).modulate = Color(cq.r, cq.g, cq.b, 0.85 * a)
-		if confirmed and sel and cone_node == null:
-			_make_cone(root)
+		if (card["rect"] as Rect2).has_point(pos):
+			return str(card["id"])
+	return ""
 
-func _make_cone(card_root: Node3D) -> void:
-	var cmm: CylinderMesh = CylinderMesh.new()
-	cmm.top_radius = 0.42
-	cmm.bottom_radius = 0.1
-	cmm.height = 1.25
-	cmm.radial_segments = 18
-	cmm.rings = 1
-	cone_mat = StandardMaterial3D.new()
-	cone_mat.albedo_color = Color(Holo.SYSTEM.r, Holo.SYSTEM.g, Holo.SYSTEM.b, 0.16)
-	cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cone_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cone_node = MeshInstance3D.new()
-	cone_node.mesh = cmm
-	cone_node.material_override = cone_mat
-	cone_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	cone_node.position = Vector3(card_root.position.x, 0.62, card_root.position.z)
-	add_child(cone_node)
-
-func _to_design(p: Vector2, ui) -> Vector2:
-	if ui != null and ui.has_method("to_design"):
-		return ui.to_design(p)
-	return p
-
-func _hit(pos: Vector2, cam: Camera3D, ui) -> String:
-	var best: String = ""
-	var best_d: float = 99999.0
-	for c in cards:
-		var card: Dictionary = c
-		var root: Node3D = card["root"]
-		if cam.is_position_behind(root.global_position):
-			continue
-		var center: Vector2 = _to_design(cam.unproject_position(root.global_position), ui)
-		var top: Vector2 = _to_design(cam.unproject_position(root.global_position + Vector3(0.0, CARD_H * 0.5, 0.0)), ui)
-		var hh: float = center.distance_to(top)
-		var hw: float = hh * (CARD_W / CARD_H)
-		if absf(pos.x - center.x) <= hw and absf(pos.y - center.y) <= hh:
-			var dd: float = pos.distance_to(center)
-			if dd < best_d:
-				best_d = dd
-				best = str(card["id"])
-	return best
-
-func set_aim(pos: Vector2, cam: Camera3D, ui) -> void:
+func set_aim(pos: Vector2, _cam, _ui) -> void:
 	if confirmed:
 		return
-	aim_id = _hit(pos, cam, ui)
+	aim_id = _hit(pos)
 
-func tap(pos: Vector2, cam: Camera3D, ui) -> String:
+func tap(pos: Vector2, _cam, _ui) -> String:
 	if confirmed:
 		return ""
-	var id: String = _hit(pos, cam, ui)
+	var id: String = _hit(pos)
 	if id == "":
 		return ""
 	if pick == id:
@@ -221,3 +96,70 @@ func tap(pos: Vector2, cam: Camera3D, ui) -> String:
 		return "confirm"
 	pick = id
 	return "select"
+
+func _col(c: Color, a: float) -> Color:
+	return Color(c.r, c.g, c.b, clamp(a, 0.0, 1.0))
+
+func _brackets(r: Rect2, col: Color, L: float, t: float) -> void:
+	draw_rect(Rect2(r.position.x - 3.0, r.position.y - 3.0, L, t), col)
+	draw_rect(Rect2(r.position.x - 3.0, r.position.y - 3.0, t, L), col)
+	draw_rect(Rect2(r.end.x - L + 3.0, r.position.y - 3.0, L, t), col)
+	draw_rect(Rect2(r.end.x - t + 3.0, r.position.y - 3.0, t, L), col)
+	draw_rect(Rect2(r.position.x - 3.0, r.end.y - t + 3.0, L, t), col)
+	draw_rect(Rect2(r.position.x - 3.0, r.end.y - L + 3.0, t, L), col)
+	draw_rect(Rect2(r.end.x - L + 3.0, r.end.y - t + 3.0, L, t), col)
+	draw_rect(Rect2(r.end.x - t + 3.0, r.end.y - L + 3.0, t, L), col)
+
+func _draw() -> void:
+	if main == null or cards.is_empty():
+		return
+	var f_n: Font = Lang.serif_font(false)
+	var f_b: Font = Lang.serif_font(true)
+	var ap: float = clamp(appear_t / 0.4, 0.0, 1.0)
+	ap = ap * ap * (3.0 - 2.0 * ap)
+	draw_string(f_n, Vector2(0, 46), Lang.t("[ SYSTEM ]"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 15, _col(COL_SYSTEM, 0.9 * ap))
+	draw_string(f_b, Vector2(0, 88), Lang.t("CHOOSE YOUR JOB"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 30, _col(COL_TEXT, ap))
+	if not confirmed:
+		draw_string(f_n, Vector2(0, 692), Lang.t("TAP A CARD TO SELECT  -  TAP IT AGAIN TO CONFIRM"), HORIZONTAL_ALIGNMENT_CENTER, 1280, 14, _col(COL_SYSTEM, 0.85 * ap))
+	for c in cards:
+		var card: Dictionary = c
+		var r: Rect2 = card["rect"]
+		var cid: String = str(card["id"])
+		var sel: bool = pick == cid
+		var a: float = ap
+		if confirmed:
+			if sel:
+				a *= clamp(1.0 - dissolve_t / 0.45, 0.0, 1.0)
+			else:
+				a *= clamp(1.0 - dissolve_t / 0.25, 0.0, 1.0)
+		elif pick != "" and not sel:
+			a *= 0.42
+		if a <= 0.01:
+			continue
+		draw_rect(r, _col(COL_BG, 0.95 * a))
+		var border: Color = COL_GOLD if sel else COL_SYSTEM
+		if aim_id == cid and not sel and not confirmed:
+			border = Color(0.78, 0.94, 1.0)
+		draw_rect(r, _col(border, (0.95 if (sel or confirmed) else 0.65) * a), false, 3.0 if sel else 2.0)
+		_brackets(r, _col(border, 0.95 * a), 16.0, 3.0)
+		var pad: float = 22.0
+		var cw: float = r.size.x - pad * 2.0
+		var x0: float = r.position.x + pad
+		var y: float = r.position.y + 36.0
+		draw_string(f_n, Vector2(x0, y), Lang.t(str(card["path"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 15, _col(COL_GOLD, 0.95 * a))
+		y += 22.0
+		draw_string(f_n, Vector2(x0, y), Lang.t("TIER %d / %d" % [int(card["tier"]), int(card["tiers"])]), HORIZONTAL_ALIGNMENT_LEFT, cw, 11, _col(COL_DIM, 0.95 * a))
+		y += 40.0
+		draw_string(f_b, Vector2(x0, y), Lang.t(str(card["name"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 25, _col(COL_TEXT, a))
+		y += 22.0
+		draw_line(Vector2(x0, y), Vector2(r.end.x - pad, y), _col(COL_SYSTEM, 0.35 * a), 1.0)
+		y += 28.0
+		draw_multiline_string(f_n, Vector2(x0, y), Lang.t(str(card["line"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 14, 5, _col(COL_LINE, a))
+		var ny: float = r.end.y - 106.0
+		draw_line(Vector2(x0, ny - 20.0), Vector2(r.end.x - pad, ny - 20.0), _col(COL_SYSTEM, 0.25 * a), 1.0)
+		draw_multiline_string(f_n, Vector2(x0, ny), Lang.t(str(card["number"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 12, 2, _col(COL_GOLD, 0.95 * a))
+		draw_multiline_string(f_n, Vector2(x0, r.end.y - 46.0), Lang.t(str(card["prog"])), HORIZONTAL_ALIGNMENT_LEFT, cw, 12, 2, _col(Color(0.7, 0.95, 1.0), 0.95 * a))
+		if confirmed and sel:
+			draw_string(f_n, Vector2(x0, r.end.y - 12.0), Lang.t("CONFIRMED"), HORIZONTAL_ALIGNMENT_LEFT, cw, 11, _col(COL_GOLD, 0.95 * a))
+		elif sel:
+			draw_string(f_n, Vector2(x0, r.end.y - 12.0), Lang.t("SELECTED  -  TAP AGAIN TO CONFIRM"), HORIZONTAL_ALIGNMENT_LEFT, cw, 10, _col(COL_GOLD, 0.95 * a))

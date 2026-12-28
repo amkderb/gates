@@ -274,7 +274,7 @@ func _draw() -> void:
 	# (ground telegraph ring + billboarded ARISE word above the body, Main._update_arise_prompt)
 
 	# 5.0: gate timer, top centre, counting down
-	if main.gate_timer_on and main.state == "gate" and not main.gate_cleared and not main.arise_pending:
+	if main.gate_timer_on and main.state == "gate" and not main.gate_cleared and (bool(main.class_gate) or not main.arise_pending):
 		_draw_gate_timer()
 
 	# 5.4: boss ARISE toast - one cold line between thin cyan hairlines, off the timer's spot
@@ -323,15 +323,11 @@ func _draw_arise_toast() -> void:
 	_draw_ctext("BOSS ELIMINATED  ·  SHADOW READY", Vector2(640.0, y + h * 0.5 - 0.5), 12, Color(0.82, 0.93, 1.0, 0.95 * a))
 
 func _draw_gate_timer() -> void:
-	var w: float = 188.0
-	var h: float = 44.0
+	var is_class: bool = bool(main.class_gate)
+	var w: float = 264.0 if is_class else 188.0
+	var h: float = 62.0 if is_class else 44.0
 	var r: Rect2 = Rect2(640.0 - w * 0.5, 4.0, w, h)
 	var broken: bool = bool(main.gate_broken)
-	var secs: float = float(main.break_t) if broken else float(main.gate_timer_t)
-	var ti: int = int(ceil(max(secs, 0.0)))
-	var mm: int = int(ti / 60)
-	var ss: int = ti % 60
-	var digits: String = "%02d:%02d" % [mm, ss]
 	var danger: bool = broken or bool(main.gate_timer_warn())
 	var col_c: Color = _acc(COL_SYSTEM)
 	# 5.0: static System window, top centre; no pulse, no flash. Only the digits change colour.
@@ -341,9 +337,18 @@ func _draw_gate_timer() -> void:
 	draw_rect(Rect2(r.position.x - 4.0, r.position.y - 4.0, 3.0, 16.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
 	draw_rect(Rect2(r.end.x + 1.0, r.end.y + 1.0, 16.0, 3.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
 	draw_rect(Rect2(r.end.x + 14.0, r.end.y - 12.0, 3.0, 16.0), Color(col_c.r, col_c.g, col_c.b, 0.95))
+	if is_class:
+		# 7.0: the job change quest clock counts UP from 00:00:00 and the phase sits under it
+		_draw_ctext("JOB CHANGE QUEST", Vector2(640.0, r.position.y + 11.0), 9, Color(col_c.r, col_c.g, col_c.b, 0.95))
+		_draw_ctext(main.gate_timer_text(), Vector2(640.0, r.position.y + 31.0), 20, Color(0.95, 0.97, 1.0, 1.0))
+		_draw_ctext(str(main.class_quest_phase_label()), Vector2(640.0, r.position.y + 51.0), 9, Color(0.78, 0.86, 0.96, 0.95))
+		return
+	var secs: float = float(main.break_t) if broken else float(main.gate_timer_t)
+	var ti: int = int(ceil(max(secs, 0.0)))
+	var mm: int = int(ti / 60)
+	var ss: int = ti % 60
+	var digits: String = "%02d:%02d" % [mm, ss]
 	var label: String = "GATE TIMER"
-	if bool(main.class_gate):
-		label = "JOB CHANGE  -  SURVIVE"
 	if broken:
 		label = "GATE BROKEN  -  KILLS %d/%d" % [int(main.break_kills), int(main.GATE_BREAK_KILLS)]
 	_draw_ctext(label, Vector2(640.0, r.position.y + 11.0), 9, Color(col_c.r, col_c.g, col_c.b, 0.95))

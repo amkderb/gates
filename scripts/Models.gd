@@ -1308,6 +1308,27 @@ static func build_boss_variant(variant: String, glow_col: Color = Color(1.0, 0.2
 		root22.scale = Vector3(2.05, 2.05, 2.05)
 		d22["height"] = 1.85 * 2.05
 		return d22
+	if variant == "igris":
+		# 7.0: BLOOD-RED COMMANDER IGRIS - the crimson greatsword knight of the throne room
+		var d_ig: Dictionary = _humanoid(Color(0.34, 0.07, 0.08), Color(0.48, 0.1, 0.1), glow_col, Color(0.2, 0.03, 0.04), 2.4, true)
+		var root_ig: Node3D = d_ig["root"]
+		var hips_ig: Node3D = d_ig["hips"]
+		var head_ig: Node3D = d_ig["head"]
+		var m_ig_arm: Material = mat_surf(Color(0.42, 0.07, 0.08), 0, 0.32, 0.62, 0.0, Color(0, 0, 0), 1.0, 0.34, 0.78, 0.82)
+		(d_ig["mats"] as Array).append(m_ig_arm)
+		for s_ig in [-1.0, 1.0]:
+			add_box(hips_ig, Vector3(0.3, 0.22, 0.36), m_ig_arm, Vector3(0.46 * s_ig, 0.58, 0))
+			add_box(head_ig, Vector3(0.08, 0.28, 0.3), m_ig_arm, Vector3(0.2 * s_ig, 0.2, 0))
+			var horn_ig: MeshInstance3D = add_cone(head_ig, 0.055, 0.42, m_ig_arm, Vector3(0.16 * s_ig, 0.4, 0))
+			horn_ig.rotation_degrees = Vector3(0, 0, -22 * s_ig)
+		add_cone(head_ig, 0.09, 0.5, m_ig_arm, Vector3(0.0, 0.46, 0))
+		var crest_ig: MeshInstance3D = add_box(head_ig, Vector3(0.05, 0.34, 0.42), m_ig_arm, Vector3(0.0, 0.3, -0.04))
+		crest_ig.rotation_degrees = Vector3(18, 0, 0)
+		add_box(hips_ig, Vector3(0.7, 0.5, 0.08), m_ig_arm, Vector3(0.0, 0.42, 0.2))
+		(d_ig["weapon"] as Node3D).scale = Vector3(1.7, 1.7, 1.7)
+		root_ig.scale = Vector3(1.22, 1.22, 1.22)
+		d_ig["height"] = 1.85 * 1.22
+		return d_ig
 	if variant == "absolute":
 		var d12: Dictionary = _humanoid(Color(0.3, 0.22, 0.1), Color(0.46, 0.34, 0.14), glow_col, Color(0.28, 0.16, 0.04), 3.6, true)
 		var root12: Node3D = d12["root"]

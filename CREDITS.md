@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.0 - The Job Change Quest: the manga trial as a sealed cathedral run (count-up clock, colonnade corridor, knight hall, great door, throne room with Blood-Red Commander Igris, the hooded-magi puppet trial), the four manga class bonuses and the perfect limit, 3-try dice-roll boss ARISE with the exact Failed lines and Igris as a Lv.7 Knight shadow, settings reachable while locked in, the in-gate STORE with potions, and 2D class cards.
+
 Version 6.9 - Job change survival: the class gate is a 75 second timed arena with ramping continuous spawns (never wave-gated) and no pause, back, exit or abandon while the hunter is alive.
 
 Version 6.8 - Instinct's class stages: Acolyte -> Envoy -> Ruler's Vessel (skill and weapon damage, faster cooldowns, smaller army, second charge on the first skill slot), Starved -> Devourer -> Monarch of Fangs (kill stacks), and shadows rising at 50% health at Shadow Monarch.

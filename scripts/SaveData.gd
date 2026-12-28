@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "6.9"
+const VERSION := "7.0"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save
@@ -63,6 +63,7 @@ static func default_data() -> Dictionary:
 		"skill_rune_rar": {},
 		"artifacts": {},
 		"shades": 0,
+		"potions": {"heal": 0, "great": 0},
 		"traces": 0,
 		"abyssal": 0,
 		"army_lv": 0,
@@ -149,6 +150,14 @@ static func load_data() -> Dictionary:
 				st[k] = defs[k]
 		d["settings"] = st
 	d.erase("eggs")
+	if typeof(d.get("potions")) != TYPE_DICTIONARY:
+		d["potions"] = {"heal": 0, "great": 0}
+	else:
+		var pd: Dictionary = d["potions"]
+		if not pd.has("heal"):
+			pd["heal"] = 0
+		if not pd.has("great"):
+			pd["great"] = 0
 	d["version"] = VERSION
 	return d
 

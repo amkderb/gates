@@ -60,22 +60,39 @@ const SQUAD_FOOT_RATIO_V4: float = 0.49      # storm sovereign shade (gate 4): t
 const SQUAD_POOL_FIT_ONE_K: float = 1.4      # one chosen shadow: radius = 1.4 x its own half-width
 const SQUAD_POOL_FIT_ADD_K: float = 1.15     # each further chosen shadow adds 1.15 x its own half-width
 const SQUAD_POOL_FIT_MIN_R: float = 1.0      # grown floor (idle radius is 0.75; a single small shadow still grows a bit)
-# 5.9: THE GATE - rank B instant dungeon, six linear rooms (rooms 1-5 waves, room 6 the boss),
-# solo: shadows off for the whole run. Tuning target: a 5.8-stat player (no shadows, no squad
-# command) clears rooms 1-5 at about 70% HP - waves kept one step lighter than the B-rank
-# gate's own [[4,2],[3,2],[4,2],[3,3],[4,2,1]] because nothing helps the player in here.
+# 7.0: THE JOB CHANGE QUEST - the manga-accurate trial (Solo Leveling ch 37-45). A sealed
+# cathedral dungeon: colonnade corridor -> vaulted knight hall -> great door -> throne room
+# (Blood-Red Commander Igris) -> the trial (knight puppets summoned by hooded magi) -> the
+# class assignment. The clock counts UP from 00:00:00; the longer you last the more points.
+# Locked in: no pause/back/exit while alive, but Settings stays reachable; potions and the
+# shop are restricted here; level ups give no status healing.
 const CLASS_GATE_IDX: int = 3
-# 6.9: the job change quest is a timed survival, not waves. Survive the clock; enemies keep
-# coming on a ramping spawn schedule, never waiting for the room to empty.
-const CLASS_GATE_TIME: float = 75.0
-const CLASS_GATE_TIME_TEST: float = 10.0
-const CLASS_SPAWN_FIRST: float = 1.2
-const CLASS_SPAWN_START: float = 3.2
-const CLASS_SPAWN_END: float = 0.9
-const CLASS_SPAWN_RAMP_POW: float = 1.45
-const CLASS_EXTRA_FROM: float = 0.65
-const CLASS_EXTRA_MAX: float = 1.0
-const CLASS_SURVIVE_WARN: float = 10.0
+const CLASS_QUEST_EXPECTED_TIME: float = 180.0
+const CLASS_QUEST_EXPECTED_TIME_TEST: float = 12.0
+const CLASS_QUEST_BONUS_POINTS: int = 25
+const CLASS_QUEST_PERFECT_LIMIT: int = 150
+const CLASS_QUEST_TIME_POINTS_EVERY: float = 10.0
+const CLASS_CORRIDOR_KILLS: int = 5
+const CLASS_CORRIDOR_TIME: float = 18.0
+const CLASS_CORRIDOR_TIME_TEST: float = 3.0
+const CLASS_HALL_KILLS: int = 10
+const CLASS_HALL_TIME: float = 26.0
+const CLASS_HALL_TIME_TEST: float = 4.5
+const CLASS_DOOR_DELAY: float = 6.0
+const CLASS_DOOR_DELAY_TEST: float = 1.0
+const CLASS_TRIAL_MAGI: int = 3
+const CLASS_TRIAL_SUMMON_START: float = 3.4
+const CLASS_TRIAL_SUMMON_END: float = 0.7
+const CLASS_TRIAL_SUMMON_RAMP: float = 45.0
+const CLASS_ARISE_TRIES: int = 3
+# 7.0: the in-gate store (every normal gate; the job change gate is restricted)
+const GATE_SHOP_ITEMS: Array = [
+	{"id": "potion", "name": "HEALING POTION", "cost": 60, "desc": "Restores 40% health. Drink it from the POTION button in a gate."},
+	{"id": "gpotion", "name": "GREATER POTION", "cost": 140, "desc": "Restores 75% health. Drink it from the POTION button in a gate."},
+	{"id": "weapon_copy", "name": "WEAPON COPY", "cost": 500, "desc": "Adds a copy of a weapon you own (or unlocks the next weapon class)."},
+	{"id": "gear_cache", "name": "GEAR CACHE", "cost": 200, "desc": "A random piece of gear for your rank."},
+	{"id": "shades5", "name": "5 SHADES", "cost": 120, "desc": "Shades raise your Shadow Army level."}
+]
 # 5.9: class gate, the offer, and the world ARISE hologram
 var class_gate: bool = false
 var class_gate_armed: bool = false
@@ -86,12 +103,31 @@ var class_offer_wait: float = 0.0
 var class_offer_line: int = 0
 var class_offer_node = null
 var class_offer_pick: String = ""
-# 6.9: class gate survival clock, spawn clock and completion flag
-var class_survive_t: float = 0.0
-var class_survive_spawn_t: float = 0.0
-var class_survive_done: bool = false
-var class_survive_warned: bool = false
-var class_survive_spawned: int = 0
+# 7.0: class quest state (phases: window -> corridor -> hall -> door -> throne -> arise -> trial -> results -> offer)
+var class_quest_phase: String = ""
+var class_quest_phase_t: float = 0.0
+var class_quest_time: float = 0.0
+var class_quest_kills: int = 0
+var class_quest_kills_phase: int = 0
+var class_quest_spawn_t: float = 0.0
+var class_quest_win_t: float = 0.0
+var class_quest_magi_alive: int = 0
+var class_quest_puppets: int = 0
+var class_quest_heartstone_used: bool = false
+var class_quest_trial_pending: float = -1.0
+var class_quest_result_lines: Array = []
+var class_quest_result_step: int = 0
+var class_quest_result_t: float = 0.0
+var class_quest_results_on: bool = false
+var class_quest_total: int = 0
+var class_quest_arch: Dictionary = {}
+var class_quest_heartstone = null
+var class_quest_done: bool = false
+var class_quest_intro_line: int = 0
+var class_quest_intro_t: float = 0.0
+var class_quest_door_open: bool = false
+# 7.0: boss arising - three dice tries
+var arise_tries_left: int = 0
 var last_player_hit = null
 var arise_holo = null
 # 6.0: gate close flow - the boss waits for the ARISE confirm (no timeout), then the
@@ -823,8 +859,11 @@ func _ready() -> void:
 	_dbg("[GATES] CLASS_STAGE_TABLE %s" % ClassTable.stage_table_text())
 	_dbg("[GATES] CLASS_SECOND_CHARGE 1")
 	_dbg("[GATES] SHADOW_RISE_HP %.2f" % shadow_rise_frac())
-	_dbg("[GATES] CLASS_SURVIVE 1")
-	_dbg("[GATES] CLASS_SURVIVE_TABLE %s" % _class_survive_table())
+	_dbg("[GATES] CLASS_QUEST 1")
+	_dbg("[GATES] CLASS_QUEST_TABLE %s" % _class_quest_table())
+	_dbg("[GATES] ARISE_TRIES %d" % CLASS_ARISE_TRIES)
+	_dbg("[GATES] GATE_SHOP %d" % GATE_SHOP_ITEMS.size())
+	_dbg("[GATES] POTIONS 1")
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
@@ -936,11 +975,9 @@ func _clear_world() -> void:
 	class_offer_step = 0
 	class_offer_pick = ""
 	class_offer_wait = 0.0
-	class_survive_t = 0.0
-	class_survive_spawn_t = 0.0
-	class_survive_done = false
-	class_survive_warned = false
-	class_survive_spawned = 0
+	_class_quest_reset_state()
+	class_quest_arch = {}
+	class_quest_heartstone = null
 	arise_holo = null
 	gate_boss_down = false
 	arise_done_pending = false
@@ -1970,28 +2007,59 @@ func job_line_text() -> String:
 	return "JOB %s  -  TIER %d/%d  -  KILLS %d  -  BONUS POINTS %d  -  %s" % [ClassTable.stage_name(cid, cst), cst + 1, ClassTable.STAGE_COUNT, int(save.get("total_kills", 0)), bonus_points(), tail]
 
 func class_gate_def() -> Dictionary:
-	# rank B instant dungeon - B-rank scaling (selected_gate = 3); 6.9: timed survival, no waves
+	# 7.0: the sealed cathedral dungeon of the job change quest (rank B scaling, no waves)
 	var g: Dictionary = (GATES[CLASS_GATE_IDX] as Dictionary).duplicate(true)
-	g["name"] = "B-RANK INSTANT DUNGEON"
+	g["name"] = "THE JOB CHANGE QUEST"
 	g["rank"] = "B"
+	g["boss"] = "BLOOD-RED COMMANDER IGRIS"
+	g["boss_kind"] = "igris"
+	g["accent"] = Color(0.58, 0.62, 0.78)
+	g["floor"] = Color(0.055, 0.06, 0.075)
+	g["fog"] = Color(0.03, 0.03, 0.045)
+	g["enemy_skin"] = Color(0.3, 0.32, 0.4)
+	g["enemy_robe"] = Color(0.16, 0.14, 0.24)
 	g["waves"] = []
 	g["reward_gold"] = 0
 	g["reward_xp"] = 0
 	return g
 
-# 6.9: the job change quest timer and the ramping spawn schedule
-func class_survive_duration() -> float:
-	return CLASS_GATE_TIME_TEST if test_mode else CLASS_GATE_TIME
+func class_quest_expected_time() -> float:
+	return CLASS_QUEST_EXPECTED_TIME_TEST if test_mode else CLASS_QUEST_EXPECTED_TIME
 
-func class_survival_ramp() -> float:
-	var total: float = max(class_survive_duration(), 0.1)
-	return clamp(class_survive_t / total, 0.0, 1.0)
+func class_quest_timing() -> bool:
+	return ["corridor", "hall", "door", "throne", "arise", "trial"].has(class_quest_phase)
 
-func class_spawn_interval_at(u: float) -> float:
-	return lerpf(CLASS_SPAWN_START, CLASS_SPAWN_END, pow(clamp(u, 0.0, 1.0), CLASS_SPAWN_RAMP_POW))
+func class_quest_clock_text(secs: float = -1.0) -> String:
+	var ti: int = int(max(secs if secs >= 0.0 else class_quest_time, 0.0))
+	return "%02d:%02d:%02d" % [int(ti / 3600), int(ti / 60) % 60, ti % 60]
+
+func class_quest_phase_label() -> String:
+	if not class_gate:
+		return ""
+	match class_quest_phase:
+		"window":
+			return "THE SEALED CATHEDRAL"
+		"corridor":
+			return "COLONNADE CORRIDOR"
+		"hall":
+			return "KNIGHT HALL"
+		"door":
+			return "THE GREAT DOOR"
+		"throne":
+			return "THRONE ROOM"
+		"arise":
+			return "BLOOD-RED COMMANDER IGRIS"
+		"trial":
+			return "THE TRIAL"
+		"results":
+			return "THE QUEST IS COMPLETE"
+		"forfeit":
+			return "FORFEITED"
+	return ""
 
 func class_gate_lock_active() -> bool:
-	# 6.9: the job change fight is locked in - no pause, back, exit or abandon while alive
+	# 7.0: locked in until the quest is cleared, forfeited or the hunter dies; the result
+	# window and the class choice are not part of the fight. Settings stay reachable.
 	if state != "gate" or not class_gate:
 		return false
 	if gate_cleared or result_pending:
@@ -2000,26 +2068,37 @@ func class_gate_lock_active() -> bool:
 		return false
 	if not player.alive:
 		return false
+	if class_offer_on or class_quest_results_on:
+		return false
+	if class_quest_phase == "done" or class_quest_phase == "forfeit":
+		return false
 	return true
 
-func _class_survive_table() -> String:
-	var out: Array = []
-	for total in [CLASS_GATE_TIME, CLASS_GATE_TIME_TEST]:
-		var tt: float = 0.0
-		var ticks: int = 0
-		var spawned: float = 0.0
-		var guard: int = 0
-		while tt < float(total) - 0.001 and guard < 400:
-			guard += 1
-			var u: float = tt / float(total)
-			var ex: float = 0.0
-			if u > CLASS_EXTRA_FROM:
-				ex = (u - CLASS_EXTRA_FROM) / (1.0 - CLASS_EXTRA_FROM) * CLASS_EXTRA_MAX
-			spawned += 1.0 + ex
-			ticks += 1
-			tt += class_spawn_interval_at(u)
-		out.append("%ds[%d ticks ~%d]" % [int(round(float(total))), ticks, int(round(spawned))])
-	return " ".join(out)
+func _class_quest_table() -> String:
+	var exp_t: float = CLASS_QUEST_EXPECTED_TIME_TEST
+	return "expected=%ds(test %ds) perfect=%d bonuses=4x%d magi=%d summon=%.1f->%.1fs/%.0fs arise_tries=%d shop=%d" % [int(CLASS_QUEST_EXPECTED_TIME), int(exp_t), CLASS_QUEST_PERFECT_LIMIT, CLASS_QUEST_BONUS_POINTS, CLASS_TRIAL_MAGI, CLASS_TRIAL_SUMMON_START, CLASS_TRIAL_SUMMON_END, CLASS_TRIAL_SUMMON_RAMP, CLASS_ARISE_TRIES, GATE_SHOP_ITEMS.size()]
+
+func _class_quest_reset_state() -> void:
+	class_quest_phase = ""
+	class_quest_phase_t = 0.0
+	class_quest_time = 0.0
+	class_quest_kills = 0
+	class_quest_kills_phase = 0
+	class_quest_spawn_t = 0.0
+	class_quest_win_t = 0.0
+	class_quest_magi_alive = 0
+	class_quest_puppets = 0
+	class_quest_heartstone_used = false
+	class_quest_trial_pending = -1.0
+	class_quest_result_lines = []
+	class_quest_result_step = 0
+	class_quest_result_t = 0.0
+	class_quest_results_on = false
+	class_quest_total = 0
+	class_quest_done = false
+	class_quest_intro_line = 0
+	class_quest_intro_t = 0.0
+	class_quest_door_open = false
 
 func class_gate_available() -> bool:
 	# appears once the player has extracted at least one shadow; seals once the class is set
@@ -2046,11 +2125,9 @@ func class_gate_reset() -> void:
 	class_offer_wait = 0.0
 	class_offer_line = 0
 	class_offer_pick = ""
-	class_survive_t = 0.0
-	class_survive_spawn_t = 0.0
-	class_survive_done = false
-	class_survive_warned = false
-	class_survive_spawned = 0
+	_class_quest_reset_state()
+	class_quest_arch = {}
+	class_quest_heartstone = null
 	_class_offer_cleanup()
 	if class_gate_prev_gate >= 0:
 		selected_gate = int(clamp(class_gate_prev_gate, 0, GATES.size() - 1))
@@ -2123,7 +2200,9 @@ func class_offer_active() -> bool:
 	return class_offer_on and class_offer_step >= 2
 
 func _class_offer_cleanup() -> void:
-	if class_offer_node != null and is_instance_valid(class_offer_node):
+	if ui != null and ui.has_method("close_class_offer"):
+		ui.close_class_offer()
+	elif class_offer_node != null and is_instance_valid(class_offer_node):
 		class_offer_node.queue_free()
 	class_offer_node = null
 
@@ -2176,12 +2255,12 @@ func _update_class_offer(delta: float) -> void:
 		if class_offer_line >= 3 and class_offer_wait >= 1.7:
 			# the three cards, in world space, in front of the hunter
 			_class_offer_cleanup()
-			class_offer_node = ClassOfferScript.new()
-			if world != null and is_instance_valid(world):
-				world.add_child(class_offer_node)
+			if ui != null and ui.has_method("open_class_offer"):
+				class_offer_node = ui.open_class_offer(self)
 			else:
+				class_offer_node = ClassOfferScript.new()
 				add_child(class_offer_node)
-			class_offer_node.build(self)
+				class_offer_node.build(self)
 			class_offer_step = 2
 			class_offer_wait = 0.0
 			_dbg("[GATES] CLASS_CARDS")
@@ -2243,7 +2322,11 @@ func _update_arise_done() -> void:
 	if state != "gate" or gate_cleared or result_pending:
 		return
 	if class_gate:
-		_class_offer_begin()
+		# 7.0: after Igris rises (or is lost), the trial continues
+		class_quest_phase = "arise"
+		class_quest_trial_pending = 0.0
+		if ui != null:
+			ui.show_system_message("[THE TRIAL CONTINUES.]", 1.6, true)
 	else:
 		_show_gate_exit()
 
@@ -2400,7 +2483,9 @@ func start_gate(idx: int) -> void:
 	get_tree().paused = false
 	_clear_world()
 	state = "gate"
-	_build_arena(gate["accent"], gate["floor"], gate["fog"], "" if tutorial_practice else _weather_for(selected_gate))
+	_build_arena(gate["accent"], gate["floor"], gate["fog"], "" if (tutorial_practice or class_gate) else _weather_for(selected_gate))
+	if class_gate:
+		_class_cathedral_build()
 	if not tutorial_practice:
 		_spawn_hazards()
 	player = PlayerScript.new()
@@ -2412,11 +2497,7 @@ func start_gate(idx: int) -> void:
 	wave_idx = 0
 	wave_active = false
 	wave_delay = 1.0
-	class_survive_t = 0.0
-	class_survive_spawn_t = CLASS_SPAWN_FIRST
-	class_survive_done = false
-	class_survive_warned = false
-	class_survive_spawned = 0
+	_class_quest_reset_state()
 	boss = null
 	boss_spawned = false
 	gate_cleared = false
@@ -2482,9 +2563,7 @@ func start_gate(idx: int) -> void:
 		_dbg("[GATES] CHALLENGE %s gate=%d mods=%d" % [challenge_mode, selected_gate, challenge_mods.size()])
 	_dbg("[GATES] GATE_START %d %s" % [selected_gate, str(gate["name"])])
 	if class_gate:
-		_dbg("[GATES] CLASS_GATE survival=%.1f" % class_survive_duration())
-		if ui != null:
-			ui.banner("JOB CHANGE QUEST", Color(0.75, 0.6, 1.0), 2.0)
+		_class_quest_start()
 	if extra_mode != "":
 		_dbg("[GATES] EXTRA %s %s" % [extra_mode, str(gate["name"])])
 	if endless:
@@ -2648,7 +2727,8 @@ func add_xp(amount: int) -> int:
 		_dbg("[GATES] LEVELUP %d" % int(save["level"]))
 		set_event_value("level_up", int(save["level"]))
 	if ups > 0:
-		apply_player_stats(true)
+		# 7.0: "[ON LEVEL UP, YOU DO NOT RECEIVE STATUS HEALING.]" in the job change quest
+		apply_player_stats(not class_gate)
 		punch_fov(1.8)
 		if audio != null:
 			audio.play("levelup", 1.0, 0.72)
@@ -4475,7 +4555,11 @@ func _spawn_pickup(kind: String, value: int, gear_item: Dictionary, pos: Vector3
 func collect_pickup(pk) -> void:
 	if state != "gate" or pk == null:
 		return
+	if pk.kind == "heartstone":
+		_use_heartstone()
+		return
 	if pk.kind == "xp":
+		# 7.0: in the job change quest there is no status healing on level up (add_xp skips it)
 		add_xp(int(pk.value))
 		bump_event("xp")
 		if audio != null:
@@ -4502,79 +4586,222 @@ func wave_total() -> int:
 	return 0
 
 # 6.9: the job change survival spawns on a clock that never waits for the room to empty.
-func _class_survival_kind(u: float) -> String:
-	var r: float = rng.randf()
-	if u < 0.25:
-		return "melee"
-	if u < 0.50:
-		if r < 0.72:
-			return "melee"
-		if r < 0.92:
-			return "ranged"
-		if r < 0.97:
-			return "assassin"
-		return "brute"
-	if u < 0.78:
-		if r < 0.54:
-			return "melee"
-		if r < 0.72:
-			return "ranged"
-		if r < 0.83:
-			return "assassin"
-		if r < 0.94:
-			return "brute"
-		return "caster"
-	if r < 0.42:
-		return "melee"
-	if r < 0.58:
-		return "ranged"
-	if r < 0.72:
-		return "assassin"
-	if r < 0.86:
-		return "brute"
-	if r < 0.96:
-		return "caster"
-	return "wraith"
+# 7.0: THE JOB CHANGE QUEST - start, window, the cathedral phases, the trial, the result.
+func _class_quest_start() -> void:
+	class_quest_phase = "window"
+	class_quest_phase_t = 0.0
+	class_quest_intro_line = -1
+	class_quest_intro_t = 0.0
+	class_quest_time = 0.0
+	gate_timer_t = 0.0
+	class_quest_done = false
+	_class_cathedral_show("corridor")
+	_dbg("[GATES] CLASS_QUEST_START expected=%.1f" % class_quest_expected_time())
+	if ui != null:
+		ui.banner("JOB CHANGE QUEST", Color(0.75, 0.6, 1.0), 2.0)
 
-func _class_survival_spawn() -> void:
-	if state != "gate" or not class_gate or class_survive_done or player == null or not player.alive:
+func _class_quest_intro_lines() -> Array:
+	return [
+		"[THE JOB CHANGE QUEST WILL BEGIN.]",
+		"THE LONGER YOU LAST, THE MORE POINTS YOU CAN COLLECT THAT WILL PLACE YOU INTO A HIGHER-RANK JOB.",
+		"[YOU CANNOT LEAVE THIS DUNGEON UNTIL YOU HAVE CLEARED IT.]",
+		"[IN THIS AREA, YOUR POTION AND SHOP ABILITY IS RESTRICTED. ON LEVEL UP, YOU DO NOT RECEIVE STATUS HEALING.]"
+	]
+
+func _class_quest_gap() -> float:
+	return 0.35 if test_mode else 1.9
+
+func _class_quest_window_tick(delta: float) -> void:
+	class_quest_intro_t += delta
+	var lines: Array = _class_quest_intro_lines()
+	if class_quest_intro_line < 0:
+		if class_quest_intro_t >= 0.6:
+			class_quest_intro_t = 0.0
+			class_quest_intro_line = 0
+			if ui != null:
+				ui.show_system_message(str(lines[0]), 1.6, true)
 		return
-	var u: float = class_survival_ramp()
-	var group_n: int = 1
-	if u > CLASS_EXTRA_FROM:
-		var ep: float = (u - CLASS_EXTRA_FROM) / (1.0 - CLASS_EXTRA_FROM) * CLASS_EXTRA_MAX
-		if rng.randf() < ep:
-			group_n = 2
-	for _gi in range(group_n):
-		var kind: String = _class_survival_kind(u)
+	if class_quest_intro_t >= _class_quest_gap():
+		class_quest_intro_t = 0.0
+		class_quest_intro_line += 1
+		if class_quest_intro_line < lines.size():
+			if ui != null:
+				ui.show_system_message(str(lines[class_quest_intro_line]), 1.6, true)
+		else:
+			_class_quest_to_corridor()
+
+func _class_quest_to_corridor() -> void:
+	class_quest_phase = "corridor"
+	class_quest_phase_t = 0.0
+	class_quest_kills_phase = 0
+	class_quest_spawn_t = 0.6
+	_class_cathedral_show("corridor")
+	_dbg("[GATES] CLASS_CORRIDOR")
+	if ui != null:
+		ui.banner("COLONNADE CORRIDOR", Color(0.75, 0.68, 0.95), 1.6)
+
+func _class_quest_kind_for_hall(u: float) -> String:
+	var r: float = rng.randf()
+	if r < 0.45:
+		return "knight"
+	if r < 0.65:
+		return "assassin"
+	if r < 0.85:
+		return "ranged"
+	return "caster"
+
+func _class_quest_spawn_at(kind: String, pos: Vector3) -> void:
+	if state != "gate" or not class_gate or player == null:
+		return
+	_spawn_enemy(kind, pos, false, false, false)
+
+func _class_quest_spawn(kind: String, ahead_z: float = 0.0) -> void:
+	# 7.0: enemies keep coming on a clock that never waits for a room to empty
+	if ahead_z != 0.0:
+		_class_quest_spawn_at(kind, Vector3(rng.randf_range(-3.0, 3.0), 0.0, ahead_z + rng.randf_range(-2.0, 1.5)))
+	else:
 		var ang: float = rng.randf() * TAU
 		var rad: float = 7.5 + rng.randf_range(0.0, 2.5)
-		var pos: Vector3 = Vector3(cos(ang) * rad, 0.0, sin(ang) * rad - 1.0)
-		var elite_p: float = 0.02 + 0.08 * u
-		var is_elite: bool = rng.randf() < elite_p
-		_spawn_enemy(kind, pos, false, is_elite, false)
-		class_survive_spawned += 1
-	_dbg("[GATES] CLASS_SPAWN t=%.1f u=%.2f n=%d alive=%d" % [class_survive_t, u, group_n, _break_alive_count()])
+		_class_quest_spawn_at(kind, Vector3(cos(ang) * rad, 0.0, sin(ang) * rad - 1.0))
 
-func _tick_class_survival(delta: float) -> void:
-	if state != "gate" or not class_gate or class_survive_done or class_offer_on or player == null or not player.alive:
-		return
-	if get_tree().paused:
-		return
-	class_survive_spawn_t -= delta
-	var guard: int = 0
-	while class_survive_spawn_t <= 0.0 and guard < 3:
-		guard += 1
-		class_survive_spawn_t += class_spawn_interval_at(class_survival_ramp())
-		_class_survival_spawn()
+func _class_quest_to_hall() -> void:
+	class_quest_phase = "hall"
+	class_quest_phase_t = 0.0
+	class_quest_kills_phase = 0
+	class_quest_spawn_t = 0.4
+	_class_cathedral_show("hall")
+	_dbg("[GATES] CLASS_HALL")
+	if ui != null:
+		ui.banner("THE KNIGHT HALL", Color(0.75, 0.68, 0.95), 1.6)
 
-func _class_survive_complete() -> void:
-	if not class_gate or class_survive_done or state != "gate":
+func _class_quest_open_door() -> void:
+	class_quest_phase = "door"
+	class_quest_phase_t = 0.0
+	class_quest_door_open = true
+	_class_cathedral_show("door")
+	_class_cathedral_door(true)
+	_dbg("[GATES] CLASS_DOOR_OPEN")
+	if ui != null:
+		ui.banner("THE GREAT DOOR OPENS", Color(0.75, 0.68, 0.95), 1.8)
+		ui.show_system_message("[THE GREAT DOOR TO THE THRONE ROOM IS OPEN.]", 1.8, true)
+
+func _class_quest_to_throne() -> void:
+	class_quest_phase = "throne"
+	class_quest_phase_t = 0.0
+	class_quest_kills_phase = 0
+	_class_cathedral_show("throne")
+	# the hall is left behind; the throne room starts clean
+	for e in enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	enemies.clear()
+	for pr in projectiles:
+		if is_instance_valid(pr):
+			pr.queue_free()
+	projectiles.clear()
+	if player != null and is_instance_valid(player):
+		player.global_position = Vector3(0.0, 0.0, 6.5)
+	_dbg("[GATES] CLASS_THRONE")
+	if ui != null:
+		ui.banner("THE THRONE ROOM", Color(0.75, 0.68, 0.95), 1.6)
+		ui.show_system_message("[BLOOD-RED COMMANDER IGRIS]", 2.2, true)
+	_spawn_enemy("boss", Vector3(0.0, 0.0, -8.0), true)
+	_dbg("[GATES] CLASS_BOSS")
+
+func _class_trial_begin() -> void:
+	if not class_gate or class_quest_phase == "trial" or class_quest_phase == "results":
 		return
-	class_survive_done = true
+	class_quest_phase = "trial"
+	class_quest_phase_t = 0.0
+	class_quest_kills_phase = 0
+	class_quest_magi_alive = 0
+	class_quest_puppets = 0
+	class_quest_win_t = 0.0
+	var mx: Array = [-5.0, 0.0, 5.0]
+	for i in range(CLASS_TRIAL_MAGI):
+		var e = _spawn_enemy("magi", Vector3(float(mx[i % mx.size()]), 0.0, -10.0), false, false, false)
+		if e != null:
+			class_quest_magi_alive += 1
+	class_quest_spawn_t = 0.8
+	_dbg("[GATES] CLASS_TRIAL magi=%d" % class_quest_magi_alive)
+	if ui != null:
+		ui.banner("THE TRIAL CONTINUES", Color(0.75, 0.68, 0.95), 1.8)
+		ui.show_system_message("[HOODED MAGI SUMMON THE KNIGHT PUPPETS. KILL THE MAGI.]", 2.2, true)
+
+func _class_trial_tick(delta: float) -> void:
+	if class_quest_magi_alive > 0:
+		class_quest_spawn_t -= delta
+		var guard: int = 0
+		while class_quest_spawn_t <= 0.0 and guard < 3:
+			guard += 1
+			var span: float = CLASS_TRIAL_SUMMON_RAMP * (0.35 if test_mode else 1.0)
+			var ramp: float = clamp(class_quest_phase_t / max(span, 0.1), 0.0, 1.0)
+			class_quest_spawn_t += lerpf(CLASS_TRIAL_SUMMON_START, CLASS_TRIAL_SUMMON_END, ramp)
+			var n: int = 1
+			if ramp > 0.35 and rng.randf() < ramp:
+				n = 2
+			for k in range(n):
+				var ang: float = rng.randf() * TAU
+				var rad: float = 5.5 + rng.randf_range(0.0, 2.5)
+				var e = _spawn_enemy("knight", Vector3(cos(ang) * rad, 0.0, sin(ang) * rad - 2.0), false, false, false, true)
+				if e != null:
+					class_quest_puppets += 1
+			_dbg("[GATES] CLASS_SUMMON n=%d magi=%d alive=%d" % [n, class_quest_magi_alive, _break_alive_count()])
+	if _break_alive_count() <= 0:
+		class_quest_win_t += delta
+		if class_quest_win_t >= 0.6:
+			_class_quest_complete()
+	else:
+		class_quest_win_t = 0.0
+
+func _class_quest_magi_down() -> void:
+	class_quest_magi_alive = max(class_quest_magi_alive - 1, 0)
+	_dbg("[GATES] CLASS_MAGI_DOWN %d" % class_quest_magi_alive)
+	if class_quest_magi_alive <= 0 and ui != null:
+		ui.show_system_message("[THE SUMMONING STOPS. SLAIN ALL THE MONSTERS IN THE ROOM.]", 2.2, true)
+
+func _class_quest_drop_heartstone(bpos: Vector3) -> void:
+	# 7.0: the heartstone drops from the boss. Using it heals fully and exits the dungeon,
+	# forfeiting the job; not using it is one of the four manga bonuses.
+	_spawn_pickup("heartstone", 0, {}, Vector3(bpos.x + 3.6, 0.0, bpos.z + 1.6))
+	_dbg("[GATES] CLASS_HEARTSTONE_DROP")
+
+func _use_heartstone() -> void:
+	if not class_gate or class_quest_phase == "results" or class_quest_phase == "forfeit" or class_quest_phase == "done":
+		return
+	class_quest_heartstone_used = true
+	if player != null and is_instance_valid(player):
+		player.hp = player.max_hp
+	_dbg("[GATES] CLASS_HEARTSTONE_USED")
+	if ui != null:
+		ui.banner("JOB CHANGE QUEST FORFEITED", Color(1.0, 0.45, 0.4), 2.0)
+		ui.show_system_message("[YOU USED THE HEARTSTONE. THE JOB CHANGE QUEST IS FORFEITED.]", 2.4, true)
+	class_quest_phase = "forfeit"
+	class_quest_phase_t = 0.0
+	arise_pending = false
+	_clear_arise_prompt()
 	gate_timer_on = false
-	gate_timer_t = 0.0
-	_dbg("[GATES] CLASS_SURVIVE_DONE kills=%d spawned=%d" % [run_kills, class_survive_spawned])
+
+func _class_quest_complete() -> void:
+	if not class_gate or class_quest_results_on or class_quest_phase == "done" or class_quest_phase == "results":
+		return
+	if player == null or not player.alive:
+		return
+	var elapsed: float = class_quest_time
+	var expected: float = class_quest_expected_time()
+	var time_ok: bool = elapsed >= expected
+	var no_stone: bool = not class_quest_heartstone_used
+	var hp_ok: bool = player.hp > player.max_hp * 0.5
+	var all_slain: bool = _break_alive_count() <= 0
+	var time_points: int = int(elapsed / CLASS_QUEST_TIME_POINTS_EVERY)
+	var bonus_n: int = (1 if time_ok else 0) + (1 if no_stone else 0) + (1 if hp_ok else 0) + (1 if all_slain else 0)
+	var added: int = time_points + bonus_n * CLASS_QUEST_BONUS_POINTS
+	save["bonus_points"] = int(save.get("bonus_points", 0)) + added
+	class_quest_total = bonus_points()
+	class_quest_phase = "results"
+	class_quest_phase_t = 0.0
+	gate_timer_on = false
+	_dbg("[GATES] CLASS_QUEST_COMPLETE time=%.1f time_pts=%d bonuses=%d added=%d total=%d" % [elapsed, time_points, bonus_n, added, class_quest_total])
 	for e in enemies:
 		if is_instance_valid(e):
 			if e.alive:
@@ -4587,9 +4814,198 @@ func _class_survive_complete() -> void:
 	projectiles.clear()
 	boss = null
 	cancel_qte()
-	if ui != null:
-		ui.banner("JOB CHANGE COMPLETE", Color(0.75, 0.6, 1.0), 1.8)
-	_class_offer_begin()
+	SaveData.save_data(save)
+	SaveData.write_backup(save)
+	class_quest_result_lines = _class_quest_result_messages(time_ok, no_stone, hp_ok, all_slain, time_points, elapsed)
+	class_quest_results_on = true
+	class_quest_result_step = 0
+	class_quest_result_t = 0.0
+
+func _class_quest_result_messages(time_ok: bool, no_stone: bool, hp_ok: bool, all_slain: bool, time_points: int, elapsed: float) -> Array:
+	var lines: Array = []
+	lines.append("[ALL THE MONSTERS IN THE ROOM HAVE BEEN SLAIN. THE QUEST WILL END NOW!]")
+	lines.append("[THE JOB CHANGE QUEST IS COMPLETE.]")
+	lines.append("PLAY TIME %s  -  EXPECTED %s" % [class_quest_clock_text(elapsed), class_quest_clock_text(class_quest_expected_time())])
+	lines.append("EXCEEDED THE EXPECTED PLAY TIME: %s  +%d" % ["YES" if time_ok else "NO", CLASS_QUEST_BONUS_POINTS if time_ok else 0])
+	lines.append("DID NOT USE THE HEARTSTONE: %s  +%d" % ["YES" if no_stone else "NO", CLASS_QUEST_BONUS_POINTS if no_stone else 0])
+	lines.append("FINAL HP ABOVE 50%%: %s  +%d" % ["YES" if hp_ok else "NO", CLASS_QUEST_BONUS_POINTS if hp_ok else 0])
+	lines.append("ALL ENEMIES SLAIN: %s  +%d" % ["YES" if all_slain else "NO", CLASS_QUEST_BONUS_POINTS if all_slain else 0])
+	lines.append("TIME POINTS +%d  -  BONUS POINTS %d  -  PERFECT LIMIT %d" % [time_points, class_quest_total, CLASS_QUEST_PERFECT_LIMIT])
+	if class_quest_total >= CLASS_QUEST_PERFECT_LIMIT:
+		lines.append("[TOTAL BEYOND THE PERFECT LIMIT. A HIGHER-RANK JOB IS GRANTED.]")
+	else:
+		lines.append("[THE SYSTEM WILL ASSIGN YOUR JOB.]")
+	return lines
+
+func _class_quest_result_show(i: int) -> void:
+	if ui == null or i < 0 or i >= class_quest_result_lines.size():
+		return
+	ui.show_system_message(str(class_quest_result_lines[i]), 1.6 if test_mode else 1.5, true)
+
+func _update_class_results(delta: float) -> void:
+	if not class_quest_results_on:
+		return
+	if class_quest_result_step == 0:
+		class_quest_result_t += delta
+		if class_quest_result_t >= 0.6:
+			_class_quest_result_show(0)
+			class_quest_result_step = 1
+			class_quest_result_t = 0.0
+		return
+	class_quest_result_t += delta
+	var gap: float = 0.45 if test_mode else 1.55
+	if class_quest_result_t >= gap:
+		class_quest_result_t = 0.0
+		if class_quest_result_step < class_quest_result_lines.size():
+			_class_quest_result_show(class_quest_result_step)
+			class_quest_result_step += 1
+		else:
+			class_quest_results_on = false
+			_class_offer_begin()
+
+func _tick_class_quest(delta: float) -> void:
+	if state != "gate" or not class_gate or player == null or not player.alive:
+		return
+	if get_tree().paused:
+		return
+	if class_offer_on or class_quest_results_on:
+		return
+	class_quest_phase_t += delta
+	match class_quest_phase:
+		"window":
+			_class_quest_window_tick(delta)
+		"corridor":
+			class_quest_spawn_t -= delta
+			if class_quest_spawn_t <= 0.0:
+				class_quest_spawn_t = 1.1 if test_mode else 3.0
+				_class_quest_spawn("knight", -4.0)
+			var need_k: int = 2 if test_mode else CLASS_CORRIDOR_KILLS
+			var need_t: float = CLASS_CORRIDOR_TIME_TEST if test_mode else CLASS_CORRIDOR_TIME
+			if class_quest_kills_phase >= need_k or class_quest_phase_t >= need_t:
+				_class_quest_to_hall()
+		"hall":
+			class_quest_spawn_t -= delta
+			var span: float = 12.0 if test_mode else 60.0
+			var ramp: float = clamp(class_quest_phase_t / max(span, 0.1), 0.0, 1.0)
+			var guard: int = 0
+			while class_quest_spawn_t <= 0.0 and guard < 3:
+				guard += 1
+				class_quest_spawn_t += lerpf(1.1 if test_mode else 2.6, 0.55 if test_mode else 1.2, ramp)
+				_class_quest_spawn(_class_quest_kind_for_hall(ramp))
+			var need_k2: int = 4 if test_mode else CLASS_HALL_KILLS
+			var need_t2: float = CLASS_HALL_TIME_TEST if test_mode else CLASS_HALL_TIME
+			if class_quest_kills_phase >= need_k2 or class_quest_phase_t >= need_t2:
+				_class_quest_open_door()
+		"door":
+			var near_door: bool = absf(player.global_position.x) < 3.0 and player.global_position.z <= -10.0
+			var delay: float = CLASS_DOOR_DELAY_TEST if test_mode else CLASS_DOOR_DELAY
+			if near_door or class_quest_phase_t >= delay:
+				_class_quest_to_throne()
+		"arise":
+			if class_quest_trial_pending >= 0.0:
+				class_quest_trial_pending -= delta
+				if class_quest_trial_pending <= 0.0:
+					class_quest_trial_pending = -1.0
+					_class_trial_begin()
+		"trial":
+			_class_trial_tick(delta)
+		"forfeit":
+			if class_quest_phase_t >= (0.7 if test_mode else 1.8):
+				class_quest_phase = "done"
+				_to_hub_common()
+		_:
+			pass
+
+# 7.0: the sealed cathedral dungeon look for the job change quest (original art, no textures):
+# colonnade corridor -> vaulted knight hall -> great door -> throne room. Two lights only.
+func _class_cathedral_build() -> void:
+	class_quest_arch = {}
+	if world == null or not is_instance_valid(world):
+		return
+	var stone: Material = Models.mat_env(Color(0.075, 0.08, 0.1), "stone", 0.55, 0.6, 0.22, 0.0, Color(0, 0, 0), 0.25)
+	var dark: Material = Models.mat_env(Color(0.03, 0.032, 0.045), "stone", 0.4, 0.72, 0.3, 0.0, Color(0, 0, 0), 0.32)
+	var gold: Material = Models.mat_env(Color(0.3, 0.24, 0.12), "stone", 0.6, 0.45, 0.65, 0.0, Color(0, 0, 0), 0.3)
+	var glow: StandardMaterial3D = Models.mat(Color(0.55, 0.58, 0.78, 0.5), Color(0.6, 0.64, 0.85), 1.2, 0.3, 0.0, 0.42, true)
+	var red_glow: StandardMaterial3D = Models.mat(Color(0.5, 0.08, 0.08, 0.55), Color(0.85, 0.2, 0.15), 1.4, 0.3, 0.0, 0.5, true)
+	# -- colonnade corridor --
+	var cor: Node3D = Node3D.new()
+	world.add_child(cor)
+	for i in range(6):
+		var pz: float = 7.5 - float(i) * 2.4
+		for sx in [-1.0, 1.0]:
+			Models.add_box(cor, Vector3(0.85, 6.2, 0.85), stone, Vector3(2.9 * sx, 3.1, pz))
+			Models.add_box(cor, Vector3(0.18, 4.2, 0.18), glow, Vector3(2.5 * sx, 2.4, pz))
+			Models.add_box(cor, Vector3(1.25, 0.32, 1.25), dark, Vector3(2.9 * sx, 6.3, pz))
+		Models.add_box(cor, Vector3(7.2, 0.4, 0.5), dark, Vector3(0.0, 6.3, pz))
+	for sx in [-1.0, 1.0]:
+		Models.add_box(cor, Vector3(0.5, 8.4, 22.0), dark, Vector3(9.8 * sx, 4.2, 0.5))
+	class_quest_arch["corridor"] = cor
+	# -- vaulted knight hall --
+	var hall: Node3D = Node3D.new()
+	world.add_child(hall)
+	for i in range(8):
+		var ha: float = float(i) / 8.0 * TAU + PI * 0.125
+		var hx: float = cos(ha) * 9.6
+		var hz: float = sin(ha) * 9.6
+		Models.add_box(hall, Vector3(0.95, 7.4, 0.95), stone, Vector3(hx, 3.7, hz))
+		Models.add_box(hall, Vector3(0.2, 5.0, 0.2), glow, Vector3(hx * 0.93, 3.0, hz * 0.93))
+	for i in range(3):
+		var rz: float = -5.0 + float(i) * 5.0
+		Models.add_box(hall, Vector3(21.0, 0.45, 0.7), dark, Vector3(0.0, 8.6, rz))
+		for sx in [-1.0, 1.0]:
+			Models.add_box(hall, Vector3(0.4, 1.3, 3.4), glow, Vector3(9.4 * sx, 4.2, rz))
+	class_quest_arch["hall"] = hall
+	# -- the great door (in the north wall) --
+	var door: Node3D = Node3D.new()
+	world.add_child(door)
+	for sx in [-1.0, 1.0]:
+		Models.add_box(door, Vector3(0.9, 7.2, 0.9), stone, Vector3(3.6 * sx, 3.6, -13.0))
+	Models.add_box(door, Vector3(8.4, 0.9, 1.0), dark, Vector3(0.0, 7.6, -13.0))
+	var slab_l: MeshInstance3D = Models.add_box(door, Vector3(2.9, 6.6, 0.55), stone, Vector3(-1.52, 3.3, -13.0))
+	var slab_r: MeshInstance3D = Models.add_box(door, Vector3(2.9, 6.6, 0.55), stone, Vector3(1.52, 3.3, -13.0))
+	Models.add_box(door, Vector3(0.16, 6.0, 0.2), red_glow, Vector3(-0.06, 3.2, -12.7))
+	Models.add_box(door, Vector3(0.16, 6.0, 0.2), red_glow, Vector3(0.06, 3.2, -12.7))
+	Models.add_box(door, Vector3(3.2, 0.22, 0.2), gold, Vector3(0.0, 5.6, -12.7))
+	class_quest_arch["door"] = door
+	class_quest_arch["door_l"] = slab_l
+	class_quest_arch["door_r"] = slab_r
+	# -- throne room --
+	var throne: Node3D = Node3D.new()
+	world.add_child(throne)
+	for i in range(4):
+		var tz: float = 3.0 - float(i) * 3.6
+		for sx in [-1.0, 1.0]:
+			Models.add_box(throne, Vector3(0.85, 6.6, 0.85), stone, Vector3(7.2 * sx, 3.3, tz))
+			Models.add_box(throne, Vector3(0.18, 4.4, 0.18), glow, Vector3(6.75 * sx, 2.6, tz))
+	Models.add_box(throne, Vector3(2.6, 0.05, 16.0), Models.mat_env(Color(0.16, 0.03, 0.04), "stone", 0.4, 0.8, 0.2, 0.0, Color(0, 0, 0), 0.3), Vector3(0.0, 0.03, -4.0))
+	Models.add_box(throne, Vector3(3.8, 0.5, 2.8), dark, Vector3(0.0, 0.25, -11.0))
+	Models.add_box(throne, Vector3(3.0, 0.5, 2.2), stone, Vector3(0.0, 0.75, -11.0))
+	Models.add_box(throne, Vector3(1.9, 4.4, 0.5), stone, Vector3(0.0, 3.0, -12.2))
+	Models.add_box(throne, Vector3(0.4, 1.4, 2.0), gold, Vector3(-1.35, 1.25, -11.0))
+	Models.add_box(throne, Vector3(0.4, 1.4, 2.0), gold, Vector3(1.35, 1.25, -11.0))
+	Models.add_box(throne, Vector3(0.5, 2.4, 0.3), red_glow, Vector3(0.0, 3.2, -12.0))
+	for sx in [-1.0, 1.0]:
+		Models.add_box(throne, Vector3(0.5, 7.6, 18.0), dark, Vector3(10.4 * sx, 3.8, -3.0))
+	class_quest_arch["throne"] = throne
+	_class_cathedral_show("corridor")
+
+func _class_cathedral_show(kind: String) -> void:
+	for k in ["corridor", "hall", "door", "throne"]:
+		if not class_quest_arch.has(k):
+			continue
+		var n = class_quest_arch[k]
+		if n != null and is_instance_valid(n):
+			(n as Node3D).visible = (k == kind or (kind == "door" and k == "hall"))
+	if kind == "door":
+		_class_cathedral_door(class_quest_door_open)
+
+func _class_cathedral_door(open_now: bool) -> void:
+	var sl = class_quest_arch.get("door_l", null)
+	var sr = class_quest_arch.get("door_r", null)
+	if sl != null and is_instance_valid(sl):
+		(sl as Node3D).position.x = -3.0 if open_now else -1.52
+	if sr != null and is_instance_valid(sr):
+		(sr as Node3D).position.x = 3.0 if open_now else 1.52
 
 func _spawn_wave() -> void:
 	wave_active = true
@@ -4762,7 +5178,7 @@ func _spawn_wave() -> void:
 	ui.banner("WAVE %d" % (wave_idx + 1), Color(0.65, 0.95, 1.0), 1.4)
 	_dbg("[GATES] WAVE %d" % (wave_idx + 1))
 
-func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false, hidden: bool = false) -> Node3D:
+func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false, hidden: bool = false, puppet: bool = false) -> Node3D:
 	if is_boss:
 		kind = "boss"
 		elite = false
@@ -4772,6 +5188,12 @@ func _spawn_enemy(kind: String, pos: Vector3, is_boss: bool, elite: bool = false
 	var e = EnemyScript.new()
 	world.add_child(e)
 	e.setup(self, kind, selected_gate, is_boss)
+	if puppet:
+		# 7.0: summoned knight puppets: no XP, no gold, weaker than a real knight
+		e.puppet = true
+		e.max_hp = max(12.0, e.max_hp * 0.5)
+		e.atk = e.atk * 0.7
+		e.hp = e.max_hp
 	if elite and e.has_method("make_elite"):
 		e.make_elite()
 		if hidden and e.has_method("make_hidden_elite"):
@@ -5005,18 +5427,24 @@ func on_enemy_died(e, source: String) -> void:
 		break_kills += 1
 		if break_kills == GATE_BREAK_KILLS:
 			_dbg("[GATES] BREAK_KILLS_OK")
+	var is_puppet: bool = bool(e.get("puppet"))
 	if not e.boss:
 		hitstop(0.05)
 	run_kills += 1
+	if class_gate:
+		class_quest_kills += 1
+		class_quest_kills_phase += 1
 	if extra_mode != "":
 		extra_kills += 1
-	save["total_kills"] = int(save["total_kills"]) + 1
-	save["bonus_points"] = int(save.get("bonus_points", 0)) + 1
-	bump_event("kills")
-	_kill_stack_add()
-	if source != "shadow":
-		_class_on_kill()
-	_check_class_stage_up()
+	if not is_puppet:
+		# 7.0: knight puppets summoned in the trial give no XP and no bonus points
+		save["total_kills"] = int(save["total_kills"]) + 1
+		save["bonus_points"] = int(save.get("bonus_points", 0)) + 1
+		bump_event("kills")
+		_kill_stack_add()
+		if source != "shadow":
+			_class_on_kill()
+		_check_class_stage_up()
 	if source == "shadow":
 		bump_event("shadow_kill")
 	Fx.burst(world, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2, 1.0), 14, 2.0, 6.0, 2.4, 0.55, -3.0)
@@ -5028,62 +5456,70 @@ func on_enemy_died(e, source: String) -> void:
 			kill_marked = true
 			_dbg("[GATES] KILL")
 		var pos: Vector3 = e.global_position
-		if bool(e.get("is_elite")):
-			bump_event("elite_kill")
-			_spawn_pickup("gold", 18 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
-			_spawn_pickup("xp", 20 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			Fx.burst(world, pos + Vector3(0, 1.2, 0), Color(1.0, 0.82, 0.32, 1.0), 20, 2.2, 6.0, 2.6, 0.6, -3.0)
-			_dbg("[GATES] ELITE_KILL")
-		_spawn_pickup("xp", 10 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-		if rng.randf() < 0.85:
-			_spawn_pickup("gold", 4 + selected_gate * 3 + rng.randi_range(0, 4), {}, pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
-		if rng.randf() < 0.16:
-			_spawn_pickup("gear", 0, _roll_gear(0), pos)
-		if str(e.kind) == "brute":
-			bump_event("brute_kill")
-			temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "caster":
-			bump_event("caster_kill")
-			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "assassin":
-			bump_event("assassin_kill")
-			_spawn_pickup("gold", 10 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "wraith":
-			bump_event("wraith_kill")
-			_spawn_pickup("gold", 14 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-		elif str(e.kind) == "knight":
-			bump_event("knight_kill")
-			_spawn_pickup("gold", 16 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			temp_queue.append({"kind": "brute", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "specter":
-			bump_event("specter_kill")
-			_spawn_pickup("gold", 12 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "reaper":
-			bump_event("reaper_kill")
-			_spawn_pickup("gold", 14 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "seer":
-			bump_event("seer_kill")
-			temp_queue.append({"kind": "caster", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "summoner":
-			bump_event("summoner_kill")
-			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "serpent":
-			_spawn_pickup("gold", 18 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			temp_queue.append({"kind": "brute", "pos": Vector3(pos.x, 0.0, pos.z)})
-		elif str(e.kind) == "wyvern":
-			_spawn_pickup("gold", 16 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
-			temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
+		if is_puppet:
+			# 7.0: trial knight puppets give no XP, no gold, no gear and no temp ARISE
+			bump_event("puppet_kill")
+			_add_ult(1.0)
 		else:
-			temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
-		_add_ult(3.0)
-		if temp_queue.size() > 6:
-			temp_queue.pop_front()
-		if not temp_ready_marked:
-			temp_ready_marked = true
-			_dbg("[GATES] TEMP_READY")
+			if bool(e.get("is_elite")):
+				bump_event("elite_kill")
+				_spawn_pickup("gold", 18 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
+				_spawn_pickup("xp", 20 + selected_gate * 8, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				Fx.burst(world, pos + Vector3(0, 1.2, 0), Color(1.0, 0.82, 0.32, 1.0), 20, 2.2, 6.0, 2.6, 0.6, -3.0)
+				_dbg("[GATES] ELITE_KILL")
+			_spawn_pickup("xp", 10 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			if rng.randf() < 0.85:
+				_spawn_pickup("gold", 4 + selected_gate * 3 + rng.randi_range(0, 4), {}, pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5)))
+			if rng.randf() < 0.16:
+				_spawn_pickup("gear", 0, _roll_gear(0), pos)
+			if str(e.kind) == "brute":
+				bump_event("brute_kill")
+				temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "caster":
+				bump_event("caster_kill")
+				temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "assassin":
+				bump_event("assassin_kill")
+				_spawn_pickup("gold", 10 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				temp_queue.append({"kind": "melee", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "wraith":
+				bump_event("wraith_kill")
+				_spawn_pickup("gold", 14 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+			elif str(e.kind) == "knight":
+				bump_event("knight_kill")
+				_spawn_pickup("gold", 16 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				temp_queue.append({"kind": "brute", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "specter":
+				bump_event("specter_kill")
+				_spawn_pickup("gold", 12 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "reaper":
+				bump_event("reaper_kill")
+				_spawn_pickup("gold", 14 + selected_gate * 5, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				temp_queue.append({"kind": "assassin", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "seer":
+				bump_event("seer_kill")
+				temp_queue.append({"kind": "caster", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "summoner":
+				bump_event("summoner_kill")
+				temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "serpent":
+				_spawn_pickup("gold", 18 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				temp_queue.append({"kind": "brute", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "wyvern":
+				_spawn_pickup("gold", 16 + selected_gate * 6, {}, pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)))
+				temp_queue.append({"kind": "ranged", "pos": Vector3(pos.x, 0.0, pos.z)})
+			elif str(e.kind) == "magi":
+				bump_event("magi_kill")
+				_class_quest_magi_down()
+			else:
+				temp_queue.append({"kind": str(e.kind), "pos": Vector3(pos.x, 0.0, pos.z)})
+			_add_ult(3.0)
+			if temp_queue.size() > 6:
+				temp_queue.pop_front()
+			if not temp_ready_marked:
+				temp_ready_marked = true
+				_dbg("[GATES] TEMP_READY")
 	else:
 		save["bosses"] = int(save["bosses"]) + 1
 		bump_event("boss_kill")
@@ -5107,11 +5543,16 @@ func on_enemy_died(e, source: String) -> void:
 		# 6.0: the gate never closes on its own - the boss waits for the ARISE confirm
 		# (no 7 s timeout), then the player roams free until they press the exit hologram.
 		gate_boss_down = true
-		gate_timer_on = false
 		arise_pending = true
+		arise_tries_left = CLASS_ARISE_TRIES
 		if class_gate:
+			# 7.0: Igris falls -> the ARISE tries (3 dice rolls) -> then the trial continues
+			class_quest_phase = "arise"
+			class_quest_phase_t = 0.0
 			class_gate_armed = true
+			_class_quest_drop_heartstone(bpos)
 		else:
+			gate_timer_on = false
 			# 6.2: the leave-gate hologram is there from the moment the boss falls, beside the ARISE prompt
 			_show_gate_exit()
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
@@ -6244,6 +6685,32 @@ func _normalize_shadows() -> void:
 				arr[idx]["active"] = 0
 
 func _extract_shadow_at(pos: Vector3) -> Dictionary:
+	if class_gate:
+		# 7.0: Igris, the Blood-Red Commander, rises as a Lv.7 Knight shadow
+		sid_counter = int(Time.get_ticks_msec() % 100000) + sid_counter
+		var ig: Dictionary = {"sid": sid_counter, "name": "Igris", "named": true, "grade": 2, "tier": 7, "atk": 58.0 + float(save["level"]) * 1.5, "gate": 3, "active": 1, "qual": 3, "scale": 1.15, "kind": "igris", "level": 7}
+		if ui != null:
+			ui.banner("ARISE - IGRIS", Color(0.72, 0.52, 1.0), 1.8)
+			ui.toast("IGRIS  -  KNIGHT GRADE  -  Lv.7  -  LEGENDARY", Color(0.95, 0.85, 0.5))
+		save["shades"] = int(save.get("shades", 0)) + 6
+		_dbg("[GATES] SHADOW_NAME Igris")
+		_dbg("[GATES] SHADOW_GRADE 2")
+		_dbg("[GATES] ARISE_IGRIS lv7 knight")
+		(save["shadows"] as Array).append(ig)
+		_normalize_shadows()
+		SaveData.save_data(save)
+		var active_ids_i: Array = []
+		for a in _active_shadow_records():
+			active_ids_i.append(int(a.get("sid", 0)))
+		for sh in shadows:
+			if is_instance_valid(sh) and not sh.is_temp:
+				if not active_ids_i.has(int(sh.sid)):
+					Fx.smoke_rise(world, sh.global_position, 12)
+					sh.queue_free()
+		for a in _active_shadow_records():
+			if int(a.get("sid", 0)) == int(ig["sid"]):
+				return ig
+		return {}
 	var tier: int = 1 + selected_gate
 	var qi: int = _roll_shadow_quality()
 	var grade_i: int = _roll_shadow_grade(qi)
@@ -6610,10 +7077,39 @@ func damage_enemy_with_projectile(e, dmg: float, pos: Vector3, element: String =
 
 # ---------------- ARISE & gate completion ----------------
 
+func _arise_roll() -> bool:
+	# 7.0: each try is a fresh dice roll (a d6); 4, 5 or 6 passes. No fixed chance stored.
+	var die: int = rng.randi_range(1, 6)
+	_dbg("[GATES] ARISE_ROLL %d" % die)
+	return die >= 4
+
+func _arise_exhausted() -> void:
+	# 7.0: the third failed try - the boss is not extracted
+	arise_pending = false
+	_clear_arise_prompt()
+	_clear_arise_holo()
+	class_gate_armed = false
+	_dbg("[GATES] ARISE_FAILED_ALL")
+	if class_gate:
+		class_quest_phase = "arise"
+		class_quest_trial_pending = 0.35 if test_mode else 0.9
+	elif not gate_exit_on:
+		_show_gate_exit()
+
 func on_arise_tapped() -> void:
-	if class_offer_on:
+	if class_offer_on or class_quest_results_on:
 		return
 	if not arise_pending:
+		return
+	if not _arise_roll():
+		arise_tries_left = max(arise_tries_left - 1, 0)
+		# the exact manga line, never translated
+		var fail_line: String = "Failed. %d tries left" % arise_tries_left
+		_dbg("[GATES] ARISE_FAIL %d" % arise_tries_left)
+		if ui != null:
+			ui.show_system_message(fail_line, 1.8, false)
+		if arise_tries_left <= 0:
+			_arise_exhausted()
 		return
 	arise_pending = false
 	_clear_arise_prompt()
@@ -7220,6 +7716,9 @@ func gate_rank_timer(rank_s: String) -> float:
 	return float(GATE_TIMER_BY_RANK.get(rank_s, 300.0))
 
 func gate_timer_text() -> String:
+	if class_gate:
+		# 7.0: the job change quest clock counts UP from 00:00:00
+		return class_quest_clock_text()
 	var secs: float = break_t if gate_broken else gate_timer_t
 	var ti: int = int(ceil(max(secs, 0.0)))
 	return "%02d:%02d" % [int(ti / 60), ti % 60]
@@ -7228,7 +7727,7 @@ func gate_timer_warn() -> bool:
 	if gate_broken:
 		return true
 	if class_gate:
-		return gate_timer_on and gate_timer_t <= CLASS_SURVIVE_WARN
+		return false
 	return gate_timer_on and gate_timer_t <= GATE_TIMER_WARN_SEC
 
 func _gate_timer_clear() -> void:
@@ -7247,10 +7746,10 @@ func _gate_timer_setup() -> void:
 	if tutorial_practice or extra_mode != "" or endless:
 		return
 	if class_gate:
-		# 6.9: the job change quest counts down a survival timer
+		# 7.0: the job change quest clock counts UP from 00:00:00 each run
 		gate_timer_on = true
-		gate_timer_max = class_survive_duration()
-		gate_timer_t = gate_timer_max
+		gate_timer_max = 0.0
+		gate_timer_t = 0.0
 		return
 	var rk: String = str(gate.get("rank", "E"))
 	gate_timer_on = true
@@ -7263,22 +7762,19 @@ func _gate_cinematic_active() -> bool:
 func _tick_gate_timer(delta: float) -> void:
 	if state != "gate" or not gate_timer_on or player == null:
 		return
-	if not player.alive or gate_cleared or result_pending or arise_pending or gate_boss_down:
-		return
 	if get_tree().paused or _gate_cinematic_active():
 		return
 	if class_gate:
-		if class_survive_done or class_offer_on:
+		# 7.0: the job change quest clock counts UP (00:00:00) while the quest is running
+		if not player.alive or gate_cleared or result_pending:
 			return
-		gate_timer_t = max(0.0, gate_timer_t - delta)
-		class_survive_t = clamp(gate_timer_max - gate_timer_t, 0.0, gate_timer_max)
-		if not class_survive_warned and gate_timer_t <= CLASS_SURVIVE_WARN:
-			class_survive_warned = true
-			_dbg("[GATES] CLASS_SURVIVE_WARN %s" % gate_timer_text())
-			if ui != null:
-				ui.toast("10 SECONDS LEFT", Color(1.0, 0.85, 0.45))
-		if gate_timer_t <= 0.0:
-			_class_survive_complete()
+		if class_quest_results_on or class_offer_on:
+			return
+		if class_quest_timing():
+			gate_timer_t += delta
+			class_quest_time = gate_timer_t
+		return
+	if not player.alive or gate_cleared or result_pending or arise_pending or gate_boss_down:
 		return
 	if gate_broken:
 		break_t = max(0.0, break_t - delta)
@@ -7997,6 +8493,14 @@ func pause_game() -> void:
 	set_joy(Vector2.ZERO)
 	bump_event("pause_open")
 	_dbg("[GATES] PAUSE")
+
+func pause_for_settings() -> void:
+	# 7.0: Settings stay reachable while the job change quest is locked in
+	if state != "gate" or get_tree().paused:
+		return
+	get_tree().paused = true
+	set_joy(Vector2.ZERO)
+	_dbg("[GATES] PAUSE_SETTINGS")
 
 func resume_game() -> void:
 	if not get_tree().paused:
@@ -9761,6 +10265,7 @@ func _process(delta: float) -> void:
 	_update_finisher()
 	_update_camera(delta)
 	_update_arise_prompt(delta)
+	_update_class_results(delta)
 	_update_class_offer(delta)
 	_update_arise_done()
 	_update_gate_exit(delta)
@@ -9797,7 +10302,7 @@ func _process(delta: float) -> void:
 					_dbg("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
 	_tick_gate_timer(delta)
 	if state == "gate" and class_gate:
-		_tick_class_survival(delta)
+		_tick_class_quest(delta)
 	if tutorial_active:
 		_tutorial_update(delta)
 	if not tutorial_demo.is_empty():
@@ -11530,6 +12035,134 @@ func _missing_artifacts() -> Array:
 			if not artifact_owned(pid):
 				out.append(pid)
 	return out
+
+# ---- 7.0: the in-gate store and potions (every normal gate; restricted in the job change quest) ----
+func potions_allowed() -> bool:
+	return not class_gate
+
+func _potions_dict() -> Dictionary:
+	if typeof(save.get("potions")) != TYPE_DICTIONARY:
+		save["potions"] = {"heal": 0, "great": 0}
+	var d: Dictionary = save["potions"]
+	if not d.has("heal"):
+		d["heal"] = 0
+	if not d.has("great"):
+		d["great"] = 0
+	return d
+
+func potion_count(kind: String = "heal") -> int:
+	var d: Dictionary = _potions_dict()
+	return int(d.get("heal" if kind == "heal" else "great", 0))
+
+func gate_shop_item(i: int) -> Dictionary:
+	if i < 0 or i >= GATE_SHOP_ITEMS.size():
+		return {}
+	return GATE_SHOP_ITEMS[i]
+
+func gate_shop_item_text(i: int) -> String:
+	var it: Dictionary = gate_shop_item(i)
+	if it.is_empty():
+		return ""
+	return "%s  (%d GOLD)  -  %s" % [Lang.t(str(it["name"])), int(it["cost"]), Lang.t(str(it["desc"]))]
+
+func gate_shop_can_buy(i: int) -> bool:
+	var it: Dictionary = gate_shop_item(i)
+	if it.is_empty():
+		return false
+	return int(save.get("gold", 0)) >= int(it["cost"])
+
+func buy_gate_shop_item(id: String) -> bool:
+	if class_gate:
+		if ui != null:
+			ui.toast("[SHOP IS RESTRICTED HERE]", Color(1.0, 0.85, 0.45))
+		return false
+	var idx: int = -1
+	for i in range(GATE_SHOP_ITEMS.size()):
+		if str((GATE_SHOP_ITEMS[i] as Dictionary)["id"]) == id:
+			idx = i
+			break
+	if idx < 0:
+		return false
+	var it: Dictionary = GATE_SHOP_ITEMS[idx]
+	var cost: int = int(it["cost"])
+	if int(save.get("gold", 0)) < cost:
+		if ui != null:
+			ui.toast("NOT ENOUGH GOLD", Color(1.0, 0.65, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	if id == "potion" or id == "gpotion":
+		save["gold"] = int(save["gold"]) - cost
+		var pd: Dictionary = _potions_dict()
+		var key: String = "heal" if id == "potion" else "great"
+		pd[key] = int(pd.get(key, 0)) + 1
+		if ui != null:
+			ui.toast("%s x%d" % [str(it["name"]), int(pd[key])], Color(0.7, 0.95, 1.0))
+	elif id == "weapon_copy":
+		var pick: String = ""
+		for cls in Combat.WEAPON_IDS:
+			if owns_weapon(str(cls)) and weapon_owned_count(str(cls)) < 2:
+				pick = str(cls)
+				break
+		if pick == "":
+			for cls in Combat.WEAPON_IDS:
+				if not owns_weapon(str(cls)):
+					pick = str(cls)
+					break
+		if pick == "":
+			pick = str(Combat.WEAPON_IDS[rng.randi_range(0, Combat.WEAPON_IDS.size() - 1)])
+		save["gold"] = int(save["gold"]) - cost
+		grant_weapon_copy(pick, 1, true)
+	elif id == "gear_cache":
+		save["gold"] = int(save["gold"]) - cost
+		var item: Dictionary = _roll_gear(1)
+		_apply_gear(item)
+	elif id == "shades5":
+		save["gold"] = int(save["gold"]) - cost
+		save["shades"] = int(save.get("shades", 0)) + 5
+		if ui != null:
+			ui.toast("+5 SHADES", Color(0.7, 0.9, 1.0))
+	SaveData.save_data(save)
+	bump_event("shop_buy")
+	if audio != null:
+		audio.play("gold", 1.0, 0.7)
+	if ui != null:
+		ui.refresh_menu()
+	_dbg("[GATES] GATE_SHOP %s" % id)
+	return true
+
+func use_potion(kind: String = "heal") -> bool:
+	if state != "gate" or player == null or not is_instance_valid(player) or not player.alive:
+		return false
+	if class_gate:
+		# 7.0: "[IN THIS AREA, YOUR POTION AND SHOP ABILITY IS RESTRICTED.]"
+		if ui != null:
+			ui.toast("[POTION AND SHOP ABILITY IS RESTRICTED]", Color(1.0, 0.85, 0.45))
+		_dbg("[GATES] POTION_RESTRICTED")
+		return false
+	var key: String = "heal" if kind == "heal" else "great"
+	var cnt: int = potion_count(key)
+	if cnt <= 0:
+		if ui != null:
+			ui.toast("NO POTIONS  -  BUY ONE IN THE SHOP", Color(1.0, 0.65, 0.5))
+		if audio != null:
+			audio.play("deny", 1.0, 0.6)
+		return false
+	if player.hp >= player.max_hp - 0.5:
+		if ui != null:
+			ui.toast("HP IS ALREADY FULL", Color(0.85, 0.9, 0.95))
+		return false
+	var frac: float = 0.40 if key == "heal" else 0.75
+	var pd: Dictionary = _potions_dict()
+	pd[key] = cnt - 1
+	player.hp = min(player.max_hp, player.hp + player.max_hp * frac)
+	SaveData.save_data(save)
+	if ui != null:
+		ui.toast("POTION USED  +%d%% HP" % int(round(frac * 100.0)), Color(0.6, 0.95, 0.7))
+	if audio != null:
+		audio.play("pickup", 1.0, 0.6)
+	_dbg("[GATES] POTION %s" % key)
+	return true
 
 func buy_shop_item(id: String) -> bool:
 	var idx: int = -1

@@ -21,7 +21,17 @@ func setup(main_ref, kind_str: String, value_v: int, gear: Dictionary, pos: Vect
 	base_x = pos.x
 	base_z = pos.z
 	var m: StandardMaterial3D = null
-	if kind == "xp":
+	if kind == "heartstone":
+		# 7.0: the heartstone - a red crystal at rest; walking onto it uses it and forfeits the job
+		m = Models.mat(Color(0.75, 0.12, 0.12), Color(1.0, 0.25, 0.2), 2.2, 0.3, 0.2, 1.0, true)
+		mesh_node = Models.add_sphere(self, 0.26, m, Vector3(0, 0.9, 0))
+		mesh_node.scale = Vector3(0.8, 1.5, 0.8)
+		var hm: StandardMaterial3D = Models.mat(Color(0.7, 0.1, 0.1, 0.2), Color(1.0, 0.25, 0.2), 1.2, 0.3, 0.0, 0.2, true)
+		hm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		hm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var hbeam: MeshInstance3D = Models.add_cyl(self, 0.08, 0.2, 3.4, hm, Vector3(0, 1.8, 0))
+		hbeam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif kind == "xp":
 		m = Models.mat(Color(0.3, 0.85, 1.0), Color(0.3, 0.85, 1.0), 2.4, 0.2, 0.0, 1.0, true)
 		mesh_node = Models.add_sphere(self, 0.17, m, Vector3(0, 0.8, 0))
 	elif kind == "gold":
@@ -55,6 +65,12 @@ func _process(delta: float) -> void:
 	var ppos: Vector3 = main.player.global_position
 	var to: Vector3 = Vector3(ppos.x - global_position.x, 0.0, ppos.z - global_position.z)
 	var dist: float = to.length()
+	if kind == "heartstone":
+		# 7.0: the heartstone never magnetises - it only triggers when the hunter walks onto it
+		if dist < 1.15:
+			main.collect_pickup(self)
+			queue_free()
+		return
 	if collected or dist < 6.0:
 		collected = true
 		var step: float = min(1.0, delta * (6.0 + (6.0 - min(dist, 6.0)) * 1.8))
