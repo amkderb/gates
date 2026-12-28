@@ -69,16 +69,26 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Run the pool shots on the emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 3072
-          script: bash scripts/poolshots.sh
+      - name: Start the Android 11 emulator (docker-android, same image the emu-rig uses)
+        run: |
+          docker run -d --name android --privileged --device /dev/kvm -p 5555:5555 -p 6080:6080 \
+            -e DEVICE="Pixel 5" -e SCREEN_WIDTH=1080 -e SCREEN_HEIGHT=2400 -e SCREEN_DENSITY=420 -e WEB_VNC=true \
+            budtmo/docker-android:emulator_11.0
+          sleep 20
+          docker ps
+      - name: Install adb
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq android-tools-adb
+      - name: Run the pool shots
+        run: |
+          adb start-server >/dev/null 2>&1 || true
+          for i in $(seq 1 30); do adb connect localhost:5555 >/dev/null 2>&1 || true; sleep 2; done
+          adb devices
+          S=$(adb devices | awk '/device$/{print $1; exit}')
+          echo "ANDROID_SERIAL=$S" >> "$GITHUB_ENV"
+          echo "using device: $S"
+          for i in $(seq 1 120); do [ "$(adb -s "$S" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 5; done
+          echo "boot_completed=$(adb -s "$S" shell getprop sys.boot_completed | tr -d '\r')"
+          bash scripts/poolshots.sh
       - name: Upload the shots and logs
         uses: actions/upload-artifact@v4
         if: always()
