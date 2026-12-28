@@ -1,0 +1,25 @@
+name: Apply 7.2 copy patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the 7.2 copy patch and push
+        run: |
+          set -e
+          curl -fsSL -o /tmp/copy72.patch "https://github.com/amkderb/gates/releases/download/latest/copy72.patch"
+          sha256sum /tmp/copy72.patch
+          git apply --whitespace=nowarn /tmp/copy72.patch
+          git config user.name "Pally"
+          git config user.email "amkderb@users.noreply.github.com"
+          git rm -q .github/workflows/apply72.yml
+          git add -A
+          git commit -m "7.2 (vc64): Instinct's copy pass - System voice in brackets, UI chrome plain; inventory, potions, shield, replay, quest timing wording; no visible cooldown"
+          git push origin HEAD:main
