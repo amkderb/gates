@@ -12,7 +12,7 @@
   - Version 7.4 / versionCode 66 (project.godot, export_presets.cfg x3, SaveData VERSION, UI menu label "v7.4" + Settings line, Lang EN/AR v7.4 line). New boot marker STORY_MANHWA 58 arcs=22. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Story.gd, scripts/Main.gd, scripts/Modes.gd, scripts/Cast.gd, scripts/StoryArt.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: Build: apply run 52398441771 (commit e8ef5ca); Build APK run 52398555591. arm64 gates-arm64-e8ef5ca.apk 28,763,237 B sha256 e7450b1f5793fe2d3a3bb145a0773c346bfbe8c2a7ab2a79bf5f1396f0eea9e4; arm32 gates-arm32-e8ef5ca.apk 31,700,073 B sha256 e8bd9fccf9dd091597fdeba8cc4f185de6d5988eef5f6d2daa38b69522c4dbec; x86_64 gates-x86_64-e8ef5ca.apk 30,717,023 B sha256 de7a536fe337728e3423e0e49ff88fd6b94241dc80615dab5c524c8346b5946a
 
 ## 7.3 (vc65) - THE HUB UPDATE: decluttered hub, tap-to-select everywhere (no choose-next / cycle buttons), Choose Leader active-soldier list, Choose Team menu with only name / level / DMG / HP / MANA - 2026-12-28
 - Rebased on main f7e74dc (Instinct's 7.2 copy pass, vc64): every 7.2 change stays - System voice in brackets, plain UI chrome, inventory/potion wording and price rows, empty POTIONS line, heartstone use confirm (YES / NO), shield break toast, replay sub-line "Change your job", quest-timing rows, GREATER HEALING POTION, ST "n" skill cost. This build sits on top of it as 7.3 / vc65.
