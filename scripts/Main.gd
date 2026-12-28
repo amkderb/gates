@@ -511,6 +511,7 @@ var challenge_mods: Array = []
 var challenge_failed_done: bool = false
 var nohit_broken: bool = false
 var run_kills: int = 0
+var kill_stack_n: int = 0
 var run_start_ms: int = 0
 var run_best_combo: int = 0
 var ult_cut_t: float = 0.0
@@ -765,6 +766,12 @@ func _ready() -> void:
 		save["rank_seen"] = "E"
 	if not ClassTable.has_id(str(save.get("class", ""))):
 		save["class"] = ""
+	# 6.7: bonus points (one per kill) drive the class stage; old saves take the kills on record
+	if not save.has("bonus_points") or typeof(save.get("bonus_points")) == TYPE_NIL:
+		save["bonus_points"] = int(save.get("total_kills", 0))
+	save["bonus_points"] = max(0, int(save["bonus_points"]))
+	if not save.has("class_stage_seen") or typeof(save.get("class_stage_seen")) == TYPE_NIL:
+		save["class_stage_seen"] = int(ClassTable.stage_for(str(save.get("class", "")), int(save["bonus_points"])))
 	if typeof(save.get("best_combo", 0)) != TYPE_FLOAT and typeof(save.get("best_combo", 0)) != TYPE_INT:
 		save["best_combo"] = 0
 	_migrate_p41()
@@ -796,6 +803,8 @@ func _ready() -> void:
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
+	_dbg("[GATES] CLASS_STAGES %d %d %d" % [ClassTable.STAGE_COUNT, int(ClassTable.STAGE_KILLS[0]), int(ClassTable.STAGE_KILLS[1])])
+	_dbg("[GATES] CLASS_STAGE_TABLE %s" % ClassTable.stage_table_text())
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
@@ -1803,6 +1812,7 @@ func show_menu() -> void:
 	ult_seq_active = false
 	run_daily_pen = false
 	ult_sealed = false
+	kill_stack_n = 0
 	_gate_timer_clear()
 	pending_skill_id = ""
 	pending_skill_t = 0.0
@@ -1835,6 +1845,91 @@ func show_menu() -> void:
 func class_id() -> String:
 	var c: String = str(save.get("class", ""))
 	return c if ClassTable.has_id(c) else ""
+
+# 6.7: bonus points, job stage and the two stage mechanics (kill stacks, kill refund)
+func bonus_points() -> int:
+	return max(0, int(save.get("bonus_points", 0)))
+
+func class_stage() -> int:
+	return ClassTable.stage_for(class_id(), bonus_points())
+
+func class_preview_stage(id: String) -> int:
+	return ClassTable.stage_for(id, bonus_points())
+
+func class_job_name() -> String:
+	var id: String = class_id()
+	if id == "":
+		return ""
+	return ClassTable.stage_name(id, class_stage())
+
+func kill_stack_mult() -> float:
+	if class_id() == "":
+		return 1.0
+	var pct: float = ClassTable.kill_stack_pct(class_id(), class_stage())
+	if pct <= 0.0:
+		return 1.0
+	return 1.0 + pct * float(kill_stack_n)
+
+func _kill_stack_add() -> void:
+	var capn: int = ClassTable.kill_stack_cap(class_id(), class_stage())
+	if capn <= 0:
+		kill_stack_n = 0
+		return
+	if kill_stack_n < capn:
+		kill_stack_n += 1
+		if kill_stack_n == capn:
+			_dbg("[GATES] KILL_STACK_MAX %d" % capn)
+
+func _class_on_kill() -> void:
+	# Ruler's Vessel path: every kill shortens the running skill cooldowns (Ruler's Authority)
+	if class_id() != "rulers_vessel":
+		return
+	var rf: float = ClassTable.cd_refund(class_id(), class_stage())
+	if rf <= 0.0:
+		return
+	var any: bool = false
+	for k in skill_cds.keys():
+		if float(skill_cds[k]) > 0.0:
+			skill_cds[k] = max(0.0, float(skill_cds[k]) - rf)
+			any = true
+	if any:
+		_dbg("[GATES] RULER_REFUND %.2f" % rf)
+
+func _check_class_stage_up(announce: bool = true) -> void:
+	var id: String = class_id()
+	if id == "":
+		return
+	var st: int = class_stage()
+	var seen: int = int(save.get("class_stage_seen", st))
+	if st > seen:
+		save["class_stage_seen"] = st
+		var nm: String = ClassTable.stage_name(id, st)
+		if announce and ui != null:
+			ui.show_system_message("[Job advance: %s]" % nm, 2.4, true)
+			ui.toast("JOB ADVANCED: %s" % nm, Color(0.72, 0.95, 1.0))
+		if audio != null:
+			audio.play("levelup", 1.15, 0.75)
+		_dbg("[GATES] CLASS_STAGE_UP %s %d" % [id, st])
+		SaveData.save_data(save)
+	elif st < seen:
+		save["class_stage_seen"] = st
+
+func job_line_text() -> String:
+	if Lang.is_ar():
+		if class_id() == "":
+			return "لا وظيفة بعد  -  أنهِ بوابة الفئة  -  نقاط المكافأة %d" % bonus_points()
+		var ida: String = class_id()
+		var sta: int = class_stage()
+		var nka: int = ClassTable.kills_to_next(ida, bonus_points())
+		var taila: String = (("المرحلة التالية عند %d" % ClassTable.next_stage_at(sta)) if nka > 0 else "أعلى مرحلة")
+		return "الوظيفة %s  -  المرحلة %d/%d  -  القتلات %d  -  نقاط المكافأة %d  -  %s" % [Lang.t(ClassTable.stage_name(ida, sta)), sta + 1, ClassTable.STAGE_COUNT, int(save.get("total_kills", 0)), bonus_points(), taila]
+	if class_id() == "":
+		return "NO JOB YET  -  CLEAR THE CLASS GATE  -  BONUS POINTS %d" % bonus_points()
+	var cid: String = class_id()
+	var cst: int = class_stage()
+	var nk: int = ClassTable.kills_to_next(cid, bonus_points())
+	var tail: String = (("NEXT TIER AT %d" % ClassTable.next_stage_at(cst)) if nk > 0 else "FINAL TIER")
+	return "JOB %s  -  TIER %d/%d  -  KILLS %d  -  BONUS POINTS %d  -  %s" % [ClassTable.stage_name(cid, cst), cst + 1, ClassTable.STAGE_COUNT, int(save.get("total_kills", 0)), bonus_points(), tail]
 
 func class_gate_def() -> Dictionary:
 	# rank B instant dungeon - B-rank scaling (selected_gate = 3), own name and waves
@@ -1883,7 +1978,7 @@ func skill_bar_ids() -> Array:
 	var out: Array = []
 	var cid: String = class_id()
 	for id in SKILL_IDS:
-		if id == "command" and (class_gate or ClassTable.command_own(cid)):
+		if id == "command" and (class_gate or ClassTable.command_own(cid, class_stage())):
 			continue
 		out.append(id)
 	return out
@@ -1891,7 +1986,7 @@ func skill_bar_ids() -> Array:
 func command_control_visible() -> bool:
 	if state != "gate" or class_gate:
 		return false
-	return ClassTable.command_own(class_id())
+	return ClassTable.command_own(class_id(), class_stage())
 
 func squad_control_hidden() -> bool:
 	return class_gate
@@ -1964,13 +2059,14 @@ func class_offer_tap(pos: Vector2) -> void:
 		class_offer_pick = str(class_offer_node.pick)
 		class_offer_step = 3
 		class_offer_wait = 0.0
-		var d: Dictionary = ClassTable.def(class_offer_pick)
+		var d: Dictionary = ClassTable.def(class_offer_pick, class_preview_stage(class_offer_pick))
 		if ui != null and str(d.get("system_line", "")) != "":
 			ui.show_system_message(str(d.get("system_line", "")), 2.0, true)
 		_dbg("[GATES] CLASS_CONFIRM %s" % class_offer_pick)
 
 func _class_offer_finish(id: String) -> void:
 	save["class"] = id
+	save["class_stage_seen"] = class_stage()
 	SaveData.save_data(save)
 	SaveData.write_backup(save)
 	_class_offer_cleanup()
@@ -2278,6 +2374,7 @@ func start_gate(idx: int) -> void:
 	ult_charge = 0.0
 	ult_ready_marked = false
 	run_kills = 0
+	kill_stack_n = 0
 	run_best_combo = 0
 	run_start_ms = Time.get_ticks_msec()
 	apply_player_stats(true)
@@ -2433,7 +2530,7 @@ func derived_stats() -> Dictionary:
 		"crit": 0.08 + agi * 0.004 + gcrit + pt_crit * 0.012 + set_bonus_val("crit") + float(lb.get("crit", 0.0)),
 		"speed": 6.3 + agi * 0.05,
 		"defense": def_v,
-		"power": (1.0 + float(save["int"]) * 0.03) * ClassTable.damage_out(class_id()),
+		"power": (1.0 + float(save["int"]) * 0.03) * ClassTable.damage_out(class_id(), class_stage()),
 		"per": float(save.get("per", PER_START)),
 		"lead": perception_lead_mult(),
 		"detect": perception_detect_radius()
@@ -4646,6 +4743,8 @@ func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, 
 			final_dmg *= em
 	if source == "shadow":
 		final_dmg *= 1.0 + set_bonus_val("shadow_dmg") + shadow_general_bonus()
+	elif source != "burn":
+		final_dmg *= kill_stack_mult()
 	if el != "" and el != "none":
 		final_dmg *= 1.0 + set_bonus_val("elem")
 	var lb_dp: float = float(leader_buffs().get("defpen", 0.0))
@@ -4733,7 +4832,12 @@ func on_enemy_died(e, source: String) -> void:
 	if extra_mode != "":
 		extra_kills += 1
 	save["total_kills"] = int(save["total_kills"]) + 1
+	save["bonus_points"] = int(save.get("bonus_points", 0)) + 1
 	bump_event("kills")
+	_kill_stack_add()
+	if source != "shadow":
+		_class_on_kill()
+	_check_class_stage_up()
 	if source == "shadow":
 		bump_event("shadow_kill")
 	Fx.burst(world, e.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.2, 1.0), 14, 2.0, 6.0, 2.4, 0.55, -3.0)
@@ -5095,7 +5199,7 @@ func on_player_attack(p) -> void:
 	elif p.finisher_swing:
 		mult = 1.5
 	var is_crit: bool = rng.randf() < p.crit_chance()
-	var dmg: float = p.atk * mult * power * combo_mult()
+	var dmg: float = p.atk * mult * power * combo_mult() * ClassTable.weapon_dmg(class_id(), class_stage())
 	if is_crit:
 		dmg *= 1.6 + set_bonus_val("critdmg")
 	if audio != null:
@@ -5188,6 +5292,13 @@ func on_player_dodge(p) -> void:
 	check_perfect_dash(p)
 
 func on_player_hit(p, dmg: float, from_pos: Vector3 = Vector3.ZERO) -> void:
+	# 6.7: Devourer path kill stacks - a hit breaks them, or halves them at the final stage
+	if kill_stack_n > 0 and class_id() != "" and ClassTable.kill_stack_cap(class_id(), class_stage()) > 0:
+		if ClassTable.kill_stack_halve(class_id(), class_stage()):
+			kill_stack_n = int(kill_stack_n / 2)
+		else:
+			kill_stack_n = 0
+		_dbg("[GATES] KILL_STACK_HIT %d" % kill_stack_n)
 	if challenge_mode == "nohit" and not nohit_broken and not gate_cleared:
 		nohit_broken = true
 		_dbg("[GATES] NOHIT_BROKEN")
@@ -5256,7 +5367,7 @@ func skill_unlocked(id: String) -> bool:
 	if test_mode:
 		return true
 	# 5.9: Shadow Command is the Shadow Monarch's from the moment the class is set
-	if id == "command" and ClassTable.command_own(class_id()):
+	if id == "command" and ClassTable.command_own(class_id(), class_stage()):
 		return true
 	if not SKILL_UNLOCK_INFO.has(id):
 		return true
@@ -5318,7 +5429,7 @@ func effective_skill_cd(id: String) -> float:
 	var cdr: float = clamp(float(save["int"]) * 0.008, 0.0, 0.3)
 	var lv: int = skill_level(id)
 	var extra: float = set_bonus_val("cdr") + float(leader_buffs().get("mp", 0.0))
-	var base_cd: float = ClassTable.skill_cd(class_id(), id, float(SKILL_INFO[id]["cd"]))
+	var base_cd: float = ClassTable.skill_cd(class_id(), id, float(SKILL_INFO[id]["cd"]), class_stage())
 	return base_cd * (1.0 - cdr) * (1.0 - 0.04 * float(lv - 1)) * max(0.4, 1.0 - extra) * challenge_cd()
 
 func upgrade_skill(id: String) -> bool:
@@ -5667,7 +5778,7 @@ func _apply_skill(id: String) -> void:
 	var maxed: bool = lv >= SKILL_LV_MAX
 	var rar_id: int = cur_rune_rarity(id)
 	var rmult: float = rune_power_mult(id) * (1.2 if maxed else 1.0)
-	var power: float = float(derived_stats()["power"]) * rmult
+	var power: float = float(derived_stats()["power"]) * rmult * ClassTable.skill_dmg(class_id(), class_stage())
 	var ip: float = float(save["int"])
 	cur_skill_id = id
 	var rfx0: String = skill_rune_fx(id)
@@ -5803,8 +5914,8 @@ func _apply_skill(id: String) -> void:
 			audio.play("domain", 1.0, 0.85)
 		_dbg("[GATES] SKILL domain")
 	elif id == "command":
-		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1) + (2.0 if maxed else 0.0) + ClassTable.command_dur_add(class_id())
-		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1) + (0.15 if maxed else 0.0) + ClassTable.command_mult_add(class_id())
+		var cmd_dur: float = 8.0 + 0.8 * float(lv - 1) + (2.0 if maxed else 0.0) + ClassTable.command_dur_add(class_id(), class_stage())
+		var cmd_mult: float = 1.30 + 0.07 * float(lv - 1) + (0.15 if maxed else 0.0) + ClassTable.command_mult_add(class_id(), class_stage())
 		var acc_c: Color = gate.get("accent", Color(0.35, 0.9, 1.0))
 		Fx.ring_pulse(world, player.global_position, Color(0.55, 0.92, 1.0), 6.2, 0.5)
 		Fx.ring_pulse(world, player.global_position, acc_c, 3.6, 0.4)
@@ -5819,7 +5930,7 @@ func _apply_skill(id: String) -> void:
 			audio.play("ruler", 1.15, 0.8)
 		var commanded: int = 0
 		var focus_tgt = null
-		if ClassTable.commands_focus(class_id()):
+		if ClassTable.commands_focus(class_id(), class_stage()):
 			focus_tgt = monarch_command_target()
 		for s in shadows:
 			if is_instance_valid(s) and s.alive and not s.rising:
@@ -6702,6 +6813,7 @@ func _to_hub_common() -> void:
 	ult_ready_marked = false
 	run_daily_pen = false
 	ult_sealed = false
+	kill_stack_n = 0
 	_gate_timer_clear()
 	state = "menu"
 	get_tree().paused = false
@@ -6821,6 +6933,8 @@ func stats_text() -> String:
 		lines.append("الصياد: مستوى %d  رتبة %s" % [int(save["level"]), rank_display()])
 		lines.append("بوابات منظفة: %d" % clears)
 		lines.append("أعداء مهزومون: %d" % int(save.get("total_kills", 0)))
+		lines.append("الوظيفة: %s  (المرحلة %d / %d)" % [class_job_name() if class_id() != "" else "-", class_stage() + 1, ClassTable.STAGE_COUNT])
+		lines.append("نقاط المكافأة: %d" % bonus_points())
 		lines.append("زعماء سقطوا: %d" % int(save.get("bosses", 0)))
 		lines.append("مرات السقوط: %d" % int(save.get("deaths", 0)))
 		lines.append("ذهب مكتسب: %d" % int(save.get("total_gold_earned", 0)))
@@ -6846,6 +6960,8 @@ func stats_text() -> String:
 	lines.append("Hunter: level %d  rank %s   (%d pts - %s)" % [int(save["level"]), rank_display(), rank_points(), rank_next_text()])
 	lines.append("Gates cleared: %d" % clears)
 	lines.append("Enemies defeated: %d" % int(save.get("total_kills", 0)))
+	lines.append("Job: %s  (tier %d / %d)" % [class_job_name() if class_id() != "" else "-", class_stage() + 1, ClassTable.STAGE_COUNT])
+	lines.append("Bonus points: %d" % bonus_points())
 	lines.append("Bosses felled: %d" % int(save.get("bosses", 0)))
 	lines.append("Deaths: %d" % int(save.get("deaths", 0)))
 	lines.append("Gold earned: %d" % int(save.get("total_gold_earned", 0)))
@@ -7476,10 +7592,18 @@ func reset_save() -> void:
 func character_text() -> String:
 	var st: Dictionary = derived_stats()
 	var s: Dictionary = save
-	var cls_name: String = ClassTable.display_name(class_id())
+	var cls_name: String = class_job_name()
 	var cls_pre: String = ""
 	if cls_name != "":
-		cls_pre = (("الفئة: %s\n\n" % Lang.t(cls_name)) if Lang.is_ar() else ("CLASS: %s\n\n" % Lang.t(cls_name)))
+		var cid0: String = class_id()
+		var st0: int = class_stage()
+		var bp0: int = bonus_points()
+		var path0: String = ClassTable.path_name(cid0)
+		var nk0: int = ClassTable.kills_to_next(cid0, bp0)
+		if Lang.is_ar():
+			cls_pre = "الوظيفة: %s   (المرحلة %d / %d - مسار %s)\nنقاط المكافأة %d   -   القتلات %d   -   %s\n\n" % [Lang.t(cls_name), st0 + 1, ClassTable.STAGE_COUNT, Lang.t(path0), bp0, int(save.get("total_kills", 0)), (("المرحلة التالية عند %d" % ClassTable.next_stage_at(st0)) if nk0 > 0 else "أعلى مرحلة")]
+		else:
+			cls_pre = "JOB  %s   (TIER %d / %d  -  %s PATH)\nBONUS POINTS  %d   -   KILLS  %d   -   %s\n\n" % [Lang.t(cls_name), st0 + 1, ClassTable.STAGE_COUNT, Lang.t(path0), bp0, int(save.get("total_kills", 0)), (("NEXT TIER AT %d" % ClassTable.next_stage_at(st0)) if nk0 > 0 else "FINAL TIER")]
 	if Lang.is_ar():
 		return cls_pre + "المستوى %d   الرتبة %s\n\nقوة %d   (هجوم +%d)\nسرعة %d   (حركة، ضربات حاسمة)\nحياة %d   (صحة، درع)\nذكاء %d   (قوة المهارات، التبريد)\nإدراك %d   (إنذار +%d%%، كشف المخفي %dم)\n\nالصحة  %d\nالهجوم %d\nالحاسم %d%%\nالسرعة %.1f\nالدفاع %d%%" % [int(s["level"]), rank_display(), int(s["str"]), int(s["str"]) * 3, int(s["agi"]), int(s["vit"]), int(s["int"]), int(s.get("per", 5)), int(round((float(st["lead"]) - 1.0) * 100.0)), int(round(float(st["detect"]))), int(round(float(st["max_hp"]))), int(round(float(st["atk"]))), int(round(float(st["crit"]) * 100.0)), float(st["speed"]), int(round(float(st["defense"]) * 100.0))]
 	var extra: String = ""
@@ -10120,7 +10244,7 @@ func _roll_shadow_grade(qi: int) -> int:
 func shadow_army_cap() -> int:
 	# 5.1: 2 at Shadow Army Lv 0-1, 3 at Lv 2-3, 4 at Lv 4+ (on-screen cap 4)
 	var base_cap: int = int(clamp(2 + int(floor(float(army_level()) / 2.0)), 2, SHADOW_ARMY_MAX_ONSCREEN))
-	return ClassTable.cap(class_id(), base_cap)
+	return ClassTable.cap(class_id(), base_cap, class_stage())
 
 func _roll_shadow_quality() -> int:
 	var bonus: float = min(0.22, float(save.get("army_lv", 0)) * 0.015 + float(save["int"]) * 0.002)
@@ -10141,10 +10265,10 @@ func army_bonus() -> float:
 
 # 5.9: the class hook on the shadow attack side only (health stays army_bonus())
 func shadow_atk_bonus() -> float:
-	return army_bonus() * ClassTable.shadow_atk(class_id())
+	return army_bonus() * ClassTable.shadow_atk(class_id(), class_stage())
 
 func shadow_hp_bonus() -> float:
-	return army_bonus() * ClassTable.shadow_hp(class_id())
+	return army_bonus() * ClassTable.shadow_hp(class_id(), class_stage())
 
 func army_cost() -> int:
 	var lv: int = army_level()

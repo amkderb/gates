@@ -55,6 +55,7 @@ var level_label: Label = null
 var gate_label: Label = null
 var gold_label: Label = null
 var menu_gold_label: Label = null
+var menu_job_label: Label = null
 var wave_label: Label = null
 var toast_label: Label = null
 var menu_toast_label: Label = null
@@ -819,7 +820,9 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "HUNTER'S PLAZA", Vector2(470, 38), Vector2(340, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v6.6", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v6.7", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	# 6.7: job, tier, kills and bonus points on the hub itself
+	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(760, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
 	# lobby chrome: bottom-right GATES button, ACTIVITY button above it, VIEW to turn the camera
 	gates_btn = _mk_button(menu_root, "GATES", Vector2(1092, 520), Vector2(176, 96), 27, Callable(self, "_on_gates_btn"), BTN_BG)
@@ -1451,7 +1454,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v6.6 - changes save the moment you tap them.")
+	(w["info"] as Label).text = Lang.t("GATES v6.7 - changes save the moment you tap them.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1970,6 +1973,8 @@ func refresh_menu() -> void:
 	level_menu_label.text = Lang.t("LEVEL %d" % int(s["level"]))
 	menu_xp_bar.set_values(float(s["xp"]), float(main.xp_needed(int(s["level"]))), "")
 	menu_gold_label.text = Lang.t("GOLD %d" % int(s["gold"]))
+	if menu_job_label != null:
+		menu_job_label.text = main.job_line_text()
 	if diff_btn != null:
 		diff_btn.text = Lang.t("DIFFICULTY: %s" % main.difficulty_name())
 		var di: int = main.difficulty_index()
@@ -3916,25 +3921,28 @@ func _build_squad_pick() -> void:
 	scrim.color = Color(0.005, 0.01, 0.02, 0.74)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	squad_pick_root.add_child(scrim)
-	squad_pick_panel = _mk_panel(squad_pick_root, Vector2(290, 100), Vector2(700, 520), 0.97, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.6))
-	_add_brackets(squad_pick_panel, Vector2(700, 520), COL_SYSTEM)
-	squad_pick_title = _mk_label(squad_pick_panel, "CHOOSE SHADOWS TO SUMMON", Vector2(26, 12), Vector2(648, 36), 24, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
-	squad_pick_sub = _mk_label(squad_pick_panel, "", Vector2(26, 48), Vector2(648, 24), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	# 6.7: the picker draws a row for every shadow in the army up to the cap of 7
+	# (Necromancer King 6, Shadow Monarch 7) - it was fixed at 4 rows, so a 5th shadow was
+	# never drawn or toggleable while its data stayed selected and it still got summoned.
+	squad_pick_panel = _mk_panel(squad_pick_root, Vector2(280, 62), Vector2(720, 596), 0.97, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.6))
+	_add_brackets(squad_pick_panel, Vector2(720, 596), COL_SYSTEM)
+	squad_pick_title = _mk_label(squad_pick_panel, "CHOOSE SHADOWS TO SUMMON", Vector2(26, 12), Vector2(668, 36), 24, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_pick_sub = _mk_label(squad_pick_panel, "", Vector2(26, 48), Vector2(668, 24), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	var line: ColorRect = ColorRect.new()
 	line.position = Vector2(26, 78)
-	line.size = Vector2(648, 1)
+	line.size = Vector2(668, 1)
 	line.color = Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.25)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	squad_pick_panel.add_child(line)
 	squad_pick_row_btns.clear()
-	for i in range(4):
-		var rb: Button = _mk_button(squad_pick_panel, "", Vector2(26, 90 + i * 82), Vector2(648, 76), 15, Callable(self, "_on_squad_pick_row").bind(i), BTN_BG)
+	for i in range(7):
+		var rb: Button = _mk_button(squad_pick_panel, "", Vector2(26, 86 + i * 56), Vector2(668, 52), 14, Callable(self, "_on_squad_pick_row").bind(i), BTN_BG)
 		rb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		rb.visible = false
 		squad_pick_row_btns.append(rb)
-	squad_pick_count = _mk_label(squad_pick_panel, "", Vector2(26, 416), Vector2(648, 24), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	squad_pick_cancel_btn = _mk_button(squad_pick_panel, "CANCEL", Vector2(26, 448), Vector2(310, 56), 15, Callable(self, "_on_squad_pick_cancel"), BTN_BG)
-	squad_pick_confirm_btn = _mk_button(squad_pick_panel, "CONFIRM", Vector2(364, 448), Vector2(310, 56), 19, Callable(self, "_on_squad_pick_confirm"), BTN_BG)
+	squad_pick_count = _mk_label(squad_pick_panel, "", Vector2(26, 484), Vector2(668, 24), 12, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	squad_pick_cancel_btn = _mk_button(squad_pick_panel, "CANCEL", Vector2(26, 516), Vector2(320, 56), 15, Callable(self, "_on_squad_pick_cancel"), BTN_BG)
+	squad_pick_confirm_btn = _mk_button(squad_pick_panel, "CONFIRM", Vector2(374, 516), Vector2(320, 56), 19, Callable(self, "_on_squad_pick_confirm"), BTN_BG)
 	squad_pick_confirm_btn.add_theme_color_override("font_color", COL_SYSTEM)
 	squad_pick_confirm_btn.add_theme_color_override("font_pressed_color", COL_SYSTEM)
 	_style_btn(squad_pick_confirm_btn, BTN_BG, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.85), 2)
@@ -3975,6 +3983,9 @@ func _squad_pick_refresh() -> void:
 	squad_pick_sub.text = Lang.t(s_en)
 	var total: int = squad_pick_rows_data.size()
 	var sel_n: int = 0
+	for i in range(squad_pick_sel.size()):
+		if bool(squad_pick_sel[i]):
+			sel_n += 1
 	for i in range(squad_pick_row_btns.size()):
 		var b: Button = squad_pick_row_btns[i]
 		if i >= total:
@@ -3983,8 +3994,6 @@ func _squad_pick_refresh() -> void:
 		b.visible = true
 		var row: Dictionary = squad_pick_rows_data[i]
 		var on: bool = bool(squad_pick_sel[i])
-		if on:
-			sel_n += 1
 		var gi: int = clampi(int(row.get("grade", 0)), 0, 2)
 		var g_raw: String = str(Combat.SHADOW_GRADE_NAMES[gi])
 		var g_name: String = Lang.t(g_raw.to_upper())

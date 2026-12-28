@@ -44,9 +44,14 @@ func build(main_ref) -> void:
 	if p != null and is_instance_valid(p):
 		fwd = p.facing()
 		base = p.global_position
+	# 6.7: each card previews the stage the player would get right now from their bonus points
+	var bp: int = 0
+	if main_ref != null and main_ref.has_method("bonus_points"):
+		bp = int(main_ref.bonus_points())
 	for i in range(ClassTable.IDS.size()):
 		var id: String = str(ClassTable.IDS[i])
-		var d: Dictionary = ClassTable.def(id)
+		var st: int = ClassTable.stage_for(id, bp)
+		var d: Dictionary = ClassTable.def(id, st)
 		var k: float = float(i) - 1.0
 		var ang: float = k * ARC_GAP / ARC_R
 		var dir: Vector3 = fwd.rotated(Vector3.UP, ang)
@@ -61,10 +66,19 @@ func build(main_ref) -> void:
 		pane.material_override = mat
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(pane)
-		var l_name: Label3D = _mk_label(root, str(d.get("name", "")), 0.44, 44, 0.0019, 0.0, Color(0.88, 0.96, 1.0))
-		var l_line: Label3D = _mk_label(root, str(d.get("line", "")), 0.03, 30, 0.0011, 680.0, Color(0.74, 0.9, 1.0))
-		var l_num: Label3D = _mk_label(root, str(d.get("number", "")), -0.45, 20, 0.0012, 0.0, Holo.GOLD)
-		cards.append({"id": id, "root": root, "k": k, "mat": mat, "name": l_name, "line": l_line, "num": l_num, "base_y": EYE_Y, "lift": 0.0, "alpha": 0.0, "brk": 1.0, "col_name": l_name.modulate, "col_line": l_line.modulate, "col_num": l_num.modulate})
+		var path_txt: String = "%s  -  TIER %d / %d" % [ClassTable.path_name(id), st + 1, ClassTable.STAGE_COUNT]
+		var nk: int = ClassTable.kills_to_next(id, bp)
+		var prog_txt: String = ""
+		if nk > 0:
+			prog_txt = "BONUS %d  -  %d MORE KILLS TO %s" % [bp, nk, ClassTable.stage_name(id, st + 1)]
+		else:
+			prog_txt = "BONUS %d  -  FINAL TIER" % bp
+		var l_path: Label3D = _mk_label(root, path_txt, 0.53, 17, 0.0013, 0.0, Holo.GOLD)
+		var l_name: Label3D = _mk_label(root, str(d.get("name", "")), 0.34, 40, 0.0017, 0.0, Color(0.88, 0.96, 1.0))
+		var l_line: Label3D = _mk_label(root, str(d.get("line", "")), 0.02, 26, 0.0010, 660.0, Color(0.74, 0.9, 1.0))
+		var l_num: Label3D = _mk_label(root, str(d.get("number", "")), -0.38, 18, 0.0011, 0.0, Holo.GOLD)
+		var l_prog: Label3D = _mk_label(root, prog_txt, -0.52, 16, 0.0011, 0.0, Color(0.7, 0.95, 1.0))
+		cards.append({"id": id, "root": root, "k": k, "mat": mat, "path": l_path, "name": l_name, "line": l_line, "num": l_num, "prog": l_prog, "base_y": EYE_Y, "lift": 0.0, "alpha": 0.0, "brk": 1.0, "col_path": l_path.modulate, "col_name": l_name.modulate, "col_line": l_line.modulate, "col_num": l_num.modulate, "col_prog": l_prog.modulate})
 	appear_t = 0.0
 
 func _mk_label(parent: Node3D, txt: String, y: float, fs: int, px: float, wrap_px: float, col: Color) -> Label3D:
@@ -133,12 +147,16 @@ func tick(delta: float, cam: Camera3D) -> void:
 		var mat: ShaderMaterial = card["mat"]
 		mat.set_shader_parameter("k", BASE_ALPHA * a)
 		mat.set_shader_parameter("brk", float(card["brk"]))
+		var cp: Color = card["col_path"]
 		var cn: Color = card["col_name"]
 		var cl: Color = card["col_line"]
 		var cm: Color = card["col_num"]
+		var cq: Color = card["col_prog"]
+		(card["path"] as Label3D).modulate = Color(cp.r, cp.g, cp.b, 0.9 * a)
 		(card["name"] as Label3D).modulate = Color(cn.r, cn.g, cn.b, 0.88 * a)
 		(card["line"] as Label3D).modulate = Color(cl.r, cl.g, cl.b, 0.85 * a)
 		(card["num"] as Label3D).modulate = Color(cm.r, cm.g, cm.b, 0.9 * a)
+		(card["prog"] as Label3D).modulate = Color(cq.r, cq.g, cq.b, 0.85 * a)
 		if confirmed and sel and cone_node == null:
 			_make_cone(root)
 

@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 6.7 - Three job paths with three stages each, driven by bonus points (one per kill; 60 and 150 unlock the higher jobs), each with its own working mechanic (Shadow Monarch army and Command, Ruler's Vessel skill/weapon power with kill cooldown refunds, Devourer kill stacks), and the shadow picker now draws and toggles up to 7 rows.
+
 Version 6.6 - The shadow pool circle is sized from every chosen shadow's own size: each chosen shadow contributes its own footprint radius (the biggest sets the base at 1.4x its half-width, every other shadow adds 1.15x its own half-width), so 1, 2, 3 and 5 shadows and big vs small shadows give clearly different circles behind the hunter instead of the same disc.
 
 Version 6.5 - Choose which shadows to summon or dismiss: the SUMMON / DISMISS button opens a System pick list of the active army (name, grade, tier, real height) or of the shadows standing on the field, the gate pauses while the list is open, only the chosen ones rise or go back, the shadow pool circle and spawn arc are sized to only the chosen set, and the last summon pick is remembered in the save.

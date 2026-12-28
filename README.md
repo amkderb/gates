@@ -1,3 +1,11 @@
+## 6.7 - three job paths with stages, bonus points from kills, picker draws every shadow
+
+- Three job paths, three stages each, chosen by kills: Shadow Monarch (`Necromancer -> Necromancer King -> Shadow Monarch`), Ruler's Vessel (`Fragment of Brilliant Light -> Ruler's Vessel -> Ruler`), Devourer (`Beast -> Beast King -> Beast Monarch`).
+- Bonus points: one per enemy killed; 60 unlocks the second stage, 150 the final one. The class cards show the stage you would get right now and the kills left to the next; the hub, character panel and profile show job, tier, kills and bonus points.
+- Each path plays differently: Shadow Monarch grows the army and its Command; Ruler's Vessel boosts its own skills and weapons, shortens cooldowns and refunds cooldown on kills (Ruler's Authority); the Devourer path builds a damage stack with every kill that a hit breaks (halved at the final stage).
+- Shadow picker now draws up to 7 rows (the old build drew 4 and could not toggle a 5th shadow).
+- Version 6.7 / versionCode 59. No Gauntlet, no eggs, no Google Play, no texture files.
+
 ## 6.6 - the shadow circle is sized from every chosen shadow's own size
 
 - The pool circle now really grows with the count and the size of the shadows chosen (Ace's
