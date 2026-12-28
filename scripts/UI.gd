@@ -4431,6 +4431,22 @@ func _key_action(event: InputEventKey) -> bool:
 func _input(event: InputEvent) -> void:
 	if main == null:
 		return
+	# DESKTOP_MOUSE_TO_TOUCH: on desktop the mouse acts as a finger (left click = tap, left drag = touch drag)
+	if event is InputEventMouseButton:
+		var mbtn_d: InputEventMouseButton = event
+		if mbtn_d.button_index == MOUSE_BUTTON_LEFT:
+			var mtouch_d: InputEventScreenTouch = InputEventScreenTouch.new()
+			mtouch_d.index = -2
+			mtouch_d.position = mbtn_d.position
+			mtouch_d.pressed = mbtn_d.pressed
+			event = mtouch_d
+	elif event is InputEventMouseMotion:
+		var mmot_d: InputEventMouseMotion = event
+		if (mmot_d.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			var mdrag_d: InputEventScreenDrag = InputEventScreenDrag.new()
+			mdrag_d.index = -2
+			mdrag_d.position = mmot_d.position
+			event = mdrag_d
 	if photo_on:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.keycode == KEY_V or event.keycode == KEY_ESCAPE or event.keycode == KEY_P:
