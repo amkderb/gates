@@ -25,9 +25,9 @@ jobs:
         run: |
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          SDKM=""
-          for c in "$SDK"/cmdline-tools/*/bin/sdkmanager "$SDK"/cmdline-tools/bin/sdkmanager; do if [ -x "$c" ]; then SDKM="$c"; break; fi; done
-          echo "sdkmanager: $SDKM"
+          SDOM=""
+          for c in "$SDK"/cmdline-tools/bin/sdkmanager "$SDK"/cmdline-tools/bin/sdkmanager "$SDK"/cmdline-tools/bin/sdkmanager; do if [ -x "$c" ]; then SDKM="$c"; break; fi; done
+          echo "sdkmanager: $SDM"
           if [ -n "$SDKM" ]; then yes | "$SDKM" --licenses >/dev/null 2>&1 || true; "$SDKM" "platform-tools" "build-tools;36.1.0" "platforms;android-36" >/dev/null 2>&1 || true; fi
           ls "$SDK/build-tools" || true
       - name: Install Godot and export templates
@@ -40,7 +40,7 @@ jobs:
           chmod +x godot/godot
           ./godot/godot --version || true
           curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
-          mkdir -p tpl && unzip -q -o templates.tpz -d tpl
+          mkdir -pt tpl && unzip -q -o templates.tpz -d tpl
           mv tpl/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
           echo "4.8.stable" > "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
           rm -rf templates.tpz tpl godot.zip
@@ -87,6 +87,8 @@ jobs:
           tail -40 out/smoke.txt
           grep -q "GATES\] BOOT" out/smoke.txt
           grep -q "GATES\] MENU" out/smoke.txt
+          grep -q "GATES\] NET78 1" out/smoke.txt
+          grep -q "GATES\] CLOUD_MP 1" out/smoke.txt
       - name: Export arm64
         run: |
           ./godot/godot --headless --path . --export-debug "Android ARM64" out/gates-arm64.apk 2>&1 | tail -40
@@ -103,11 +105,11 @@ jobs:
       - name: Verify and name the APKs
         run: |
           SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
-          echo "SHORT=$SHORT" >> "$GITHUB_ENV"
+          echo "SHORT=$SART" >> "$GITHUB_ENV"
           cp out/gates-arm64.apk "out/gates-arm64-$SHORT.apk"
           cp out/gates-arm64.apk out/gates.apk
-          if [ -s out/gates-arm32.apk ]; then cp out/gates-arm32.apk "out/gates-arm32-$SHORT.apk"; fi
-          if [ -s out/gates-x86_64.apk ]; then cp out/gates-x86_64.apk "out/gates-x86_64-$SHORT.apk"; fi
+          if [ -s out/gates-arm32.apk ]; then cp out/gates-arm32.apk "out/gates-arm32-$SHART.apk"; fi
+          if [ -s out/gates-x86_64.apk ]; then cp out/gates-x86_64.apk "out/gates-x86_64-$SHART.apk"; fi
           APKSIGNER="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -1)/apksigner"
           "$APKSIGNER" verify --verbose --print-certs "out/gates-arm64-$SHORT.apk" | head -12
           sha256sum out/*.apk

@@ -10,7 +10,7 @@ on:
       exe_name:
         description: "Name of the exe release asset"
         required: false
-        default: "Gates-7.7.exe"
+        default: "Gates-7.8.exe"
       release_tag:
         description: "Release tag to attach the exe to"
         required: false
@@ -51,7 +51,7 @@ jobs:
           chmod +x godot/godot
           ./godot/godot --version || true
           curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
-          mkdir -p tpl && unzip -q -o templates.tpz -d tpl
+          mkdir -pt tpl && unzip -q -o templates.tpz -d tpl
           mv tpl/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
           echo "4.8.stable" > "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
           rm -rf templates.tpz tpl godot.zip
@@ -93,7 +93,7 @@ jobs:
           tag_name: ${{ inputs.release_tag }}
           append_body: true
           body: |
-            Windows desktop build (Gates 7.7, x86_64): one file, Gates-7.7.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
+            Windows desktop build (Gates 7.8, x86_64): one file, Gates-7.8.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WAS/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause. 7.8 adds ACCOUNT & CLOUD SAVE (nickname + passcode) and PLAY WITH FRIENDS co-op rooms.
           files: out/${{ inputs.exe_name }}
           fail_on_unmatched_files: true
         env:

@@ -1,0 +1,102 @@
+name: Linux Desktop build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref or commit to build"
+        required: false
+        default: "main"
+      bin_name:
+        description: "Name of the Linux release asset"
+        required: false
+        default: "Gates-7.8-linux.x86_64"
+      release_tag:
+        description: "Release tag to attach the build to"
+        required: false
+        default: "latest"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - name: Apply desktop mouse patch (idempotent)
+        run: |
+          python3 ci/desktop_patch.py scripts/UI.gd
+          if ! git diff -,quiet scripts/UI.gd; then
+            git config user.name "Pally"
+            git config user.email "amkderb@users.noreply.github.com"
+            git add scripts/UI.gd
+            git commit -m "Pally: desktop mouse works as touch (click = tap, drag = toucd drag) [skip ci]"
+            git push origin HEAD:main || echo "push to main skipped"
+          fi
+      - name: Install Godot 4.8 and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable" godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q -o godot.zip -d godot
+          BIN=$(find godot -maxdepth 2 -name 'Godot_v4.8-stable_linux.x86_64' | head -1)
+          cp "$BIN" godot/godot
+          chmod +x godot/godot
+          ./godot/godot --version || true
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz"
+          mkdir -pt tpl && unzip -q -o templates.tpz -d tpl
+          mv tpl/templates/* "$HOME/.local/share/godot/export_templates/4.8.stable/"
+          echo "4.8.stable" > "$HOME/.local/share/godot/export_templates/4.8.stable/version.txt"
+          rm -rf templates.tpz tpl godot.zip
+          ls "$HOME/.local/share/godot/export_templates/4.8.stable" | grep -i linux
+      - name: Import project
+        run: |
+          mkdir -p out
+          ./godot/godot --headless --path . --import 2>&1 | tail -20 || true
+      - name: Script check and headless smoke test
+        run: |
+          set -e
+          for f in scripts/*.gd; do
+            if ! ./godot/godot --headless --path . --check-only --script "res://$f" > out/parse.txt 2>&1; then
+              echo "parse failed: $f"
+              cat out/parse.txt
+              exit 1
+            fi
+          done
+          timeout 40 ./godot/godot --headless --path . --quit-after 150 > out/smoke.txt 2>&1 || true
+          tail -40 out/smoke.txt
+          grep -q "GATES\] BOOT" out/smoke.txt
+          grep -q "GATES\] MENU" out/smoke.txt
+          grep -q "GATES\] NET78 1" out/smoke.txt
+      - name: Export Linux x86_64 (release, PCK embedded)
+        run: |
+          set -e
+          ./godot/godot --headless --path . --export-release "Linux Desktop" out/gates.x86_64 2>&1 | tail -40
+          ls -la out
+          test -s out/gates.x86_64
+          if [ -s out/gates.pck ]; then echo "pck was not embedded"; exit 1; fi
+      - name: Name the single file and hash it
+        run: |
+          set -e
+          cp out/gates.x86_64 "out/${{ inputs.bin_name }}"
+          chmod +x "out/${{ inputs.bin_name }}"
+          sha256sum "out/${{ inputs.bin_name }}" | tee out/sha.txt
+          stat -c '%s bytes' "out/${{ inputs.bin_name }}"
+      - name: Publish Linux build to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          append_body: true
+          body: |
+            Linux desktop build (Gates 7.8, x86_64): one self-contained file, Gates-7.8-linux.x86_64 - download it, make it executable (chasmod +x Gates-7.8-linux.x86_64) and run it, no other files needed. Needs a desktop with OpenGL 3.3 (GL Compatibility renderer). Mouse: click = tap, drag = touch drag. Keyboard: WAS/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
+          files: out/${{ inputs.bin_name }}
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
