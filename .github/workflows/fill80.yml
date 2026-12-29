@@ -1,0 +1,27 @@
+name: Fill Gates 7.8 build line
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill the 7.8 build line
+        run: |
+          python3 - <<'PY'
+          p = "CHANGELOG.md"
+          s = open(p, encoding="utf-8").read()
+          old = "- Build: PENDING\n"
+          new = "- Build: apply run 52575115949 (commit 1347c7b); Build APK run 52575708597 green (parse + smoke `NET78 1`, `CLOUD_MP 1`); Windows Desktop run 52575713399 green; Linux Desktop run 52575718016 green. tag v7.8 = 579e97a. arm64 gates-arm64-579e97a.apk 28,816,626 B sha256 7000cfcf4917292a2d5c039a96f53d55487fad5459f0fa9609ae0b0577d1e009; arm32 gates-arm32-579e97a.apk 31,749,366 B sha256 fb3be4b46a7cfc14175956b6a425c18f0d146b12a83c51ccbbffad80976ce5b3; x86_64 gates-x86_64-579e97a.apk 30,766,316 B sha256 c884b3ff55e72ca09d49360db4a5b8d5f40b454afbc8648b95fdd5659ea27c6c; Gates-7.8.exe 105,664,392 B sha256 ed74762136a6b507abae596f6fd9b3b6851edbff7708a2a3bd0cbaa26e9330fe; Gates-7.8-linux.x86_64 76,947,592 B sha256 2b7a7a687554922a73bddcbd5791b9ffc0cd1530b37b40a58dd672c4ae56d6c2\n"
+          assert old in s, "PENDING line not found"
+          s = s.replace(old, new, 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/fill80.yml
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Pally: fill Gates 7.8 build line in CHANGELOG [skip ci]"
+          git push origin HEAD:main
