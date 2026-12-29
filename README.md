@@ -4,6 +4,7 @@
 - Lighting: stronger rim light, brighter bloom and richer colour grade at MEDIUM/HIGH; richer portal vortex.
 - Characters: class-specific shadow soldiers (knight, assassin, ranger, mage), blood-red Igris (crimson plate armour, horned crest, red greatsword), distinct texture sets and signature extras per boss, distinct silhouettes per enemy kind (goblin scout/brute/assassin/knight and caster/wraith/specter/seer/summoner/magi/reaper), varied hub figures.
 - Hunters: full canon roster of 20 hunters with rank (E to S), role, stats, weapon class, element, support skill, own look and colours; new support effects for the new hunters; roster list shows rank and stats; old saves keep their roster and gain any newly eligible hunters.
+- Looks everywhere: the HUNTERS panel shows a live 3D portrait of the selected hunter with rank/role/stats card, playing as a hunter changes the model, colours and weapon in the gate and the hub, and story-scene characters use per-kind texture sets.
 - Version 7.11 / versionCode 73. No eggs, no Google Play, no Play Services.
 
 ## 7.10 - PORTAL EXIT + FIRST-JOIN TUTORIAL ASK

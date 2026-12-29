@@ -1628,6 +1628,9 @@ func _build_hub_world() -> void:
 		var hmm: Dictionary = hunter_mode_def()
 		var hmc: Color = hmm.get("col", Color(0.6, 0.85, 1.0))
 		Models.style_hunter(hub_model, str(hmm["id"]), hmc, hmc, hmm.get("look", {}))
+		var hm_wc: String = str(hmm.get("wclass", "dagger"))
+		if hm_wc != "dagger" and hub_model.has("weapon"):
+			Models.build_weapon_class(hub_model["weapon"], hm_wc, hub_model["mats"][4], hub_model["glow"], hub_model["mats"][2], hub_model["mats"][1])
 	world.add_child(hub_model["root"])
 	hub_model["root"].position = Vector3(0, 0.18, 1.2)
 	hub_model["root"].rotation.y = PI
@@ -12422,21 +12425,37 @@ func hunters_text() -> String:
 	else:
 		lines.append("PLAY AS: %s - %s, %s element" % [str(hm.get("name", "")), str(hm.get("wclass", "")).to_upper(), Combat.element_name(str(hm.get("el", "none")))])
 	lines.append("")
-	lines.append("ROSTER:")
+	lines.append("ROSTER (%d/%d):" % [owned.size(), Combat.HUNTERS.size()])
 	for h in Combat.HUNTERS:
 		var d: Dictionary = h
 		var hid2: String = str(d["id"])
 		var mark: String = "[X]" if owned.has(hid2) else "[ ]"
+		var rk2: String = str(d.get("rank", ""))
 		var u: Dictionary = d.get("unlock", {})
 		var ut: String = ""
 		if not owned.has(hid2):
-			ut = "  -  unlock: " + ("reach level %d" % int(u.get("n", 0)) if str(u.get("kind", "")) == "level" else ("clear gate %d" % (int(u.get("n", 0)) + 1) if str(u.get("kind", "")) == "clear" else "shop"))
-		var rk2: String = str(d.get("rank", ""))
-		var st2: Dictionary = d.get("stats", {})
-		var stt: String = ""
-		if not st2.is_empty():
-			stt = "  [HP %d ATK %d DEF %d SPD %d]" % [int(st2.get("hp", 0)), int(st2.get("atk", 0)), int(st2.get("def", 0)), int(st2.get("spd", 0))]
-		lines.append("%s %s %s - %s - %s%s%s" % [mark, str(d["name"]), rk2, str(d["role"]), str(d["skill"]), stt, ut])
+			ut = "  (Lv %d)" % int(u.get("n", 0)) if str(u.get("kind", "")) == "level" else ("  (Gate %d)" % (int(u.get("n", 0)) + 1) if str(u.get("kind", "")) == "clear" else "  (shop)")
+		lines.append("%s %s %s  %s - %s%s" % [mark, str(d["name"]), rk2, str(d["role"]), str(d["skill"]), ut])
+	return "\n".join(lines)
+
+func hunter_preview_text(hid: String) -> String:
+	var d: Dictionary = Combat.hunter_def(hid)
+	if d.is_empty():
+		return "JINWOO\nThe player hunter. No hunter mode active: your gear, weapon and element decide the look."
+	var st: Dictionary = d.get("stats", {})
+	var lines: Array = []
+	lines.append("%s  [%s-RANK]" % [str(d.get("name", hid)).to_upper(), str(d.get("rank", "-"))])
+	lines.append("%s  ·  %s  ·  %s" % [str(d.get("role", "")), str(d.get("wclass", "")).to_upper(), Combat.element_name(str(d.get("el", "none")))])
+	if not st.is_empty():
+		lines.append("HP %d  ATK %d  DEF %d  SPD %d" % [int(st.get("hp", 0)), int(st.get("atk", 0)), int(st.get("def", 0)), int(st.get("spd", 0))])
+	lines.append("")
+	lines.append("%s (CD %ds)" % [str(d.get("skill", "")), int(d.get("cd", 20.0))])
+	lines.append(str(d.get("desc", "")))
+	if hunter_owned(hid):
+		lines.append("OWNED")
+	else:
+		var u: Dictionary = d.get("unlock", {})
+		lines.append("LOCKED - reach level %d" % int(u.get("n", 0)) if str(u.get("kind", "")) == "level" else "LOCKED - clear gate %d" % (int(u.get("n", 0)) + 1))
 	return "\n".join(lines)
 
 func use_support() -> bool:
@@ -12556,6 +12575,7 @@ func _apply_hunter_look() -> void:
 		var hc: Color = hd.get("col", Color(0.6, 0.85, 1.0))
 		Models.style_hunter(player.model, str(hd["id"]), hc, hc, hd.get("look", {}))
 		return
+	Models.reset_hunter_style(player.model)
 	var it: Dictionary = save["gear"].get("armor", {})
 	if it == null or it.is_empty():
 		it = save["gear"].get("weapon", {})

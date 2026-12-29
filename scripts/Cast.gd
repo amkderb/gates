@@ -314,6 +314,34 @@ static func build_character(who: String, variant: String = "") -> Dictionary:
 	mats.append(m_trim)
 	mats.append(m_aura)
 	mats.append(m_white)
+	# 7.11: authored texture sets per character kind so story figures read rich and distinct
+	var wset: String = who.to_upper()
+	if wset == "IGRIS" or wset == "IGIRS" or wset == "BARAN" or wset == "ANTARES" or wset == "BELLION":
+		Models._register_mat(mats[1], "crimson_plate")
+		Models._register_mat(mats[3], "shadow_silk")
+	elif outfit == "robe" or outfit == "healer":
+		Models._register_mat(mats[1], "arcane_cloth" if outfit == "robe" else "cloth")
+		Models._register_mat(mats[3], "cloth_v2")
+	elif outfit == "assassin" or outfit == "hood":
+		Models._register_mat(mats[1], "leather_v2")
+		Models._register_mat(mats[3], "shadow_silk")
+	elif outfit == "leather" or outfit == "casual":
+		Models._register_mat(mats[1], "leather")
+		Models._register_mat(mats[3], "cloth_v2")
+	elif outfit == "suit" or outfit == "suit_black":
+		Models._register_mat(mats[1], "cloth_v2")
+		Models._register_mat(mats[3], "cloth")
+	elif outfit == "royal" or outfit == "brute":
+		Models._register_mat(mats[1], "boss_armor")
+		Models._register_mat(mats[3], "crimson_plate")
+	elif outfit == "armor_light":
+		Models._register_mat(mats[1], "metal_armor")
+		Models._register_mat(mats[3], "cloth_v2")
+	else:
+		Models._register_mat(mats[1], "metal_armor_v2")
+		Models._register_mat(mats[3], "cloth")
+	if outfit == "armor_dark":
+		Models._register_mat(mats[1], "boss_armor_v2")
 
 	# ---- outfits: each one changes the outline, not only the colour ----
 	if outfit == "gown":

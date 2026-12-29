@@ -1867,6 +1867,27 @@ static func style_hunter(model: Dictionary, hid: String, col_in: Color, glow_col
 		_hs(add_sphere(head, 0.19, mat(Color(0.7, 0.7, 0.7), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.1, 0.05))).scale = Vector3(0.9, 0.7, 0.9)
 
 # 4.0 Part 2: boss-set armor look on the hunter (tints armor and cape, optional crown).
+# 7.11: put a styled hunter model back to the default Jinwoo look before another style is applied.
+static func reset_hunter_style(model: Dictionary) -> void:
+	if model.is_empty() or not model.has("mats"):
+		return
+	var mats: Array = model["mats"]
+	if mats.size() >= 5:
+		_retex(mats[1], Color(0.1, 0.13, 0.2), "metal_armor")
+		_retex(mats[2], Color(0.05, 0.06, 0.09), "leather")
+		_retex(mats[3], Color(0.06, 0.08, 0.14), "cloth")
+		_retex(mats[4], Color(0.72, 0.82, 0.94), "weapon_steel")
+		set_albedo(mats[0], Color(0.72, 0.62, 0.54))
+	if model.has("glow") and model["glow"] != null:
+		var gm: StandardMaterial3D = model["glow"]
+		gm.albedo_color = Color(0.35, 0.9, 1.0)
+		gm.emission = Color(0.35, 0.9, 1.0)
+	_clear_hstyle(model.get("hips"))
+	_clear_hstyle(model.get("head"))
+	_clear_hstyle(model.get("root"))
+	if model.has("root") and model["root"] != null:
+		(model["root"] as Node3D).scale = Vector3.ONE
+
 static func tint_armor(model: Dictionary, armor_col: Color, cape_col: Color, crown_col: Color) -> void:
 	if model.is_empty() or not model.has("mats"):
 		return

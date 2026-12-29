@@ -9,6 +9,7 @@ const TowerMapScript = preload("res://scripts/TowerMap.gd")
 const Lang = preload("res://scripts/Lang.gd")
 const Combat = preload("res://scripts/Combat.gd")
 const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
+const Models = preload("res://scripts/Models.gd")
 
 # 4.4 palette: one job per colour.
 const COL_SYSTEM: Color = Color(0.45, 0.85, 1.0)     # cyan - System windows, borders and the name card
@@ -322,6 +323,12 @@ var class_offer_node: Control = null
 var hunters_label: Label = null
 var team_btns: Array = []
 var hunter_play_btn: Button = null
+var hunter_prev_vp: SubViewport = null
+var hunter_prev_holder: Node3D = null
+var hunter_prev_cam: Camera3D = null
+var hunter_prev_info: Label = null
+var hunter_prev_model: Dictionary = {}
+var hunter_prev_picked: String = "__"
 var milestones_label: Label = null
 var milestone_claim_btn: Button = null
 var art_label: Label = null
@@ -1375,9 +1382,50 @@ func _build_modal() -> void:
 
 	# 4.0 Part 2: HUNTERS
 	var p_hu: Panel = _panel_shell("hunters", "HUNTERS")
-	hunters_label = _mk_label(p_hu, "", Vector2(30, 72), Vector2(700, 540), 11, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	hunters_label = _mk_label(p_hu, "", Vector2(30, 72), Vector2(398, 540), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	(hunters_label as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(hunters_label as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# 7.11: live 3D preview of the selected hunter (real model, colours, signature gear and weapon)
+	var hp_cont: SubViewportContainer = SubViewportContainer.new()
+	hp_cont.position = Vector2(442, 78)
+	hp_cont.size = Vector2(300, 296)
+	hp_cont.stretch = true
+	hp_cont.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p_hu.add_child(hp_cont)
+	hunter_prev_vp = SubViewport.new()
+	hunter_prev_vp.size = Vector2i(300, 296)
+	hunter_prev_vp.own_world_3d = true
+	hunter_prev_vp.transparent_bg = true
+	hunter_prev_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	hp_cont.add_child(hunter_prev_vp)
+	hunter_prev_holder = Node3D.new()
+	hunter_prev_vp.add_child(hunter_prev_holder)
+	hunter_prev_cam = Camera3D.new()
+	hunter_prev_cam.fov = 30.0
+	hunter_prev_cam.position = Vector3(1.0, 1.3, 3.2)
+	hunter_prev_vp.add_child(hunter_prev_cam)
+	hunter_prev_cam.look_at(Vector3(0.0, 1.02, 0.0), Vector3.UP)
+	var hp_light: DirectionalLight3D = DirectionalLight3D.new()
+	hp_light.rotation_degrees = Vector3(-34, 30, 0)
+	hp_light.light_energy = 1.3
+	hunter_prev_vp.add_child(hp_light)
+	var hp_rim: DirectionalLight3D = DirectionalLight3D.new()
+	hp_rim.rotation_degrees = Vector3(-10, 210, 0)
+	hp_rim.light_energy = 0.7
+	hp_rim.light_color = Color(0.6, 0.8, 1.0)
+	hunter_prev_vp.add_child(hp_rim)
+	var hp_world: WorldEnvironment = WorldEnvironment.new()
+	var hp_env: Environment = Environment.new()
+	hp_env.background_mode = Environment.BG_COLOR
+	hp_env.background_color = Color(0.03, 0.04, 0.08)
+	hp_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	hp_env.ambient_light_color = Color(0.55, 0.62, 0.8)
+	hp_env.ambient_light_energy = 0.7
+	hp_world.environment = hp_env
+	hunter_prev_vp.add_child(hp_world)
+	hunter_prev_info = _mk_label(p_hu, "", Vector2(442, 380), Vector2(302, 250), 10, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
+	(hunter_prev_info as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	(hunter_prev_info as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	team_btns.clear()
 	for ti in range(3):
 		team_btns.append(_mk_button(p_hu, "TEAM %d" % (ti + 1), Vector2(760, 76 + ti * 56), Vector2(410, 46), 12, Callable(self, "_on_hunter_team").bind(ti)))
@@ -2580,6 +2628,9 @@ func refresh_panels() -> void:
 		squad_leader_btn.text = Lang.t("CHOOSE LEADER")
 	if hunters_label != null:
 		hunters_label.text = main.hunters_text()
+		_refresh_hunter_preview()
+		if hunter_prev_info != null:
+			hunter_prev_info.text = main.hunter_preview_text(hunter_prev_picked)
 	if team_btns.size() == 3:
 		var team: Array = s.get("hunter_team", [])
 		for ti in range(3):
@@ -4345,9 +4396,45 @@ func toast(txt: String, col: Color = Color(1, 1, 1)) -> void:
 		menu_toast_label.modulate.a = 1.0
 	toast_t = 2.2
 
+func _refresh_hunter_preview() -> void:
+	if main == null or hunter_prev_vp == null or hunter_prev_holder == null:
+		return
+	var hid: String = ""
+	var hm: Dictionary = main.hunter_mode_def()
+	if not hm.is_empty():
+		hid = str(hm.get("id", ""))
+	else:
+		var team: Array = main.save.get("hunter_team", [])
+		for t in team:
+			var tid: String = str(t)
+			if tid != "" and main.hunter_owned(tid):
+				hid = tid
+				break
+	if hid == hunter_prev_picked and not hunter_prev_model.is_empty():
+		return
+	hunter_prev_picked = hid
+	for c in hunter_prev_holder.get_children():
+		c.queue_free()
+	hunter_prev_model = {}
+	var hd: Dictionary = Combat.hunter_def(hid) if hid != "" else {}
+	var col: Color = hd.get("col", Color(0.45, 0.85, 1.0))
+	var wk: String = str(hd.get("wclass", "dagger")) if not hd.is_empty() else "worn"
+	var md: Dictionary = Models.build_hunter(col, wk)
+	if not hd.is_empty():
+		Models.style_hunter(md, hid, col, col, hd.get("look", {}))
+		hunter_prev_model = md
+	else:
+		hunter_prev_model = md
+	var root: Node3D = md["root"]
+	hunter_prev_holder.add_child(root)
+	root.position = Vector3(0.0, -0.02, 0.0)
+	root.rotation.y = 0.3
+
 func _process(delta: float) -> void:
 	if main == null:
 		return
+	if hunter_prev_holder != null and is_instance_valid(hunter_prev_holder) and hunter_prev_holder.get_child_count() > 0:
+		hunter_prev_holder.rotation.y += delta * 0.5
 	layout_check_t -= delta
 	if layout_check_t <= 0.0:
 		layout_check_t = 0.25
