@@ -1,0 +1,76 @@
+name: Linux binary smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag holding the Linux asset ('latest' for the latest release)"
+        required: false
+        default: "latest"
+      bin_name:
+        description: "Linux release asset name"
+        required: false
+        default: "Gates-7.8-linux.x86_64"
+      boot_marker:
+        description: "Boot marker expected in the log"
+        required: false
+        default: "[GATES] BOOT v7.8"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-binary-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install runtime packages
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb libgl1 libgl1-mesa-dri libegl1 libgles2 libxcursor1 libxinerama1 libxi6 libxrandr2 libxrender1 libxkbcommon0 libfontconfig1 libasound2t64 libpulse0 unzip
+      - name: Download Linux binary from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+          BIN: ${{ inputs.bin_name }}
+        run: |
+          set -e
+          mkdir -p dl
+          if [ "$TAG" = "latest" ]; then
+            gh release download --repo "${{ github.repository }}" --pattern "$BIN" --dir dl
+          else
+            gh release download "$TAG" --repo "${{ github.repository }}" --pattern "$BIN" --dir dl
+          fi
+          ls -la dl
+      - name: Smoke test the exported binary (headless under xvfb)
+        env:
+          BIN: ${{ inputs.bin_name }}
+          BOOT: ${{ inputs.boot_marker }}
+        run: |
+          set -u
+          cp "dl/$BIN" ./gates-linux
+          chmod +x ./gates-linux
+          sha256sum ./gates-linux
+          LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a -s "-screen 0 1280x720x24" timeout 30 ./gates-linux --headless --quit-after 300 > smoke.log 2>&1
+          RC=$?
+          echo "exit code: $RC"
+          echo "----- last 80 log lines -----"
+          tail -n 80 smoke.log || true
+          echo "----- marker checks -----"
+          FAIL=0
+          if grep -qF "$BOOT" smoke.log; then echo "OK boot marker: $BOOT"; else echo "MISSING boot marker: $BOOT"; FAIL=1; fi
+          if grep -qF "[GATES] NET78 1" smoke.log; then echo "OK NET78 1"; else echo "MISSING [GATES] NET78 1"; FAIL=1; fi
+          if grep -qF "[GATES] MENU" smoke.log; then echo "OK MENU"; else echo "MISSING [GATES] MENU"; FAIL=1; fi
+          if [ "$FAIL" != "0" ]; then echo "SMOKE FAIL"; exit 1; fi
+          echo "SMOKE PASS"
+      - name: Upload smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-smoke-log
+          path: smoke.log
+          if-no-files-found: ignore
