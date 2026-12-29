@@ -89,6 +89,23 @@ jobs:
           chmod +x "out/${{ inputs.bin_name }}"
           sha256sum "out/${{ inputs.bin_name }}" | tee out/sha.txt
           stat -c '%s bytes' "out/${{ inputs.bin_name }}"
+      - name: Smoke test the exported binary (headless under xvfb)
+        run: |
+          set -u
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb libgl1 libgl1-mesa-dri libegl1 libgles2 libxcursor1 libxinerama1 libxi6 libxrandr2 libxrender1 libxkbcommon0 libfontconfig1 libasound2t64 libpulse0
+          LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a -s "-screen 0 1280x720x24" timeout 30 "out/${{ inputs.bin_name }}" --headless --quit-after 300 > out/smoke-export.txt 2>&1
+          RC=$?
+          echo "exit code: $RC"
+          tail -60 out/smoke-export.txt || true
+          if [ "$RC" != "0" ]; then echo "FAIL exit code $RC (124 = timed out, did not quit)"; exit 1; fi
+          if ! grep -qF "Godot Engine v" out/smoke-export.txt; then echo "FAIL no Godot Engine banner"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Segmentation fault|core dumped" out/smoke-export.txt; then
+            echo "FAIL script error / crash in log"
+            grep -E "SCRIPT ERROR|Segmentation fault|core dumped" out/smoke-export.txt | head -20
+            exit 1
+          fi
+          echo "EXPORT SMOKE PASS"
       - name: Publish Linux build to release
         uses: softprops/action-gh-release@v2
         with:
