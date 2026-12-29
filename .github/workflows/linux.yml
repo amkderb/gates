@@ -10,7 +10,7 @@ on:
       bin_name:
         description: "Name of the Linux release asset"
         required: false
-        default: "Gates-7.8-linux.x86_64"
+        default: "Gates-7.9-linux.x86_64"
       release_tag:
         description: "Release tag to attach the build to"
         required: false
@@ -112,7 +112,7 @@ jobs:
           tag_name: ${{ inputs.release_tag }}
           append_body: true
           body: |
-            Linux desktop build (Gates 7.8, x86_64): one self-contained file, Gates-7.8-linux.x86_64 - download it, make it executable (chmod +x Gates-7.8-linux.x86_64) and run it, no other files needed. Needs a desktop with OpenGL 3.3 (GL Compatibility renderer). Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
+            Linux desktop build (Gates 7.9, x86_64): one self-contained file, Gates-7.9-linux.x86_64 - download it, make it executable (chmod +x Gates-7.9-linux.x86_64) and run it, no other files needed. Needs a desktop with OpenGL 3.3 (GL Compatibility renderer). Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
           files: out/${{ inputs.bin_name }}
           fail_on_unmatched_files: true
         env:
