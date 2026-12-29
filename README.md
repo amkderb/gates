@@ -1,3 +1,11 @@
+## 7.10 - PORTAL EXIT + FIRST-JOIN TUTORIAL ASK
+
+- Leave a gate by walking into its portal: the arena portal (the glowing ring at the back of the room) is now the exit. A small ENTER PORTAL label appears when you are close; step into the portal to leave (after the boss falls). The LEAVE GATE hologram button is gone.
+- Works in co-op too: leaving through the portal runs the same gate-complete path for host and client.
+- Tutorial: a new LEAVE THROUGH THE PORTAL step in the practice dungeon and a LEAVING A GATE card in the hub tour explain the portal exit.
+- First launch: a YES/NO prompt asks whether you want the tutorial, saved so it only asks once; the TUTORIAL button stays for replays.
+- Version 7.10 / versionCode 72. No eggs, no Google Play, no Play Services.
+
 ## 7.9 - THE GRAPHICS OVERHAUL
 
 - Quality ladder: VERY LOW / LOW / MEDIUM / HIGH, each step meaningfully different (render scale, glow, shadows, particles, texture resolution, cel shading, ink outlines, vignette, draw distance). Auto quality steps down when the frame rate dips.

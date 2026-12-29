@@ -188,23 +188,31 @@ while [ "$(date +%s)" -lt "$DEADLINE" ]; do
     sleep 2
     shot 07-arise-done 0
   fi
-  # 6.0: after ARISE the gate stays open - the exit hologram sits at the room centre and
-  # the gate only completes when it is tapped. Turn the camera around and tap the button.
+  # 7.10: after ARISE the gate stays open - the arena portal is the exit. Walk into it:
+  # the ENTER PORTAL prompt shows when close (GATE_PORTAL_NEAR) and stepping in leaves (GATE_EXIT).
   if mark "GATES] GATE_EXIT_READY" && [ -z "${SHOT[gateexit]:-}" ]; then
     SHOT[gateexit]=1
     sleep 1
     shot 07b-gate-exit 0
-    swipe_d 1000 360 520 360 300
-    sleep 1
-    shot 07c-gate-exit-look 0
+  fi
+  if mark "GATES] GATE_PORTAL_NEAR" && [ -z "${SHOT[portalnear]:-}" ]; then
+    SHOT[portalnear]=1
+    shot 07c-enter-portal 0
   fi
   if mark "GATES] GATE_EXIT_READY" && ! mark "GATES] GATE_EXIT"; then
     NOW=$(date +%s)
-    if [ -z "${EXIT_TAP_AT:-}" ] || [ $((NOW - EXIT_TAP_AT)) -gt 3 ]; then
-      tap_d 640 340
-      tap_d 640 380
-      EXIT_TAP_AT=$NOW
-      echo "tapped GATE EXIT"
+    if [ -z "${EXIT_WALK_AT:-}" ] || [ $((NOW - EXIT_WALK_AT)) -gt 2 ]; then
+      # hold the left stick toward the portal at the back of the arena, sweeping a little
+      EXIT_WALK_N=$(( ${EXIT_WALK_N:-0} + 1 ))
+      case $((EXIT_WALK_N % 5)) in
+        0) swipe_d 130 550 130 370 1500 ;;
+        1) swipe_d 130 550 130 400 1500 ;;
+        2) swipe_d 130 550 90 410 1500 ;;
+        3) swipe_d 130 550 170 410 1500 ;;
+        *) swipe_d 130 550 130 390 1500 ;;
+      esac
+      EXIT_WALK_AT=$NOW
+      echo "walked toward the portal"
     fi
   fi
   if mark "GATES] KILL" && [ -z "${SHOT[kill]:-}" ]; then
@@ -394,6 +402,7 @@ check arise_prompt "GATES] ARISE_SHOWN"
 check arise_done "GATES] ARISE_DONE"
 check shadow_ready "GATES] SHADOW_READY"
 check gate_exit_ready "GATES] GATE_EXIT_READY"
+check portal_near "GATES] GATE_PORTAL_NEAR"
 check gate_exit "GATES] GATE_EXIT"
 check gate_clear "GATES] GATE_CLEAR"
 check level_up "GATES] LEVELUP"

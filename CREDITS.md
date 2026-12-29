@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.10 - PORTAL EXIT + FIRST-JOIN TUTORIAL ASK: the leave-gate hologram is removed; walking into the arena portal is the way out of a gate (ENTER PORTAL prompt when close, works in co-op), the tutorial teaches the portal exit, and a YES/NO prompt on first launch asks once whether to play the tutorial (TUTORIAL button stays).
+
 Version 7.9 - THE GRAPHICS OVERHAUL: real authored texture sets (albedo + normal + roughness; all original, generated offline for Gates with Python/PIL - no third-party art), cel shading, inverted-hull ink outlines, real shadows at HIGH, bloom/vignette/colour grade, and a four-step quality ladder (VERY LOW, LOW, MEDIUM, HIGH).
 
 Version 7.8 - CLOUD SAVE + PLAY WITH FRIENDS: nickname + passcode accounts with a cloud save that survives updates, reinstalls and a new phone, co-op rooms hosted by the player with a 10-character room code (LAN / hotspot / UPnP), and one-file Windows and Linux desktop builds.

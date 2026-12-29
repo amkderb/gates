@@ -314,6 +314,7 @@ var potion_pop_btns: Array = []
 var potion_pop_rows: Array = []
 var potion_pop_empty: Label = null
 var heart_confirm_root: Control = null
+var tutorial_ask_root: Control = null
 var inv_hud_btn: Button = null
 var stamina_bar = null
 var mana_bar = null
@@ -388,7 +389,7 @@ func setup(main_ref) -> void:
 	_build_fade()
 	_build_caption_layer()
 	_reflow_wrap(self)
-	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
+	lang_roots = [hud_root, menu_root, modal_root, pause_root, squad_pick_root, pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root, tutorial_ask_root]
 	_apply_ui_theme()
 	_collect_fit_rects()
 	_update_layout()
@@ -657,7 +658,7 @@ func to_design(vp_pos: Vector2) -> Vector2:
 	return (vp_pos - layout_offset) / sc
 
 func _theme_roots() -> Array:
-	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root]
+	return [hud_root, menu_root, modal_root, pause_root, squad_pick_root, pick_root, result_root, defeat_root, rankup_root, quest_root, ending_root, lvl_root, story_root, tour_root, photo_root, sysmsg_root, bless_root, caption_label, gate_shop_root, gate_settings_root, gate_inv_root, potion_pop_root, heart_confirm_root, tutorial_ask_root]
 
 func _apply_ui_theme() -> void:
 	# 4.5 typography: one serif bold theme on every UI root (device serif family, no font file).
@@ -908,7 +909,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 10), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.10", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(640, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -1550,7 +1551,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.9 - real textures, cel shading, ink outlines and four quality steps.")
+	(w["info"] as Label).text = Lang.t("GATES v7.10 - leave gates through the portal, tutorial ask on first launch, tutorial explains the portal.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -2041,6 +2042,8 @@ func show_menu() -> void:
 		lvl_root.visible = false
 	hub_drag_id = -1
 	attack_hold_id = -1
+	if tutorial_ask_root != null:
+		tutorial_ask_root.visible = false
 	if main == null or not main.tutorial_active or main.tutorial_mode != "hub":
 		hide_tour_card()
 	_close_panels()
@@ -3705,6 +3708,42 @@ func _build_gate_overlays() -> void:
 	hcl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mk_button(hcp, "YES", Vector2(110, 174), Vector2(200, 52), 16, Callable(self, "_on_heart_confirm_yes"), BTN_BG)
 	_mk_button(hcp, "NO", Vector2(350, 174), Vector2(200, 52), 16, Callable(self, "_on_heart_confirm_no"), BTN_BG)
+	# 7.10: first-join tutorial ask - YES / NO modal, asked once (the answer is saved)
+	tutorial_ask_root = _mk_root(self)
+	tutorial_ask_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	tutorial_ask_root.visible = false
+	var tascrim: ColorRect = ColorRect.new()
+	tascrim.position = Vector2.ZERO
+	tascrim.size = Vector2(1280, 720)
+	tascrim.color = Color(0.005, 0.01, 0.02, 0.78)
+	tascrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	tutorial_ask_root.add_child(tascrim)
+	var tasp: Panel = _mk_panel(tutorial_ask_root, Vector2(280, 190), Vector2(720, 340), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
+	tasp.mouse_filter = Control.MOUSE_FILTER_STOP
+	_add_brackets(tasp, Vector2(720, 340), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
+	var tas_title: Label = _mk_label(tasp, "[ DO YOU WANT TO PLAY THE TUTORIAL? ]", Vector2(30, 24), Vector2(660, 60), 18, COL_SYSTEM)
+	tas_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var tas_sub: Label = _mk_label(tasp, "The tutorial teaches the controls, the hub and how to leave a gate through the portal. You can replay it any time from the TUTORIAL button.", Vector2(40, 88), Vector2(640, 110), 13, TEXT_MAIN)
+	tas_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tas_sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_mk_button(tasp, "YES", Vector2(130, 250), Vector2(200, 56), 17, Callable(self, "_on_tutorial_ask_yes"), BTN_BG)
+	_mk_button(tasp, "NO", Vector2(390, 250), Vector2(200, 56), 17, Callable(self, "_on_tutorial_ask_no"), BTN_BG)
+
+func show_tutorial_ask() -> void:
+	if tutorial_ask_root != null:
+		tutorial_ask_root.visible = true
+
+func _on_tutorial_ask_yes() -> void:
+	if tutorial_ask_root != null:
+		tutorial_ask_root.visible = false
+	if main != null and main.has_method("tutorial_ask_answer"):
+		main.tutorial_ask_answer(true)
+
+func _on_tutorial_ask_no() -> void:
+	if tutorial_ask_root != null:
+		tutorial_ask_root.visible = false
+	if main != null and main.has_method("tutorial_ask_answer"):
+		main.tutorial_ask_answer(false)
 
 func _on_gate_shop() -> void:
 	if main == null or main.state != "gate":
@@ -4173,6 +4212,9 @@ func _on_return_hub() -> void:
 func handle_back() -> bool:
 	if main == null:
 		return false
+	if tutorial_ask_root != null and tutorial_ask_root.visible:
+		_on_tutorial_ask_no()
+		return true
 	if heart_confirm_root != null and heart_confirm_root.visible:
 		_on_heart_confirm_no()
 		return true
@@ -4528,7 +4570,7 @@ func _input(event: InputEvent) -> void:
 					return
 		return
 	if main.state == "menu":
-		if modal_root.visible or rankup_active or (ending_root != null and ending_root.visible):
+		if modal_root.visible or rankup_active or (ending_root != null and ending_root.visible) or (tutorial_ask_root != null and tutorial_ask_root.visible):
 			hub_drag_id = -1
 			hub_rot_id = -1
 			main.set_hub_move(Vector2.ZERO)
@@ -4586,9 +4628,6 @@ func _touch_down(index: int, pos: Vector2) -> void:
 	var sc: float = float(lay["scale"])
 	if main.class_offer_active():
 		main.class_offer_tap(pos)
-		return
-	# 6.0 / 6.2: the exit hologram button in the middle of the gate room (from the boss fall on)
-	if main.gate_exit_active() and main.gate_exit_tap(pos):
 		return
 	if main.qte_active and pos.distance_to(main.qte_pos) < 100.0 * sc:
 		main.on_qte_tapped()

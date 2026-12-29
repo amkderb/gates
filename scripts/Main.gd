@@ -20,7 +20,6 @@ const AriseCineScript = preload("res://scripts/AriseCine.gd")
 const ClassTable = preload("res://scripts/ClassTable.gd")
 const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
 const AriseHoloScript = preload("res://scripts/AriseHolo.gd")
-const ExitHoloScript = preload("res://scripts/ExitHolo.gd")
 const SquadPoolScript = preload("res://scripts/SquadPool.gd")
 const NetScript = preload("res://scripts/Net.gd")
 
@@ -148,9 +147,21 @@ var arise_holo = null
 # hunter roams free and leaves only through the exit hologram button in the room centre
 var gate_boss_down: bool = false
 var arise_done_pending: bool = false
+# 7.10: leaving a gate happens by walking into the arena portal (no leave hologram button)
+const PORTAL_PROMPT_R: float = 6.5
+const PORTAL_ENTER_R: float = 2.6
+const PORTAL_DWELL: float = 0.45
 var gate_exit_on: bool = false
 var gate_exit_pressed: bool = false
-var gate_exit_node = null
+var gate_portal_pos: Vector3 = Vector3(0.0, 0.0, -14.0)
+var gate_portal_mat: StandardMaterial3D = null
+var gate_portal_base_col: Color = Color(1.0, 1.0, 1.0, 1.0)
+var gate_portal_prompt: Node3D = null
+var gate_portal_label: Label3D = null
+var gate_portal_prompt_t: float = 0.0
+var gate_portal_dwell: float = 0.0
+var gate_portal_near: bool = false
+var tutorial_ask_open: bool = false
 
 const SKILL_IDS: Array = ["ruler", "stealth", "dash", "bloodlust", "rush", "domain", "command", "frost"]
 const SKILL_INFO: Dictionary = {
@@ -339,6 +350,7 @@ const TUT_COMBAT: Array = [
 	{"id": "break", "title": "BREAK GAUGE", "text": "Land a combo finisher to crack its BREAK gauge (x1.5 damage).", "btn": "attack", "key": "SPACE / J"},
 	{"id": "ult", "title": "ULTIMATE", "text": "Tap the ULTIMATE bar to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
 	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE. On a boss ARISE is a dice roll: 4, 5 or 6 works, three tries.", "btn": "arise", "key": "tap ARISE"},
+	{"id": "portal", "title": "LEAVE THROUGH THE PORTAL", "text": "To leave a gate, walk into the glowing portal at the back of the room. ENTER PORTAL appears when you are close - step in to return to the hub.", "btn": "", "key": "", "auto": 7.0},
 	{"id": "done", "title": "PRACTICE COMPLETE", "text": "Next: the hub tour.", "btn": "", "key": "", "auto": 3.0}
 ]
 
@@ -362,7 +374,8 @@ const TUT_HUB: Array = [
 	{"panel": "inventory", "btn": "INVENTORY", "text": "INVENTORY: potions, quest items, gear, weapons and the blade collection."},
 	{"panel": "auto", "btn": "", "text": "JOB CHANGE QUEST (GATES > THE GATE): a count-up clock runs from 00:00:00. Survive to Igris; last past the System's predicted fall and beat the magi for bonus points.", "auto": 7.5},
 	{"panel": "auto", "btn": "", "text": "Igris drops a heartstone: using it ends the run and forfeits the job. Clearing offers three class cards for your job - REPLAY THE GATE (Change your job) changes it later.", "auto": 7.5},
-	{"panel": "auto", "btn": "", "text": "ARISE on a boss is a dice roll: 4, 5 or 6 succeeds, and you get three tries.", "auto": 6.0}
+	{"panel": "auto", "btn": "", "text": "ARISE on a boss is a dice roll: 4, 5 or 6 succeeds, and you get three tries.", "auto": 6.0},
+	{"panel": "auto", "btn": "", "text": "LEAVING A GATE: once the boss falls, walk into the gate portal. ENTER PORTAL shows when you are close - step into it to return to the hub.", "auto": 6.5}
 ]
 
 const MILESTONES: Array = [
@@ -854,6 +867,15 @@ func _ready() -> void:
 		save["boss_rush"] = false
 	if typeof(save.get("tut_done", false)) != TYPE_BOOL:
 		save["tut_done"] = false
+	if typeof(save.get("tut_asked", null)) != TYPE_BOOL:
+		# 7.10: older saves that already finished or skipped the tutorial are never asked again
+		var td_old: Variant = save.get("tut2")
+		var tut_was_done: bool = bool(save.get("tut_done", false))
+		if typeof(td_old) == TYPE_DICTIONARY:
+			var td_old_d: Dictionary = td_old
+			if bool(td_old_d.get("done", false)) or bool(td_old_d.get("skipped", false)):
+				tut_was_done = true
+		save["tut_asked"] = tut_was_done
 	var ebv: Variant = save.get("endless_best", 0)
 	if typeof(ebv) != TYPE_INT and typeof(ebv) != TYPE_FLOAT:
 		save["endless_best"] = 0
@@ -939,6 +961,8 @@ func _ready() -> void:
 	_dbg("[GATES] STORY_77 1 chapters=%d ranks=%d missions=%d sys_caps=1" % [Story.CHAPTERS.size(), _s77r.size(), _s77m.size()])
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
+	_dbg("[GATES] PORTAL_EXIT 1")
+	_dbg("[GATES] TUTORIAL_ASK 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
 	_dbg("[GATES] SQUAD_POOL_BEHIND 1")
 	_dbg("[GATES] SQUAD_POOL_FIT 1")
@@ -1057,7 +1081,13 @@ func _clear_world() -> void:
 	arise_done_pending = false
 	gate_exit_on = false
 	gate_exit_pressed = false
-	gate_exit_node = null
+	gate_portal_mat = null
+	gate_portal_base_col = Color(1.0, 1.0, 1.0, 1.0)
+	gate_portal_prompt = null
+	gate_portal_label = null
+	gate_portal_prompt_t = 0.0
+	gate_portal_dwell = 0.0
+	gate_portal_near = false
 	last_player_hit = null
 	_squad_reset()
 
@@ -1102,6 +1132,13 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 			continue
 		Models.add_box(world, Vector3(1.2, 5.0, 1.2), pillar_mat, Vector3(px, 2.5, pz))
 		Models.add_box(world, Vector3(0.16, 3.6, 0.16), glow_mat, Vector3(px * 0.94, 2.4, pz * 0.94))
+	gate_portal_pos = Vector3(0.0, 0.0, -14.0)
+	gate_portal_mat = null
+	gate_portal_prompt = null
+	gate_portal_label = null
+	gate_portal_prompt_t = 0.0
+	gate_portal_dwell = 0.0
+	gate_portal_near = false
 	var portal_node: Node3D = Node3D.new()
 	portal_node.position = Vector3(0, 3.6, -14.0)
 	world.add_child(portal_node)
@@ -1115,6 +1152,8 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	gate_portal_mat = pm
+	gate_portal_base_col = pm.albedo_color
 	var disc: MeshInstance3D = Models.add_cyl(portal_node, 2.45, 2.45, 0.12, pm, Vector3.ZERO)
 	disc.rotation_degrees = Vector3(90, 0, 0)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1982,6 +2021,36 @@ func show_menu() -> void:
 	ui.show_menu()
 	SaveData.save_data(save)
 	_dbg("[GATES] MENU")
+	_maybe_ask_tutorial()
+
+# 7.10: the first time a player joins, ask YES/NO whether they want the tutorial.
+# The answer is remembered in the save (tut_asked) so it only ever asks once.
+func _maybe_ask_tutorial() -> void:
+	if test_mode or tutorial_replay:
+		return
+	if bool(save.get("tut_asked", false)):
+		return
+	if bool(_tut2().get("done", false)):
+		save["tut_asked"] = true
+		SaveData.save_data(save)
+		return
+	if tutorial_ask_open:
+		return
+	tutorial_ask_open = true
+	if ui != null and ui.has_method("show_tutorial_ask"):
+		ui.show_tutorial_ask()
+		_dbg("[GATES] TUTORIAL_ASK_SHOWN")
+
+func tutorial_ask_answer(yes: bool) -> void:
+	tutorial_ask_open = false
+	save["tut_asked"] = true
+	if not yes:
+		var td_na: Dictionary = _tut2()
+		td_na["skipped"] = true
+	SaveData.save_data(save)
+	_dbg("[GATES] TUTORIAL_ASK_%s" % ("YES" if yes else "NO"))
+	if yes:
+		start_tutorial_gate()
 
 # ---------------- 5.9: THE CLASS, THE GATE, THE OFFER ----------------
 
@@ -2431,61 +2500,114 @@ func _update_arise_done() -> void:
 	else:
 		_show_gate_exit()
 
-func _show_gate_exit() -> void:
-	if gate_exit_node != null and is_instance_valid(gate_exit_node):
+# 7.10: the leave-gate hologram button is gone - the arena portal is the way out.
+# Walking into it (after the boss falls) shows the ENTER PORTAL prompt when close and
+# steps the hunter through after a short dwell inside the portal ring.
+func _ensure_portal_prompt() -> void:
+	if gate_portal_prompt != null and is_instance_valid(gate_portal_prompt):
 		return
+	if world == null or not is_instance_valid(world):
+		return
+	var root: Node3D = Node3D.new()
+	root.position = Vector3(gate_portal_pos.x, 0.0, gate_portal_pos.z)
+	world.add_child(root)
+	var lab: Label3D = Label3D.new()
+	lab.text = Lang.t("ENTER PORTAL")
+	lab.font = Lang.serif_font()
+	lab.font_size = 48
+	lab.pixel_size = 0.0055
+	lab.modulate = Color(0.62, 0.94, 1.0, 0.9)
+	lab.outline_size = 8
+	lab.outline_modulate = Color(0.01, 0.03, 0.06, 0.9)
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.no_depth_test = false
+	lab.render_priority = 2
+	lab.position = Vector3(0.0, 1.35, 1.5)
+	root.add_child(lab)
+	root.visible = false
+	gate_portal_prompt = root
+	gate_portal_label = lab
+
+func _show_gate_exit() -> void:
 	if state != "gate" or world == null or not is_instance_valid(world):
 		return
-	var node = ExitHoloScript.new()
-	world.add_child(node)
-	node.build(Vector3(0.0, 0.0, 0.0), gate.get("accent", Color(0.35, 0.9, 1.0)), acc_reduce_motion())
-	gate_exit_node = node
+	if gate_exit_on:
+		return
 	gate_exit_on = true
 	gate_exit_pressed = false
+	gate_portal_dwell = 0.0
+	gate_portal_near = false
+	gate_portal_prompt_t = 0.0
+	_ensure_portal_prompt()
+	if gate_portal_prompt != null and is_instance_valid(gate_portal_prompt):
+		gate_portal_prompt.visible = false
 	_dbg("[GATES] GATE_EXIT_READY")
 
 func _clear_gate_exit() -> void:
-	if gate_exit_node != null and is_instance_valid(gate_exit_node):
-		gate_exit_node.queue_free()
-	gate_exit_node = null
+	if gate_portal_prompt != null and is_instance_valid(gate_portal_prompt):
+		gate_portal_prompt.queue_free()
+	gate_portal_prompt = null
+	gate_portal_label = null
+	gate_portal_dwell = 0.0
+	gate_portal_near = false
+	if gate_portal_mat != null and is_instance_valid(gate_portal_mat):
+		gate_portal_mat.albedo_color = gate_portal_base_col
 
-func gate_exit_active() -> bool:
-	if state != "gate" or class_gate or not gate_exit_on or gate_exit_pressed or gate_cleared or result_pending:
-		return false
-	if gate_exit_node == null or not is_instance_valid(gate_exit_node):
-		return false
-	return true
-
-func gate_exit_tap(pos: Vector2) -> bool:
-	if not gate_exit_active() or camera == null:
-		return false
-	if not gate_exit_node.hit(pos, camera, ui):
-		return false
-	gate_exit_pressed = true
-	gate_exit_node.press()
-	_dbg("[GATES] GATE_EXIT_PRESS")
-	return true
+func _portal_leave() -> void:
+	gate_exit_on = false
+	gate_exit_pressed = false
+	_clear_gate_exit()
+	_dbg("[GATES] GATE_EXIT")
+	if state == "gate" and not gate_cleared and not result_pending and player != null and player.alive:
+		if arise_pending:
+			# left without arising the boss - the gate closes and no shadow comes out
+			arise_pending = false
+			arise_body = null
+			_clear_arise_prompt()
+			_dbg("[GATES] GATE_EXIT_NO_ARISE")
+			_complete_gate(false)
+		else:
+			_complete_gate(true)
 
 func _update_gate_exit(delta: float) -> void:
-	if not gate_exit_on or gate_exit_node == null or not is_instance_valid(gate_exit_node):
+	if not gate_exit_on:
 		return
-	if camera != null:
-		gate_exit_node.tick(delta, camera)
-	if gate_exit_pressed and gate_exit_node.finished:
-		gate_exit_on = false
-		gate_exit_pressed = false
-		_clear_gate_exit()
-		_dbg("[GATES] GATE_EXIT")
-		if state == "gate" and not gate_cleared and not result_pending and player != null and player.alive:
-			if arise_pending:
-				# 6.2: left without arising the boss - the gate closes and no shadow comes out
-				arise_pending = false
-				arise_body = null
-				_clear_arise_prompt()
-				_dbg("[GATES] GATE_EXIT_NO_ARISE")
-				_complete_gate(false)
-			else:
-				_complete_gate(true)
+	var live: bool = state == "gate" and not class_gate and not gate_cleared and not result_pending and player != null and player.alive and not get_tree().paused
+	if not live:
+		if gate_portal_prompt != null and is_instance_valid(gate_portal_prompt):
+			gate_portal_prompt.visible = false
+		gate_portal_dwell = 0.0
+		gate_portal_near = false
+		return
+	gate_portal_prompt_t += delta
+	var dx: float = player.global_position.x - gate_portal_pos.x
+	var dz: float = player.global_position.z - gate_portal_pos.z
+	var dist: float = sqrt(dx * dx + dz * dz)
+	var near: bool = dist <= PORTAL_PROMPT_R
+	if near and not gate_portal_near:
+		_dbg("[GATES] GATE_PORTAL_NEAR")
+	gate_portal_near = near
+	_ensure_portal_prompt()
+	if gate_portal_prompt != null and is_instance_valid(gate_portal_prompt):
+		gate_portal_prompt.visible = near
+	if gate_portal_label != null and is_instance_valid(gate_portal_label):
+		var pu: float = 0.9
+		if not acc_reduce_motion():
+			pu = 0.9 + 0.02 * sin(gate_portal_prompt_t * TAU * 1.1)
+		gate_portal_label.modulate = Color(0.62, 0.94, 1.0, pu)
+	if gate_portal_mat != null and is_instance_valid(gate_portal_mat):
+		var k: float = 0.85 if near else 0.0
+		if k > 0.0 and not acc_reduce_motion():
+			k = 0.85 + 0.03 * sin(gate_portal_prompt_t * TAU * 1.1)
+		gate_portal_mat.albedo_color = gate_portal_base_col.lerp(Color(1.0, 1.0, 1.0, 0.98), k)
+	if dist <= PORTAL_ENTER_R:
+		gate_portal_dwell += delta
+		if gate_portal_dwell >= PORTAL_DWELL and not gate_exit_pressed:
+			gate_exit_pressed = true
+			_dbg("[GATES] GATE_EXIT_PRESS")
+			_portal_leave()
+	else:
+		gate_portal_dwell = 0.0
 
 func start_gate(idx: int) -> void:
 	perf_acc = 0.0
@@ -5840,7 +5962,7 @@ func on_enemy_died(e, source: String) -> void:
 			_class_quest_drop_heartstone(bpos)
 		else:
 			gate_timer_on = false
-			# 6.2: the leave-gate hologram is there from the moment the boss falls, beside the ARISE prompt
+			# 7.10: the portal becomes the exit from the moment the boss falls, beside the ARISE prompt
 			_show_gate_exit()
 		_start_finisher(bpos, last_boss_name, str(e.boss_kind))
 		ui.banner("BOSS DOWN", Color(1.0, 0.85, 0.4), 1.8)
@@ -7917,10 +8039,7 @@ func _to_hub_common() -> void:
 		ui.show_ending()
 	else:
 		_check_rank_up_and_show()
-	if not show_ending_now and not tutorial_replay and not bool(_tut2().get("done", false)):
-		if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
-			tutorial_hub_step = 0
-		_start_hub_tour()
+	# 7.10: the hub tour no longer auto-starts - the first-join YES/NO prompt (show_menu) decides
 
 func rank_index(letter: String) -> int:
 	var i: int = RANKS.find(letter)

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "7.9"
+const VERSION := "7.10"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save
@@ -115,6 +115,7 @@ static func default_data() -> Dictionary:
 		"story_read": {},
 		"story_claimed": {},
 		"tut_done": false,
+		"tut_asked": false,
 		"tut2": {"combat": false, "hub": false, "done": false, "skipped": false},
 		"backup_date": "",
 		"best_combo": 0,
