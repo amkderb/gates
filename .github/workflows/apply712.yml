@@ -1,0 +1,27 @@
+name: Apply Gates 7.12 (vc74)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install numpy and pillow
+        run: pip install --quiet numpy pillow
+      - name: Generate the nine reworked texture sets
+        run: python3 tools/gen_textures_712.py textures
+      - name: Patch version, strings and changelog
+        run: python3 tools/patch712.py
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "7.12 (vc74): texture legibility pass per Instinct's review - flagstone stone_floor/v2/runes (periodic Voronoi slabs), dark bronze gold_trim (narrow highlight, sparse studs), dark oiled weapon_steel, low-noise damascus weapon_steel_v2 (red band bug gone), brown leather_v2 (sparse studs), leather v1 stitch column removed, plated boss_armor (no gold lattice) [skip ci]"
+          git push origin HEAD:main
+          git log -1 --oneline
