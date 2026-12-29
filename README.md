@@ -1,3 +1,11 @@
+## 7.11 - TEXTURE QUALITY PASS 2 + FLAIR, CHARACTER VARIETY, FULL CANON HUNTER ROSTER
+
+- Textures: 28 richer seamless sets (11 originals upgraded + 11 second variants + 5 new character sets + rune floor), stronger normal maps, emissive maps for runes, embers, cracks and arcane thread (triplanar, boosted at MEDIUM/HIGH), gold inlays, warm/cool stains, mossy edges, peeling paint, bolder cracks; 512/1024 px everywhere, 2048 px for six hero sets.
+- Lighting: stronger rim light, brighter bloom and richer colour grade at MEDIUM/HIGH; richer portal vortex.
+- Characters: class-specific shadow soldiers (knight, assassin, ranger, mage), blood-red Igris (crimson plate armour, horned crest, red greatsword), distinct texture sets and signature extras per boss, distinct silhouettes per enemy kind (goblin scout/brute/assassin/knight and caster/wraith/specter/seer/summoner/magi/reaper), varied hub figures.
+- Hunters: full canon roster of 20 hunters with rank (E to S), role, stats, weapon class, element, support skill, own look and colours; new support effects for the new hunters; roster list shows rank and stats; old saves keep their roster and gain any newly eligible hunters.
+- Version 7.11 / versionCode 73. No eggs, no Google Play, no Play Services.
+
 ## 7.10 - PORTAL EXIT + FIRST-JOIN TUTORIAL ASK
 
 - Leave a gate by walking into its portal: the arena portal (the glowing ring at the back of the room) is now the exit. A small ENTER PORTAL label appears when you are close; step into the portal to leave (after the boss falls). The LEAVE GATE hologram button is gone.

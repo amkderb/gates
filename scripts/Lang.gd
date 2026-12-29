@@ -249,6 +249,7 @@ const D: Dictionary = {
 	"GATES v6.9 - changes save the moment you tap them.": "GATES v6.9 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v7.9 - real textures, cel shading, ink outlines and four quality steps.": "GATES v7.9 - خامات حقيقية وتظليل سيل وحدود حبرية وأربع درجات جودة.",
 	"GATES v7.10 - leave gates through the portal, tutorial ask on first launch, tutorial explains the portal.": "GATES v7.10 - غادر البوابات عبر البورتال، وسؤال الشرح عند أول تشغيل، والشرح يوضح البورتال.",
+	"GATES v7.11 - richer textures with glowing runes and flare, distinct hunter, shadow and boss looks, full canon hunter roster.": "GATES v7.11 - خامات أغنى مع رونات متوهجة وتفاصيل، ومظهر مميز لكل صياد وظل وزعيم، وقائمة صيادين كاملة من المانهوا.",
 	"ENTER PORTAL": "ادخل البوابة",
 	"[ DO YOU WANT TO PLAY THE TUTORIAL? ]": "[ هل تريد تشغيل الشرح؟ ]",
 	"The tutorial teaches the controls, the hub and how to leave a gate through the portal. You can replay it any time from the TUTORIAL button.": "الشرح يعلمك التحكم والمركز وكيف تغادر البوابة عبر البورتال. يمكنك إعادته في أي وقت من زر الشرح.",

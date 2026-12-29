@@ -102,7 +102,7 @@ static func mat_tex(col: Color, tex_kind: String, tex_scale: float = 0.6, rough:
 
 # 7.9: GRAPHICS OVERHAUL - authored texture sets (res://textures/<set>_<res>_albedo.png and
 # _normal.png), cel shading, inverted-hull outlines and a quality tier that swaps them at runtime.
-const TEX_SETS := ["stone_floor", "stone_wall", "dungeon_rock", "dirt_ground", "metal_armor", "weapon_steel", "cloth", "leather", "wood", "boss_armor", "gold_trim"]
+const TEX_SETS := ["stone_floor", "stone_floor_v2", "stone_floor_runes", "stone_wall", "stone_wall_v2", "dungeon_rock", "dungeon_rock_v2", "dirt_ground", "dirt_ground_v2", "metal_armor", "metal_armor_v2", "weapon_steel", "weapon_steel_v2", "cloth", "cloth_v2", "leather", "leather_v2", "wood", "wood_v2", "boss_armor", "boss_armor_v2", "gold_trim", "gold_trim_v2", "rune_stone", "crimson_plate", "shadow_silk", "arcane_cloth", "hide"]
 static var _texsets: Dictionary = {}
 static var q_mats: Array = []
 static var outline_nodes: Array = []
@@ -115,7 +115,7 @@ static var _blob_tex: Texture2D = null
 
 # which material set each surface gets (see /textures)
 static func tex_alias(kind: String) -> String:
-	if kind == "ground":
+	if kind == "ground" or kind == "dirt":
 		return "dirt_ground"
 	if kind == "stone":
 		return "stone_wall"
@@ -148,6 +148,7 @@ static func _refresh_mat_tex(m: Material, set_name: String) -> void:
 		if m is ShaderMaterial:
 			(m as ShaderMaterial).set_shader_parameter("use_tex", 0.0)
 			(m as ShaderMaterial).set_shader_parameter("use_normal", 0.0)
+			(m as ShaderMaterial).set_shader_parameter("use_emis", 0.0)
 		elif m is StandardMaterial3D:
 			(m as StandardMaterial3D).albedo_texture = null
 			(m as StandardMaterial3D).normal_enabled = false
@@ -170,6 +171,13 @@ static func _refresh_mat_tex(m: Material, set_name: String) -> void:
 			sm.set_shader_parameter("use_normal", 0.0)
 		sm.set_shader_parameter("tex_lod", tex_lod_cur)
 		sm.set_shader_parameter("cel_on", 1.0 if cel_on else 0.0)
+		var emt: Texture2D = tex_set_tex(set_name, r2, "emissive")
+		if emt != null:
+			sm.set_shader_parameter("emis_tex", emt)
+			sm.set_shader_parameter("use_emis", 1.0)
+			sm.set_shader_parameter("emis_boost", 1.3 if tex_res_cur >= 2048 else (1.0 if tex_res_cur >= 1024 else 0.75))
+		else:
+			sm.set_shader_parameter("use_emis", 0.0)
 	elif m is StandardMaterial3D:
 		var st: StandardMaterial3D = m
 		st.albedo_texture = alb
@@ -281,6 +289,9 @@ uniform float hit_amt = 0.0;
 uniform vec4 hit_col : source_color = vec4(1.0, 0.94, 0.86, 1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D emis_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float use_emis = 0.0;
+uniform float emis_boost = 1.0;
 
 varying vec3 opos;
 varying vec3 onrm;
@@ -378,11 +389,19 @@ void fragment() {
 		pn = normalize(mix(normalize(onrm), normalize(pn), nm_amt));
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(pn, 0.0)).xyz);
 	}
-	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.2);
+	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 1.85);
 	vec3 refl = reflect(-normalize(wdir), normalize(wnrm));
 	float upk = smoothstep(-0.35, 0.85, refl.y);
 	vec3 envc = mix(env_bot.rgb, env_top.rgb, upk);
-	EMISSION = emis_col.rgb * emis_e + (envc * env_amt + rim_col.rgb * rim_amt) * fres + hit_col.rgb * hit_amt * 0.22;
+	vec3 emis_tex_col = vec3(0.0);
+	if (use_emis > 0.5) {
+		vec3 tp3 = opos * tex_scale;
+		vec3 ex = textureLod(emis_tex, tp3.zy, tex_lod).rgb;
+		vec3 ey = textureLod(emis_tex, tp3.xz, tex_lod).rgb;
+		vec3 ez = textureLod(emis_tex, tp3.xy, tex_lod).rgb;
+		emis_tex_col = (ex * an.x + ey * an.y + ez * an.z) / (an.x + an.y + an.z);
+	}
+	EMISSION = emis_col.rgb * emis_e + emis_tex_col * emis_boost * 1.5 + (envc * env_amt + rim_col.rgb * rim_amt * 1.15) * fres + hit_col.rgb * hit_amt * 0.22;
 """
 
 static func _env_shader_code(fade: bool) -> String:
@@ -966,17 +985,66 @@ static func build_npc(kind: String) -> Dictionary:
 		(d["weapon"] as Node3D).visible = false
 		(d["root"] as Node3D).scale = Vector3(0.92, 0.98, 0.92)
 	else:
+		# 7.11: each hub hunter is visibly its own class (swordswoman, ranger, mage, spear)
 		var gc: Color = Color(0.38, 0.55, 0.5)
+		var ac: Color = Color(0.08, 0.11, 0.16)
+		var cc: Color = Color(0.05, 0.06, 0.1)
+		var set_a: String = "metal_armor"
+		var set_c: String = "cloth"
 		if kind == "hunter_b":
 			gc = Color(0.62, 0.42, 0.32)
+			ac = Color(0.14, 0.24, 0.18)
+			cc = Color(0.08, 0.16, 0.1)
+			set_a = "leather_v2"
+			set_c = "cloth_v2"
 		elif kind == "hunter_c":
 			gc = Color(0.46, 0.4, 0.64)
-		d = _humanoid(Color(0.13, 0.14, 0.17), Color(0.07, 0.085, 0.13), gc, Color(0.045, 0.04, 0.07), 0.85, true)
+			ac = Color(0.3, 0.18, 0.48)
+			cc = Color(0.1, 0.07, 0.2)
+			set_a = "arcane_cloth"
+			set_c = "shadow_silk"
+		elif kind == "hunter_d":
+			gc = Color(0.85, 0.55, 0.35)
+			ac = Color(0.36, 0.2, 0.14)
+			cc = Color(0.24, 0.1, 0.08)
+			set_a = "crimson_plate"
+			set_c = "leather_v2"
+		d = _humanoid(Color(0.13, 0.14, 0.17), ac, gc, cc, 0.9, true)
 		var hips4: Node3D = d["hips"]
+		var head4: Node3D = d["head"]
 		var mats4: Array = d["mats"]
+		_register_mat(mats4[1], set_a)
+		_register_mat(mats4[3], set_c)
 		add_box(hips4, Vector3(0.3, 0.6, 0.05), mats4[3], Vector3(0, -0.1, -0.26))
 		var pl2: MeshInstance3D = add_sphere(hips4, 0.16, mats4[1], Vector3(0.46, 0.6, 0.0))
 		pl2.scale = Vector3(1.1, 0.7, 1.0)
+		var wk4: Node3D = d["weapon"]
+		if kind == "hunter_b":
+			# hooded ranger with a bow and quiver
+			var hd4: MeshInstance3D = add_sphere(head4, 0.25, mats4[3], Vector3(0, 0.12, -0.05))
+			hd4.scale = Vector3(1.05, 0.95, 1.1)
+			wk4.visible = false
+			var bow4: MeshInstance3D = add_torus(d["fore_l"], 0.22, 0.26, mats4[2], Vector3(0, -0.24, 0.18))
+			bow4.rotation_degrees = Vector3(0, 0, 90)
+			bow4.scale = Vector3(0.7, 1.3, 0.7)
+			add_box(d["fore_l"], Vector3(0.012, 0.56, 0.012), d["glow"], Vector3(0, -0.24, 0.06))
+			add_cyl(hips4, 0.08, 0.07, 0.6, mats4[2], Vector3(0.24, 0.34, -0.26)).rotation_degrees = Vector3(0, 0, -20)
+		elif kind == "hunter_c":
+			# mage with a long robe and staff orb
+			add_cyl(hips4, 0.3, 0.44, 0.95, mats4[1], Vector3(0, -0.44, 0))
+			var hood4: MeshInstance3D = add_sphere(head4, 0.27, mats4[3], Vector3(0, 0.14, -0.04))
+			hood4.scale = Vector3(1.05, 1.15, 1.05)
+			build_weapon_class(wk4, "spear", mats4[4], d["glow"], mats4[2], mats4[1])
+			add_sphere(wk4, 0.13, d["glow"], Vector3(0, 1.1, 0))
+		elif kind == "hunter_d":
+			# greatsword knight with crest
+			build_weapon_class(wk4, "longsword", mats4[4], d["glow"], mats4[2], mats4[1])
+			wk4.scale = Vector3(1.25, 1.25, 1.25)
+			add_cone(head4, 0.06, 0.34, d["glow"], Vector3(0, 0.44, -0.02))
+		else:
+			# swordswoman with ponytail
+			var tail4: MeshInstance3D = add_cone(head4, 0.1, 0.62, mats4[2], Vector3(0, 0.06, -0.3))
+			tail4.rotation_degrees = Vector3(-115, 0, 0)
 		(d["root"] as Node3D).scale = Vector3(0.92, 0.92, 0.92)
 	return d
 
@@ -1139,7 +1207,7 @@ static func build_boss(glow_col: Color = Color(1.0, 0.25, 0.2)) -> Dictionary:
 	d["height"] = 1.85 * 1.55
 	return d
 
-static func build_goblin(skin_col: Color = Color(0.28, 0.55, 0.3), eye_col: Color = Color(1.0, 0.3, 0.2)) -> Dictionary:
+static func build_goblin(skin_col: Color = Color(0.28, 0.55, 0.3), eye_col: Color = Color(1.0, 0.3, 0.2), look: String = "") -> Dictionary:
 	var root: Node3D = Node3D.new()
 	var m_skin: Material = mat_surf(skin_col, 2, 0.9, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.22, 0.22, 0.25)
 	var m_cloth: Material = mat_surf(Color(0.22, 0.16, 0.12), 1, 0.95, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.32, 0.18, 0.20, 1.0, false, "cloth", 1.6)
@@ -1191,15 +1259,17 @@ static func build_goblin(skin_col: Color = Color(0.28, 0.55, 0.3), eye_col: Colo
 	add_box(leg_r, Vector3(0.2, 0.5, 0.22), m_skin, Vector3(0, -0.27, 0))
 
 	var blob_mi: MeshInstance3D = add_blob(root, 1.2, 0.4)
-	return {
+	var gd: Dictionary = {
 		"root": root, "hips": hips, "head": head,
 		"arm_l": arm_l, "arm_r": arm_r, "leg_l": leg_l, "leg_r": leg_r,
 		"weapon": weapon, "mats": mats, "glow": m_eye,
 		"blob": blob_mi,
 		"height": 1.3
 	}
+	_enemy_flair(gd, look, "goblin")
+	return gd
 
-static func build_shaman(robe_col: Color = Color(0.35, 0.2, 0.55), glow_col: Color = Color(0.4, 0.8, 1.0)) -> Dictionary:
+static func build_shaman(robe_col: Color = Color(0.35, 0.2, 0.55), glow_col: Color = Color(0.4, 0.8, 1.0), look: String = "") -> Dictionary:
 	var root: Node3D = Node3D.new()
 	var m_robe: Material = mat_surf(robe_col, 1, 0.9, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.32, 0.24, 0.26, 1.0, false, "cloth", 1.4)
 	var m_trim: Material = mat_surf(Color(0.08, 0.07, 0.12), 1, 0.8, 0.0, 0.0, Color(0, 0, 0), 1.0, 0.30, 0.20, 0.22, 1.0, false, "leather", 1.6)
@@ -1240,15 +1310,17 @@ static func build_shaman(robe_col: Color = Color(0.35, 0.2, 0.55), glow_col: Col
 	ring.rotation_degrees = Vector3(90, 0, 0)
 
 	var blob_mi: MeshInstance3D = add_blob(root, 1.2, 0.4)
-	return {
+	var sd: Dictionary = {
 		"root": root, "hips": hips, "head": hips,
 		"arm_l": arm_l, "arm_r": arm_r, "leg_l": hips, "leg_r": hips,
 		"weapon": weapon, "mats": mats, "glow": m_eye,
 		"blob": blob_mi,
 		"height": 1.6
 	}
+	_enemy_flair(sd, look, "shaman")
+	return sd
 
-static func build_boss_variant(variant: String, glow_col: Color = Color(1.0, 0.25, 0.2)) -> Dictionary:
+static func _build_boss_variant_base(variant: String, glow_col: Color = Color(1.0, 0.25, 0.2)) -> Dictionary:
 	if variant == "warden":
 		var d: Dictionary = _humanoid(Color(0.36, 0.47, 0.58), Color(0.18, 0.3, 0.46), glow_col, Color(0.06, 0.12, 0.2), 2.6, true)
 		var root: Node3D = d["root"]
@@ -1656,14 +1728,32 @@ static func build_dual_offhand(parent: Node3D, m_blade: Material, m_glow: Materi
 	add_box(parent, Vector3(0.02, 0.024, 0.46), m_glow, Vector3(0, 0.015, 0.44))
 
 # 4.0 Part 2: recolor a hunter model for playable hunter mode and add a signature piece.
-static func style_hunter(model: Dictionary, hid: String, col_in: Color, glow_col: Color) -> void:
+static func _hs(n: MeshInstance3D) -> MeshInstance3D:
+	if n != null:
+		n.set_meta("hstyle", true)
+	return n
+
+static func _clear_hstyle(node: Node) -> void:
+	if node == null:
+		return
+	for c in node.get_children():
+		if c.has_meta("hstyle"):
+			c.queue_free()
+
+static func style_hunter(model: Dictionary, hid: String, col_in: Color, glow_col: Color, look: Dictionary = {}) -> void:
 	if model.is_empty() or not model.has("mats"):
 		return
 	var mats: Array = model["mats"]
+	var armor_c: Color = look.get("armor", col_in.darkened(0.45))
+	var cape_c: Color = look.get("cape", col_in.darkened(0.55))
+	var body_c: Color = look.get("body", Color(0.72, 0.62, 0.54))
+	var set_a: String = str(look.get("tex_armor", "metal_armor"))
+	var set_c: String = str(look.get("tex_cape", "cloth"))
 	if mats.size() >= 4:
-		set_albedo(mats[1], col_in.darkened(0.45))
-		set_albedo(mats[3], col_in.darkened(0.55))
-	set_albedo(mats[0], Color(0.72, 0.62, 0.54))
+		_retex(mats[1], armor_c, set_a)
+		_retex(mats[3], cape_c, set_c)
+		set_albedo(mats[0], body_c)
+		set_albedo(mats[2], col_in.darkened(0.6))
 	if model.has("glow") and model["glow"] != null:
 		var gm: StandardMaterial3D = model["glow"]
 		gm.albedo_color = glow_col
@@ -1672,20 +1762,109 @@ static func style_hunter(model: Dictionary, hid: String, col_in: Color, glow_col
 		return
 	var hips: Node3D = model["hips"]
 	var head: Node3D = model["head"]
+	var root: Node3D = model["root"]
+	_clear_hstyle(hips)
+	_clear_hstyle(head)
+	_clear_hstyle(root)
+	var hgt: float = float(look.get("height", 1.0))
+	root.scale = Vector3.ONE * hgt
 	var m_ha: StandardMaterial3D = mat(col_in.darkened(0.2), Color(0, 0, 0), 0.0, 0.85)
+	var m_acc: StandardMaterial3D = mat(col_in, col_in, 0.9, 0.35, 0.4)
+	var m_metal: Material = mat_surf(armor_c.lightened(0.12), 0, 0.3, 0.6, 0.0, Color(0, 0, 0), 1.0, 0.34, 0.75, 0.8, 1.0, false, set_a, 1.6)
+	var sh_w: float = float(look.get("build", 1.0))
+	if sh_w != 1.0:
+		_hs(add_box(hips, Vector3(0.62 * (sh_w - 1.0) * 2.0, 0.3, 0.34), m_metal, Vector3(0, 0.52, 0)))
+	# ---- signature pieces per hunter (original primitives) ----
 	if hid == "cha_hae_in":
-		var tail: MeshInstance3D = add_cone(head, 0.12, 0.72, m_ha, Vector3(0, 0.0, -0.32))
+		var tail: MeshInstance3D = _hs(add_cone(head, 0.12, 0.78, m_ha, Vector3(0, 0.04, -0.34)))
 		tail.rotation_degrees = Vector3(-118, 0, 0)
-		add_box(head, Vector3(0.3, 0.05, 0.06), mat(col_in, col_in, 1.0, 0.4, 0.4), Vector3(0, 0.2, 0.16))
+		_hs(add_box(head, Vector3(0.32, 0.05, 0.06), mat(col_in, col_in, 1.0, 0.4, 0.4), Vector3(0, 0.2, 0.16)))
+		_hs(add_box(hips, Vector3(0.12, 0.14, 0.04), mat(col_in, col_in, 1.2, 0.35, 0.5), Vector3(0, 0.46, 0.19)))
 	elif hid == "baek_yoonho":
-		add_sphere(head, 0.24, m_ha, Vector3(0, 0.16, -0.04)).scale = Vector3(1.2, 0.9, 1.2)
-		add_box(hips, Vector3(0.52, 0.16, 0.36), mat(col_in, col_in, 0.5, 0.5, 0.3), Vector3(0, 0.62, 0.02))
+		_hs(add_sphere(head, 0.25, mat(Color(0.92, 0.9, 0.86), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.16, -0.04))).scale = Vector3(1.25, 0.95, 1.25)
+		for s0 in [-1.0, 1.0]:
+			var ear: MeshInstance3D = _hs(add_cone(head, 0.06, 0.22, m_ha, Vector3(0.17 * s0, 0.34, 0)))
+			ear.rotation_degrees = Vector3(0, 0, -24.0 * s0)
+		_hs(add_box(hips, Vector3(0.6, 0.18, 0.38), mat(Color(0.9, 0.88, 0.82), Color(0.95, 0.85, 0.55), 0.5, 0.5), Vector3(0, 0.62, 0.02)))
 	elif hid == "choi_jong_in":
-		add_box(hips, Vector3(0.07, 0.34, 0.05), mat(Color(0.85, 0.15, 0.15), Color(0.85, 0.15, 0.15), 0.6, 0.4), Vector3(0, 0.36, 0.2))
+		_hs(add_box(hips, Vector3(0.5, 0.1, 0.34), mat(Color(0.8, 0.14, 0.12), Color(1.0, 0.4, 0.15), 0.6, 0.6), Vector3(0, 0.62, 0.02)))
+		for k0 in range(3):
+			var fl2: MeshInstance3D = _hs(add_cone(head, 0.05, 0.26, mat(Color(1.0, 0.5, 0.15), Color(1.0, 0.45, 0.12), 1.8, 0.3), Vector3((float(k0) - 1.0) * 0.11, 0.38, -0.02)))
+			fl2.rotation_degrees = Vector3(0, 0, -(float(k0) - 1.0) * 14.0)
+		_hs(add_box(hips, Vector3(0.08, 0.36, 0.05), mat(Color(0.85, 0.15, 0.15), Color(0.85, 0.15, 0.15), 0.6, 0.4), Vector3(0, 0.36, 0.2)))
 	elif hid == "min_byung_gu":
-		add_sphere(head, 0.26, mat(Color(0.85, 0.95, 1.0), Color(0.5, 0.9, 1.0), 0.8, 0.6), Vector3(0, 0.2, -0.03)).scale = Vector3(1.05, 0.9, 1.05)
+		_hs(add_sphere(head, 0.26, mat(Color(0.85, 0.95, 1.0), Color(0.5, 0.9, 1.0), 0.8, 0.6), Vector3(0, 0.2, -0.03))).scale = Vector3(1.05, 0.9, 1.05)
+		var halo: MeshInstance3D = _hs(add_torus(head, 0.24, 0.29, mat(Color(0.8, 0.95, 1.0), Color(0.5, 0.9, 1.0), 1.6, 0.3), Vector3(0, 0.42, -0.08)))
+		halo.rotation_degrees = Vector3(90, 0, 0)
 	elif hid == "yoo_jinho":
-		add_box(hips, Vector3(0.14, 0.14, 0.05), mat(col_in, col_in, 1.0, 0.4, 0.5), Vector3(0, 0.5, 0.19))
+		_hs(add_box(hips, Vector3(0.16, 0.14, 0.05), mat(col_in, col_in, 1.0, 0.4, 0.5), Vector3(0, 0.5, 0.19)))
+	elif hid == "woo_jinchul":
+		_hs(add_box(hips, Vector3(0.56, 0.14, 0.36), mat(Color(0.08, 0.09, 0.13), Color(0, 0, 0), 0.0, 0.55), Vector3(0, 0.64, 0)))
+		_hs(add_box(hips, Vector3(0.07, 0.3, 0.04), mat(Color(0.3, 0.65, 1.0), Color(0.4, 0.75, 1.0), 0.9, 0.4), Vector3(0, 0.38, 0.19)))
+		var shd: MeshInstance3D = _hs(add_box(hips, Vector3(0.08, 0.78, 0.56), m_metal, Vector3(-0.46, 0.28, 0.05)))
+		shd.rotation_degrees = Vector3(0, 0, 6)
+		_hs(add_box(hips, Vector3(0.03, 0.34, 0.2), m_acc, Vector3(-0.505, 0.3, 0.05)))
+	elif hid == "hwang_dongsoo":
+		for s1 in [-1.0, 1.0]:
+			_hs(add_sphere(hips, 0.2, m_metal, Vector3(0.48 * s1, 0.62, 0))).scale = Vector3(1.2, 0.8, 1.1)
+			_hs(add_sphere(hips, 0.11, mat(Color(0.12, 0.1, 0.1), Color(1.0, 0.35, 0.15), 0.6, 0.4, 0.6), Vector3(0.44 * s1, 0.34, 0.02)))
+		_hs(add_box(head, Vector3(0.34, 0.06, 0.06), mat(Color(0.8, 0.15, 0.12), Color(0.9, 0.2, 0.15), 0.7, 0.4), Vector3(0, 0.24, 0.14)))
+		_hs(add_box(hips, Vector3(0.58, 0.3, 0.36), mat(Color(0.36, 0.08, 0.07), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.46, 0)))
+	elif hid == "go_gunhee":
+		_hs(add_sphere(head, 0.23, mat(Color(0.86, 0.86, 0.88), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.18, -0.03))).scale = Vector3(1.02, 0.8, 1.02)
+		_hs(add_box(hips, Vector3(0.66, 0.62, 0.4), mat(Color(0.9, 0.9, 0.88), Color(0, 0, 0), 0.0, 0.75), Vector3(0, 0.2, -0.02)))
+		_hs(add_box(hips, Vector3(0.3, 0.1, 0.06), mat(Color(0.86, 0.7, 0.3), Color(0.9, 0.75, 0.35), 0.9, 0.35, 0.6), Vector3(0, 0.56, 0.2)))
+		_hs(add_sphere(hips, 0.17, m_metal, Vector3(0.47, 0.62, 0))).scale = Vector3(1.2, 0.78, 1.1)
+	elif hid == "thomas_andre":
+		_hs(add_sphere(head, 0.25, mat(Color(0.88, 0.78, 0.5), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.18, -0.04))).scale = Vector3(1.15, 0.9, 1.15)
+		for s2 in [-1.0, 1.0]:
+			_hs(add_box(hips, Vector3(0.3, 0.28, 0.36), mat(Color(0.8, 0.62, 0.24), Color(1.0, 0.8, 0.35), 0.7, 0.3, 0.8), Vector3(0.5 * s2, 0.6, 0)))
+			_hs(add_box(hips, Vector3(0.28, 0.28, 0.3), mat(Color(0.8, 0.62, 0.24), Color(1.0, 0.8, 0.35), 0.7, 0.3, 0.8), Vector3(0.46 * s2, 0.3, 0.02)))
+		_hs(add_box(hips, Vector3(0.5, 0.4, 0.36), mat(Color(0.16, 0.15, 0.16), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.42, 0)))
+	elif hid == "liu_zhigang":
+		_hs(add_sphere(head, 0.1, m_ha, Vector3(0, 0.32, -0.08)))
+		_hs(add_box(hips, Vector3(0.56, 1.0, 0.06), mat(Color(0.1, 0.16, 0.3), Color(0.2, 0.4, 0.9), 0.35, 0.85), Vector3(0, 0.02, -0.26)))
+		_hs(add_box(hips, Vector3(0.34, 0.07, 0.06), mat(Color(0.86, 0.7, 0.3), Color(0.9, 0.75, 0.35), 0.9, 0.35, 0.6), Vector3(0, 0.44, 0.19)))
+	elif hid == "goto_ryuji":
+		_hs(add_box(head, Vector3(0.42, 0.07, 0.3), mat(Color(0.7, 0.1, 0.1), Color(0, 0, 0), 0.0, 0.7), Vector3(0, 0.28, 0)))
+		_hs(add_box(hips, Vector3(0.6, 0.6, 0.38), mat(Color(0.08, 0.08, 0.1), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.28, 0)))
+		_hs(add_box(hips, Vector3(0.16, 0.5, 0.05), mat(Color(0.5, 0.1, 0.1), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.1, 0.22)))
+	elif hid == "sung_il_hwan":
+		var hood0: MeshInstance3D = _hs(add_sphere(head, 0.25, mat(Color(0.06, 0.07, 0.1), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.14, -0.05)))
+		hood0.scale = Vector3(1.05, 1.0, 1.1)
+		_hs(add_box(hips, Vector3(0.62, 1.05, 0.06), mat(Color(0.06, 0.07, 0.1), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.02, -0.25)))
+		_hs(add_box(hips, Vector3(0.14, 0.14, 0.05), mat(Color(0.5, 0.55, 0.7), Color(0.6, 0.7, 0.9), 0.8, 0.4, 0.5), Vector3(0, 0.46, 0.19)))
+	elif hid == "ahn_sangmin":
+		_hs(add_box(head, Vector3(0.24, 0.05, 0.04), mat(Color(0.4, 0.85, 1.0), Color(0.4, 0.85, 1.0), 1.2, 0.3), Vector3(0, 0.12, 0.17)))
+		_hs(add_box(hips, Vector3(0.42, 0.5, 0.07), mat(Color(0.2, 0.24, 0.3), Color(0.4, 0.8, 1.0), 0.4, 0.5), Vector3(0, 0.34, 0.2)))
+		_hs(add_box(hips, Vector3(0.5, 0.14, 0.34), mat(Color(0.3, 0.34, 0.4), Color(0, 0, 0), 0.0, 0.7), Vector3(0, 0.62, 0)))
+	elif hid == "kanae_tawata":
+		var tail2: MeshInstance3D = _hs(add_cone(head, 0.1, 0.6, m_ha, Vector3(0, 0.06, -0.3)))
+		tail2.rotation_degrees = Vector3(-112, 0, 0)
+		for s3 in [-1.0, 1.0]:
+			_hs(add_box(hips, Vector3(0.26, 0.24, 0.28), mat(Color(0.85, 0.85, 0.9), Color(0.7, 0.9, 1.0), 0.5, 0.3, 0.7), Vector3(0.44 * s3, 0.32, 0.04)))
+	elif hid == "kang_taeshik":
+		var hood1: MeshInstance3D = _hs(add_sphere(head, 0.25, m_ha, Vector3(0, 0.14, -0.05)))
+		hood1.scale = Vector3(1.05, 1.0, 1.1)
+		_hs(add_box(head, Vector3(0.26, 0.1, 0.05), mat(Color(0.08, 0.08, 0.1), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.06, 0.16)))
+		_hs(add_box(hips, Vector3(0.4, 0.1, 0.34), mat(Color(0.5, 0.1, 0.12), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.6, 0.02)))
+	elif hid == "lee_ju_hee":
+		_hs(add_box(hips, Vector3(0.56, 0.1, 0.34), mat(Color(0.9, 0.9, 0.95), Color(0.6, 0.9, 1.0), 0.5, 0.5), Vector3(0, 0.62, 0.02)))
+		var halo3: MeshInstance3D = _hs(add_torus(head, 0.22, 0.27, mat(Color(0.9, 0.95, 1.0), Color(0.55, 0.9, 1.0), 1.2, 0.3), Vector3(0, 0.4, -0.08)))
+		halo3.rotation_degrees = Vector3(90, 0, 0)
+	elif hid == "song_chi_yul":
+		_hs(add_sphere(head, 0.2, mat(Color(0.72, 0.72, 0.72), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.16, -0.02))).scale = Vector3(1.02, 0.8, 1.02)
+		_hs(add_box(hips, Vector3(0.22, 0.16, 0.34), m_metal, Vector3(-0.44, 0.58, 0)))
+		_hs(add_box(hips, Vector3(0.5, 0.1, 0.34), mat(Color(0.5, 0.34, 0.16), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.58, 0.02)))
+	elif hid == "hwang_dongsuk":
+		_hs(add_sphere(hips, 0.26, mat(Color(0.3, 0.2, 0.14), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.36, 0.12)))
+		_hs(add_box(hips, Vector3(0.5, 0.16, 0.36), mat(Color(0.4, 0.26, 0.16), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.6, 0)))
+	elif hid == "jo_gyu_hwan":
+		_hs(add_box(hips, Vector3(0.44, 0.12, 0.34), mat(Color(0.24, 0.4, 0.48), Color(0, 0, 0), 0.0, 0.8), Vector3(0, 0.6, 0.02)))
+		_hs(add_box(hips, Vector3(0.14, 0.42, 0.04), mat(Color(0.24, 0.4, 0.48), Color(0, 0, 0), 0.0, 0.8), Vector3(0.2, 0.12, -0.22)))
+	elif hid == "kim_sangshik":
+		_hs(add_box(head, Vector3(0.42, 0.1, 0.36), mat(Color(0.34, 0.28, 0.18), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.26, 0)))
+		_hs(add_sphere(head, 0.19, mat(Color(0.7, 0.7, 0.7), Color(0, 0, 0), 0.0, 0.85), Vector3(0, 0.1, 0.05))).scale = Vector3(0.9, 0.7, 0.9)
 
 # 4.0 Part 2: boss-set armor look on the hunter (tints armor and cape, optional crown).
 static func tint_armor(model: Dictionary, armor_col: Color, cape_col: Color, crown_col: Color) -> void:
@@ -1702,3 +1881,440 @@ static func tint_armor(model: Dictionary, armor_col: Color, cape_col: Color, cro
 			var ang: float = -0.55 + 0.55 * float(k)
 			var sp: MeshInstance3D = add_cone(head, 0.045, 0.26, cm, Vector3(sin(ang) * 0.16, 0.34, 0.0))
 			sp.rotation_degrees = Vector3(0, 0, -rad_to_deg(ang) * 1.3)
+
+
+# ================= 7.11: CHARACTER VARIETY, TEXTURE FLAIR HELPERS =================
+
+static func set_tex_set(m: Material, set_name: String) -> void:
+	if m == null:
+		return
+	_register_mat(m, set_name)
+
+static func _retex(m: Material, col: Color, set_name: String) -> void:
+	if m == null:
+		return
+	set_albedo(m, col)
+	if m is ShaderMaterial:
+		set_tex_set(m, set_name)
+
+# 7.11: class-specific shadow soldiers - knight, assassin, ranger, mage; Igris blood-red.
+static func build_shadow_class(glow_col: Color = Color(0.3, 0.85, 1.0), sclass: String = "knight", variant: int = 0, tier: int = 1, igris: bool = false, evo: int = 0) -> Dictionary:
+	var body_col: Color = Color(0.07, 0.07, 0.12)
+	var armor_col: Color = Color(0.10, 0.12, 0.20)
+	var cape_col: Color = Color(0.03, 0.03, 0.07)
+	if sclass == "assassin":
+		body_col = Color(0.09, 0.08, 0.11)
+		armor_col = Color(0.08, 0.08, 0.13)
+		cape_col = Color(0.04, 0.03, 0.02)
+	elif sclass == "ranger":
+		body_col = Color(0.10, 0.10, 0.15)
+		armor_col = Color(0.10, 0.14, 0.18)
+		cape_col = Color(0.05, 0.08, 0.06)
+	elif sclass == "mage":
+		body_col = Color(0.10, 0.08, 0.18)
+		armor_col = Color(0.16, 0.11, 0.30)
+		cape_col = Color(0.05, 0.03, 0.12)
+	var d: Dictionary = _humanoid(body_col, armor_col, glow_col, cape_col, 2.6, true)
+	var root: Node3D = d["root"]
+	var hips: Node3D = d["hips"]
+	var head: Node3D = d["head"]
+	var matsd: Array = d["mats"]
+	var m_armor: Material = matsd[1]
+	var m_dark: Material = matsd[2]
+	var m_cape: Material = matsd[3]
+	var m_glow: StandardMaterial3D = d["glow"]
+	var m_edge: StandardMaterial3D = mat(glow_col, glow_col, 2.6, 0.25, 0.0, 1.0, true)
+	var m_dk: StandardMaterial3D = mat(Color(0.04, 0.04, 0.07), Color(0, 0, 0), 0.0, 0.6, 0.4)
+	matsd.append(m_edge)
+	matsd.append(m_dk)
+	var m_gold: StandardMaterial3D = mat(Color(0.72, 0.58, 0.28), glow_col, 0.8, 0.3, 0.6)
+	matsd.append(m_gold)
+	var wk: Node3D = d["weapon"]
+	if igris:
+		# Blood-Red Commander: crimson lacquer plates, red glow, black trim, horned helm, greatsword
+		_retex(m_armor, Color(0.62, 0.12, 0.10), "crimson_plate")
+		_retex(m_cape, Color(0.34, 0.04, 0.05), "cloth")
+		_retex(m_dark, Color(0.12, 0.07, 0.07), "leather_v2")
+		_retex(matsd[4], Color(0.55, 0.14, 0.12), "weapon_steel_v2")
+		m_glow.albedo_color = Color(1.0, 0.28, 0.2)
+		m_glow.emission = Color(1.0, 0.28, 0.2)
+		m_edge.albedo_color = Color(1.0, 0.3, 0.22)
+		m_edge.emission = Color(1.0, 0.3, 0.22)
+		# horned crest and plume
+		for s in [-1.0, 1.0]:
+			var hn: MeshInstance3D = add_cone(head, 0.07, 0.5, m_gold, Vector3(0.17 * s, 0.4, 0.0))
+			hn.rotation_degrees = Vector3(0, 0, -26.0 * s)
+			add_box(hips, Vector3(0.24, 0.2, 0.36), m_armor, Vector3(0.47 * s, 0.62, 0.0))
+			var spike: MeshInstance3D = add_cone(hips, 0.08, 0.36, m_gold, Vector3(0.56 * s, 0.8, 0.0))
+			spike.rotation_degrees = Vector3(0, 0, -30.0 * s)
+		add_cone(head, 0.1, 0.62, m_edge, Vector3(0.0, 0.62, -0.04))
+		add_box(hips, Vector3(0.66, 1.05, 0.05), m_cape, Vector3(0.0, 0.1, -0.24))
+		# greatsword: long red-black blade
+		build_weapon_visual(wk, "igris", matsd[4], m_glow, m_dark, m_gold)
+		wk.scale = Vector3(1.35, 1.35, 1.35)
+		root.scale = Vector3(1.16, 1.18, 1.16)
+		add_outlines(root, 0.017)
+		var tsc_i: float = 1.0 + 0.04 * float(clamp(tier - 1, 0, 6))
+		root.scale = root.scale * tsc_i
+		return d
+	if sclass == "knight":
+		# plate armour, visored helm, pauldrons, tower-style shield, longsword
+		_retex(m_armor, Color(0.24, 0.3, 0.44), "metal_armor_v2")
+		_retex(m_cape, Color(0.10, 0.12, 0.22), "cloth")
+		_retex(m_dark, Color(0.10, 0.1, 0.13), "leather_v2")
+		build_weapon_class(wk, "longsword", matsd[4], m_glow, m_dark, m_gold)
+		wk.scale = Vector3(1.1, 1.1, 1.1)
+		add_box(head, Vector3(0.42, 0.16, 0.36), m_armor, Vector3(0, 0.2, 0))
+		add_box(head, Vector3(0.34, 0.06, 0.1), m_edge, Vector3(0, 0.14, 0.16))
+		add_cone(head, 0.06, 0.32, m_edge, Vector3(0, 0.44, -0.02))
+		for s2 in [-1.0, 1.0]:
+			var pl: MeshInstance3D = add_sphere(hips, 0.19, m_armor, Vector3(0.48 * s2, 0.6, 0.0))
+			pl.scale = Vector3(1.2, 0.75, 1.1)
+			add_box(hips, Vector3(0.22, 0.05, 0.22), m_gold, Vector3(0.48 * s2, 0.7, 0.0))
+		# shield on the left forearm
+		var fore_l: Node3D = d["fore_l"]
+		add_box(fore_l, Vector3(0.06, 0.62, 0.46), m_armor, Vector3(-0.11, -0.1, 0.04))
+		add_box(fore_l, Vector3(0.03, 0.24, 0.16), m_edge, Vector3(-0.145, -0.1, 0.04))
+	elif sclass == "assassin":
+		# lean hooded killer with scarf and twin daggers
+		_retex(m_armor, Color(0.16, 0.15, 0.2), "leather_v2")
+		_retex(m_cape, Color(0.09, 0.05, 0.08), "shadow_silk")
+		build_weapon_class(wk, "dual", matsd[4], m_glow, m_dark, m_gold)
+		var hood_a: MeshInstance3D = add_sphere(head, 0.24, m_cape, Vector3(0, 0.12, -0.04))
+		hood_a.scale = Vector3(1.05, 0.95, 1.05)
+		add_box(hips, Vector3(0.42, 0.1, 0.34), m_cape, Vector3(0, 0.58, 0.02))
+		add_box(hips, Vector3(0.16, 0.5, 0.05), m_cape, Vector3(0.2, 0.0, -0.24))
+		var off_n: Node3D = Node3D.new()
+		off_n.position = Vector3(0, -0.26, 0.05)
+		off_n.rotation_degrees = Vector3(-55, 0, 0)
+		(d["fore_l"] as Node3D).add_child(off_n)
+		build_dual_offhand(off_n, matsd[4], m_glow, m_dark, m_gold)
+		root.scale = Vector3(0.95, 0.98, 0.95)
+	elif sclass == "ranger":
+		# hooded archer with quiver, cloak and bow
+		_retex(m_armor, Color(0.16, 0.22, 0.2), "leather")
+		_retex(m_cape, Color(0.08, 0.14, 0.1), "cloth_v2")
+		var hood_r: MeshInstance3D = add_sphere(head, 0.25, m_cape, Vector3(0, 0.12, -0.05))
+		hood_r.scale = Vector3(1.05, 0.95, 1.1)
+		add_box(hips, Vector3(0.5, 0.72, 0.06), m_cape, Vector3(0, 0.08, -0.24))
+		# quiver on the back
+		var qv: Node3D = Node3D.new()
+		qv.position = Vector3(0.24, 0.34, -0.26)
+		qv.rotation_degrees = Vector3(0, 0, -22)
+		hips.add_child(qv)
+		add_cyl(qv, 0.09, 0.08, 0.62, m_dark, Vector3(0, 0, 0))
+		for k in range(3):
+			add_box(qv, Vector3(0.025, 0.3, 0.025), m_edge, Vector3(-0.04 + 0.04 * float(k), 0.36, 0.0))
+		# bow in the left hand, blade hidden
+		wk.visible = false
+		var bow: MeshInstance3D = add_torus(d["fore_l"], 0.22, 0.26, m_dark, Vector3(-0.02, -0.24, 0.18))
+		bow.rotation_degrees = Vector3(0, 0, 90)
+		bow.scale = Vector3(0.7, 1.3, 0.7)
+		add_box(d["fore_l"], Vector3(0.012, 0.56, 0.012), m_edge, Vector3(-0.02, -0.24, 0.06))
+		root.scale = Vector3(0.97, 1.0, 0.97)
+	else:
+		# mage: long robe skirt, deep hood, arcane staff with floating rune ring
+		_retex(m_armor, Color(0.3, 0.2, 0.5), "arcane_cloth")
+		_retex(m_cape, Color(0.08, 0.06, 0.18), "shadow_silk")
+		_retex(m_dark, Color(0.14, 0.1, 0.22), "cloth")
+		build_weapon_class(wk, "spear", matsd[4], m_glow, m_dark, m_gold)
+		if (d["leg_l"] as Node3D) != hips:
+			(d["leg_l"] as Node3D).visible = false
+			(d["leg_r"] as Node3D).visible = false
+		add_cyl(hips, 0.32, 0.46, 1.25, m_armor, Vector3(0, 0.12, 0))
+		var hood_m: MeshInstance3D = add_sphere(head, 0.27, m_cape, Vector3(0, 0.14, -0.04))
+		hood_m.scale = Vector3(1.05, 1.15, 1.05)
+		var rg: MeshInstance3D = add_torus(head, 0.24, 0.29, m_edge, Vector3(0, 0.36, -0.1))
+		rg.rotation_degrees = Vector3(90, 0, 0)
+		add_sphere(d["weapon"], 0.14, m_glow, Vector3(0, 1.1, 0))
+		root.scale = Vector3(1.0, 1.04, 1.0)
+	# variant accents (gate element / boss origin)
+	if variant == 1:
+		for s3 in [-1.0, 1.0]:
+			var sp: MeshInstance3D = add_cone(head, 0.06, 0.34, m_edge, Vector3(0.16 * s3, 0.36, -0.02))
+			sp.rotation_degrees = Vector3(0, 0, -28.0 * s3)
+	elif variant == 2:
+		var m_rk: Material = mat_surf(Color(0.2, 0.16, 0.14), 0, 0.65, 0.35, 0.0, Color(0, 0, 0), 1.0, 0.3, 0.4, 0.4, 1.0, false, "dungeon_rock", 1.0)
+		add_box(hips, Vector3(0.84, 0.16, 0.4), m_rk, Vector3(0, 0.62, -0.02))
+		matsd.append(m_rk)
+		root.scale = root.scale * Vector3(1.1, 1.08, 1.1)
+	elif variant == 4:
+		var halo4: MeshInstance3D = add_torus(head, 0.26, 0.31, m_edge, Vector3(0, 0.36, -0.12))
+		halo4.rotation_degrees = Vector3(90, 0, 0)
+	elif variant == 5:
+		add_cone(head, 0.09, 0.46, m_dk, Vector3(0, 0.46, 0))
+		add_sphere(hips, 0.15, m_edge, Vector3(0, 0.42, 0.2))
+		root.scale = root.scale * Vector3(1.08, 1.08, 1.08)
+	var tsc: float = 1.0 + 0.045 * float(clamp(tier - 1, 0, 6))
+	root.scale = root.scale * tsc
+	add_outlines(d["root"], 0.016)
+	return d
+
+# 7.11: enemy silhouette variation per enemy kind (goblin family + shaman family).
+static func _enemy_flair(d: Dictionary, look: String, family: String) -> void:
+	if look == "" or not d.has("hips"):
+		return
+	var root: Node3D = d["root"]
+	var hips: Node3D = d["hips"]
+	var head: Node3D = d["head"]
+	var mats: Array = d["mats"]
+	var m_glow: StandardMaterial3D = d["glow"]
+	var m_dark: StandardMaterial3D = mat(Color(0.06, 0.06, 0.08), Color(0, 0, 0), 0.0, 0.8, 0.2)
+	mats.append(m_dark)
+	if family == "goblin":
+		var m_cloth: Material = mats[1]
+		var m_wood: Material = mats[2]
+		if look == "brute":
+			var m_rock: Material = mat_surf(Color(0.2, 0.18, 0.16), 0, 0.7, 0.3, 0.0, Color(0, 0, 0), 1.0, 0.3, 0.35, 0.35, 1.0, false, "dungeon_rock_v2", 1.2)
+			mats.append(m_rock)
+			add_box(hips, Vector3(0.86, 0.2, 0.46), m_rock, Vector3(0, 0.56, 0))
+			for s in [-1.0, 1.0]:
+				add_box(hips, Vector3(0.28, 0.28, 0.3), m_rock, Vector3(0.46 * s, 0.5, 0))
+				var tusk: MeshInstance3D = add_cone(head, 0.05, 0.24, m_wood, Vector3(0.14 * s, 0.06, 0.22))
+				tusk.rotation_degrees = Vector3(0, 0, -20.0 * s)
+			# heavy iron-bound club
+			add_box(d["weapon"], Vector3(0.34, 0.34, 0.34), m_wood, Vector3(0, 0, 0.6))
+			add_cone(d["weapon"], 0.05, 0.18, m_dark, Vector3(0.14, 0, 0.72)).rotation_degrees = Vector3(0, 0, -90)
+			add_cone(d["weapon"], 0.05, 0.18, m_dark, Vector3(-0.14, 0, 0.72)).rotation_degrees = Vector3(0, 0, 90)
+		elif look == "assassin":
+			var hood: MeshInstance3D = add_sphere(head, 0.3, m_cloth, Vector3(0, 0.2, -0.04))
+			hood.scale = Vector3(1.05, 0.95, 1.1)
+			add_box(hips, Vector3(0.52, 0.1, 0.4), m_cloth, Vector3(0, 0.5, 0.02))
+			add_box(hips, Vector3(0.16, 0.42, 0.04), m_cloth, Vector3(0.22, 0.1, -0.2))
+			(d["weapon"] as Node3D).visible = false
+			var ml: StandardMaterial3D = mat(Color(0.6, 0.7, 0.82), m_glow.emission, 0.8, 0.2, 0.8)
+			add_box(d["arm_r"], Vector3(0.05, 0.05, 0.42), ml, Vector3(0, -0.4, 0.26))
+			add_box(d["arm_l"], Vector3(0.05, 0.05, 0.42), ml, Vector3(0, -0.4, 0.26))
+			root.scale = Vector3(0.8, 0.92, 0.8)
+		elif look == "knight":
+			var m_steel: Material = mat_surf(Color(0.34, 0.38, 0.48), 0, 0.32, 0.7, 0.0, Color(0, 0, 0), 1.0, 0.3, 0.7, 0.7, 1.0, false, "metal_armor_v2", 1.6)
+			mats.append(m_steel)
+			add_box(hips, Vector3(0.66, 0.54, 0.46), m_steel, Vector3(0, 0.28, 0))
+			add_box(head, Vector3(0.56, 0.34, 0.44), m_steel, Vector3(0, 0.24, 0))
+			add_box(head, Vector3(0.34, 0.06, 0.06), m_glow, Vector3(0, 0.22, 0.24))
+			add_cone(head, 0.07, 0.4, m_glow, Vector3(0, 0.56, -0.02))
+			for s2 in [-1.0, 1.0]:
+				add_box(hips, Vector3(0.26, 0.18, 0.34), m_steel, Vector3(0.42 * s2, 0.48, 0))
+			# sword instead of club + round shield
+			(d["weapon"] as Node3D).visible = false
+			var sw: Node3D = Node3D.new()
+			sw.position = Vector3(0, -0.44, 0.06)
+			sw.rotation_degrees = Vector3(-50, 0, 0)
+			(d["arm_r"] as Node3D).add_child(sw)
+			add_box(sw, Vector3(0.08, 0.08, 0.24), m_dark, Vector3(0, 0, 0.1))
+			add_box(sw, Vector3(0.34, 0.07, 0.06), m_wood, Vector3(0, 0, 0.26))
+			add_box(sw, Vector3(0.12, 0.05, 0.95), m_steel, Vector3(0, 0, 0.74))
+			add_cone(sw, 0.07, 0.24, m_steel, Vector3(0, 0, 1.3)).rotation_degrees = Vector3(90, 0, 0)
+			add_cyl(d["arm_l"], 0.34, 0.34, 0.08, m_steel, Vector3(-0.16, -0.44, 0.06)).rotation_degrees = Vector3(0, 0, 90)
+			var boss: MeshInstance3D = add_sphere(d["arm_l"], 0.09, m_glow, Vector3(-0.22, -0.44, 0.06))
+			boss.scale = Vector3(0.5, 1.0, 1.0)
+		elif look == "scout":
+			var feather: MeshInstance3D = add_cone(head, 0.05, 0.34, mats[1], Vector3(0.16, 0.32, -0.04))
+			feather.rotation_degrees = Vector3(0, 0, -30)
+	else:
+		var m_robe: Material = mats[0]
+		var m_trim: Material = mats[1]
+		var m_wood: Material = mats[3]
+		if look == "caster":
+			var hat: MeshInstance3D = add_cone(hips, 0.3, 0.56, m_robe, Vector3(0, 1.58, 0))
+			hat.rotation_degrees = Vector3(-8, 0, 6)
+			add_sphere(hips, 0.11, m_glow, Vector3(0.34, 0.94, 0.24))
+			_retex(m_robe, Color(0.24, 0.16, 0.42), "arcane_cloth")
+		elif look == "wraith":
+			var wisp: MeshInstance3D = add_cone(hips, 0.3, 0.7, m_robe, Vector3(0, 0.2, 0))
+			wisp.rotation_degrees = Vector3(180, 0, 0)
+			add_torus(hips, 0.34, 0.39, m_glow, Vector3(0, 0.86, 0)).rotation_degrees = Vector3(90, 0, 0)
+			_retex(m_robe, Color(0.34, 0.44, 0.56), "shadow_silk")
+		elif look == "specter":
+			for s in [-1.0, 1.0]:
+				add_cone(hips, 0.08, 0.4, m_trim, Vector3(0.24 * s, 1.5, 0)).rotation_degrees = Vector3(0, 0, 26.0 * s)
+			add_sphere(hips, 0.1, m_glow, Vector3(-0.3, 0.9, 0.2))
+			add_sphere(hips, 0.08, m_glow, Vector3(0.34, 1.1, 0.16))
+			_retex(m_robe, Color(0.16, 0.12, 0.28), "cloth")
+		elif look == "seer":
+			var eye3: MeshInstance3D = add_sphere(hips, 0.06, m_glow, Vector3(0, 1.38, 0.19))
+			for k in range(5):
+				var ang2: float = float(k) / 5.0 * TAU
+				add_cone(hips, 0.04, 0.2, m_glow, Vector3(cos(ang2) * 0.2, 1.46, sin(ang2) * 0.2)).rotation_degrees = Vector3(sin(ang2) * 30, 0, -cos(ang2) * 30)
+			_retex(m_robe, Color(0.2, 0.34, 0.44), "arcane_cloth")
+		elif look == "summoner":
+			for s2 in [-1.0, 1.0]:
+				add_cone(hips, 0.06, 0.38, m_trim, Vector3(0.14 * s2, 1.48, 0)).rotation_degrees = Vector3(0, 0, -24.0 * s2)
+			add_box(hips, Vector3(0.42, 0.5, 0.06), m_trim, Vector3(0, 0.86, -0.26))
+			add_sphere(d["weapon"], 0.06, m_glow, Vector3(0, 0.7, 0.1))
+			_retex(m_robe, Color(0.32, 0.16, 0.12), "cloth_v2")
+		elif look == "magi":
+			var big_hood: MeshInstance3D = add_sphere(hips, 0.29, m_trim, Vector3(0, 1.3, -0.05))
+			big_hood.scale = Vector3(1.0, 1.2, 1.05)
+			add_box(hips, Vector3(0.06, 0.4, 0.04), m_glow, Vector3(0, 0.9, 0.29))
+			add_box(hips, Vector3(0.2, 0.05, 0.04), m_glow, Vector3(0, 0.98, 0.29))
+			_retex(m_robe, Color(0.1, 0.08, 0.14), "shadow_silk")
+		elif look == "reaper":
+			_retex(m_robe, Color(0.06, 0.06, 0.08), "shadow_silk")
+			(d["weapon"] as Node3D).visible = false
+			var sc_n: Node3D = Node3D.new()
+			sc_n.position = Vector3(0, -0.4, 0.05)
+			sc_n.rotation_degrees = Vector3(-35, 0, 0)
+			(d["arm_r"] as Node3D).add_child(sc_n)
+			add_cyl(sc_n, 0.035, 0.04, 1.7, m_wood, Vector3(0, 0.4, 0))
+			var blade: MeshInstance3D = add_box(sc_n, Vector3(0.06, 0.1, 1.1), m_glow, Vector3(0.4, 1.22, 0))
+			blade.rotation_degrees = Vector3(0, 0, 18)
+			add_cone(sc_n, 0.05, 0.3, m_glow, Vector3(0.9, 1.05, 0)).rotation_degrees = Vector3(0, 0, 120)
+			var skull: MeshInstance3D = add_sphere(head, 0.14, mat(Color(0.8, 0.78, 0.7), Color(0, 0, 0), 0.0, 0.6), Vector3(0, 1.26, 0.16))
+			skull.scale = Vector3(0.9, 1.0, 0.7)
+
+# 7.11: per-boss texture sets and signature extras on top of the base boss builds.
+static func _boss_flair(d: Dictionary, variant: String) -> void:
+	if d.is_empty() or not d.has("mats"):
+		return
+	var mats: Array = d["mats"]
+	var hips: Node3D = d["hips"]
+	var head: Node3D = d["head"]
+	var m_armor: Material = mats[1]
+	var m_cape: Material = mats[3]
+	var m_blade: Material = mats[4]
+	var m_dark: Material = mats[2]
+	var set_a: String = "boss_armor"
+	var set_b: String = "boss_armor_v2"
+	var set_c: String = "cloth"
+	var set_d: String = "weapon_steel"
+	if variant == "warden" or variant == "tyrant":
+		set_a = "metal_armor_v2"
+		set_b = "rune_stone"
+		set_c = "cloth_v2"
+	if variant == "chief":
+		set_a = "hide"
+		set_b = "hide"
+		set_c = "cloth"
+	if variant == "behemoth" or variant == "colossus":
+		set_a = "dungeon_rock_v2"
+		set_b = "boss_armor"
+		set_c = "cloth"
+	if variant == "cardinal" or variant == "seraph":
+		set_a = "arcane_cloth"
+		set_b = "shadow_silk"
+		set_c = "shadow_silk"
+	if variant == "echo" or variant == "monarch" or variant == "absolute":
+		set_a = "boss_armor_v2"
+		set_c = "shadow_silk"
+	if variant == "architect" or variant == "stone_colossus":
+		set_a = "rune_stone"
+		set_b = "rune_stone"
+		set_c = "cloth_v2"
+	if variant == "serpent" or variant == "wyvern":
+		set_a = "hide"
+		set_b = "hide"
+		set_c = "leather"
+	if variant == "igris":
+		set_a = "crimson_plate"
+		set_b = "crimson_plate"
+		set_c = "cloth"
+		set_d = "weapon_steel_v2"
+	_retex(m_armor, Color(1.0, 1.0, 1.0).lerp(mat_armor_tint(variant), 0.85), set_a)
+	if mats.size() >= 6:
+		_retex(mats[5], mat_armor_tint(variant), set_b)
+	_retex(m_cape, mat_cape_tint(variant), set_c)
+	if mats.size() >= 5:
+		_retex(m_blade, Color(1.0, 1.0, 1.0), set_d)
+	# signature extras
+	if variant == "chief":
+		add_box(hips, Vector3(0.18, 0.16, 0.1), mat(Color(0.85, 0.8, 0.66), Color(0, 0, 0), 0.0, 0.6), Vector3(0, 0.56, 0.22))
+		add_cone(head, 0.1, 0.5, mat(Color(0.75, 0.68, 0.5), Color(0, 0, 0), 0.0, 0.7), Vector3(0, 0.4, 0))
+	elif variant == "behemoth":
+		for s in [-1.0, 1.0]:
+			var bhorn: MeshInstance3D = add_cone(head, 0.08, 0.44, m_dark, Vector3(0.2 * s, 0.36, 0.02))
+			bhorn.rotation_degrees = Vector3(0, 0, -32.0 * s)
+		add_box(hips, Vector3(0.5, 0.5, 0.06), m_cape, Vector3(0, -0.2, -0.3))
+	elif variant == "echo":
+		var eh: MeshInstance3D = add_sphere(head, 0.28, m_cape, Vector3(0, 0.14, -0.04))
+		eh.scale = Vector3(1.05, 1.05, 1.1)
+	elif variant == "sovereign":
+		add_box(hips, Vector3(0.62, 0.92, 0.06), m_cape, Vector3(0, 0.05, -0.26))
+	elif variant == "monarch":
+		for k in range(2):
+			var sgn: float = -1.0 if k == 0 else 1.0
+			add_cone(head, 0.07, 0.54, m_armor, Vector3(0.16 * sgn, 0.46, 0))
+		add_box(hips, Vector3(0.86, 1.15, 0.07), m_cape, Vector3(0, 0.08, -0.3))
+	elif variant == "cardinal":
+		for i in range(4):
+			var ang: float = (float(i) - 1.5) * 0.5
+			var ten: MeshInstance3D = add_cyl(hips, 0.03, 0.1, 0.6, m_cape, Vector3(sin(ang) * 0.36, 0.16, 0.3 + cos(ang) * 0.14))
+			ten.rotation_degrees = Vector3(60.0 + 8.0 * float(i), 0, 0)
+		add_cone(head, 0.06, 0.5, m_cape, Vector3(0, 0.52, -0.14)).rotation_degrees = Vector3(-32, 0, 0)
+	elif variant == "tyrant":
+		add_box(hips, Vector3(0.86, 0.96, 0.07), m_cape, Vector3(0, 0.08, -0.3))
+		for s2 in [-1.0, 1.0]:
+			add_cone(hips, 0.06, 0.44, m_armor, Vector3(0.5 * s2, 0.72, 0.04)).rotation_degrees = Vector3(0, 0, -24.0 * s2)
+	elif variant == "seraph":
+		add_box(hips, Vector3(0.44, 1.0, 0.06), m_cape, Vector3(0, 0.06, -0.3))
+		add_cone(head, 0.07, 0.4, m_cape, Vector3(0, 0.44, 0))
+	elif variant == "architect":
+		add_box(hips, Vector3(0.56, 0.07, 0.4), m_armor, Vector3(0, 0.68, 0))
+		add_box(head, Vector3(0.4, 0.06, 0.3), m_armor, Vector3(0, 0.3, 0))
+	elif variant == "absolute":
+		add_box(hips, Vector3(0.96, 1.25, 0.07), m_cape, Vector3(0, 0.08, -0.32))
+		add_box(head, Vector3(0.46, 0.1, 0.08), m_armor, Vector3(0, 0.38, 0.18))
+	elif variant == "igris":
+		add_box(hips, Vector3(0.8, 1.2, 0.07), m_cape, Vector3(0.0, 0.08, -0.26))
+	elif variant == "serpent":
+		for i2 in range(4):
+			add_cone(head, 0.06, 0.32, m_cape, Vector3(0, 0.26, -0.2 - 0.28 * float(i2))).rotation_degrees = Vector3(-70, 0, 0)
+	elif variant == "wyvern":
+		add_box(hips, Vector3(0.3, 0.3, 0.7), m_cape, Vector3(0, 0.2, -1.9))
+
+static func mat_armor_tint(variant: String) -> Color:
+	if variant == "warden":
+		return Color(0.55, 0.8, 1.0)
+	if variant == "tyrant":
+		return Color(0.6, 0.86, 1.0)
+	if variant == "behemoth":
+		return Color(0.9, 0.36, 0.18)
+	if variant == "colossus":
+		return Color(0.95, 0.4, 0.16)
+	if variant == "echo":
+		return Color(0.62, 0.4, 0.95)
+	if variant == "sovereign":
+		return Color(0.9, 0.86, 0.5)
+	if variant == "monarch":
+		return Color(0.85, 0.26, 0.3)
+	if variant == "emperor":
+		return Color(1.0, 0.76, 0.3)
+	if variant == "cardinal":
+		return Color(0.2, 0.72, 0.82)
+	if variant == "seraph":
+		return Color(0.65, 0.42, 1.0)
+	if variant == "architect":
+		return Color(0.8, 0.8, 0.9)
+	if variant == "absolute":
+		return Color(1.0, 0.72, 0.32)
+	if variant == "igris":
+		return Color(0.72, 0.14, 0.12)
+	if variant == "serpent":
+		return Color(0.34, 0.62, 0.3)
+	if variant == "wyvern":
+		return Color(0.44, 0.3, 0.6)
+	if variant == "chief":
+		return Color(0.42, 0.62, 0.34)
+	return Color(0.8, 0.8, 0.85)
+
+static func mat_cape_tint(variant: String) -> Color:
+	if variant == "warden" or variant == "tyrant":
+		return Color(0.16, 0.28, 0.46)
+	if variant == "behemoth" or variant == "colossus":
+		return Color(0.3, 0.1, 0.04)
+	if variant == "echo" or variant == "seraph" or variant == "monarch":
+		return Color(0.1, 0.06, 0.18)
+	if variant == "emperor":
+		return Color(0.34, 0.2, 0.06)
+	if variant == "cardinal":
+		return Color(0.06, 0.2, 0.26)
+	if variant == "absolute":
+		return Color(0.36, 0.24, 0.08)
+	if variant == "igris":
+		return Color(0.34, 0.05, 0.06)
+	return Color(0.12, 0.14, 0.22)
+
+static func build_boss_variant(variant: String, glow_col: Color = Color(1.0, 0.25, 0.2)) -> Dictionary:
+	var d: Dictionary = _build_boss_variant_base(variant, glow_col)
+	_boss_flair(d, variant)
+	return d

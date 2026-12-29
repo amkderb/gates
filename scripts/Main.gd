@@ -933,6 +933,11 @@ func _ready() -> void:
 		if ResourceLoader.exists("res://textures/%s_1024_albedo.png" % str(ts)):
 			tex_n += 1
 	_dbg("[GATES] GFX79 1 tiers=4 tex_sets=%d" % tex_n)
+	var tex_v2: int = 0
+	for ts2 in Models.TEX_SETS:
+		if ResourceLoader.exists("res://textures/%s_1024_emissive.png" % str(ts2)):
+			tex_v2 += 1
+	_dbg("[GATES] GFX711 1 tex_sets=%d emissive=%d hunters=%d shadow_classes=4" % [tex_n, tex_v2, Combat.HUNTERS.size()])
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
@@ -1619,6 +1624,10 @@ func _build_hub_world() -> void:
 	# instruction line in the HUD, and it hides once the player has walked once.
 	_spawn_hub_npcs()
 	hub_model = Models.build_hunter(Color(0.35, 0.9, 1.0), weapon_visual_kind())
+	if not hunter_mode_def().is_empty():
+		var hmm: Dictionary = hunter_mode_def()
+		var hmc: Color = hmm.get("col", Color(0.6, 0.85, 1.0))
+		Models.style_hunter(hub_model, str(hmm["id"]), hmc, hmc, hmm.get("look", {}))
 	world.add_child(hub_model["root"])
 	hub_model["root"].position = Vector3(0, 0.18, 1.2)
 	hub_model["root"].rotation.y = PI
@@ -1641,7 +1650,10 @@ func _spawn_hub_shadows() -> void:
 		# 5.4: hub army stays a dark silhouette - pull the gate accent down to one dim accent
 		var gl: Color = GATES[gidx]["accent"]
 		gl = gl.lerp(Color(0.16, 0.19, 0.26), 0.55)
-		var md: Dictionary = Models.build_shadow(gl, clampi(gidx, 0, 5), int(rec.get("tier", 1)))
+		var h_ig: bool = str(rec.get("kind", "")) == "igris" or str(rec.get("name", "")) == "Igris"
+		if h_ig:
+			gl = Color(1.0, 0.3, 0.24).lerp(Color(0.3, 0.2, 0.22), 0.4)
+		var md: Dictionary = Models.build_shadow_class(gl, Combat.shadow_class(int(rec.get("gate", 0))), clampi(gidx, 0, 5), int(rec.get("tier", 1)), h_ig, 0)
 		var root: Node3D = md["root"]
 		world.add_child(root)
 		# 5.8: plaza edge, 6-9 m from the camera, biased to the sides; centre of the frame stays open
@@ -1678,7 +1690,13 @@ func _spawn_hub_npcs() -> void:
 		{"id": "envoy", "name": "ENVOY", "role": "Daily Quests", "kind": "envoy", "pos": Vector3(4.4, 0.0, -1.6), "ry": -1.0,
 			"lines": ["Three objectives a day. Clear them all.", "The Activity Hub pays you for time away.", "Quests wait in the QUESTS panel."]},
 		{"id": "hunter_a", "name": "WOO", "role": "C-Rank Hunter", "kind": "hunter_a", "pos": Vector3(-4.4, 0.0, -1.6), "ry": 1.0,
-			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]}
+			"lines": ["Did you see the new hunter's shadow? It's huge.", "Those ice gates don't forgive slow feet.", "They say the Monarch's Trial opens at rank S."]},
+		{"id": "hunter_b", "name": "MIREU", "role": "B-Rank Ranger", "kind": "hunter_b", "pos": Vector3(3.9, 0.0, -6.4), "ry": -0.6,
+			"lines": ["The forest gate has good sightlines if you climb.", "Rangers mark them; the shadows finish them.", "Quiver full, eyes open."]},
+		{"id": "hunter_c", "name": "SOL", "role": "A-Rank Mage", "kind": "hunter_c", "pos": Vector3(-3.8, 0.0, -6.6), "ry": 0.7,
+			"lines": ["Runes answer to the patient.", "A caster's staff is a spine of mana.", "Element beats element. Learn the wheel."]},
+		{"id": "hunter_d", "name": "KANE", "role": "S-Rank Knight", "kind": "hunter_d", "pos": Vector3(-1.4, 0.0, -7.2), "ry": 0.2,
+			"lines": ["The crimson plates belonged to a commander once.", "Stand your ground and the gate bends first.", "A greatsword takes both hands and no hesitation."]}
 	]
 	for d0 in defs:
 		var m: Dictionary = Models.build_npc(str(d0["kind"]))
@@ -9340,15 +9358,15 @@ func apply_graphics() -> void:
 	if env_node != null and env_node.environment != null:
 		var env: Environment = env_node.environment
 		env.glow_enabled = glow_on and not test_mode
-		env.glow_intensity = 0.95 if high_tier else 0.75
-		env.glow_bloom = 0.14 if high_tier else 0.09
-		env.glow_strength = 1.05 if high_tier else 1.0
-		env.glow_hdr_threshold = 0.82 if high_tier else 0.9
+		env.glow_intensity = 1.15 if high_tier else 0.9
+		env.glow_bloom = 0.22 if high_tier else 0.14
+		env.glow_strength = 1.12 if high_tier else 1.04
+		env.glow_hdr_threshold = 0.78 if high_tier else 0.86
 		env.fog_enabled = not very_low and not test_mode
 		env.adjustment_enabled = not very_low
-		env.adjustment_brightness = 1.02
-		env.adjustment_contrast = 1.08 if high_tier else 1.05
-		env.adjustment_saturation = 1.12 if high_tier else 1.08
+		env.adjustment_brightness = 1.03
+		env.adjustment_contrast = 1.12 if high_tier else 1.08
+		env.adjustment_saturation = 1.22 if high_tier else 1.14
 	if dir_light != null:
 		dir_light.shadow_enabled = sh_on and not test_mode
 		dir_light.directional_shadow_max_distance = 46.0 if high_tier else 30.0
@@ -10394,7 +10412,7 @@ func _story_spawn_shadow(pos_v: Vector3, col: Color, count: int = 1) -> void:
 	for i in range(count):
 		var ang: float = float(i) * 1.05 + 0.4
 		var off: Vector3 = Vector3(sin(ang), 0.0, cos(ang)) * (1.1 + 0.5 * float(i))
-		var sh: Dictionary = Models.build_shadow(col, i % 3, 1)
+		var sh: Dictionary = Models.build_shadow_class(col, str(Combat.SHADOW_CLASSES[i % Combat.SHADOW_CLASSES.size()]), i % 6, 1, false, 0)
 		var r: Node3D = sh["root"]
 		world.add_child(r)
 		var p: Vector3 = pos_v + Vector3(-0.5, 0.0, 0.3) + off
@@ -12352,6 +12370,9 @@ func hunter_option_text(hid: String) -> String:
 	if hid == "":
 		return "EMPTY"
 	var hd: Dictionary = Combat.hunter_def(hid)
+	var rk: String = str(hd.get("rank", ""))
+	if rk != "":
+		return "%s  [%s]" % [str(hd.get("name", hid)).to_upper(), rk]
 	return str(hd.get("name", hid)).to_upper()
 
 func hunter_mode_def() -> Dictionary:
@@ -12410,7 +12431,12 @@ func hunters_text() -> String:
 		var ut: String = ""
 		if not owned.has(hid2):
 			ut = "  -  unlock: " + ("reach level %d" % int(u.get("n", 0)) if str(u.get("kind", "")) == "level" else ("clear gate %d" % (int(u.get("n", 0)) + 1) if str(u.get("kind", "")) == "clear" else "shop"))
-		lines.append("%s %s - %s, %s%s" % [mark, str(d["name"]), str(d["role"]), str(d["skill"]), ut])
+		var rk2: String = str(d.get("rank", ""))
+		var st2: Dictionary = d.get("stats", {})
+		var stt: String = ""
+		if not st2.is_empty():
+			stt = "  [HP %d ATK %d DEF %d SPD %d]" % [int(st2.get("hp", 0)), int(st2.get("atk", 0)), int(st2.get("def", 0)), int(st2.get("spd", 0))]
+		lines.append("%s %s %s - %s - %s%s%s" % [mark, str(d["name"]), rk2, str(d["role"]), str(d["skill"]), stt, ut])
 	return "\n".join(lines)
 
 func use_support() -> bool:
@@ -12473,6 +12499,44 @@ func use_support() -> bool:
 		player.hp = min(player.max_hp, player.hp + player.max_hp * 0.28)
 		player.chill_t = 0.0
 		Fx.ring_pulse(world, from, col, 3.0, 0.5)
+	else:
+		# 7.11: canon roster supports - each hunter's rank stats scale a support burst / heal / guard
+		var st_h: Dictionary = hd.get("stats", {})
+		var pow_h: float = 0.85 + float(st_h.get("atk", 90)) / 420.0
+		var role_h: String = str(hd.get("role", "")).to_lower()
+		Fx.ring_pulse(world, from, col, 4.6, 0.45)
+		Fx.ground_crack(world, from, col, 2.6, 0.5)
+		if hid == "woo_jinchul":
+			player.hp = min(player.max_hp, player.hp + player.max_hp * 0.12)
+			player.invuln = max(player.invuln, 0.9)
+		elif hid == "lee_ju_hee" or hid == "jo_gyu_hwan" or hid == "song_chi_yul":
+			player.hp = min(player.max_hp, player.hp + player.max_hp * (0.2 if hid == "lee_ju_hee" else 0.13))
+			player.chill_t = 0.0
+		elif hid == "goto_ryuji":
+			var fdir3: Vector3 = player.facing()
+			Fx.slash_arc(world, from + Vector3(0.0, 1.0, 0.0), fdir3, col, 4.6, 70.0, 0.2, 0.0)
+		for e in enemies:
+			if not is_instance_valid(e) or not e.alive:
+				continue
+			var dist_h: float = e.global_position.distance_to(from)
+			if hid == "goto_ryuji":
+				var dd3: Vector3 = e.global_position - from
+				dd3.y = 0.0
+				if dd3.length() > 0.1 and dd3.normalized().dot(player.facing()) < 0.55:
+					continue
+				if dist_h > 7.5:
+					continue
+				damage_enemy(e, player.atk * 1.35 * pw * pow_h, true, from, "hunter", true, el)
+			elif dist_h <= (6.4 if role_h.find("goliath") >= 0 or role_h.find("brute") >= 0 or role_h.find("brawler") >= 0 else 5.2):
+				var dmg_h: float = player.atk * (0.9 if role_h.find("healer") >= 0 else 1.05) * pw * pow_h
+				damage_enemy(e, dmg_h, role_h.find("mage") >= 0 or role_h.find("saint") >= 0, from, "hunter", true, el)
+				if role_h.find("goliath") >= 0 or role_h.find("brute") >= 0 or role_h.find("iron wall") >= 0 or role_h.find("brawler") >= 0:
+					if e.has_method("apply_stun"):
+						e.apply_stun(0.8)
+					var kd2: Vector3 = e.global_position - from
+					kd2.y = 0.0
+					if kd2.length() > 0.05 and not e.boss:
+						e.knock += kd2.normalized() * 7.0
 	if audio != null:
 		audio.play("support", 1.0, 0.8)
 	if ui != null:
@@ -12490,7 +12554,7 @@ func _apply_hunter_look() -> void:
 	var hd: Dictionary = hunter_mode_def()
 	if not hd.is_empty():
 		var hc: Color = hd.get("col", Color(0.6, 0.85, 1.0))
-		Models.style_hunter(player.model, str(hd["id"]), hc, hc)
+		Models.style_hunter(player.model, str(hd["id"]), hc, hc, hd.get("look", {}))
 		return
 	var it: Dictionary = save["gear"].get("armor", {})
 	if it == null or it.is_empty():

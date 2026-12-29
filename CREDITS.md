@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.11 - TEXTURE QUALITY PASS 2 + FLAIR, CHARACTER VARIETY, FULL CANON HUNTER ROSTER: 28 richer seamless texture sets (albedo + normal + emissive, all original, generated offline for Gates with Python/PIL - no third-party art), stronger rim light/bloom/colour grade, class-specific shadow soldiers and blood-red Igris, a unique look for every boss and enemy kind, and a 20-hunter canon roster with rank, stats and signature looks.
+
 Version 7.10 - PORTAL EXIT + FIRST-JOIN TUTORIAL ASK: the leave-gate hologram is removed; walking into the arena portal is the way out of a gate (ENTER PORTAL prompt when close, works in co-op), the tutorial teaches the portal exit, and a YES/NO prompt on first launch asks once whether to play the tutorial (TUTORIAL button stays).
 
 Version 7.9 - THE GRAPHICS OVERHAUL: real authored texture sets (albedo + normal + roughness; all original, generated offline for Gates with Python/PIL - no third-party art), cel shading, inverted-hull ink outlines, real shadows at HIGH, bloom/vignette/colour grade, and a four-step quality ladder (VERY LOW, LOW, MEDIUM, HIGH).

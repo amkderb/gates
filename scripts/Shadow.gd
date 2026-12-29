@@ -109,12 +109,17 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	var gl: Color = Color(0.35, 0.9, 1.0)
 	if main != null and main.gate.has("accent"):
 		gl = main.gate["accent"]
-	if kind == "ranged":
-		model = Models.build_shaman(Color(0.07, 0.06, 0.14), gl)
+	# 7.11: class-specific shadow soldiers (knight / assassin / ranger / mage) and blood-red Igris
+	var is_igris: bool = kind == "igris" or nm == "Igris"
+	if is_igris:
+		gl = Color(1.0, 0.28, 0.2)
+		model = Models.build_shadow_class(gl, "knight", variant_v, tier_v, true, evo)
+	elif kind == "ranged":
+		model = Models.build_shadow_class(gl, "ranger", variant_v, tier_v, false, evo)
 	elif kind == "melee":
-		model = Models.build_goblin(Color(0.08, 0.07, 0.15), gl)
+		model = Models.build_shadow_class(gl, "knight", variant_v, tier_v, false, evo)
 	else:
-		model = Models.build_shadow(gl, variant_v, tier_v)
+		model = Models.build_shadow_class(gl, sclass, variant_v, tier_v, false, evo)
 	add_child(model["root"])
 	model["root"].position = Vector3(0, -2.4, 0)
 	hips_base = (model["hips"] as Node3D).position
@@ -143,7 +148,7 @@ func setup(main_ref, tier_v: int, atk_v: float, nm: String, kind_str: String = "
 	var gm: StandardMaterial3D = Models.mat(gl, gl, 1.6, 0.3, 0.0, 1.0, true)
 	mark_node = Models.add_sphere(self, 0.09, gm, Vector3(0, float(model.get("height", 1.6)) + 0.3, 0))
 	mark_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if evo >= 1 and model.has("head"):
+	if evo >= 1 and model.has("head") and not is_igris:
 		var rootn: Node3D = model["root"]
 		var head_n: Node3D = model["head"]
 		var m_gold: StandardMaterial3D = Models.mat(Color(1.0, 0.84, 0.45), Color(1.0, 0.84, 0.45), 2.6, 0.3, 0.0, 1.0, true)

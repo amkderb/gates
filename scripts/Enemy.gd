@@ -109,56 +109,56 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		name_str = str(main.gate.get("boss", "Gate Boss"))
 	elif kind == "ranged":
 		var robe_col: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55))
-		model = Models.build_shaman(robe_col, accent)
+		model = Models.build_shaman(robe_col, accent, "caster")
 		name_str = "Gate Shaman"
 	elif kind == "caster":
 		var robe_c: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55))
-		model = Models.build_shaman(robe_c.lightened(0.3), accent)
+		model = Models.build_shaman(robe_c.lightened(0.3), accent, "seer")
 		name_str = "Gate Caster"
 	elif kind == "brute":
 		var skin_b: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
-		model = Models.build_goblin(skin_b.darkened(0.12), Color(1.0, 0.45, 0.2))
+		model = Models.build_goblin(skin_b.darkened(0.12), Color(1.0, 0.45, 0.2), "brute")
 		name_str = "Gate Brute"
 		model["root"].scale = Vector3(1.55, 1.55, 1.55)
 		model["height"] = float(model.get("height", 1.3)) * 1.55
 	elif kind == "assassin":
 		var skin_a: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3)).darkened(0.72)
-		model = Models.build_goblin(skin_a, Color(1.0, 0.2, 0.28))
+		model = Models.build_goblin(skin_a, Color(1.0, 0.2, 0.28), "assassin")
 		name_str = "Shadow Assassin"
 		model["root"].scale = Vector3(0.86, 0.86, 0.86)
 		model["height"] = float(model.get("height", 1.3)) * 0.86
 	elif kind == "wraith":
 		var robe_w: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).lightened(0.55)
-		model = Models.build_shaman(robe_w, Color(0.75, 0.95, 1.0))
+		model = Models.build_shaman(robe_w, Color(0.75, 0.95, 1.0), "wraith")
 		name_str = "Storm Wraith"
 		model["root"].scale = Vector3(1.08, 1.08, 1.08)
 		model["height"] = float(model.get("height", 1.3)) * 1.08
 	elif kind == "knight":
 		var skin_k: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3)).darkened(0.45)
-		model = Models.build_goblin(skin_k, Color(1.0, 0.85, 0.3))
+		model = Models.build_goblin(skin_k, Color(1.0, 0.85, 0.3), "knight")
 		name_str = "Gate Knight"
 		model["root"].scale = Vector3(1.28, 1.28, 1.28)
 		model["height"] = float(model.get("height", 1.3)) * 1.28
 	elif kind == "specter":
 		var robe_s: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).darkened(0.4)
-		model = Models.build_shaman(robe_s, Color(0.85, 0.75, 1.0))
+		model = Models.build_shaman(robe_s, Color(0.85, 0.75, 1.0), "specter")
 		name_str = "Gate Specter"
 		model["root"].scale = Vector3(0.95, 0.95, 0.95)
 		model["height"] = float(model.get("height", 1.3)) * 0.95
 	elif kind == "seer":
 		var robe_e: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).lightened(0.18)
-		model = Models.build_shaman(robe_e, Color(0.55, 0.95, 1.0))
+		model = Models.build_shaman(robe_e, Color(0.55, 0.95, 1.0), "seer")
 		name_str = "Gate Seer"
 	elif kind == "summoner":
 		var robe_u: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).darkened(0.08)
-		model = Models.build_shaman(robe_u, Color(1.0, 0.55, 0.25))
+		model = Models.build_shaman(robe_u, Color(1.0, 0.55, 0.25), "summoner")
 		name_str = "Gate Summoner"
 		model["root"].scale = Vector3(1.12, 1.12, 1.12)
 		model["height"] = float(model.get("height", 1.3)) * 1.12
 	elif kind == "magi":
 		# 7.0: the hooded magi of the job change trial (dark hood, red sigil)
 		var robe_m: Color = Color(0.09, 0.08, 0.13)
-		model = Models.build_shaman(robe_m, Color(0.85, 0.25, 0.22))
+		model = Models.build_shaman(robe_m, Color(0.85, 0.25, 0.22), "magi")
 		name_str = "Hooded Magus"
 		model["root"].scale = Vector3(1.02, 1.02, 1.02)
 		model["height"] = float(model.get("height", 1.3)) * 1.02
@@ -174,13 +174,13 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 		model["height"] = 1.85 * 0.8
 	elif kind == "reaper":
 		var robe_r: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55)).darkened(0.62)
-		model = Models.build_shaman(robe_r, Color(0.88, 0.35, 0.4))
+		model = Models.build_shaman(robe_r, Color(0.88, 0.35, 0.4), "reaper")
 		name_str = "Gate Reaper"
 		model["root"].scale = Vector3(1.02, 1.02, 1.02)
 		model["height"] = float(model.get("height", 1.3)) * 1.02
 	else:
 		var skin: Color = main.gate.get("enemy_skin", Color(0.28, 0.55, 0.3))
-		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22))
+		model = Models.build_goblin(skin, Color(1.0, 0.32, 0.22), "scout")
 		name_str = "Goblin Scout"
 	add_child(model["root"])
 	# 5.4: slight per-instance colour/roughness jitter so a wave isn't identical clones
