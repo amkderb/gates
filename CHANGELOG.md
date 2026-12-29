@@ -10,7 +10,7 @@
   - Version 7.7 / versionCode 69 (project.godot, export_presets.cfg x4, SaveData VERSION, UI menu label "v7.7" + Settings line, Lang EN/AR v7.7 line). New boot marker `STORY_77 1 chapters=58 ranks=7 missions=58 sys_caps=1`. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Story.gd, scripts/Main.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: Build: apply run 52497443015 (commit 0d4c3b9); Build APK run 52497536135. arm64 gates-arm64-0d4c3b9.apk 28,771,429 B sha256 b749bd672d07d2d802c0e9dc73e61370361aa764cf2472431e9f31ad51bb6eb4; arm32 gates-arm32-0d4c3b9.apk 31,704,169 B sha256 fb5e4d2632f5818c4e15e2405460714fa896b06c84898c2097fb67ed63e5d67f; x86_64 gates-x86_64-0d4c3b9.apk 30,721,119 B sha256 18029bc3b7d8c08ea8a0b12e037fb593f79a8847211101e38473b2c764c8141c
 
 ## 7.6 (vc68) - THE TUTORIAL UPDATE: the optional tutorial now tours the whole hub and every gate control, and the practice dungeon covers stamina/mana, potions, the in-gate Store, inventory, squad and settings - 2026-12-29
 - What changed (Ace, 29 Dec 11:19 Cairo: "Update it for all the new features including inv and shop and everything"):
