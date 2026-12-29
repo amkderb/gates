@@ -1,0 +1,26 @@
+name: Fix Gates 7.11 changelog label
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix doubled Build: label and push
+        run: |
+          python3 - <<'PY'
+          p = 'CHANGELOG.md'
+          s = open(p, encoding='utf-8').read()
+          old = '- Build: Build: apply 7.11 run 52600396690'
+          assert s.count(old) == 1, s.count(old)
+          s = s.replace(old, '- Build: apply 7.11 run 52600396690')
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          git rm --ignore-unmatch .github/workflows/fix711.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Pally: fix doubled Build: label in Gates 7.11 CHANGELOG line [skip ci]"
+          git push origin HEAD:main
