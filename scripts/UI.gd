@@ -65,6 +65,9 @@ var toast_t: float = 0.0
 
 var vig_layer: CanvasLayer = null
 var vig_mat: ShaderMaterial = null
+var grade_layer: CanvasLayer = null
+var grade_mat: ShaderMaterial = null
+var grade_rect: ColorRect = null
 # 5.2: damage feedback without colour - the vignette edges close in briefly and settle back (shape + scale cue, no flash)
 const VIG_CLOSE_DUR: float = 0.18
 const VIG_CLOSE_RISE_K: float = 0.28
@@ -372,6 +375,7 @@ func setup(main_ref) -> void:
 	add_child(scaled_root)
 	_build_menu_bg()
 	_build_vignette()
+	_build_grade_vignette()
 	_build_hud()
 	_build_menu()
 	_build_modal()
@@ -497,6 +501,31 @@ func _build_vignette() -> void:
 	rect.material = vig_mat
 	vig_layer.add_child(rect)
 	vig_layer.visible = false
+
+# 7.9: subtle film vignette from the graphics quality tier (below the damage vignette, above the 3D view)
+func _build_grade_vignette() -> void:
+	grade_layer = CanvasLayer.new()
+	grade_layer.layer = 8
+	add_child(grade_layer)
+	var rect: ColorRect = ColorRect.new()
+	rect.position = Vector2.ZERO
+	rect.size = Vector2(DESIGN_W, DESIGN_H)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh: Shader = Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform float strength = 0.0;\nvoid fragment() {\n\tvec2 uv = UV - vec2(0.5);\n\tfloat d = length(uv * vec2(1.0, 0.86));\n\tfloat edge = smoothstep(0.34, 0.86, d);\n\tCOLOR = vec4(0.008, 0.012, 0.03, edge * strength);\n}\n"
+	grade_mat = ShaderMaterial.new()
+	grade_mat.shader = sh
+	grade_mat.set_shader_parameter("strength", 0.0)
+	rect.material = grade_mat
+	grade_rect = rect
+	grade_layer.add_child(rect)
+	grade_layer.visible = false
+
+func set_grade(s: float) -> void:
+	if grade_mat != null:
+		grade_mat.set_shader_parameter("strength", clamp(s, 0.0, 0.6))
+	if grade_layer != null:
+		grade_layer.visible = s > 0.005
 
 func _mk_root(parent_node: Node) -> Control:
 	var c: Control = Control.new()
@@ -879,7 +908,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 10), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.9", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(640, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -1471,11 +1500,11 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 	var qbtns: Dictionary = {}
 	_mk_label(p_parent, "GRAPHICS", Vector2(30, 70), Vector2(300, 24), 13, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(p_parent, "QUALITY", Vector2(30, 102), Vector2(110, 36), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
-	var qs: Array = ["LOW", "MEDIUM", "HIGH"]
-	for i in range(3):
-		qbtns[str(qs[i])] = _mk_button(p_parent, str(qs[i]), Vector2(140 + i * 112, 98), Vector2(104, 40), 12, Callable(self, "_on_quality").bind(str(qs[i])))
+	var qs: Array = ["VERY LOW", "LOW", "MEDIUM", "HIGH"]
+	for i in range(4):
+		qbtns[str(qs[i])] = _mk_button(p_parent, str(qs[i]), Vector2(140 + i * 104, 98), Vector2(96, 40), 11, Callable(self, "_on_quality").bind(str(qs[i])))
 	w["quality"] = qbtns
-	_mk_label(p_parent, "LOW turns off glow, shadows and particles.", Vector2(30, 140), Vector2(480, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(p_parent, "VERY LOW is flat and fastest. HIGH adds real shadows, 2K textures, cel shading and ink outlines.", Vector2(30, 140), Vector2(620, 18), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	w["glow"] = _mk_button(p_parent, "GLOW", Vector2(30, 164), Vector2(140, 38), 11, Callable(self, "_on_toggle").bind("glow"))
 	w["shadows"] = _mk_button(p_parent, "SHADOWS", Vector2(178, 164), Vector2(140, 38), 11, Callable(self, "_on_toggle").bind("shadows"))
 	w["particles"] = _mk_button(p_parent, "PARTICLES", Vector2(326, 164), Vector2(140, 38), 11, Callable(self, "_on_toggle").bind("particles"))
@@ -1521,7 +1550,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.7 - the story ranks and missions hold to the manhwa now.")
+	(w["info"] as Label).text = Lang.t("GATES v7.9 - real textures, cel shading, ink outlines and four quality steps.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -2274,7 +2303,7 @@ func refresh_settings() -> void:
 		return
 	var st: Dictionary = main.settings()
 	var q: String = str(st.get("quality", "MEDIUM"))
-	var low: bool = q == "LOW"
+	var low: bool = q == "LOW" or q == "VERY LOW"
 	settings_refreshing = true
 	for w in settings_views:
 		var wd: Dictionary = w

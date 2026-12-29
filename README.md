@@ -1,3 +1,10 @@
+## 7.9 - THE GRAPHICS OVERHAUL
+
+- Quality ladder: VERY LOW / LOW / MEDIUM / HIGH, each step meaningfully different (render scale, glow, shadows, particles, texture resolution, cel shading, ink outlines, vignette, draw distance). Auto quality steps down when the frame rate dips.
+- Real authored textures: 11 seamless albedo + normal + roughness sets (stone brick floor, stone wall, dungeon rock, dirt, plated metal, blade steel, cloth, leather, wood, boss armour, gold trim) plus a purple gate portal and a soft blob shadow. 512 / 1024 px, 2048 px for the two hero sets.
+- Cel shading and ink outlines on the hunter, the shadows and the bosses; real directional shadows at HIGH, soft blob shadows below; bloom, vignette and a manhwa colour grade at MEDIUM/HIGH.
+- Version 7.9 / versionCode 71. No eggs, no Google Play, no Play Services.
+
 ## 7.8 - CLOUD SAVE + PLAY WITH FRIENDS
 
 - ACCOUNT (hub button): nickname + passcode (no email, no Google). Progress goes to the cloud so an update, a reinstall or a new phone keeps it. First login asks: LOAD THAT SAVE or KEEP THIS PHONE. After that it syncs a few seconds after every change in the hub. Offline play and the local save are unchanged.

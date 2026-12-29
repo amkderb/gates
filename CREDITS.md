@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.9 - THE GRAPHICS OVERHAUL: real authored texture sets (albedo + normal + roughness; all original, generated offline for Gates with Python/PIL - no third-party art), cel shading, inverted-hull ink outlines, real shadows at HIGH, bloom/vignette/colour grade, and a four-step quality ladder (VERY LOW, LOW, MEDIUM, HIGH).
+
 Version 7.8 - CLOUD SAVE + PLAY WITH FRIENDS: nickname + passcode accounts with a cloud save that survives updates, reinstalls and a new phone, co-op rooms hosted by the player with a 10-character room code (LAN / hotspot / UPnP), and one-file Windows and Linux desktop builds.
 
 Version 7.7 - THE STORY CANON PASS: Instinct's review of Story.gd landed - canon chapter ranks (E, D, C, B, A, S, NATIONAL only), 58 unique mission lines, one System voice in bracketed caps, and chapter 58's last line in a window.

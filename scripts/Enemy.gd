@@ -105,6 +105,7 @@ func setup(main_ref, kind_str: String, gate: int, is_boss: bool) -> void:
 			glow = Color(1.0, 0.32, 0.22)
 		boss_kind = str(main.gate.get("boss_kind", "chief"))
 		model = Models.build_boss_variant(boss_kind, glow)
+		Models.add_outlines(model["root"], 0.02)
 		name_str = str(main.gate.get("boss", "Gate Boss"))
 	elif kind == "ranged":
 		var robe_col: Color = main.gate.get("enemy_robe", Color(0.35, 0.2, 0.55))

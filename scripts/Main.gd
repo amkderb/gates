@@ -504,6 +504,7 @@ var clock_t: float = 0.0
 var perf_acc: float = 0.0
 var perf_frames: int = 0
 var perf_downgraded: bool = false
+var perf_vlow_done: bool = false
 var skill_cds: Dictionary = {}
 var sc_charges: int = 0
 var stamina: float = 100.0
@@ -905,6 +906,11 @@ func _ready() -> void:
 	net.setup(self)
 	_dbg("[GATES] NET78 %s" % ("1" if (net != null and net.ready_ok) else "0"))
 	_dbg("[GATES] CLOUD_MP 1")
+	var tex_n: int = 0
+	for ts in Models.TEX_SETS:
+		if ResourceLoader.exists("res://textures/%s_1024_albedo.png" % str(ts)):
+			tex_n += 1
+	_dbg("[GATES] GFX79 1 tiers=4 tex_sets=%d" % tex_n)
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
@@ -1071,7 +1077,7 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 	cyl.radial_segments = 36
 	floor_mesh.mesh = cyl
 	var fc: Color = Color(min(1.0, floor_col.r * 1.35 + 0.02), min(1.0, floor_col.g * 1.35 + 0.02), min(1.0, floor_col.b * 1.35 + 0.02))
-	floor_mesh.material_override = Models.mat_env(fc, "ground", 0.5, 0.66, 0.12, 0.0, Color(0, 0, 0), 0.22)
+	floor_mesh.material_override = Models.mat_env(fc, "stone_floor", 0.32, 0.66, 0.12, 0.0, Color(0, 0, 0), 0.16)
 	floor_mesh.position = Vector3(0, -0.2, 0)
 	world.add_child(floor_mesh)
 	for rr in [3.6, 7.5, 11.5]:
@@ -1086,7 +1092,7 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 		ring.position = Vector3(0, 0.02, 0)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		world.add_child(ring)
-	var pillar_mat: Material = Models.mat_env(Color(0.085, 0.11, 0.16), "stone", 0.55, 0.55, 0.20, 0.0, Color(0, 0, 0), 0.24)
+	var pillar_mat: Material = Models.mat_env(Color(0.085, 0.11, 0.16), "stone_wall", 0.4, 0.55, 0.20, 0.0, Color(0, 0, 0), 0.16)
 	var glow_mat: StandardMaterial3D = Models.mat(accent, accent, 1.8, 0.3, 0.0, 0.95, true)
 	for i in range(14):
 		var ang: float = float(i) / 14.0 * TAU
@@ -1102,7 +1108,12 @@ func _build_arena(accent: Color, floor_col: Color, fog_col: Color, weather: Stri
 	var ring_mesh: MeshInstance3D = Models.add_torus(portal_node, 2.5, 3.2, glow_mat, Vector3.ZERO)
 	ring_mesh.rotation_degrees = Vector3(90, 0, 0)
 	ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var pm: StandardMaterial3D = Models.mat(Color(accent.r, accent.g, accent.b, 0.28), accent, 1.2, 0.3, 0.0, 0.28, true)
+	var pm: StandardMaterial3D = Models.mat(Color(1.0, 1.0, 1.0, 1.0), accent, 0.0, 0.3, 0.0, 1.0, true)
+	if ResourceLoader.exists("res://textures/portal_disc.png"):
+		pm.albedo_texture = load("res://textures/portal_disc.png")
+		pm.albedo_color = Color(0.82 + 0.18 * accent.r, 0.82 + 0.18 * accent.g, 0.86 + 0.14 * accent.b, 0.95)
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var disc: MeshInstance3D = Models.add_cyl(portal_node, 2.45, 2.45, 0.12, pm, Vector3.ZERO)
 	disc.rotation_degrees = Vector3(90, 0, 0)
@@ -1429,8 +1440,8 @@ func _build_hub_world() -> void:
 		(ols[1] as OmniLight3D).light_color = Color(0.78, 0.86, 1.0)
 		(ols[1] as OmniLight3D).light_energy = 0.5
 		(ols[1] as OmniLight3D).omni_range = 15.0
-	var stone: Material = Models.mat_env(Color(0.115, 0.135, 0.185), "stone", 0.35, 0.58, 0.20, 0.0, Color(0, 0, 0), 0.22)
-	var stone_d: Material = Models.mat_env(Color(0.068, 0.082, 0.115), "stone", 0.5, 0.66, 0.16, 0.0, Color(0, 0, 0), 0.24)
+	var stone: Material = Models.mat_env(Color(0.115, 0.135, 0.185), "stone_floor", 0.3, 0.58, 0.20, 0.0, Color(0, 0, 0), 0.14)
+	var stone_d: Material = Models.mat_env(Color(0.068, 0.082, 0.115), "stone_wall", 0.4, 0.66, 0.16, 0.0, Color(0, 0, 0), 0.16)
 	var cyan_glow: StandardMaterial3D = Models.mat(Color(0.42, 0.9, 1.0), Color(0.42, 0.9, 1.0), 1.8, 0.3, 0.0, 0.95, true)
 	var gold_m: StandardMaterial3D = Models.mat(Color(1.0, 0.82, 0.42), Color(1.0, 0.82, 0.42), 1.2, 0.3, 0.6)
 	# stone plaza disc over the arena floor
@@ -5185,9 +5196,9 @@ func _class_cathedral_build() -> void:
 	class_quest_arch = {}
 	if world == null or not is_instance_valid(world):
 		return
-	var stone: Material = Models.mat_env(Color(0.075, 0.08, 0.1), "stone", 0.55, 0.6, 0.22, 0.0, Color(0, 0, 0), 0.25)
-	var dark: Material = Models.mat_env(Color(0.03, 0.032, 0.045), "stone", 0.4, 0.72, 0.3, 0.0, Color(0, 0, 0), 0.32)
-	var gold: Material = Models.mat_env(Color(0.3, 0.24, 0.12), "stone", 0.6, 0.45, 0.65, 0.0, Color(0, 0, 0), 0.3)
+	var stone: Material = Models.mat_env(Color(0.075, 0.08, 0.1), "stone_wall", 0.4, 0.6, 0.22, 0.0, Color(0, 0, 0), 0.16)
+	var dark: Material = Models.mat_env(Color(0.03, 0.032, 0.045), "dungeon_rock", 0.35, 0.72, 0.3, 0.0, Color(0, 0, 0), 0.22)
+	var gold: Material = Models.mat_env(Color(0.3, 0.24, 0.12), "gold_trim", 1.0, 0.45, 0.65, 0.0, Color(0, 0, 0), 0.16)
 	var glow: StandardMaterial3D = Models.mat(Color(0.55, 0.58, 0.78, 0.5), Color(0.6, 0.64, 0.85), 1.2, 0.3, 0.0, 0.42, true)
 	var red_glow: StandardMaterial3D = Models.mat(Color(0.5, 0.08, 0.08, 0.55), Color(0.85, 0.2, 0.15), 1.4, 0.3, 0.0, 0.5, true)
 	# -- colonnade corridor --
@@ -5240,7 +5251,7 @@ func _class_cathedral_build() -> void:
 		for sx in [-1.0, 1.0]:
 			Models.add_box(throne, Vector3(0.85, 6.6, 0.85), stone, Vector3(7.2 * sx, 3.3, tz))
 			Models.add_box(throne, Vector3(0.18, 4.4, 0.18), glow, Vector3(6.75 * sx, 2.6, tz))
-	Models.add_box(throne, Vector3(2.6, 0.05, 16.0), Models.mat_env(Color(0.16, 0.03, 0.04), "stone", 0.4, 0.8, 0.2, 0.0, Color(0, 0, 0), 0.3), Vector3(0.0, 0.03, -4.0))
+	Models.add_box(throne, Vector3(2.6, 0.05, 16.0), Models.mat_env(Color(0.16, 0.03, 0.04), "cloth", 0.7, 0.8, 0.1, 0.0, Color(0, 0, 0), 0.18), Vector3(0.0, 0.03, -4.0))
 	Models.add_box(throne, Vector3(3.8, 0.5, 2.8), dark, Vector3(0.0, 0.25, -11.0))
 	Models.add_box(throne, Vector3(3.0, 0.5, 2.2), stone, Vector3(0.0, 0.75, -11.0))
 	Models.add_box(throne, Vector3(1.9, 4.4, 0.5), stone, Vector3(0.0, 3.0, -12.2))
@@ -9049,16 +9060,22 @@ func step_acc_option(key: String, d: int) -> void:
 	if ui != null:
 		ui.refresh_settings()
 
+# 7.9: four-step quality ladder. Every step changes something visible: render scale, glow,
+# shadows (real directional shadows only at HIGH, soft blob shadows below), particle density,
+# authored texture resolution (none / 512 / 1024 / 2048), cel shading, ink outlines, vignette
+# and draw distance.
 func quality_preset(q: String) -> Dictionary:
+	if q == "VERY LOW":
+		return {"glow": false, "shadows": false, "particles": false, "res_scale": 55}
 	if q == "LOW":
-		return {"glow": false, "shadows": false, "particles": false, "res_scale": 65}
+		return {"glow": false, "shadows": false, "particles": true, "res_scale": 65}
 	if q == "HIGH":
 		return {"glow": true, "shadows": true, "particles": true, "res_scale": 100}
 	return {"glow": true, "shadows": false, "particles": true, "res_scale": 85}
 
 func set_quality(q: String) -> void:
 	q = q.to_upper()
-	if not ["LOW", "MEDIUM", "HIGH"].has(q):
+	if not ["VERY LOW", "LOW", "MEDIUM", "HIGH"].has(q):
 		return
 	var st: Dictionary = settings()
 	st["quality"] = q
@@ -9066,7 +9083,7 @@ func set_quality(q: String) -> void:
 	for k in pre.keys():
 		st[k] = pre[k]
 	bump_event("graphics_change")
-	if q == "LOW":
+	if q == "LOW" or q == "VERY LOW":
 		bump_event("quality_low")
 	apply_graphics()
 	SaveData.save_data(save)
@@ -9192,20 +9209,41 @@ func adjust_fov(d: int) -> void:
 func apply_graphics() -> void:
 	var st: Dictionary = settings()
 	var q: String = str(st.get("quality", "MEDIUM"))
-	var low: bool = q == "LOW"
-	var glow_on: bool = bool(st.get("glow", true)) and not low
-	var sh_on: bool = bool(st.get("shadows", true)) and not low
-	var pt_on: bool = bool(st.get("particles", true)) and not low
-	var rs: int = int(clamp(int(st.get("res_scale", 85)), 50, 100))
+	if not ["VERY LOW", "LOW", "MEDIUM", "HIGH"].has(q):
+		q = "MEDIUM"
+	var very_low: bool = q == "VERY LOW"
+	var low_tier: bool = q == "LOW" or very_low
+	var high_tier: bool = q == "HIGH"
+	var glow_on: bool = bool(st.get("glow", true)) and not low_tier
+	var sh_on: bool = bool(st.get("shadows", true)) and not low_tier
+	var pt_on: bool = bool(st.get("particles", true)) and not very_low
+	var rs: int = int(clamp(int(st.get("res_scale", 85)), 40, 100))
 	if env_node != null and env_node.environment != null:
-		env_node.environment.glow_enabled = glow_on and not test_mode
-		env_node.environment.fog_enabled = not low and not test_mode
+		var env: Environment = env_node.environment
+		env.glow_enabled = glow_on and not test_mode
+		env.glow_intensity = 0.95 if high_tier else 0.75
+		env.glow_bloom = 0.14 if high_tier else 0.09
+		env.glow_strength = 1.05 if high_tier else 1.0
+		env.glow_hdr_threshold = 0.82 if high_tier else 0.9
+		env.fog_enabled = not very_low and not test_mode
+		env.adjustment_enabled = not very_low
+		env.adjustment_brightness = 1.02
+		env.adjustment_contrast = 1.08 if high_tier else 1.05
+		env.adjustment_saturation = 1.12 if high_tier else 1.08
 	if dir_light != null:
 		dir_light.shadow_enabled = sh_on and not test_mode
+		dir_light.directional_shadow_max_distance = 46.0 if high_tier else 30.0
+		dir_light.directional_shadow_fade_start = 0.8
+		dir_light.shadow_blur = 1.2
+		dir_light.shadow_bias = 0.04
+		dir_light.shadow_normal_bias = 1.4
+	if camera != null:
+		camera.far = 75.0 if very_low else (100.0 if q == "LOW" else (135.0 if q == "MEDIUM" else 160.0))
 	if pt_on:
-		Fx.fx_scale = 0.55 if q == "MEDIUM" else 1.0
+		Fx.fx_scale = 0.35 if q == "LOW" else (0.65 if q == "MEDIUM" else 1.0)
 	else:
 		Fx.fx_scale = 0.0
+	Models.apply_quality_tier(q)
 	Fx.show_numbers = bool(st.get("dmg_numbers", true))
 	var fc: int = int(st.get("fps_cap", 60))
 	Engine.max_fps = fc if fc > 0 else 0
@@ -9213,6 +9251,8 @@ func apply_graphics() -> void:
 	if test_mode:
 		sc = min(sc, 0.6)
 	get_viewport().scaling_3d_scale = sc
+	if ui != null and ui.has_method("set_grade"):
+		ui.set_grade(0.0 if low_tier else (0.30 if q == "MEDIUM" else 0.40))
 	apply_camera_mode()
 
 func apply_camera_mode() -> void:
@@ -9411,7 +9451,7 @@ func _build_story_stage(scene_kind: String) -> void:
 	cyl.height = 0.4
 	cyl.radial_segments = 32
 	floor_mesh.mesh = cyl
-	floor_mesh.material_override = Models.mat_tex(floorc, "ground", 0.5, 0.66, 0.1)
+	floor_mesh.material_override = Models.mat_tex(floorc, "stone_floor", 0.3, 0.66, 0.1)
 	floor_mesh.position = Vector3(0, -0.2, 0)
 	world.add_child(floor_mesh)
 	var ring: MeshInstance3D = Models.add_torus(world, 3.4, 3.55, Models.mat(accent, accent, 1.4, 0.3, 0.0, 0.8, true), Vector3(0, 0.02, 0.2))
@@ -9422,7 +9462,7 @@ func _build_story_stage(scene_kind: String) -> void:
 	l1.light_energy = 1.3
 	l1.omni_range = 15.0
 	world.add_child(l1)
-	var back_mat: StandardMaterial3D = Models.mat_tex(Color(0.1, 0.11, 0.14), "stone", 0.6, 0.8, 0.1)
+	var back_mat: StandardMaterial3D = Models.mat_tex(Color(0.1, 0.11, 0.14), "stone_wall", 0.4, 0.8, 0.1)
 	var glow_mat: StandardMaterial3D = Models.mat(accent, accent, 1.8, 0.3, 0.0, 0.95, true)
 	if scene_kind == "city" or scene_kind == "office" or scene_kind == "dawn":
 		for i in range(7):
@@ -10659,6 +10699,12 @@ func _process(delta: float) -> void:
 					if ui != null:
 						ui.toast("AUTO QUALITY: LOW", Color(1.0, 0.86, 0.45))
 					_dbg("[GATES] AUTO_QUALITY LOW fps=%.1f" % avg_fps)
+				elif cq == "LOW" and not perf_vlow_done and avg_fps < 20.0:
+					perf_vlow_done = true
+					set_quality("VERY LOW")
+					if ui != null:
+						ui.toast("AUTO QUALITY: VERY LOW", Color(1.0, 0.86, 0.45))
+					_dbg("[GATES] AUTO_QUALITY VERY_LOW fps=%.1f" % avg_fps)
 	_tick_gate_timer(delta)
 	if state == "gate" and class_gate:
 		_tick_class_quest(delta)
