@@ -1,3 +1,10 @@
+## 7.8 - CLOUD SAVE + PLAY WITH FRIENDS
+
+- ACCOUNT (hub button): nickname + passcode (no email, no Google). Progress goes to the cloud so an update, a reinstall or a new phone keeps it. First login asks: LOAD THAT SAVE or KEEP THIS PHONE. After that it syncs a few seconds after every change in the hub. Offline play and the local save are unchanged.
+- PLAY WITH FRIENDS (hub button): CREATE ROOM -> a 10-character room code like ABCDE-FGHIJ; friends tap JOIN ROOM and type it. Ready up, the host picks the gate, START GATE opens it for 2-6 hunters. Same Wi-Fi or a hotspot always works; other networks work when the host's router allows UPnP (the lobby tells you). Co-op runs a plain gate: enemies and the boss live on the host, each hunter keeps their own character and rewards.
+- Desktop builds: Gates-7.8.exe (Windows x86_64) and Gates-7.8-linux.x86_64 (Linux x86_64), one self-contained file each, PCK embedded.
+- Version 7.8 / versionCode 70. No eggs, no Google Play, no texture files, no Play Services.
+
 ## 7.7 - THE STORY CANON PASS: the campaign ranks, missions and System voice hold to the manhwa
 
 - CANON RANKS: SEALED, SS and SSS are gone from the story campaign. Chapter ranks are the world's own ladder only: E, D, C, B, A, S, NATIONAL (S covers ch 30-47, NATIONAL ch 48-58).

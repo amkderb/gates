@@ -879,7 +879,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 10), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.7", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.8", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(640, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 

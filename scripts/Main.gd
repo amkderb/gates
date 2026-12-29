@@ -22,6 +22,7 @@ const ClassOfferScript = preload("res://scripts/ClassOffer.gd")
 const AriseHoloScript = preload("res://scripts/AriseHolo.gd")
 const ExitHoloScript = preload("res://scripts/ExitHolo.gd")
 const SquadPoolScript = preload("res://scripts/SquadPool.gd")
+const NetScript = preload("res://scripts/Net.gd")
 
 # 5.8: hub army standing spots - plaza edge, 6-9 m from the hub camera, biased to the sides
 # so the centre of the frame stays open (index order = left, right, inner left, inner right).
@@ -482,6 +483,7 @@ var camera: Camera3D = null
 var dir_light: DirectionalLight3D = null
 var env_node: WorldEnvironment = null
 var ui = null
+var net = null
 var enemies: Array = []
 var shadows: Array = []
 var projectiles: Array = []
@@ -897,6 +899,12 @@ func _ready() -> void:
 	add_child(ui)
 	ui.setup(self)
 	apply_accessibility()
+	net = NetScript.new()
+	net.name = "Net"
+	add_child(net)
+	net.setup(self)
+	_dbg("[GATES] NET78 %s" % ("1" if (net != null and net.ready_ok) else "0"))
+	_dbg("[GATES] CLOUD_MP 1")
 	_dbg("[GATES] AUDIO ok")
 	_dbg("[GATES] BOOT v%s test_mode=%s" % [SaveData.VERSION, str(test_mode)])
 	_dbg("[GATES] CLASS_TABLE %d" % ClassTable.IDS.size())
@@ -1920,6 +1928,8 @@ func _spawn_saved_temp_shadow(e: Dictionary) -> void:
 
 func show_menu() -> void:
 	state = "menu"
+	if net != null:
+		net.mp_on_menu()
 	story_active = false
 	finisher_active = false
 	Engine.time_scale = 1.0
@@ -2474,7 +2484,7 @@ func start_gate(idx: int) -> void:
 		return
 	if class_gate:
 		idx = CLASS_GATE_IDX
-	elif not tower and idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
+	elif not tower and not (net != null and net.in_mp()) and idx >= 0 and idx < GATES.size() and not gate_unlocked(idx):
 		idx = 0
 	selected_gate = int(clamp(idx, 0, GATES.size() - 1))
 	if not tutorial_practice and not class_gate:
@@ -5485,6 +5495,11 @@ func get_enemy_target(e) -> Node3D:
 		if d < best_d:
 			best_d = d
 			best = player
+	if net != null and net.in_mp():
+		var av_best = net.nearest_avatar(e.global_position, best_d)
+		if av_best != null:
+			best_d = e.global_position.distance_to(av_best.global_position)
+			best = av_best
 	for s in shadows:
 		if is_instance_valid(s) and s.alive and not s.rising:
 			var d2: float = e.global_position.distance_to(s.global_position)
@@ -5556,6 +5571,8 @@ func enemy_melee_hit(e, reach: float, atk_v: float) -> void:
 	if player != null and player.alive:
 		if e.global_position.distance_to(player.global_position) <= reach:
 			player.take_damage(atk_v, e.global_position)
+	if net != null:
+		net.mp_damage_avatars(e.global_position, reach, atk_v)
 	for s in shadows:
 		if is_instance_valid(s) and s.alive and not s.rising:
 			if e.global_position.distance_to(s.global_position) <= reach:
@@ -5570,6 +5587,8 @@ func do_boss_slam(e, radius: float, dmg: float) -> void:
 	if player != null and player.alive:
 		if e.global_position.distance_to(player.global_position) <= radius:
 			player.take_damage(dmg, e.global_position)
+	if net != null:
+		net.mp_damage_avatars(e.global_position, radius, dmg)
 	for s in shadows:
 		if is_instance_valid(s) and s.alive and not s.rising:
 			if e.global_position.distance_to(s.global_position) <= radius:
@@ -5577,6 +5596,9 @@ func do_boss_slam(e, radius: float, dmg: float) -> void:
 
 func damage_enemy(e, dmg: float, crit: bool, from_pos: Vector3, source: String, bonus: bool, element: String = "") -> void:
 	if e == null or not is_instance_valid(e) or not e.alive:
+		return
+	if net != null and net.mp_is_client():
+		net.request_enemy_damage(e, dmg, crit, from_pos, source)
 		return
 	if source != "shadow":
 		last_player_hit = e
@@ -6201,6 +6223,8 @@ func on_player_hit(p, dmg: float, from_pos: Vector3 = Vector3.ZERO) -> void:
 	_dbg("[GATES] PLAYER_HIT %d" % int(round(dmg)))
 
 func on_player_dead() -> void:
+	if net != null:
+		net.mp_on_player_dead()
 	if not test_mode and bool(settings().get("haptics", true)):
 		Input.vibrate_handheld(160)
 	# 5.0: dying during a gate break is a GATE BROKEN result: gold halved, next run carries the 4.9 penalty
@@ -7717,6 +7741,8 @@ func _endless_floor_clear(with_shadow: bool) -> void:
 func _complete_gate(with_shadow: bool) -> void:
 	if gate_cleared or state != "gate":
 		return
+	if net != null:
+		net.mp_on_gate_complete(with_shadow)
 	gate_exit_on = false
 	gate_exit_pressed = false
 	_clear_gate_exit()
@@ -8090,6 +8116,8 @@ func _gate_cinematic_active() -> bool:
 
 func _tick_gate_timer(delta: float) -> void:
 	if state != "gate" or not gate_timer_on or player == null:
+		return
+	if net != null and net.in_mp():
 		return
 	if get_tree().paused or _gate_cinematic_active():
 		return
@@ -9212,6 +9240,8 @@ func _save_on_pause() -> void:
 	if save.is_empty():
 		return
 	SaveData.save_data(save)
+	if net != null:
+		net.on_pause()
 
 # ---------------- Time effects ----------------
 
@@ -10740,7 +10770,7 @@ func _process(delta: float) -> void:
 			alive_count += 1
 	if tutorial_active and tutorial_mode == "combat":
 		pass
-	elif not boss_spawned and not gate_cleared and not class_gate:
+	elif not boss_spawned and not gate_cleared and not class_gate and not (net != null and net.mp_is_client()):
 		if wave_active and alive_count == 0:
 			wave_active = false
 			wave_idx += 1

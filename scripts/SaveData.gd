@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATH := "user://gates_save.json"
-const VERSION := "7.7"
+const VERSION := "7.8"
 const BACKUP_PATH := "user://gates_save_backup.json"
 const TMP_PATH := "user://gates_save.tmp"
 # 4.6: run snapshot lives in its own file, never mixed with the save
@@ -151,6 +151,34 @@ static func load_data() -> Dictionary:
 			if not st.has(k):
 				st[k] = defs[k]
 		d["settings"] = st
+	d.erase("eggs")
+	if typeof(d.get("potions")) != TYPE_DICTIONARY:
+		d["potions"] = {"heal": 0, "great": 0, "stamina": 0, "mana": 0}
+	else:
+		var pd: Dictionary = d["potions"]
+		for pk in ["heal", "great", "stamina", "mana"]:
+			if not pd.has(pk):
+				pd[pk] = 0
+	if typeof(d.get("items")) != TYPE_DICTIONARY:
+		d["items"] = {}
+	if typeof(d.get("weapon_collection")) != TYPE_DICTIONARY:
+		d["weapon_collection"] = {}
+	d["version"] = VERSION
+	return d
+
+static func normalize_cloud(loaded: Dictionary) -> Dictionary:
+	# 7.8: a save that came down from the cloud goes through the same fill-in as a local one
+	var d: Dictionary = default_data()
+	for k in loaded.keys():
+		d[k] = loaded[k]
+	var defs: Dictionary = default_settings()
+	if typeof(d.get("settings")) != TYPE_DICTIONARY:
+		d["settings"] = defs
+	else:
+		var st: Dictionary = d["settings"]
+		for k in defs.keys():
+			if not st.has(k):
+				st[k] = defs[k]
 	d.erase("eggs")
 	if typeof(d.get("potions")) != TYPE_DICTIONARY:
 		d["potions"] = {"heal": 0, "great": 0, "stamina": 0, "mana": 0}

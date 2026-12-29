@@ -16,6 +16,8 @@ const MAGI_BOLT_SPREAD := 0.12
 
 var main = null
 var kind: String = "melee"
+var mp_frozen: bool = false
+var mp_net_id: int = 0
 var gate_idx: int = 0
 var boss: bool = false
 var hp: float = 50.0
@@ -581,6 +583,8 @@ func cancel_heavy() -> void:
 	boss_skill_cd = max(boss_skill_cd, 3.2)
 
 func _process(delta: float) -> void:
+	if mp_frozen:
+		return
 	anim_t += delta
 	if elite_ring != null and is_instance_valid(elite_ring):
 		elite_ring.rotation.y += delta * 2.4
