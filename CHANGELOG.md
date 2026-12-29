@@ -8,7 +8,7 @@
   - Version 7.6 / versionCode 68 (project.godot, export_presets.cfg x4, SaveData VERSION, UI menu label "v7.6" + Settings line, Lang EN/AR v7.6 line). New boot marker `TUTORIAL_76 1 combat=19 hub=20`. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: PENDING
+- Build: Build: apply run 52490929587 (commit 4569947); Build APK run 52491025504. arm64 gates-arm64-4569947.apk 28,771,429 B sha256 1577a0ebde543da38e8cf36d3b94ac55d2c673011fc2d034120086c8397471d8; arm32 gates-arm32-4569947.apk 31,704,169 B sha256 4ede7d3b1780c700fe68f781e6291ce83a1982f8f3041c95fced0204c972208f; x86_64 gates-x86_64-4569947.apk 30,721,119 B sha256 5cc922e96ada96747cfa79262f8edf9dfb25513999dfe8a4383d49f02146842b (no Windows exe built for 7.6)
 
 ## 7.5 (vc67) - THE MAGE NERF + ONE-FILE WINDOWS EXE: the hooded magi's bolts are slower and fairer to close in on, and Gates ships a single self-contained Windows desktop .exe (PCK embedded, no zip) - 2026-12-29
 - What changed (Ace, 29 Dec 00:21 Cairo, from his uncle's playtest: "the magi are too OP - you need to dodge all their bullets just to reach them"):
