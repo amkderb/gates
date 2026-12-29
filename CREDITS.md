@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.7 - THE STORY CANON PASS: Instinct's review of Story.gd landed - canon chapter ranks (E, D, C, B, A, S, NATIONAL only), 58 unique mission lines, one System voice in bracketed caps, and chapter 58's last line in a window.
+
 Version 7.6 - THE TUTORIAL UPDATE: the optional tutorial tours every hub button (VIEW, TUTORIAL, MILESTONES, HUNTERS, SHOP, ACTIVITY, GATES, STORE, CHARACTER, GEAR, SQUAD, SPELLS, CODEX, ACHIEVEMENTS, QUESTS, SETTINGS, INVENTORY), covers the Job Change Quest and the 3-try ARISE dice, and the practice dungeon teaches stamina/mana, potions, the in-gate Store, inventory, squad and settings.
 
 Version 7.5 - THE MAGE NERF + ONE-FILE WINDOWS EXE: the hooded magi fire slower, weaker, shorter-range bolts with a little aim spread so the hunter can close in, and Gates ships a single self-contained Windows desktop .exe (PCK embedded).

@@ -1,5 +1,17 @@
 # Gates CHANGELOG
 
+## 7.7 (vc69) - THE STORY CANON PASS: Instinct's review of Story.gd landed (canon ranks, one mission per chapter, one System voice) - 2026-12-29
+- What changed (Instinct's review of all 58 chapters, 29 Dec 12:01 Cairo):
+  - CANON RANK LADDER (scripts/Story.gd): SEALED, SS and SSS are gone from the campaign. Chapter ranks are now the world's own ladder only - E (ch 1-10), D (11-13), C (14-18), B (19-26), A (27-29), S (30-47), NATIONAL (48-58). The SS chapters (41-43) and SSS chapters (44-47) are S; the six SEALED chapters (53-58) are NATIONAL, so chapter 58 no longer disagrees with itself about where the ladder ends.
+  - ONE MISSION PER CHAPTER: the 11 repeated strings ("Reach S rank" on eleven chapters, etc.) are replaced by 58 unique mission lines, each the beat of its own chapter ("Survive the D-rank gate as the weakest hunter", "Kill Cerberus at the Demon Castle gate", "Clear the Tokyo gate alone", "Sit through class with the shadows watching").
+  - ONE SPELLING: "Reach National Level Hunter rank" / "Reach the National Level Hunter rank" both gone with the old mission lines; no mission line names a rank any more.
+  - ONE SYSTEM VOICE: the chapter sys strip is now bracketed caps with a single space like the spoken System lines ("[ SYSTEM ] NO QUESTS ACTIVE."), and the 10 spoken SYSTEM lines that mixed a bracketed window with sentence-case narration are one window each in caps ("[ YOU HAVE ENTERED THE PENALTY ZONE. SURVIVE UNTIL THE TIMER ENDS. ]"). The locked-chapter box reads "[ SYSTEM ] CHAPTER LOCKED.", and the [ SYSTEM ] headings elsewhere are caps with a single space.
+  - THE LAST LINE: chapter 58 now ends in a window: "[ THE SHADOW MONARCH HAS TAKEN HIS PLACE. THE STORY GOES ON AS LONG AS YOU DO. ]".
+  - Version 7.7 / versionCode 69 (project.godot, export_presets.cfg x4, SaveData VERSION, UI menu label "v7.7" + Settings line, Lang EN/AR v7.7 line). New boot marker `STORY_77 1 chapters=58 ranks=7 missions=58 sys_caps=1`. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
+- Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Story.gd, scripts/Main.gd, scripts/SaveData.gd, scripts/UI.gd, scripts/Lang.gd
+- No Gauntlet run, no eggs, no Google Play.
+- Build: PENDING
+
 ## 7.6 (vc68) - THE TUTORIAL UPDATE: the optional tutorial now tours the whole hub and every gate control, and the practice dungeon covers stamina/mana, potions, the in-gate Store, inventory, squad and settings - 2026-12-29
 - What changed (Ace, 29 Dec 11:19 Cairo: "Update it for all the new features including inv and shop and everything"):
   - HUB TOUR REWRITTEN (scripts/Main.gd TUT_HUB, 20 steps): VIEW -> TUTORIAL -> MILESTONES -> HUNTERS -> SHOP -> ACTIVITY -> GATES -> STORE (info card) -> CHARACTER -> GEAR -> SQUAD (Choose Leader / Choose Team) -> SPELLS (the SKILLS panel: upgrades, runes, rarity, stamina + mana) -> CODEX -> ACHIEVEMENTS -> QUESTS (daily quest fail penalty) -> SETTINGS -> INVENTORY -> then three short info cards on the Job Change Quest (count-up clock from 00:00:00, Igris, outlasting the predicted fall and the magi for bonus points; the heartstone forfeit and the three class cards; REPLAY THE GATE - Change your job) and the 3-try ARISE dice roll (4, 5 or 6 succeeds). Only the step's button is highlighted; info cards show the step counter with SKIP and auto-advance after 6-7.5 s, paused while any panel is open.
@@ -8,7 +20,7 @@
   - Version 7.6 / versionCode 68 (project.godot, export_presets.cfg x4, SaveData VERSION, UI menu label "v7.6" + Settings line, Lang EN/AR v7.6 line). New boot marker `TUTORIAL_76 1 combat=19 hub=20`. Same signing key, no flashes, no texture files, no Play Services, no Google Play, no eggs.
 - Files touched: CHANGELOG.md, README.md, CREDITS.md, project.godot, export_presets.cfg, scripts/Main.gd, scripts/UI.gd, scripts/HudCanvas.gd, scripts/SaveData.gd, scripts/Lang.gd
 - No Gauntlet run, no eggs, no Google Play.
-- Build: Build: apply run 52490929587 (commit 4569947); Build APK run 52491025504. arm64 gates-arm64-4569947.apk 28,771,429 B sha256 1577a0ebde543da38e8cf36d3b94ac55d2c673011fc2d034120086c8397471d8; arm32 gates-arm32-4569947.apk 31,704,169 B sha256 4ede7d3b1780c700fe68f781e6291ce83a1982f8f3041c95fced0204c972208f; x86_64 gates-x86_64-4569947.apk 30,721,119 B sha256 5cc922e96ada96747cfa79262f8edf9dfb25513999dfe8a4383d49f02146842b (no Windows exe built for 7.6)
+- Build: PENDING
 
 ## 7.5 (vc67) - THE MAGE NERF + ONE-FILE WINDOWS EXE: the hooded magi's bolts are slower and fairer to close in on, and Gates ships a single self-contained Windows desktop .exe (PCK embedded, no zip) - 2026-12-29
 - What changed (Ace, 29 Dec 00:21 Cairo, from his uncle's playtest: "the magi are too OP - you need to dodge all their bullets just to reach them"):

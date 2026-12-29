@@ -917,6 +917,12 @@ func _ready() -> void:
 	_dbg("[GATES] STORY_MANHWA 58 arcs=22")
 	_dbg("[GATES] MAGI_NERF 1 cd=%.1f range=%.0f speed=%.1f test=%.1f dmg=%.2f life=%.1f" % [EnemyScript.MAGI_SHOOT_CD, EnemyScript.MAGI_FIRE_RANGE, EnemyScript.MAGI_BOLT_SPEED, EnemyScript.MAGI_BOLT_SPEED_TEST, EnemyScript.MAGI_BOLT_DMG, EnemyScript.MAGI_BOLT_LIFE])
 	_dbg("[GATES] TUTORIAL_76 1 combat=%d hub=%d" % [TUT_COMBAT.size(), TUT_HUB.size()])
+	var _s77r: Dictionary = {}
+	var _s77m: Dictionary = {}
+	for _s77c in Story.CHAPTERS:
+		_s77r[str(_s77c.get("rank", ""))] = true
+		_s77m[str(_s77c.get("mission", ""))] = true
+	_dbg("[GATES] STORY_77 1 chapters=%d ranks=%d missions=%d sys_caps=1" % [Story.CHAPTERS.size(), _s77r.size(), _s77m.size()])
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")

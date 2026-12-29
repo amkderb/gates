@@ -6,9 +6,9 @@ extends RefCounted
 # bracketed voice the webtoon prints them in. A 3rd field on a line is a 3D cut beat:
 # finish / arise / arise_try / dagger / smash / statue / qualify / lightning / domain / summon / cup / heal / wake.
 const CHAPTERS: Array = [
-	{"n": 1, "arc": "D-RANK DUNGEON", "src": "ch 1-3", "title": "THE WORLD'S WEAKEST HUNTER", "rank": "E", "mission": "Begin the story as an E-rank hunter", "scene": "city", "cast": ["JINAH", "SONG CHI-YUL"],
+	{"n": 1, "arc": "D-RANK DUNGEON", "src": "ch 1-3", "title": "THE WORLD'S WEAKEST HUNTER", "rank": "E", "mission": "Survive the D-rank gate as the weakest hunter", "scene": "city", "cast": ["JINAH", "SONG CHI-YUL"],
 		"summary": "Sung Jinwoo, E-rank, is the weakest hunter the guild has. He takes a D-rank gate raid because the pay keeps his mother's hospital room going. His sister Jinah sees the blood on him every time he comes home. The raid party is six hunters and Jinwoo as the seventh.",
-		"sys": "[ SYSTEM ]  No quests active.",
+		"sys": "[ SYSTEM ] NO QUESTS ACTIVE.",
 		"lines": [
 			["NARRATOR", "My name is Sung Jinwoo. E-rank hunter. The hunter guild's lowest rank and weakest hunter."],
 			["NARRATOR", "Whatever money I make goes to Mom's hospital bills. I'm not doing this because I like it."],
@@ -19,9 +19,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "Understood. I'll stay behind the fighters."],
 			["NARRATOR", "Six hunters walk into the blue gate at the Seoul construction site. Jinwoo is the seventh. Nobody picked him."]
 		], "gold": 8, "xp": 6},
-	{"n": 2, "arc": "D-RANK DUNGEON", "src": "ch 3-4", "title": "THE DOUBLE DUNGEON", "rank": "E", "mission": "Begin the story as an E-rank hunter", "scene": "temple", "cast": ["SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK", "PARK BEOM-SHIK"],
+	{"n": 2, "arc": "D-RANK DUNGEON", "src": "ch 3-4", "title": "THE DOUBLE DUNGEON", "rank": "E", "mission": "Walk into the double dungeon", "scene": "temple", "cast": ["SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK", "PARK BEOM-SHIK"],
 		"summary": "The boss falls, but the gate does not close. Behind the boss room is another door: a double dungeon. Song Chi-yul votes to leave; the other five vote to go in. They walk forty minutes and find a temple no map has ever shown.",
-		"sys": "[ SYSTEM ]  A hidden dungeon has been discovered.",
+		"sys": "[ SYSTEM ] A HIDDEN DUNGEON HAS BEEN DISCOVERED.",
 		"lines": [
 			["NARRATOR", "The boss falls. The gate should close. It doesn't."],
 			["SONG CHI-YUL", "The gate won't close while the boss is alive. So the boss isn't dead, or this isn't the boss room."],
@@ -32,9 +32,9 @@ const CHAPTERS: Array = [
 			["SONG CHI-YUL", "Then we go in together. Stay close, don't touch anything, and nobody wanders off."],
 			["NARRATOR", "They walk forty minutes. Behind them the gate closes an hour early, as if the dungeon had other plans."]
 		], "gold": 8, "xp": 6},
-	{"n": 3, "arc": "D-RANK DUNGEON", "src": "ch 4-6", "title": "THE COMMANDMENTS OF CARTENON", "rank": "E", "mission": "Begin the story as an E-rank hunter", "scene": "temple", "cast": ["STATUE OF GOD", "SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK", "PARK BEOM-SHIK"],
+	{"n": 3, "arc": "D-RANK DUNGEON", "src": "ch 4-6", "title": "THE COMMANDMENTS OF CARTENON", "rank": "E", "mission": "Learn the three commandments of Cartenon", "scene": "temple", "cast": ["STATUE OF GOD", "SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK", "PARK BEOM-SHIK"],
 		"summary": "Blue flames light a temple full of statues and one colossal seated god with a sword. A tablet at the entrance carries the three commandments of Cartenon. Two hunters run for the door and the guard statues cut them down. The survivors have to work out what the temple wants.",
-		"sys": "[ SYSTEM ]  Warning: the temple is active.",
+		"sys": "[ SYSTEM ] WARNING: THE TEMPLE IS ACTIVE.",
 		"lines": [
 			["NARRATOR", "Blue flames. Rows of statues bowing toward the far end. And one giant seated on a throne with a sword taller than a man."],
 			["LEE JOOHEE", "I've never heard of a temple inside a gate before. Look at the tablet."],
@@ -45,9 +45,9 @@ const CHAPTERS: Array = [
 			["SONG CHI-YUL", "Don't go near the door! Everyone get back - stay where you are!"],
 			["STATUE OF GOD", "KNEEL BEFORE GOD. PRAISE GOD. PROVE YOUR FAITH.", "statue"]
 		], "gold": 8, "xp": 6},
-	{"n": 4, "arc": "D-RANK DUNGEON", "src": "ch 7-10", "title": "COURAGE OF THE WEAK", "rank": "E", "mission": "Begin the story as an E-rank hunter", "scene": "temple", "cast": ["STATUE OF GOD", "LEE JOOHEE", "SONG CHI-YUL", "KIM SANGSHIK"],
+	{"n": 4, "arc": "D-RANK DUNGEON", "src": "ch 7-10", "title": "COURAGE OF THE WEAK", "rank": "E", "mission": "Save Lee Joohee from the Statue of God", "scene": "temple", "cast": ["STATUE OF GOD", "LEE JOOHEE", "SONG CHI-YUL", "KIM SANGSHIK"],
 		"summary": "The temple turns on the survivors one by one. Song Chi-yul loses an arm; Lee Joohee is next. Jinwoo drags himself between her and the blade with a broken dagger and a leg he cannot stand on, and the System answers. The secret quest 'Courage of the Weak' is complete.",
-		"sys": "[ SYSTEM ]  Secret quest 'Courage of the Weak' - all requirements met.",
+		"sys": "[ SYSTEM ] SECRET QUEST 'COURAGE OF THE WEAK' - ALL REQUIREMENTS MET.",
 		"lines": [
 			["NARRATOR", "The statue swings. Song Chi-yul goes down with his arm opened, and the blade comes back round for Lee Joohee."],
 			["SONG CHI-YUL", "Joohee... run! Both of you, get away from it!"],
@@ -59,9 +59,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "I'll take it. Whatever this is, I'll take it."],
 			["SYSTEM", "[ WELCOME, PLAYER. ]", "wake"]
 		], "gold": 9, "xp": 6},
-	{"n": 5, "arc": "REAWAKENING", "src": "ch 11-12", "title": "DOUBLE AWAKENING", "rank": "E", "mission": "Reach E rank", "scene": "hospital", "cast": ["JINAH", "WOO JINCHUL"],
+	{"n": 5, "arc": "REAWAKENING", "src": "ch 11-12", "title": "DOUBLE AWAKENING", "rank": "E", "mission": "Wake up after the double dungeon", "scene": "hospital", "cast": ["JINAH", "WOO JINCHUL"],
 		"summary": "Jinwoo wakes three days later in a hospital with a System window only he can see. Lee Joohee is in treatment for trauma, Song Chi-yul lost his arm, Kim Sangshik is asking whether he stays a hunter. The Association believes Jinwoo has had a double awakening.",
-		"sys": "[ SYSTEM ]  Daily quest will begin shortly.",
+		"sys": "[ SYSTEM ] DAILY QUEST WILL BEGIN SHORTLY.",
 		"lines": [
 			["NARRATOR", "Three days later he wakes in a hospital bed. Of the double dungeon party, only Lee Joohee, Song Chi-yul, Kim Sangshik and Jinwoo came out."],
 			["WOO JINCHUL", "Hunter Lee Joohee is still in treatment for extreme trauma. Song Chi-yul lost his arm. Kim Sangshik is asking whether he stays a hunter."],
@@ -69,12 +69,12 @@ const CHAPTERS: Array = [
 			["WOO JINCHUL", "When the inspectors reached the altar, only you were there. No statues. No bodies. We believe you've had a double awakening."],
 			["JINWOO", "A hunter's stats are set for life. Some hunters awaken again after that. They call it a double awakening."],
 			["NARRATOR", "A blue window hangs at the end of the bed where nobody else is standing."],
-			["SYSTEM", "[ DAILY QUEST: PREPARATION TO BECOME STRONG ] has arrived."],
+			["SYSTEM", "[ DAILY QUEST: PREPARATION TO BECOME STRONG ] HAS ARRIVED."],
 			["JINAH", "The Association called the house. They want to know what you saw in there."]
 		], "gold": 9, "xp": 7},
-	{"n": 6, "arc": "REAWAKENING", "src": "ch 11-12", "title": "PREPARATION TO BECOME STRONG", "rank": "E", "mission": "Reach E rank", "scene": "park", "cast": ["JINAH"],
+	{"n": 6, "arc": "REAWAKENING", "src": "ch 11-12", "title": "PREPARATION TO BECOME STRONG", "rank": "E", "mission": "Finish the daily quest before midnight", "scene": "park", "cast": ["JINAH"],
 		"summary": "The System hands down one job: the daily quest. 100 push-ups, 100 sit-ups, 100 squats and 10 kilometres of running before the day runs out. At midnight the timer hits zero and the penalty is real.",
-		"sys": "[ SYSTEM ]  Daily quest: 100 push-ups / 100 sit-ups / 100 squats / 10 km run. Failure: Penalty Zone.",
+		"sys": "[ SYSTEM ] DAILY QUEST: 100 PUSH-UPS / 100 SIT-UPS / 100 SQUATS / 10 KM RUN. FAILURE: PENALTY ZONE.",
 		"lines": [
 			["SYSTEM", "[ DAILY QUEST: PREPARATION TO BECOME STRONG ] COMPLETE THE FOLLOWING: 100 PUSH-UPS / 100 SIT-UPS / 100 SQUATS / 10 KILOMETERS RUNNING. TIME REMAINING: 0 DAYS 8 HRS 23 MIN 4 SEC."],
 			["JINWOO", "If I fail, the penalty is real. Fine. I'm used to being on a timer."],
@@ -82,24 +82,24 @@ const CHAPTERS: Array = [
 			["JINAH", "You're up before five now? Who are you, and what did you do with my brother?"],
 			["JINWOO", "The old one couldn't do this. He was useless."],
 			["NARRATOR", "The first day he runs out of time in the park. The clock reaches zero, and it does not stop at zero."],
-			["SYSTEM", "[ YOU HAVE FAILED THE 'DAILY QUEST'. ] You are being moved to the Penalty Zone.", "wake"]
+			["SYSTEM", "[ YOU HAVE FAILED THE 'DAILY QUEST'. YOU ARE BEING MOVED TO THE PENALTY ZONE. ]", "wake"]
 		], "gold": 9, "xp": 7},
-	{"n": 7, "arc": "REAWAKENING", "src": "ch 12-13", "title": "THE PENALTY ZONE", "rank": "E", "mission": "Reach E rank", "scene": "desert", "cast": [],
+	{"n": 7, "arc": "REAWAKENING", "src": "ch 12-13", "title": "THE PENALTY ZONE", "rank": "E", "mission": "Survive the Penalty Zone", "scene": "desert", "cast": [],
 		"summary": "Failure moves him to a red desert for four hours. Giant centipedes wake under the sand every time he stops. He survives, the daily quest resets, and he does not fail again.",
-		"sys": "[ SYSTEM ]  Penalty Zone: survive until the timer ends.",
+		"sys": "[ SYSTEM ] PENALTY ZONE: SURVIVE UNTIL THE TIMER ENDS.",
 		"lines": [
 			["NARRATOR", "The park is gone. He is standing in red sand under a red sky, and something long is moving under the dunes."],
 			["NARRATOR", "Giant centipedes. They come up in a line every time he stops moving."],
-			["SYSTEM", "[ YOU HAVE ENTERED THE PENALTY ZONE. ] Survive until the timer ends."],
+			["SYSTEM", "[ YOU HAVE ENTERED THE PENALTY ZONE. SURVIVE UNTIL THE TIMER ENDS. ]"],
 			["JINWOO", "Four hours. Keep moving and count them as they come."],
 			["NARRATOR", "He runs until his lungs burn. When the sand settles the centipedes turn on each other."],
-			["SYSTEM", "[ YOU HAVE COMPLETED THE PENALTY ZONE. ] The daily quest has been reset."],
+			["SYSTEM", "[ YOU HAVE COMPLETED THE PENALTY ZONE. THE DAILY QUEST HAS BEEN RESET. ]"],
 			["NARRATOR", "When the timer ends the desert folds up like a page and he wakes on his own floor with sand still in his hair."],
 			["JINWOO", "Never again. Tomorrow I finish on time."]
 		], "gold": 9, "xp": 7},
-	{"n": 8, "arc": "INSTANT DUNGEON", "src": "ch 13-14", "title": "THE INSTANT DUNGEON", "rank": "E", "mission": "Reach E rank", "scene": "subway", "cast": [],
+	{"n": 8, "arc": "INSTANT DUNGEON", "src": "ch 13-14", "title": "THE INSTANT DUNGEON", "rank": "E", "mission": "Clear the instant dungeon under Hapjeong Station", "scene": "subway", "cast": [],
 		"summary": "The daily quest reward opens a dungeon for him alone under Hapjeong Station. No party, no one to die in front of him. The pack inside is Steel-Fanged Raikans, and clearing it gives him the title Wolf Slayer.",
-		"sys": "[ SYSTEM ]  Instant Dungeon: Hapjeong Station. Clear it to leave.",
+		"sys": "[ SYSTEM ] INSTANT DUNGEON: HAPJEONG STATION. CLEAR IT TO LEAVE.",
 		"lines": [
 			["SYSTEM", "[ YOU HAVE ENTERED THE INSTANT DUNGEON. ] [ YOU CANNOT LEAVE THE DUNGEON UNTIL YOU HAVE KILLED THE INSTANT DUNGEON'S BOSS. ]"],
 			["JINWOO", "Hapjeong Station. Alone this time. If it gets too much again, I'll run - no matter what."],
@@ -109,9 +109,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ YOU HAVE ACQUIRED THE TITLE 'WOLF SLAYER'. ]"],
 			["NARRATOR", "He is still breathing hard when the last wolf goes down. Somewhere further in, a bigger shadow moves between the platforms."]
 		], "gold": 10, "xp": 7},
-	{"n": 9, "arc": "INSTANT DUNGEON", "src": "ch 15-16", "title": "BLUE VENOM-FANGED KASAKA", "rank": "E", "mission": "Reach E rank", "scene": "subway", "cast": ["KASAKA"],
+	{"n": 9, "arc": "INSTANT DUNGEON", "src": "ch 15-16", "title": "BLUE VENOM-FANGED KASAKA", "rank": "E", "mission": "Kill Blue Venom-Fanged Kasaka", "scene": "subway", "cast": ["KASAKA"],
 		"summary": "The instant dungeon's boss is a serpent as long as a train: Blue Venom-Fanged Kasaka. Jinwoo takes a bite that should have killed him, kills it from inside its jaw, and walks out with Kasaka's Venom and its Fang.",
-		"sys": "[ SYSTEM ]  Boss detected: Blue Venom-Fanged Kasaka.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: BLUE VENOM-FANGED KASAKA.",
 		"lines": [
 			["NARRATOR", "Something moves between the platforms. Scales as long as a train car and a mouth full of blue venom."],
 			["SYSTEM", "[ BOSS DETECTED: BLUE VENOM-FANGED KASAKA. ]"],
@@ -122,9 +122,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ YOU HAVE ACQUIRED KASAKA'S VENOM. ] [ YOU HAVE ACQUIRED KASAKA'S VENOM FANG. ]"],
 			["NARRATOR", "Level 18. A Hearthstone sits in a chest where the boss fell."]
 		], "gold": 10, "xp": 7},
-	{"n": 10, "arc": "INSTANT DUNGEON", "src": "ch 17", "title": "THE STONE GOLEM", "rank": "E", "mission": "Reach E rank", "scene": "subway", "cast": ["STONE GOLEM", "LEE JOOHEE"],
+	{"n": 10, "arc": "INSTANT DUNGEON", "src": "ch 17", "title": "THE STONE GOLEM", "rank": "E", "mission": "Save Lee Joohee's team from the Stone Golem", "scene": "subway", "cast": ["STONE GOLEM", "LEE JOOHEE"],
 		"summary": "Back at the station, Lee Joohee's new team is losing to a Stone Golem bigger than a bus. Jinwoo's dagger snaps on its hide, so he throws the broken half into its core.",
-		"sys": "[ SYSTEM ]  Warning: Stone Golem.",
+		"sys": "[ SYSTEM ] WARNING: STONE GOLEM.",
 		"lines": [
 			["NARRATOR", "Back at the station a team is backed against the wall. Lee Joohee is the healer, and the thing in front of her is a Stone Golem."],
 			["LEE JOOHEE", "Jinwoo?! What are you doing here? The tank is down, we can't stop it!"],
@@ -135,9 +135,9 @@ const CHAPTERS: Array = [
 			["LEE JOOHEE", "The core... the armour is hollow, the core is the only thing holding it up!"],
 			["NARRATOR", "Joohee looks at the E-rank who just killed a monster her whole team could not scratch, and has no idea what to say."]
 		], "gold": 10, "xp": 8},
-	{"n": 11, "arc": "DUNGEON & LIZARDS", "src": "ch 18-20", "title": "THE C-RANK STRIKE SQUAD", "rank": "D", "mission": "Reach D rank", "scene": "insects", "cast": ["YOO JINHO", "HWANG DONGSUK", "CHO KYUHWAN"],
+	{"n": 11, "arc": "DUNGEON & LIZARDS", "src": "ch 18-20", "title": "THE C-RANK STRIKE SQUAD", "rank": "D", "mission": "Join Hwang Dongsuk's C-rank strike squad", "scene": "insects", "cast": ["YOO JINHO", "HWANG DONGSUK", "CHO KYUHWAN"],
 		"summary": "Jinwoo signs on to a C-rank strike squad led by Hwang Dongsuk. The pay is too good because Dongsuk plans to leave him behind as bait. In the van sits Yoo Jinho, a young hunter with clean armour and a rich father.",
-		"sys": "[ SYSTEM ]  Party joined: Hwang Dongsuk's C-rank strike squad.",
+		"sys": "[ SYSTEM ] PARTY JOINED: HWANG DONGSUK'S C-RANK STRIKE SQUAD.",
 		"lines": [
 			["YOO JINHO", "You're Sung Jinwoo? The E-rank who clears gates alone? I'm Yoo Jinho. My father's money is paying for this raid's gear."],
 			["HWANG DONGSUK", "Stay up front where I can see you, E-rank. The bait is always in front."],
@@ -147,9 +147,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "The gate is an insect nest: tunnels wrapped in cocoons, and something enormous moving behind the walls."],
 			["HWANG DONGSUK", "C-rank strike squad, move in. Nobody gets paid until the boss is dead."]
 		], "gold": 11, "xp": 8},
-	{"n": 12, "arc": "DUNGEON & LIZARDS", "src": "ch 21-22", "title": "GIANT ARACHNID BURYURA", "rank": "D", "mission": "Reach D rank", "scene": "insects", "cast": ["YOO JINHO", "HWANG DONGSUK", "GIANT ARACHNID BURYURA"],
+	{"n": 12, "arc": "DUNGEON & LIZARDS", "src": "ch 21-22", "title": "GIANT ARACHNID BURYURA", "rank": "D", "mission": "Kill Giant Arachnid Buryura alone", "scene": "insects", "cast": ["YOO JINHO", "HWANG DONGSUK", "GIANT ARACHNID BURYURA"],
 		"summary": "The nest's master is the Giant Arachnid Buryura. Dongsuk's squad hangs back to watch Jinwoo die. Jinwoo kills it alone and gains the skills Sprint and Bloodlust.",
-		"sys": "[ SYSTEM ]  Boss detected: Giant Arachnid Buryura.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: GIANT ARACHNID BURYURA.",
 		"lines": [
 			["NARRATOR", "It comes down the wall on eight legs, grey and armoured, taller than the tunnel."],
 			["YOO JINHO", "That's not a pack boss - that's the dungeon boss! Dongsuk, help him!"],
@@ -159,9 +159,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "He goes up its own web and opens its throat with Kasaka's Fang.", "finish"],
 			["NARRATOR", "Level 21. Dongsuk's squad watches him walk back down with the boss's core in his hand and starts reaching for their weapons."]
 		], "gold": 11, "xp": 8},
-	{"n": 13, "arc": "DUNGEON & LIZARDS", "src": "ch 23-24", "title": "BLOODLUST", "rank": "D", "mission": "Reach D rank", "scene": "cave", "cast": ["YOO JINHO", "HWANG DONGSUK", "CHO KYUHWAN"],
+	{"n": 13, "arc": "DUNGEON & LIZARDS", "src": "ch 23-24", "title": "BLOODLUST", "rank": "D", "mission": "Turn the ambush back on Hwang Dongsuk", "scene": "cave", "cast": ["YOO JINHO", "HWANG DONGSUK", "CHO KYUHWAN"],
 		"summary": "In the lizard hall Dongsuk's squad turns on him, with a story ready for the Association about an accident. Jinwoo kills every one of them. Yoo Jinho, alive and shaking, asks to work for him.",
-		"sys": "[ SYSTEM ]  Warning: hostility detected.",
+		"sys": "[ SYSTEM ] WARNING: HOSTILITY DETECTED.",
 		"lines": [
 			["HWANG DONGSUK", "No hard feelings, E-rank. An E-rank who doesn't come back is free money."],
 			["YOO JINHO", "You can't - the Association will-"],
@@ -172,9 +172,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "One rule: stay alive. I handle everything else."],
 			["NARRATOR", "Jinho kneels on the cave floor and grins like a kid who just found his guild master."]
 		], "gold": 11, "xp": 8},
-	{"n": 14, "arc": "DUNGEON & PRISONERS", "src": "ch 25-26", "title": "THE GOBLIN GATE", "rank": "C", "mission": "Reach C rank", "scene": "goblin", "cast": ["SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK", "KANG TAESHIK"],
+	{"n": 14, "arc": "DUNGEON & PRISONERS", "src": "ch 25-26", "title": "THE GOBLIN GATE", "rank": "C", "mission": "Finish the goblin gate raid with Song Chi-yul", "scene": "goblin", "cast": ["SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK", "KANG TAESHIK"],
 		"summary": "Song Chi-yul, Lee Joohee and Kim Sangshik ask Jinwoo on one last raid together, with three probational prisoners and their supervisor Kang Taeshik. The daily quest chain finishes mid-raid and pays out the Demon Castle's Key.",
-		"sys": "[ SYSTEM ]  Hidden quest complete. Reward: Demon Castle Key.",
+		"sys": "[ SYSTEM ] HIDDEN QUEST COMPLETE. REWARD: DEMON CASTLE KEY.",
 		"lines": [
 			["SONG CHI-YUL", "The old crew, one more raid. Joohee's behind us with the prisoners and their supervisor."],
 			["KIM SANGSHIK", "Probational prisoners on a C-rank gate. Cheapest labour the Association allows."],
@@ -184,21 +184,21 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Behind him the prisoners have stopped walking. Their supervisor has both blades out and is smiling."],
 			["LEE JOOHEE", "Kang Taeshik? What are you doing with those blades? The goblins are already dead!"]
 		], "gold": 11, "xp": 8},
-	{"n": 15, "arc": "DUNGEON & PRISONERS", "src": "ch 26-29", "title": "CERBERUS", "rank": "C", "mission": "Reach C rank", "scene": "castle", "cast": ["CERBERUS"],
+	{"n": 15, "arc": "DUNGEON & PRISONERS", "src": "ch 26-29", "title": "CERBERUS", "rank": "C", "mission": "Kill Cerberus at the Demon Castle gate", "scene": "castle", "cast": ["CERBERUS"],
 		"summary": "The black key opens the Demon Castle, an S-rank instant dungeon made by the System. Its gatekeeper is Cerberus, a three-headed hound. Jinwoo kills it before it finishes howling.",
-		"sys": "[ SYSTEM ]  Entering the Demon Castle. S-rank instant dungeon.",
+		"sys": "[ SYSTEM ] ENTERING THE DEMON CASTLE. S-RANK INSTANT DUNGEON.",
 		"lines": [
 			["NARRATOR", "The key turns into a door of black light. Behind it stands a castle the size of a city block."],
-			["SYSTEM", "[ ENTERING THE DEMON CASTLE. ] S-rank instant dungeon."],
+			["SYSTEM", "[ ENTERING THE DEMON CASTLE. S-RANK INSTANT DUNGEON. ]"],
 			["NARRATOR", "Three heads come out of the dark on one collar. The hound's breath freezes the floor."],
 			["JINWOO", "Three heads. I only need the body."],
 			["NARRATOR", "He goes under the first jaw and through the second. The third never reaches him.", "finish"],
-			["SYSTEM", "[ CERBERUS DEFEATED. ] The castle's gate is open."],
+			["SYSTEM", "[ CERBERUS DEFEATED. THE CASTLE'S GATE IS OPEN. ]"],
 			["NARRATOR", "He does not go deeper. There is a job unfinished in the goblin dungeon, and a supervisor waiting for him."]
 		], "gold": 12, "xp": 9},
-	{"n": 16, "arc": "DUNGEON & PRISONERS", "src": "ch 30-34", "title": "KANG TAESHIK", "rank": "C", "mission": "Reach C rank", "scene": "goblin", "cast": ["KANG TAESHIK", "SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK"],
+	{"n": 16, "arc": "DUNGEON & PRISONERS", "src": "ch 30-34", "title": "KANG TAESHIK", "rank": "C", "mission": "Hunt down the assassin Kang Taeshik", "scene": "goblin", "cast": ["KANG TAESHIK", "SONG CHI-YUL", "LEE JOOHEE", "KIM SANGSHIK"],
 		"summary": "The prisoners die first, then Kim Sangshik. Kang Taeshik is not a supervisor; he is an assassin who came in to hunt people. Jinwoo, hidden behind Stealth, kills him and takes his rune stone.",
-		"sys": "[ SYSTEM ]  Rune Stone acquired: Stealth.",
+		"sys": "[ SYSTEM ] RUNE STONE ACQUIRED: STEALTH.",
 		"lines": [
 			["KANG TAESHIK", "Three criminals, a healer and an old man past his prime. This is the easiest hunt I've had all year."],
 			["KIM SANGSHIK", "Song - get Joohee out. I'll hold the-"],
@@ -209,9 +209,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ KANG TAESHIK DEFEATED. ] [ RUNE STONE: STEALTH Lv.1 ]"],
 			["JINWOO", "Song. Joohee. It's done. Don't look at him."]
 		], "gold": 12, "xp": 9},
-	{"n": 17, "arc": "YOO JINHO RAID PARTY", "src": "ch 35-37", "title": "THE RAID PARTY", "rank": "C", "mission": "Reach C rank", "scene": "city", "cast": ["YOO JINHO", "LEE JOOHEE", "AHN SANGMIN"],
+	{"n": 17, "arc": "YOO JINHO RAID PARTY", "src": "ch 35-37", "title": "THE RAID PARTY", "rank": "C", "mission": "Register a two-man raid party with Yoo Jinho", "scene": "city", "cast": ["YOO JINHO", "LEE JOOHEE", "AHN SANGMIN"],
 		"summary": "Lee Joohee retires from hunting. Jinwoo and Jinho register as a two-man raid party and start clearing C-rank gates faster than guild teams. The White Tiger Guild starts counting their clear records.",
-		"sys": "[ SYSTEM ]  Party registered: Sung Jinwoo, Yoo Jinho.",
+		"sys": "[ SYSTEM ] PARTY REGISTERED: SUNG JINWOO, YOO JINHO.",
 		"lines": [
 			["LEE JOOHEE", "I'm done, Jinwoo. After the double dungeon I can't walk back into a gate. I'm sorry."],
 			["JINWOO", "You survived that room. You don't owe anyone another gate."],
@@ -221,9 +221,9 @@ const CHAPTERS: Array = [
 			["AHN SANGMIN", "Two hunters clearing C-rank gates alone, faster than guild teams. The numbers say E-rank. The clear records say something else."],
 			["NARRATOR", "The White Tiger Guild's man closes the file and picks up the phone."]
 		], "gold": 12, "xp": 9},
-	{"n": 18, "arc": "YOO JINHO RAID PARTY", "src": "ch 37", "title": "THE WHITE TIGER GUILD", "rank": "C", "mission": "Reach C rank", "scene": "office", "cast": ["AHN SANGMIN", "BAEK YOONHO", "HAN SONG-YI"],
+	{"n": 18, "arc": "YOO JINHO RAID PARTY", "src": "ch 37", "title": "THE WHITE TIGER GUILD", "rank": "C", "mission": "Ask the White Tiger Guild for recruit training", "scene": "office", "cast": ["AHN SANGMIN", "BAEK YOONHO", "HAN SONG-YI"],
 		"summary": "Ahn Sangmin tells Baek Yoonho, master of the White Tiger Guild, that the E-rank is a reawakened hunter. Han Song-Yi, Jinah's classmate, signs up to be a hunter for the money. Jinwoo asks Ahn for a place in the White Tiger recruit training - and brings her.",
-		"sys": "[ SYSTEM ]  New contact: White Tiger Guild.",
+		"sys": "[ SYSTEM ] NEW CONTACT: WHITE TIGER GUILD.",
 		"lines": [
 			["AHN SANGMIN", "Reawakened, sir. His stats read E-rank, but the gates don't lie."],
 			["BAEK YOONHO", "Reawakened in my lifetime. Don't spook him. Watch him and bring me a real number."],
@@ -233,9 +233,9 @@ const CHAPTERS: Array = [
 			["AHN SANGMIN", "The next recruit exercise is a low-rank gate. I can get you both on it. One condition: I'm watching."],
 			["NARRATOR", "Baek Yoonho signs the form himself."]
 		], "gold": 13, "xp": 9},
-	{"n": 19, "arc": "JOB CHANGE", "src": "ch 38-41", "title": "THE JOB CHANGE QUEST", "rank": "B", "mission": "Reach B rank", "scene": "job", "cast": [],
+	{"n": 19, "arc": "JOB CHANGE", "src": "ch 38-41", "title": "THE JOB CHANGE QUEST", "rank": "B", "mission": "Enter the Job Change Quest", "scene": "job", "cast": [],
 		"summary": "A System window opens in the middle of the street: the Job Change Quest, and it cannot be refused. It drops him into a sealed dungeon. Armoured knights, assassins, magicians and archers come at him in waves before an empty throne.",
-		"sys": "[ SYSTEM ]  The Job Change Quest will begin. You cannot leave this dungeon until you have cleared it.",
+		"sys": "[ SYSTEM ] THE JOB CHANGE QUEST WILL BEGIN. YOU CANNOT LEAVE THIS DUNGEON UNTIL YOU HAVE CLEARED IT.",
 		"lines": [
 			["SYSTEM", "[ THE JOB CHANGE QUEST WILL BEGIN. ] THE LONGER YOU LAST, THE MORE POINTS YOU CAN COLLECT THAT WILL PLACE YOU INTO A HIGHER-RANK JOB. [ YOU CANNOT LEAVE THIS DUNGEON UNTIL YOU HAVE CLEARED IT. ]"],
 			["SYSTEM", "[ IN THIS AREA, YOUR POTION AND SHOP ABILITY IS RESTRICTED. ON LEVEL UP, YOU DO NOT RECEIVE STATUS HEALING. ]"],
@@ -244,9 +244,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "He cuts his way through the hall, floor by floor. They come at him in patterns, like a test with a right answer."],
 			["NARRATOR", "At the last door the hall goes quiet. Something in red armour stands up from the throne."]
 		], "gold": 13, "xp": 9},
-	{"n": 20, "arc": "JOB CHANGE", "src": "ch 42-44", "title": "BLOOD-RED COMMANDER IGRIS", "rank": "B", "mission": "Reach B rank", "scene": "job", "cast": ["IGRIS"],
+	{"n": 20, "arc": "JOB CHANGE", "src": "ch 42-44", "title": "BLOOD-RED COMMANDER IGRIS", "rank": "B", "mission": "Defeat Blood-Red Commander Igris", "scene": "job", "cast": ["IGRIS"],
 		"summary": "The red knight is Blood-Red Commander Igris. Jinwoo buys the dagger Knight Killer from the System store and learns Dagger Throw to have any chance. It takes everything he has, and Igris still does not kneel.",
-		"sys": "[ SYSTEM ]  Boss detected: Blood-Red Commander Igris.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: BLOOD-RED COMMANDER IGRIS.",
 		"lines": [
 			["NARRATOR", "Blood-Red Commander Igris. The last guard of an empty throne, with a greatsword taller than the man who wields it."],
 			["JINWOO", "I've knelt enough for one lifetime."],
@@ -256,9 +256,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "He catches the greatsword on the dagger and slides inside its reach. Level 51.", "finish"],
 			["NARRATOR", "Igris falls to one knee in front of the empty throne and does not rise."]
 		], "gold": 13, "xp": 10},
-	{"n": 21, "arc": "JOB CHANGE", "src": "ch 45", "title": "ARISE", "rank": "B", "mission": "Reach B rank", "scene": "job", "cast": ["IGRIS"],
+	{"n": 21, "arc": "JOB CHANGE", "src": "ch 45", "title": "ARISE", "rank": "B", "mission": "Raise Igris as your first shadow", "scene": "job", "cast": ["IGRIS"],
 		"summary": "The knight falls. The System calls the job a hidden class - Necromancer - then promotes him past its limits to Shadow Monarch for a perfect score. Jinwoo picks his command phrase. Two extraction tries fail. The third raises Blood-Red Commander Igris as his first named shadow.",
-		"sys": "[ SYSTEM ]  Hidden class: Necromancer. Promoted: Shadow Monarch.",
+		"sys": "[ SYSTEM ] HIDDEN CLASS: NECROMANCER. PROMOTED: SHADOW MONARCH.",
 		"lines": [
 			["SYSTEM", "[ YOUR JOB IS 'NECROMANCER'. ] [ NECROMANCER IS A 'HIDDEN CLASS'. DO YOU STILL WISH TO REFUSE? ]"],
 			["SYSTEM", "[ YOU HAVE EXCEEDED THE EXPECTED PLAY TIME. ] [ YOU DID NOT USE A HEARTHSTONE. ] [ FINAL HEALTH IS ABOVE 50%. ] [ ALL ENEMIES HAVE BEEN SLAIN. ] [ POINTS WILL BE ADDED. ]"],
@@ -271,9 +271,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ YOU HAVE SUCCESSFULLY EXTRACTED THE SHADOW. ] [ IGRIS Lv.7 - RANK: KNIGHT. ]"],
 			["JINWOO", "Blood-Red Igris... Simply Igris."]
 		], "gold": 13, "xp": 10},
-	{"n": 22, "arc": "RED GATE", "src": "ch 46-48", "title": "THE RED GATE", "rank": "B", "mission": "Reach B rank", "scene": "blizzard", "cast": ["HAN SONG-YI", "KIM CHUL", "PARK HEEJIN", "AHN SANGMIN"],
+	{"n": 22, "arc": "RED GATE", "src": "ch 46-48", "title": "THE RED GATE", "rank": "B", "mission": "Escape the snow inside the Red Gate", "scene": "blizzard", "cast": ["HAN SONG-YI", "KIM CHUL", "PARK HEEJIN", "AHN SANGMIN"],
 		"summary": "Jinwoo takes Han Song-Yi into a White Tiger recruit exercise to show her what a gate really is. The gate turns red and seals shut behind them: a Red Gate. A-rank hunter Kim Chul's squad is already inside, and the sky is snow.",
-		"sys": "[ SYSTEM ]  Red Gate detected. The gate will not open until the boss is defeated.",
+		"sys": "[ SYSTEM ] RED GATE DETECTED. THE GATE WILL NOT OPEN UNTIL THE BOSS IS DEFEATED.",
 		"lines": [
 			["AHN SANGMIN", "Low-rank training gate. In you go, out you come. Nothing's ever gone wrong on one of these."],
 			["NARRATOR", "The gate turns red as they step through. The tunnel behind them seals like a wound closing."],
@@ -283,9 +283,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "Stay behind me. Don't touch anything that glows. And don't follow Kim Chul."],
 			["NARRATOR", "The portal is gone. Around them is a frozen plain under a sky the colour of ice."]
 		], "gold": 14, "xp": 10},
-	{"n": 23, "arc": "RED GATE", "src": "ch 49-50", "title": "THE ICE BEARS", "rank": "B", "mission": "Reach B rank", "scene": "blizzard", "cast": ["HAN SONG-YI", "PARK HEEJIN", "YOON KIJOONG", "ICE BEAR ALPHA"],
+	{"n": 23, "arc": "RED GATE", "src": "ch 49-50", "title": "THE ICE BEARS", "rank": "B", "mission": "Bring out the shadow army against the Ice Bears", "scene": "blizzard", "cast": ["HAN SONG-YI", "PARK HEEJIN", "YOON KIJOONG", "ICE BEAR ALPHA"],
 		"summary": "The snowfield is full of Ice Bears. Jinwoo kills one with a punch and the party eats. In a cave full of them he brings out his shadow army for the first time. Igris takes the Alpha's head, and the Ice Bears' shadows join his ranks.",
-		"sys": "[ SYSTEM ]  Shadow extracted: Ice Bear.",
+		"sys": "[ SYSTEM ] SHADOW EXTRACTED: ICE BEAR.",
 		"lines": [
 			["NARRATOR", "The first Ice Bear comes out of the blizzard, twice the height of a man, and the low-rank hunters back into each other."],
 			["YOON KIJOONG", "We're going to die out here..."],
@@ -295,9 +295,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "The Alpha overwhelms the army until Igris steps forward alone and takes its head.", "finish"],
 			["SYSTEM", "[ YOU HAVE SUCCESSFULLY EXTRACTED THE SHADOWS. ] [ THE ICE BEARS JOIN THE SHADOW ARMY. ]"]
 		], "gold": 14, "xp": 10},
-	{"n": 24, "arc": "RED GATE", "src": "ch 52-53", "title": "KIM CHUL", "rank": "B", "mission": "Reach B rank", "scene": "blizzard", "cast": ["KIM CHUL", "PARK HEEJIN", "HAN SONG-YI"],
+	{"n": 24, "arc": "RED GATE", "src": "ch 52-53", "title": "KIM CHUL", "rank": "B", "mission": "Stop Kim Chul and raise him as Iron", "scene": "blizzard", "cast": ["KIM CHUL", "PARK HEEJIN", "HAN SONG-YI"],
 		"summary": "Kim Chul's squad is wiped out by Ice Elves. He crawls back to Jinwoo's fire, warm and fed, and puts a blade to the porter. Jinwoo is behind him before he finishes the threat. Kim Chul rises as the shadow Iron.",
-		"sys": "[ SYSTEM ]  Shadow extracted: Iron.",
+		"sys": "[ SYSTEM ] SHADOW EXTRACTED: IRON.",
 		"lines": [
 			["NARRATOR", "Kim Chul comes out of the snow alone. His squad is gone, and Jinwoo's group has a fire and food."],
 			["KIM CHUL", "You've been hiding this from us! You've got food, a fire, and my whole team is dead out there!"],
@@ -308,9 +308,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Kim Chul lifts the blade again anyway. Igris comes out of the dark behind him.", "finish"],
 			["SYSTEM", "[ SHADOW EXTRACTION SUCCESSFUL. ] [ SHADOW INFANTRY - NAMED IRON. ]"]
 		], "gold": 14, "xp": 11},
-	{"n": 25, "arc": "RED GATE", "src": "ch 54-55", "title": "BARUKA", "rank": "B", "mission": "Reach B rank", "scene": "blizzard", "cast": ["BARUKA", "PARK HEEJIN", "HAN SONG-YI"],
+	{"n": 25, "arc": "RED GATE", "src": "ch 54-55", "title": "BARUKA", "rank": "B", "mission": "Defeat Baruka, lord of the Ice Elves", "scene": "blizzard", "cast": ["BARUKA", "PARK HEEJIN", "HAN SONG-YI"],
 		"summary": "Baruka, lord of the Ice Elves, offers to let Jinwoo leave if he hands over the humans. Jinwoo answers in the elves' own language, beheads the champion sent to duel him, and raises his whole shadow army. Baruka falls, and three tries to extract his shadow all fail.",
-		"sys": "[ SYSTEM ]  Boss detected: Baruka, Ice Elf Leader.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: BARUKA, ICE ELF LEADER.",
 		"lines": [
 			["BARUKA", "Give us the humans and you may walk away with your life, hunter."],
 			["JINWOO", "No."],
@@ -322,9 +322,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ YOU FAILED TO EXTRACT THE SHADOW! ] [ YOU FAILED TO EXTRACT THE SHADOW! ] [ YOU FAILED TO EXTRACT THE SHADOW! ]"],
 			["JINWOO", "Too strong for me. Fine. I'll take the dagger."]
 		], "gold": 15, "xp": 11},
-	{"n": 26, "arc": "RED GATE", "src": "ch 55", "title": "THE RED GATE OPENS", "rank": "B", "mission": "Reach B rank", "scene": "city", "cast": ["PARK HEEJIN", "BAEK YOONHO", "WOO JINCHUL", "HWANG DONGSOO"],
+	{"n": 26, "arc": "RED GATE", "src": "ch 55", "title": "THE RED GATE OPENS", "rank": "B", "mission": "Walk out of the Red Gate alive", "scene": "city", "cast": ["PARK HEEJIN", "BAEK YOONHO", "WOO JINCHUL", "HWANG DONGSOO"],
 		"summary": "The gate opens the right way round. Survivors walk out and the press learns an E-rank hunter cleared a Red Gate. Baek Yoonho, inspector Woo Jinchul and Hwang Dongsoo - an S-rank back from America with a brother buried - are all waiting.",
-		"sys": "[ SYSTEM ]  Red Gate cleared.",
+		"sys": "[ SYSTEM ] RED GATE CLEARED.",
 		"lines": [
 			["BAEK YOONHO", "Fourteen walked in. Only a handful came out. Park Heejin - who did the work?"],
 			["PARK HEEJIN", "The E-rank. He did all of it. Ask him yourself."],
@@ -334,11 +334,11 @@ const CHAPTERS: Array = [
 			["BAEK YOONHO", "Nobody touches anything in my guild's training gate until the Association says so."],
 			["NARRATOR", "Jinwoo walks out of the red gate with Baruka's dagger on his belt and an S-rank's eyes on his back."]
 		], "gold": 15, "xp": 11},
-	{"n": 27, "arc": "DEMON CASTLE", "src": "ch 56-58", "title": "THE DEMON CASTLE", "rank": "A", "mission": "Reach A rank", "scene": "castle", "cast": [],
+	{"n": 27, "arc": "DEMON CASTLE", "src": "ch 56-58", "title": "THE DEMON CASTLE", "rank": "A", "mission": "Re-enter the Demon Castle for its souls", "scene": "castle", "cast": [],
 		"summary": "The Demon Castle opens again, and the System sends him in: an S-rank instant dungeon. Demons fill the halls and a quest asks for their souls. In a sealed vault he finds a recipe: the Holy Water of Life.",
-		"sys": "[ SYSTEM ]  Quest: collect the souls of demons.",
+		"sys": "[ SYSTEM ] QUEST: COLLECT THE SOULS OF DEMONS.",
 		"lines": [
-			["SYSTEM", "[ QUEST: COLLECT THE DEMON'S SOULS. ] Progress 0 / 10,000."],
+			["SYSTEM", "[ QUEST: COLLECT THE DEMON'S SOULS. PROGRESS 0 / 10,000. ]"],
 			["NARRATOR", "The Demon Castle is S-rank, and the System made it for him. Every floor is a different kind of red."],
 			["NARRATOR", "Demons come at him with swords and spells. His shadows kill most of them and he takes the rest."],
 			["NARRATOR", "In a sealed vault, a dusty page: the recipe for the Holy Water of Life."],
@@ -346,9 +346,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "He has four years of his mother asleep in a hospital bed to remember."],
 			["SYSTEM", "[ QUEST COMPLETE: COLLECT THE DEMON'S SOULS (PART 1). ] [ CURSED RANDOM BOX ACQUIRED. ]"]
 		], "gold": 15, "xp": 11},
-	{"n": 28, "arc": "DEMON CASTLE", "src": "ch 59-61", "title": "VULCAN AND METUS", "rank": "A", "mission": "Reach A rank", "scene": "castle", "cast": ["VULCAN", "METUS"],
+	{"n": 28, "arc": "DEMON CASTLE", "src": "ch 59-61", "title": "VULCAN AND METUS", "rank": "A", "mission": "Kill Vulcan and Metus", "scene": "castle", "cast": ["VULCAN", "METUS"],
 		"summary": "Two lords of the castle come for him: Vulcan the forge demon, then Metus the sorcerer in the Forest of Echoes. Jinwoo kills them both and takes the second and third ingredients - the Spring Water from the Forest of Echoes and the Demon Monarch's earrings and necklace.",
-		"sys": "[ SYSTEM ]  Boss detected: Vulcan. Warning: Metus.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: VULCAN. WARNING: METUS.",
 		"lines": [
 			["VULCAN", "A human in my castle. You've come to be made into something?"],
 			["JINWOO", "I came for your things. Try to keep up."],
@@ -358,9 +358,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ ITEMS ACQUIRED: ORB OF AVARICE, WORLD TREE FRAGMENT, DEMON MONARCH'S EARRINGS, SPRING WATER FROM THE FOREST OF ECHOES, DEMON MONARCH'S NECKLACE. ]"],
 			["JINWOO", "Two of three ingredients. One left, and it's at the top of this castle."]
 		], "gold": 15, "xp": 11},
-	{"n": 29, "arc": "RETESTING RANK", "src": "ch 61-64", "title": "THE RE-EVALUATION", "rank": "A", "mission": "Reach A rank", "scene": "office", "cast": ["WOO JINCHUL", "GO GUNHEE", "CHOI JONG-IN", "BAEK YOONHO"],
+	{"n": 29, "arc": "RETESTING RANK", "src": "ch 61-64", "title": "THE RE-EVALUATION", "rank": "A", "mission": "Be re-evaluated at the Hunters Association", "scene": "office", "cast": ["WOO JINCHUL", "GO GUNHEE", "CHOI JONG-IN", "BAEK YOONHO"],
 		"summary": "Back in the human world, Jinwoo walks into the Hunters Association to be measured again. The device reads past its scale and breaks. Korea has a tenth S-rank hunter, and Chairman Go Gunhee, Choi Jong-In and Baek Yoonho are all in the room.",
-		"sys": "[ SYSTEM ]  Hunter re-evaluation requested.",
+		"sys": "[ SYSTEM ] HUNTER RE-EVALUATION REQUESTED.",
 		"lines": [
 			["WOO JINCHUL", "Stand in the device, please. It reads your mana. It has never-"],
 			["NARRATOR", "The needle goes off the scale, the casing cracks, and the room fills with the smell of burnt metal."],
@@ -370,9 +370,9 @@ const CHAPTERS: Array = [
 			["BAEK YOONHO", "Mine's got more to offer. Let him finish his paperwork first."],
 			["JINWOO", "I'm not joining a guild. I'm going back into a gate."]
 		], "gold": 16, "xp": 12},
-	{"n": 30, "arc": "HUNTERS GUILD GATE", "src": "ch 65-68", "title": "THE MINING TEAM", "rank": "S", "mission": "Reach S rank", "scene": "guild", "cast": ["CHOI JONG-IN", "CHA HAE-IN"],
+	{"n": 30, "arc": "HUNTERS GUILD GATE", "src": "ch 65-68", "title": "THE MINING TEAM", "rank": "S", "mission": "Guard the miners of the Hunters Guild", "scene": "guild", "cast": ["CHOI JONG-IN", "CHA HAE-IN"],
 		"summary": "While his S-rank licence is printed, Jinwoo takes a job as a porter with the Hunters Guild's mining team on an A-rank gate. Cha Hae-In, the guild's vice-master, notices what no one else can: he has no smell at all, and his mana is cold.",
-		"sys": "[ SYSTEM ]  Party joined: Hunters Guild strike squad B.",
+		"sys": "[ SYSTEM ] PARTY JOINED: HUNTERS GUILD STRIKE SQUAD B.",
 		"lines": [
 			["CHOI JONG-IN", "The licence takes time. Until it's printed, work with my B-team as a porter. Consider it a courtesy."],
 			["CHA HAE-IN", "Captain. The new porter... he doesn't smell like a hunter. His mana is cold. Like standing in a shadow."],
@@ -381,9 +381,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "The gate is A-rank. Jinwoo ties his hood, lifts a miner's pack, and falls in at the back of the line."],
 			["JINWOO", "I'll carry the bags. For now."]
 		], "gold": 16, "xp": 12},
-	{"n": 31, "arc": "HUNTERS GUILD GATE", "src": "ch 69-73", "title": "THE A-RANK GATE", "rank": "S", "mission": "Reach S rank", "scene": "cave", "cast": ["CHA HAE-IN", "SON KIHOON", "LEE BORA", "WOO JINCHUL"],
+	{"n": 31, "arc": "HUNTERS GUILD GATE", "src": "ch 69-73", "title": "THE A-RANK GATE", "rank": "S", "mission": "Clear the A-rank gate alone", "scene": "cave", "cast": ["CHA HAE-IN", "SON KIHOON", "LEE BORA", "WOO JINCHUL"],
 		"summary": "Earth Golems, Dungeon Jackals and Earth Giants come up on the B-team. Jinwoo slips away before the fighting starts, clears the whole dungeon alone, and walks back into formation with the bags. Level 70, and a new skill: Monarch's Domain.",
-		"sys": "[ SYSTEM ]  A-rank gate. Hostiles: Earth Golems, Dungeon Jackals, Earth Giant.",
+		"sys": "[ SYSTEM ] A-RANK GATE. HOSTILES: EARTH GOLEMS, DUNGEON JACKALS, EARTH GIANT.",
 		"lines": [
 			["SON KIHOON", "Earth Giant front! Mages, shields - where's the healer?"],
 			["LEE BORA", "Something's wrong. The golems should have moved hours ago. Why are they all lying down?"],
@@ -393,9 +393,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "It's clear up ahead. You can slow down."],
 			["SYSTEM", "[ LEVEL 70. ] [ SKILL ACQUIRED: MONARCH'S DOMAIN Lv.1. ]"]
 		], "gold": 16, "xp": 12},
-	{"n": 32, "arc": "HUNTERS GUILD GATE", "src": "ch 74-75", "title": "KARGALGAN", "rank": "S", "mission": "Reach S rank", "scene": "dungeon", "cast": ["KARGALGAN", "CHA HAE-IN", "WOO JINCHUL"],
+	{"n": 32, "arc": "HUNTERS GUILD GATE", "src": "ch 74-75", "title": "KARGALGAN", "rank": "S", "mission": "Kill Kargalgan, the High Orc Grand Shaman", "scene": "dungeon", "cast": ["KARGALGAN", "CHA HAE-IN", "WOO JINCHUL"],
 		"summary": "At the bottom of the A-rank gate sits Kargalgan, Grand Shaman of the High Orcs, and his guard. The B-team lives because the porter steps out of the shadows. Kargalgan dies, and rises as the shadow Tusk.",
-		"sys": "[ SYSTEM ]  Boss detected: High Orc Grand Shaman Kargalgan.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: HIGH ORC GRAND SHAMAN KARGALGAN.",
 		"lines": [
 			["KARGALGAN", "A human walks to me alone. I will make your skull my drinking cup."],
 			["JINWOO", "Try."],
@@ -405,9 +405,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "Arise.", "arise"],
 			["SYSTEM", "[ SHADOW EXTRACTION SUCCESSFUL. ] [ HIGH ORC GRAND SHAMAN - NAMED TUSK. ]"]
 		], "gold": 16, "xp": 12},
-	{"n": 33, "arc": "RETURN TO DEMON CASTLE", "src": "ch 76-80", "title": "ESIL RADIRU", "rank": "S", "mission": "Reach S rank", "scene": "castle", "cast": ["ESIL RADIRU"],
+	{"n": 33, "arc": "RETURN TO DEMON CASTLE", "src": "ch 76-80", "title": "ESIL RADIRU", "rank": "S", "mission": "Follow Esil Radiru to the Demon King", "scene": "castle", "cast": ["ESIL RADIRU"],
 		"summary": "He goes back into the Demon Castle for the last ingredient: the Purified Blood of the Demon King. A demon noble girl, Esil Radiru, offers to guide him to the Demon King if he spares her clan. He agrees. Outside, Yoo Myunghan falls into Eternal Slumber.",
-		"sys": "[ SYSTEM ]  Quest: the Purified Blood of the Demon King.",
+		"sys": "[ SYSTEM ] QUEST: THE PURIFIED BLOOD OF THE DEMON KING.",
 		"lines": [
 			["ESIL RADIRU", "Wait - don't kill them, they're my family's guards! I know the way to the top. I'll guide you!"],
 			["JINWOO", "Why would I trust a demon?"],
@@ -417,9 +417,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "In Seoul, Yoo Myunghan's eyes close and do not open again. Eternal Slumber."],
 			["JINWOO", "Stay behind me when the top door opens."]
 		], "gold": 17, "xp": 12},
-	{"n": 34, "arc": "RETURN TO DEMON CASTLE", "src": "ch 81-84", "title": "KAISELLIN", "rank": "S", "mission": "Reach S rank", "scene": "castle", "cast": ["ESIL RADIRU", "KAISELLIN"],
+	{"n": 34, "arc": "RETURN TO DEMON CASTLE", "src": "ch 81-84", "title": "KAISELLIN", "rank": "S", "mission": "Bring down Kaisellin the red wyvern", "scene": "castle", "cast": ["ESIL RADIRU", "KAISELLIN"],
 		"summary": "On the high floors a red wyvern, Kaisellin, guards the stair to the throne. Jinwoo brings it down, raises it, and names it Kaisel - a mount that can carry him over any wall. Igris is promoted to Elite Knight, and the big Ice Bear is named Tank.",
-		"sys": "[ SYSTEM ]  Boss detected: Kaisellin.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: KAISELLIN.",
 		"lines": [
 			["ESIL RADIRU", "That's Kaisellin. He's the castle's wyvern - don't go near the roof!"],
 			["NARRATOR", "The wyvern comes off the tower with its wings folded and its claws out. It fills the stairwell."],
@@ -429,9 +429,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ SHADOW EXTRACTION SUCCESSFUL. ] [ WYVERN - NAMED KAISEL. ]"],
 			["SYSTEM", "[ IGRIS PROMOTED TO ELITE KNIGHT. ] [ THE ICE BEAR SHADOW PROMOTED TO KNIGHT - NAMED TANK. ]"]
 		], "gold": 17, "xp": 13},
-	{"n": 35, "arc": "RETURN TO DEMON CASTLE", "src": "ch 85-87", "title": "BARAN, THE DEMON KING", "rank": "S", "mission": "Reach S rank", "scene": "castle", "cast": ["BARAN", "ESIL RADIRU"],
+	{"n": 35, "arc": "RETURN TO DEMON CASTLE", "src": "ch 85-87", "title": "BARAN, THE DEMON KING", "rank": "S", "mission": "Kill Baran, the Demon King", "scene": "castle", "cast": ["BARAN", "ESIL RADIRU"],
 		"summary": "The castle's last door opens on Baran, the Demon King, with a lightning sword and the blood Jinwoo came for. It is the hardest fight since Igris. Jinwoo kills him and takes the Demon Monarch's Ring, Demon King's Longsword, Demon King's Daggers and the Purified Blood.",
-		"sys": "[ SYSTEM ]  Boss detected: Demon King Baran.",
+		"sys": "[ SYSTEM ] BOSS DETECTED: DEMON KING BARAN.",
 		"lines": [
 			["BARAN", "You are the first human to stand in this room. I will make it your last."],
 			["JINWOO", "Your blood is the last thing my mother needs to wake up. Hold still."],
@@ -441,9 +441,9 @@ const CHAPTERS: Array = [
 			["SYSTEM", "[ ITEMS ACQUIRED: DEMON MONARCH'S RING, DEMON KING'S LONGSWORD, DEMON KING'S DAGGERS, PURIFIED BLOOD OF THE DEMON KING. ]"],
 			["SYSTEM", "[ LEVEL 97. ] [ SKILL ACQUIRED: SHADOW EXCHANGE. ] [ TITLE ACQUIRED: DEMON HUNTER. ]"]
 		], "gold": 17, "xp": 13},
-	{"n": 36, "arc": "RETURN TO DEMON CASTLE", "src": "ch 88-89", "title": "THE HOLY WATER OF LIFE", "rank": "S", "mission": "Reach S rank", "scene": "hospital", "cast": ["KYUNG-HYE", "JINAH"],
+	{"n": 36, "arc": "RETURN TO DEMON CASTLE", "src": "ch 88-89", "title": "THE HOLY WATER OF LIFE", "rank": "S", "mission": "Brew the Holy Water of Life", "scene": "hospital", "cast": ["KYUNG-HYE", "JINAH"],
 		"summary": "Six bottles of the Holy Water of Life are brewed at the castle gate. In the hospital room Jinwoo tips one into his mother's mouth, and four years of Eternal Slumber end. He decides to build his own guild, with Jinho as vice-master.",
-		"sys": "[ SYSTEM ]  Holy Water of Life crafted: 6 bottles.",
+		"sys": "[ SYSTEM ] HOLY WATER OF LIFE CRAFTED: 6 BOTTLES.",
 		"lines": [
 			["NARRATOR", "Six bottles, clear as glass and warm to hold. He carries one to the hospital himself."],
 			["JINAH", "You can't just- what if it doesn't work? What if it makes it worse?"],
@@ -453,9 +453,9 @@ const CHAPTERS: Array = [
 			["JINAH", "Mom! Mom, you're awake!"],
 			["JINWOO", "I'm making a guild of my own, Jinho. You're vice-master."]
 		], "gold": 18, "xp": 13},
-	{"n": 37, "arc": "JEJU ISLAND", "src": "ch 90-93", "title": "THE FOURTH JEJU ISLAND RAID", "rank": "S", "mission": "Reach S rank", "scene": "jeju", "cast": ["CHA HAE-IN", "BAEK YOONHO", "MIN BYUNG-GYU", "GOTO RYUJI"],
+	{"n": 37, "arc": "JEJU ISLAND", "src": "ch 90-93", "title": "THE FOURTH JEJU ISLAND RAID", "rank": "S", "mission": "Prepare for the fourth Jeju Island raid", "scene": "jeju", "cast": ["CHA HAE-IN", "BAEK YOONHO", "MIN BYUNG-GYU", "GOTO RYUJI"],
 		"summary": "Korea and Japan build a joint strike team for the fourth Jeju Island raid: S-ranks from every guild and Goto Ryuji's Japanese squad. Jinwoo stays home with his mother. The raiders train together, and the island's ants have stopped being animals.",
-		"sys": "[ SYSTEM ]  Jeju Island Raid: 4th attempt. Strike team: 16 S-ranks.",
+		"sys": "[ SYSTEM ] JEJU ISLAND RAID: 4TH ATTEMPT. STRIKE TEAM: 16 S-RANKS.",
 		"lines": [
 			["GOTO RYUJI", "Japan's hunters will clear what Korea could not. Stay out of our way."],
 			["CHA HAE-IN", "The ants on Jeju have been evolving for years. Last raid we lost ten hunters in the first hour."],
@@ -464,9 +464,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Jinwoo watches the vans leave from the hospital window, his mother asleep the good way this time."],
 			["JINWOO", "If they call for help, I'll be there before the line drops."]
 		], "gold": 18, "xp": 13},
-	{"n": 38, "arc": "JEJU ISLAND", "src": "ch 94-99", "title": "THE ANT QUEEN", "rank": "S", "mission": "Reach S rank", "scene": "jeju", "cast": ["CHA HAE-IN", "MIN BYUNG-GYU", "GOTO RYUJI", "ANT QUEEN"],
+	{"n": 38, "arc": "JEJU ISLAND", "src": "ch 94-99", "title": "THE ANT QUEEN", "rank": "S", "mission": "Survive the Ant Queen's swarm", "scene": "jeju", "cast": ["CHA HAE-IN", "MIN BYUNG-GYU", "GOTO RYUJI", "ANT QUEEN"],
 		"summary": "The strike team kills the Ant Queen and the ants keep coming. One ant kills Japanese S-ranks one after another. Goto Ryuji falls. Then Min Byung-Gyu stays behind in the tunnel so the others can reach the shore.",
-		"sys": "[ SYSTEM ]  Alert: Ant Queen defeated. Hostiles remaining: unknown.",
+		"sys": "[ SYSTEM ] ALERT: ANT QUEEN DEFEATED. HOSTILES REMAINING: UNKNOWN.",
 		"lines": [
 			["CHA HAE-IN", "The Queen's down - why are they still coming?!"],
 			["GOTO RYUJI", "Fall back! Everyone back to the shore - where is Akari? Where's Tanaka?"],
@@ -475,9 +475,9 @@ const CHAPTERS: Array = [
 			["CHA HAE-IN", "Min! No - we don't leave people-"],
 			["MIN BYUNG-GYU", "Go. Tell Jinwoo he was wrong to sit this one out."]
 		], "gold": 18, "xp": 13},
-	{"n": 39, "arc": "JEJU ISLAND", "src": "ch 100-104", "title": "THE ANT KING", "rank": "S", "mission": "Reach S rank", "scene": "jeju", "cast": ["BERU", "CHA HAE-IN", "LIM TAE-GYU"],
+	{"n": 39, "arc": "JEJU ISLAND", "src": "ch 100-104", "title": "THE ANT KING", "rank": "S", "mission": "Hold the line against the Ant King", "scene": "jeju", "cast": ["BERU", "CHA HAE-IN", "LIM TAE-GYU"],
 		"summary": "The one ant comes for the rest of the strike team. Korean S-ranks fall. Then a portal opens and Jinwoo steps out. The Ant King hits him once, and Jinwoo learns how fast it is - then his Critical Attack evolves into Mutilation.",
-		"sys": "[ SYSTEM ]  Threat: the Ant King.",
+		"sys": "[ SYSTEM ] THREAT: THE ANT KING.",
 		"lines": [
 			["BERU", "You humans keep sending prey to my island."],
 			["JINWOO", "You killed Min Byung-Gyu."],
@@ -486,9 +486,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "Good. Now I know how fast you are.", "finish"],
 			["SYSTEM", "[ LEVEL 100. ] [ CRITICAL ATTACK EVOLVED: MUTILATION. ]"]
 		], "gold": 18, "xp": 14},
-	{"n": 40, "arc": "JEJU ISLAND", "src": "ch 105-107", "title": "BERU", "rank": "S", "mission": "Reach S rank", "scene": "jeju", "cast": ["BERU", "GO GUNHEE", "CHA HAE-IN"],
+	{"n": 40, "arc": "JEJU ISLAND", "src": "ch 105-107", "title": "BERU", "rank": "S", "mission": "Rise Beru at the beach", "scene": "jeju", "cast": ["BERU", "GO GUNHEE", "CHA HAE-IN"],
 		"summary": "The Ant King falls at the end of the beach, and Jinwoo holds out his hand. Even a creature that thought itself the strongest alive hears the word and rises. Beru is the last thing Jeju Island ever produces.",
-		"sys": "[ SYSTEM ]  Boss defeated. Extract the shadow of the Ant King.",
+		"sys": "[ SYSTEM ] BOSS DEFEATED. EXTRACT THE SHADOW OF THE ANT KING.",
 		"lines": [
 			["NARRATOR", "The ant lies in the sand with its wings spread. The island is quiet for the first time in years."],
 			["JINWOO", "Arise.", "arise"],
@@ -497,9 +497,9 @@ const CHAPTERS: Array = [
 			["GO GUNHEE", "Jeju Island is cleared. The Association will have your S-rank licence on paper by morning."],
 			["SYSTEM", "[ SHADOW EXTRACTION SUCCESSFUL. ] [ THE ANT KING - NAMED BERU. ] [ JEJU ISLAND S-RANK GATE: CLEARED. ]"]
 		], "gold": 19, "xp": 14},
-	{"n": 41, "arc": "RECRUITMENT", "src": "ch 108-110", "title": "MIN BYUNG-GYU'S FUNERAL", "rank": "SS", "mission": "Reach National Level Hunter rank", "scene": "office", "cast": ["NORMA SELNER", "ADAM WHITE", "GO GUNHEE", "CHOI JONG-IN"],
+	{"n": 41, "arc": "RECRUITMENT", "src": "ch 108-110", "title": "MIN BYUNG-GYU'S FUNERAL", "rank": "S", "mission": "Carry Min Byung-Gyu's casket", "scene": "office", "cast": ["NORMA SELNER", "ADAM WHITE", "GO GUNHEE", "CHOI JONG-IN"],
 		"summary": "At Min Byung-Gyu's funeral an American delegation comes: Adam White of the Federal Bureau of Hunters, and Norma Selner, who can raise a hunter's limits. She tries her Gift on Jinwoo and finds no ceiling at all - and collapses.",
-		"sys": "[ SYSTEM ]  Unknown power detected targeting your core.",
+		"sys": "[ SYSTEM ] UNKNOWN POWER DETECTED TARGETING YOUR CORE.",
 		"lines": [
 			["ADAM WHITE", "Norma Selner's Gift shows a hunter's limit. Everyone has one. Government S-ranks pay millions for a look."],
 			["NORMA SELNER", "Sit, please. This will not hurt. I will show you how far you can go."],
@@ -508,9 +508,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "A hunter."],
 			["GO GUNHEE", "I'd thank you not to look at him again, Miss Selner."]
 		], "gold": 19, "xp": 14},
-	{"n": 42, "arc": "AHJIN GUILD", "src": "ch 111-115", "title": "THE AHJIN GUILD", "rank": "SS", "mission": "Reach National Level Hunter rank", "scene": "guild", "cast": ["YOO JINHO", "CHA HAE-IN", "YOO SOOHYUN"],
+	{"n": 42, "arc": "AHJIN GUILD", "src": "ch 111-115", "title": "THE AHJIN GUILD", "rank": "S", "mission": "Open the Ahjin Guild", "scene": "guild", "cast": ["YOO JINHO", "CHA HAE-IN", "YOO SOOHYUN"],
 		"summary": "The Ahjin Guild opens: two members and a filing cabinet. Cha Hae-In asks to join, is tested against the shadows in the yard, beats Igris and loses to Beru. Jinwoo gives the Demon King's Longsword to Igris.",
-		"sys": "[ SYSTEM ]  Guild registered: Ahjin.",
+		"sys": "[ SYSTEM ] GUILD REGISTERED: AHJIN.",
 		"lines": [
 			["YOO JINHO", "Ahjin Guild. One guild master, one vice-master, and a filing cabinet."],
 			["CHA HAE-IN", "I want to join. Test me against your shadows. If I can hold a sword in a real fight, take me."],
@@ -519,9 +519,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "That's enough. You beat Igris. Nobody's done that before."],
 			["NARRATOR", "He gives Igris the Demon King's Longsword. Igris kneels with it across his hands."]
 		], "gold": 19, "xp": 14},
-	{"n": 43, "arc": "AHJIN GUILD", "src": "ch 116-122", "title": "THE FIRST A-RANK RAID", "rank": "SS", "mission": "Reach National Level Hunter rank", "scene": "dungeon", "cast": ["YOO SOOHYUN", "BERU", "CHA HAE-IN", "NAGA BOSS"],
+	{"n": 43, "arc": "AHJIN GUILD", "src": "ch 116-122", "title": "THE FIRST A-RANK RAID", "rank": "S", "mission": "Clear Ahjin's first official A-rank raid", "scene": "dungeon", "cast": ["YOO SOOHYUN", "BERU", "CHA HAE-IN", "NAGA BOSS"],
 		"summary": "The Association approves the Ahjin Guild's first official A-rank raid with the shadows as the strike squad, and Woo Jinchul comes along to watch. Beru and Igris carry the dungeon, Jinwoo kills the Naga boss himself, and names its shadow Jima. In Tokyo, an S-rank gate opens over Shinjuku.",
-		"sys": "[ SYSTEM ]  A-rank gate cleared. Shadow extracted: Jima.",
+		"sys": "[ SYSTEM ] A-RANK GATE CLEARED. SHADOW EXTRACTED: JIMA.",
 		"lines": [
 			["YOO SOOHYUN", "That's an Arch Lich. A whole one. And the ant just caught its spell in his hand."],
 			["NARRATOR", "The Naga boss comes out of the water with a trident taller than a man.", "finish"],
@@ -530,9 +530,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "The shadows carry the Naga's corpse out of the gate themselves. The reporters outside go quiet."],
 			["NARRATOR", "That night, in Tokyo, an enormous gate opens above Shinjuku."]
 		], "gold": 20, "xp": 15},
-	{"n": 44, "arc": "DOUBLE DUNGEON", "src": "ch 123-127", "title": "RETURN TO CARTENON", "rank": "SSS", "mission": "Reach the National Level Hunter rank", "scene": "temple", "cast": ["STATUE OF GOD"],
+	{"n": 44, "arc": "DOUBLE DUNGEON", "src": "ch 123-127", "title": "RETURN TO CARTENON", "rank": "S", "mission": "Return to the Cartenon Temple", "scene": "temple", "cast": ["STATUE OF GOD"],
 		"summary": "Jinwoo goes back to the Cartenon Temple to find out who built the System. The Statue of God is still waiting, and this time he does not kneel. He breaks it apart with Ruler's Authority, and behind the stone a mask opens its eyes.",
-		"sys": "[ SYSTEM ]  Returning to the Cartenon Temple.",
+		"sys": "[ SYSTEM ] RETURNING TO THE CARTENON TEMPLE.",
 		"lines": [
 			["NARRATOR", "The double dungeon is still there under Seoul, and the door still has no map."],
 			["NARRATOR", "The Statue of God stands at the end of the hall with its sword, exactly as it did the first day."],
@@ -542,9 +542,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Behind the broken stone, a stone mask opens its eyes."],
 			["SYSTEM", "[ UNKNOWN ENTITY DETECTED. ]"]
 		], "gold": 20, "xp": 15},
-	{"n": 45, "arc": "DOUBLE DUNGEON", "src": "ch 128-131", "title": "THE ARCHITECT", "rank": "SSS", "mission": "Reach the National Level Hunter rank", "scene": "temple", "cast": ["KANDIARU", "ASHBORN"],
+	{"n": 45, "arc": "DOUBLE DUNGEON", "src": "ch 128-131", "title": "THE ARCHITECT", "rank": "S", "mission": "Kill Kandiaru, the Architect", "scene": "temple", "cast": ["KANDIARU", "ASHBORN"],
 		"summary": "The mask is Kandiaru, the Architect who built the System, and he throws Jinwoo into the memory of the Rulers' war: dragons, giants, and the first Shadow Monarch, Ashborn. Jinwoo takes the Black Heart; Dominator Touch becomes Ruler's Authority. Kandiaru dies with his System in ruins.",
-		"sys": "[ SYSTEM ]  System administrator detected: Kandiaru.",
+		"sys": "[ SYSTEM ] SYSTEM ADMINISTRATOR DETECTED: KANDIARU.",
 		"lines": [
 			["KANDIARU", "I built the System to find a vessel strong enough for the Shadow Monarch's power. You are the answer."],
 			["JINWOO", "You made a game out of my life."],
@@ -554,9 +554,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Kandiaru falls. Jinwoo takes the Black Heart.", "finish"],
 			["SYSTEM", "[ BLACK HEART OBTAINED. ] [ DOMINATOR TOUCH EVOLVED: RULER'S AUTHORITY. ]"]
 		], "gold": 20, "xp": 15},
-	{"n": 46, "arc": "JAPAN CRISIS", "src": "ch 132-139", "title": "THE TOKYO GATE", "rank": "SSS", "mission": "Reach the National Level Hunter rank", "scene": "tokyo", "cast": ["THOMAS ANDRE", "LIU ZHIGANG", "YOO MYUNGHAN", "LEGIA"],
+	{"n": 46, "arc": "JAPAN CRISIS", "src": "ch 132-139", "title": "THE TOKYO GATE", "rank": "S", "mission": "Clear the Tokyo gate alone", "scene": "tokyo", "cast": ["THOMAS ANDRE", "LIU ZHIGANG", "YOO MYUNGHAN", "LEGIA"],
 		"summary": "An S-rank gate opens over Shinjuku and its giants walk through the international strike team of sixteen S-ranks. When the line breaks, Jinwoo walks in alone. He clears the gate, and on the other side of it something older than the gates is waiting: Legia, Monarch of Beginning.",
-		"sys": "[ SYSTEM ]  S-rank gate: Tokyo. Strike team failed.",
+		"sys": "[ SYSTEM ] S-RANK GATE: TOKYO. STRIKE TEAM FAILED.",
 		"lines": [
 			["THOMAS ANDRE", "Sixteen S-ranks went into that gate. Twelve came back. Mate, this isn't a gate, it's a war."],
 			["LIU ZHIGANG", "China sent one hunter. He's standing in front of the gate."],
@@ -565,9 +565,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "In the empty hall beyond the gate a horned figure waits for him with a smile."],
 			["LEGIA", "Shadow Monarch. I have waited a very long time to meet you."]
 		], "gold": 20, "xp": 15},
-	{"n": 47, "arc": "JAPAN CRISIS", "src": "ch 137-139", "title": "LEGIA'S PLEDGE", "rank": "SSS", "mission": "Reach the National Level Hunter rank", "scene": "sky", "cast": ["LEGIA", "THOMAS ANDRE", "YOO MYUNGHAN"],
+	{"n": 47, "arc": "JAPAN CRISIS", "src": "ch 137-139", "title": "LEGIA'S PLEDGE", "rank": "S", "mission": "Take Legia's Pledge of Trust", "scene": "sky", "cast": ["LEGIA", "THOMAS ANDRE", "YOO MYUNGHAN"],
 		"summary": "Legia, Monarch of Beginning, tells him the truth: two armies have fought over the human world since it began - the Rulers who built the gates, and the Monarchs who want the world back. Jinwoo accepts the Pledge of Trust and goes home to cure Yoo Myunghan with the Holy Water of Life.",
-		"sys": "[ SYSTEM ]  Pledge of Trust accepted.",
+		"sys": "[ SYSTEM ] PLEDGE OF TRUST ACCEPTED.",
 		"lines": [
 			["LEGIA", "The Rulers made you a System and put a leash on it. The Monarchs are coming to take this world back. Choose a side, Shadow Monarch."],
 			["JINWOO", "I'm on my sister's side. Tell me where the Monarchs will come."],
@@ -576,9 +576,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "In Seoul he tips the last of the Holy Water of Life down Yoo Myunghan's throat. The old man opens his eyes."],
 			["YOO MYUNGHAN", "Jinho... tell Jinho his father is awake."]
 		], "gold": 21, "xp": 15},
-	{"n": 48, "arc": "INTERNATIONAL GUILD CONFERENCE", "src": "ch 140-144", "title": "THE INTERNATIONAL GUILD CONFERENCE", "rank": "NATIONAL", "mission": "Reach National Level Hunter rank", "scene": "office", "cast": ["CHRISTOPHER REED", "THOMAS ANDRE", "LIU ZHIGANG", "LENNART NIERMANN", "HWANG DONGSOO"],
+	{"n": 48, "arc": "INTERNATIONAL GUILD CONFERENCE", "src": "ch 140-144", "title": "THE INTERNATIONAL GUILD CONFERENCE", "rank": "NATIONAL", "mission": "Represent Korea at the International Guild Conference", "scene": "office", "cast": ["CHRISTOPHER REED", "THOMAS ANDRE", "LIU ZHIGANG", "LENNART NIERMANN", "HWANG DONGSOO"],
 		"summary": "Jinwoo is invited to America for the International Guild Conference as Korea's representative. On the first night Christopher Reed, one of the seven vessels of the Rulers, is murdered by Tarnak, Rakan and Querehsha. Then Hwang Dongsoo takes Yoo Jinho hostage to get at the truth about his brother.",
-		"sys": "[ SYSTEM ]  Conference hosted: United States.",
+		"sys": "[ SYSTEM ] CONFERENCE HOSTED: UNITED STATES.",
 		"lines": [
 			["CHRISTOPHER REED", "Seven of us carry the Rulers' power, and now something is hunting us one by one."],
 			["THOMAS ANDRE", "Nobody hunts S-ranks on my continent. I'm going to find what killed him."],
@@ -587,9 +587,9 @@ const CHAPTERS: Array = [
 			["JINWOO", "You took Jinho. That was the last mistake you'll make."],
 			["NARRATOR", "The building comes down around them before either of them finishes the first swing.", "finish"]
 		], "gold": 21, "xp": 16},
-	{"n": 49, "arc": "INTERNATIONAL GUILD CONFERENCE", "src": "ch 145-149", "title": "HWANG DONGSOO", "rank": "NATIONAL", "mission": "Reach National Level Hunter rank", "scene": "war", "cast": ["HWANG DONGSOO", "THOMAS ANDRE", "YOO JINHO"],
+	{"n": 49, "arc": "INTERNATIONAL GUILD CONFERENCE", "src": "ch 145-149", "title": "HWANG DONGSOO", "rank": "NATIONAL", "mission": "Kill Hwang Dongsoo and raise Greed", "scene": "war", "cast": ["HWANG DONGSOO", "THOMAS ANDRE", "YOO JINHO"],
 		"summary": "Jinwoo kills Hwang Dongsoo and raises him as the shadow Greed. Then he walks into the Scavenger Guild's hall and beats Thomas Andre in front of his own guild. When he leaves, the black dragon Kamish has answered his call for one impossible moment.",
-		"sys": "[ SYSTEM ]  Shadow extracted: Greed.",
+		"sys": "[ SYSTEM ] SHADOW EXTRACTED: GREED.",
 		"lines": [
 			["HWANG DONGSOO", "You killed my brother. I'll take it out of you and your whole family."],
 			["JINWOO", "My family is off the table.", "finish"],
@@ -599,9 +599,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Jinwoo calls a dragon out of the dead past. Kamish, the beast that once wiped out an S-rank army, rises behind him for one breath and is gone."],
 			["THOMAS ANDRE", "You win. What do you want from America?"]
 		], "gold": 21, "xp": 16},
-	{"n": 50, "arc": "MONARCHS WAR", "src": "ch 150-155", "title": "THE MONARCHS COME", "rank": "NATIONAL", "mission": "Reach National Level Hunter rank", "scene": "war", "cast": ["SILLAD", "GO GUNHEE", "WOO JINCHUL", "THOMAS ANDRE"],
+	{"n": 50, "arc": "MONARCHS WAR", "src": "ch 150-155", "title": "THE MONARCHS COME", "rank": "NATIONAL", "mission": "Face the Monarchs' first strike", "scene": "war", "cast": ["SILLAD", "GO GUNHEE", "WOO JINCHUL", "THOMAS ANDRE"],
 		"summary": "The Monarchs stop hiding. Sillad, the Frost Monarch, walks into the Hunters Association building and kills Chairman Go Gunhee. Thomas Andre pays his debt with Kamish's Wrath, a dagger forged from the dragon's fang. Then the biggest gate ever seen opens over Seoul.",
-		"sys": "[ SYSTEM ]  Monarch-class entities detected. Largest gate on record: Seoul.",
+		"sys": "[ SYSTEM ] MONARCH-CLASS ENTITIES DETECTED. LARGEST GATE ON RECORD: SEOUL.",
 		"lines": [
 			["SILLAD", "The old man with the kind face. I will take him first, so the rest of you understand."],
 			["GO GUNHEE", "Jinwoo... the world is yours now. Don't let it kneel."],
@@ -610,9 +610,9 @@ const CHAPTERS: Array = [
 			["WOO JINCHUL", "The Association is mine now. Every hunter in Korea answers when you call."],
 			["NARRATOR", "Over Seoul the sky tears open, and it is bigger than the city."]
 		], "gold": 22, "xp": 16},
-	{"n": 51, "arc": "MONARCHS WAR", "src": "ch 156-161", "title": "THE WAR OF THREE MONARCHS", "rank": "NATIONAL", "mission": "Reach National Level Hunter rank", "scene": "war", "cast": ["RAKAN", "QUEREHSHA", "SILLAD"],
+	{"n": 51, "arc": "MONARCHS WAR", "src": "ch 156-161", "title": "THE WAR OF THREE MONARCHS", "rank": "NATIONAL", "mission": "Fight three Monarchs over Seoul", "scene": "war", "cast": ["RAKAN", "QUEREHSHA", "SILLAD"],
 		"summary": "Beast Monarch Rakan, Plague Monarch Querehsha and Frost Monarch Sillad come for him together. The shadows and the guilds hold Seoul. Jinwoo kills Querehsha, and then Rakan and Sillad put a hole through his heart - for about thirty seconds.",
-		"sys": "[ SYSTEM ]  Monarchs on the field: Rakan, Querehsha, Sillad.",
+		"sys": "[ SYSTEM ] MONARCHS ON THE FIELD: RAKAN, QUEREHSHA, SILLAD.",
 		"lines": [
 			["RAKAN", "So the Shadow Monarch chose this fragile little world. How sweet."],
 			["QUEREHSHA", "Let my plague eat it first. I want to watch the little hunters run."],
@@ -621,9 +621,9 @@ const CHAPTERS: Array = [
 			["SILLAD", "Ashborn's heir is dead. His shadow army has no master."],
 			["JINWOO", "I'm not done."]
 		], "gold": 22, "xp": 16},
-	{"n": 52, "arc": "MONARCHS WAR", "src": "ch 162-166", "title": "THE WORLD OF ETERNAL SLUMBER", "rank": "NATIONAL", "mission": "Reach National Level Hunter rank", "scene": "sky", "cast": ["ASHBORN", "IL-HWAN", "BELLION"],
+	{"n": 52, "arc": "MONARCHS WAR", "src": "ch 162-166", "title": "THE WORLD OF ETERNAL SLUMBER", "rank": "NATIONAL", "mission": "Wake in the World of Eternal Slumber", "scene": "sky", "cast": ["ASHBORN", "IL-HWAN", "BELLION"],
 		"summary": "He wakes in a white place with a black throne: the World of Eternal Slumber. Ashborn, the first Shadow Monarch, removes the last limits on his power. When he wakes, his father's borrowed body is coming apart, and Bellion, commander of the old Shadow Monarch's army, kneels to the new king.",
-		"sys": "[ SYSTEM ]  Passive skill (Unknown): activated.",
+		"sys": "[ SYSTEM ] PASSIVE SKILL (UNKNOWN): ACTIVATED.",
 		"lines": [
 			["ASHBORN", "You died. That was the last requirement. The limits I put on you are gone."],
 			["JINWOO", "What limits?"],
@@ -632,9 +632,9 @@ const CHAPTERS: Array = [
 			["IL-HWAN", "Jinwoo... my body is done. I stayed long enough to see your face. Live well."],
 			["BELLION", "The Black Shadow's army has waited for a king. Commander Bellion, at your service."]
 		], "gold": 22, "xp": 16},
-	{"n": 53, "arc": "FINAL BATTLE", "src": "ch 167-172", "title": "ANTARES", "rank": "SEALED", "mission": "Reach The Sealed rank", "scene": "war", "cast": ["ANTARES", "BELLION", "BERU", "THOMAS ANDRE"],
+	{"n": 53, "arc": "FINAL BATTLE", "src": "ch 167-172", "title": "ANTARES", "rank": "NATIONAL", "mission": "Go up alone against Antares", "scene": "war", "cast": ["ANTARES", "BELLION", "BERU", "THOMAS ANDRE"],
 		"summary": "Antares, the Dragon Emperor and King of Destruction, comes out of a gate in Canada. Jay Mills and Adam White die in his first breath. Beru fights Bellion and loses; Thomas Andre crushes Tarnak; and Jinwoo goes up alone against the strongest Monarch alive.",
-		"sys": "[ SYSTEM ]  Final Monarch detected: Antares, the Dragon Emperor.",
+		"sys": "[ SYSTEM ] FINAL MONARCH DETECTED: ANTARES, THE DRAGON EMPEROR.",
 		"lines": [
 			["NARRATOR", "He comes out of the gate on wings that cover the sky. Where he breathes, cities stop existing."],
 			["ANTARES", "Shadow Monarch. I burned worlds before your kind learned to walk."],
@@ -645,9 +645,9 @@ const CHAPTERS: Array = [
 			["NARRATOR", "Beru goes at Bellion again and again, and Bellion puts him down in the dust. Then the Shadow Monarch rises alone to meet the Dragon Emperor."],
 			["JINWOO", "Beru, take the wings. Bellion, keep him on the ground. The rest is mine."]
 		], "gold": 22, "xp": 17},
-	{"n": 54, "arc": "FINAL BATTLE", "src": "ch 173-176", "title": "THE DRAGON KING", "rank": "SEALED", "mission": "Reach The Sealed rank", "scene": "sky", "cast": ["ANTARES", "BELLION", "ASHBORN"],
+	{"n": 54, "arc": "FINAL BATTLE", "src": "ch 173-176", "title": "THE DRAGON KING", "rank": "NATIONAL", "mission": "Face the Dragon King's fire", "scene": "sky", "cast": ["ANTARES", "BELLION", "ASHBORN"],
 		"summary": "Kamish's rune stone gives him Dragon's Fear, and in one move he wraps the whole shadow army around himself as a suit of armour. Antares burns Seoul down to the river and still cannot kill him. Then the Rulers arrive through the gate and deliver the last blow.",
-		"sys": "[ SYSTEM ]  Skill acquired: Dragon's Fear.",
+		"sys": "[ SYSTEM ] SKILL ACQUIRED: DRAGON'S FEAR.",
 		"lines": [
 			["ANTARES", "A suit made of your own shadows. Yes - that is what a king wears."],
 			["JINWOO", "Then you know how this ends."],
@@ -656,31 +656,31 @@ const CHAPTERS: Array = [
 			["NARRATOR", "The Rulers come through the gate in golden light and put Antares down for good."],
 			["JINWOO", "It's over. The war is over."]
 		], "gold": 23, "xp": 17},
-	{"n": 55, "arc": "FINAL BATTLE", "src": "ch 177", "title": "THE CUP OF REINCARNATION", "rank": "SEALED", "mission": "Reach The Sealed rank", "scene": "sky", "cast": ["ASHBORN", "THOMAS ANDRE"],
+	{"n": 55, "arc": "FINAL BATTLE", "src": "ch 177", "title": "THE CUP OF REINCARNATION", "rank": "NATIONAL", "mission": "Carry the Cup of Reincarnation", "scene": "sky", "cast": ["ASHBORN", "THOMAS ANDRE"],
 		"summary": "The Rulers have one last gift and one last price: the Cup of Reincarnation. Turn time back ten years and none of the dead have to stay dead - at the cost of Jinwoo carrying the whole war alone, into a world that will never know it happened.",
-		"sys": "[ SYSTEM ]  The Cup of Reincarnation is ready.",
+		"sys": "[ SYSTEM ] THE CUP OF REINCARNATION IS READY.",
 		"lines": [
 			["ASHBORN", "The Cup will turn the world back ten years. Everyone who died can live. But the gates will still open, and only you will remember."],
 			["JINWOO", "My mother. My father. Min Byung-Gyu. The people from the double dungeon. All of them?"],
 			["ASHBORN", "All of them. And you will be alone with the war. Again."],
 			["JINWOO", "Then do it."],
 			["NARRATOR", "Time folds back on itself in gold. The world forgets its war.", "cup"],
-			["SYSTEM", "[ CUP OF REINCARNATION ACTIVATED. ] Timeline rewound: 10 years."]
+			["SYSTEM", "[ CUP OF REINCARNATION ACTIVATED. TIMELINE REWOUND: 10 YEARS. ]"]
 		], "gold": 23, "xp": 17},
-	{"n": 56, "arc": "EPILOGUE", "src": "ch 178", "title": "TWENTY-SEVEN YEARS", "rank": "SEALED", "mission": "Reach The Sealed rank", "scene": "crack", "cast": ["ASHBORN", "ANTARES"],
+	{"n": 56, "arc": "EPILOGUE", "src": "ch 178", "title": "TWENTY-SEVEN YEARS", "rank": "NATIONAL", "mission": "Endure twenty-seven years in the Crack", "scene": "crack", "cast": ["ASHBORN", "ANTARES"],
 		"summary": "He does not get to rest in the new world. The Monarchs are still out there in the dimensional crack, so Jinwoo fights the same war again alone for twenty-seven years and wins it again. Then he goes home to a life he never had.",
-		"sys": "[ SYSTEM ]  Dimensional Crack: 27 years.",
+		"sys": "[ SYSTEM ] DIMENSIONAL CRACK: 27 YEARS.",
 		"lines": [
 			["NARRATOR", "The Monarchs come back. They always come back. For twenty-seven years there is only the crack between worlds and the war inside it."],
 			["NARRATOR", "He fights Antares again, and Rakan, and Sillad, and every Monarch who can be reborn, one after another, until there are none left."],
 			["ANTARES", "How many times will you do this?"],
 			["JINWOO", "As many as it takes.", "finish"],
 			["NARRATOR", "When it is done he walks through one last gate into a city that has never been at war."],
-			["SYSTEM", "[ DIMENSIONAL CRACK: CLEARED. ] Returning home."]
+			["SYSTEM", "[ DIMENSIONAL CRACK: CLEARED. RETURNING HOME. ]"]
 		], "gold": 23, "xp": 17},
-	{"n": 57, "arc": "EPILOGUE", "src": "ch 179", "title": "THE NEW TIMELINE", "rank": "SEALED", "mission": "Become the Shadow Monarch", "scene": "dawn", "cast": ["KYUNG-HYE", "IL-HWAN", "JINAH", "CHA HAE-IN"],
+	{"n": 57, "arc": "EPILOGUE", "src": "ch 179", "title": "THE NEW TIMELINE", "rank": "NATIONAL", "mission": "Walk Jinah to school in the new timeline", "scene": "dawn", "cast": ["KYUNG-HYE", "IL-HWAN", "JINAH", "CHA HAE-IN"],
 		"summary": "The new world: his mother is awake, his father is home, Jinah is a teenager with homework, and Cha Hae-In is alive. Nobody knows the war happened - except one man with ten thousand shadows who remembers every name. This time he walks Jinah to school.",
-		"sys": "[ SYSTEM ]  No quests. No gates. A morning.",
+		"sys": "[ SYSTEM ] NO QUESTS. NO GATES. A MORNING.",
 		"lines": [
 			["NARRATOR", "Morning. His mother's voice in the kitchen. His father's shoes by the door. Jinah arguing with both of them over the bathroom."],
 			["KYUNG-HYE", "Jinwoo! Eat before you go - you're not going out with an empty stomach."],
@@ -689,15 +689,15 @@ const CHAPTERS: Array = [
 			["JINWOO", "I had a long war. It's over now."],
 			["NARRATOR", "At night he checks the sky out of habit. It is only sky. And somewhere beyond it ten thousand shadows stand at attention."]
 		], "gold": 23, "xp": 17},
-	{"n": 58, "arc": "ACADEMY", "src": "ch 180-200", "title": "THE ACADEMY", "rank": "SEALED", "mission": "Become the Shadow Monarch", "scene": "classroom", "cast": ["JINAH", "CHA HAE-IN", "YOO JINHO"],
+	{"n": 58, "arc": "ACADEMY", "src": "ch 180-200", "title": "THE ACADEMY", "rank": "NATIONAL", "mission": "Sit through class with the shadows watching", "scene": "classroom", "cast": ["JINAH", "CHA HAE-IN", "YOO JINHO"],
 		"summary": "In the new timeline Jinwoo goes back to high school - homework, exams, a seat near the window, and the friends he saved. The side stories: the people who never died, and the shadow army that still shows up when school lunch is bad.",
-		"sys": "[ SYSTEM ]  ...Solo Leveling.",
+		"sys": "[ SYSTEM ] ...SOLO LEVELING.",
 		"lines": [
 			["JINAH", "You're in my class now. Do not talk to my friends. Do not answer the questions."],
 			["JINWOO", "I'll try."],
 			["YOO JINHO", "Jinwoo, I got us a deal on textbooks. Vice-master discount."],
 			["CHA HAE-IN", "Sit near me. If there's a test, you'll need a healer."],
 			["NARRATOR", "In the corner of the classroom a shadow moves that nobody else can see, and the boy by the window smiles."],
-			["SYSTEM", "The Shadow Monarch has taken his place. The story goes on as long as you do."]
+			["SYSTEM", "[ THE SHADOW MONARCH HAS TAKEN HIS PLACE. THE STORY GOES ON AS LONG AS YOU DO. ]"]
 		], "gold": 24, "xp": 18}
 ]

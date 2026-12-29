@@ -1,3 +1,10 @@
+## 7.7 - THE STORY CANON PASS: the campaign ranks, missions and System voice hold to the manhwa
+
+- CANON RANKS: SEALED, SS and SSS are gone from the story campaign. Chapter ranks are the world's own ladder only: E, D, C, B, A, S, NATIONAL (S covers ch 30-47, NATIONAL ch 48-58).
+- ONE MISSION PER CHAPTER: 58 unique mission lines, each the beat of its chapter, instead of 11 repeated rank strings.
+- ONE SYSTEM VOICE: the chapter sys strip is bracketed caps with a single space ("[ SYSTEM ] NO QUESTS ACTIVE."), the spoken SYSTEM lines that mixed a window with sentence-case narration are one bracketed caps window each, and chapter 58's last line ends in a window: "[ THE SHADOW MONARCH HAS TAKEN HIS PLACE. THE STORY GOES ON AS LONG AS YOU DO. ]".
+- Version 7.7 / versionCode 69. No eggs, no Google Play, no texture files.
+
 ## 7.6 - THE TUTORIAL UPDATE: a full hub tour and a full practice dungeon
 
 - HUB TOUR: the optional tour now walks every hub button in order - VIEW, TUTORIAL, MILESTONES, HUNTERS, SHOP, ACTIVITY, GATES, STORE, CHARACTER, GEAR, SQUAD (Choose Leader / Choose Team), SPELLS (skills, runes, rarity), CODEX, ACHIEVEMENTS, QUESTS, SETTINGS, INVENTORY - then short info cards on the Job Change Quest (count-up clock, Igris, bonus points, heartstone forfeit, class cards, replay to change job) and the 3-try ARISE dice roll.

@@ -879,7 +879,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 10), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.6", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.7", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(640, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -1521,7 +1521,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.6 - the tutorial now covers the whole hub and every gate control.")
+	(w["info"] as Label).text = Lang.t("GATES v7.7 - the story ranks and missions hold to the manhwa now.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1719,7 +1719,7 @@ func _build_overlays() -> void:
 	lvl_panel = _mk_panel(lvl_root, Vector2(24, 104), Vector2(360, 88), 0.92, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.9))
 	(lvl_panel as Panel).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_add_brackets(lvl_panel, Vector2(360, 88), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-	_mk_label(lvl_root, "[ SYSTEM ]  LEVEL UP", Vector2(44, 112), Vector2(330, 20), 12, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(lvl_root, "[ SYSTEM ] LEVEL UP", Vector2(44, 112), Vector2(330, 20), 12, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95), HORIZONTAL_ALIGNMENT_LEFT)
 	lvl_label = _mk_label(lvl_root, "LEVEL 2", Vector2(44, 132), Vector2(330, 34), 26, TEXT_MAIN, HORIZONTAL_ALIGNMENT_LEFT)
 	_bold_number(lvl_label)
 	lvl_sub_label = _mk_label(lvl_root, "", Vector2(44, 166), Vector2(330, 18), 11, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
@@ -2845,7 +2845,7 @@ func _refresh_story() -> void:
 		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)%s" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0)), "   (claimed)" if read2 else ""]
 	else:
 		story_detail_mission.text = "%s\nMISSION: %s   (%d / %d)" % [str(ch2.get("arc", "")), str(ch2.get("mission", "")), main.story_mission_progress(ch2), main.story_mission_need(ch2)]
-		story_detail_sys.text = "[ SYSTEM ]  Chapter locked."
+		story_detail_sys.text = "[ SYSTEM ] CHAPTER LOCKED."
 		story_detail_reward.text = "First read: +%d gold  +%d EXP (tokens)" % [int(ch2.get("gold", 0)), int(ch2.get("xp", 0))]
 	story_play_btn.disabled = not unlocked2
 	story_play_btn.text = "READ SCENE" if read2 else ("PLAY SCENE" if unlocked2 else "LOCKED")
@@ -3565,7 +3565,7 @@ func _build_gate_overlays() -> void:
 	gate_shop_panel = _mk_panel(gate_shop_root, Vector2(150, 40), Vector2(980, 640), 0.985, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.55))
 	gate_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_add_brackets(gate_shop_panel, Vector2(980, 640), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, 0.95))
-	_mk_label(gate_shop_panel, "[ SYSTEM ]  STORE", Vector2(24, 10), Vector2(520, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
+	_mk_label(gate_shop_panel, "[ SYSTEM ] STORE", Vector2(24, 10), Vector2(520, 34), 22, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 	_mk_label(gate_shop_panel, "Spend gold inside the gate. Potions are drunk from the POTION button or the inventory.", Vector2(24, 44), Vector2(600, 20), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	gate_shop_gold_label = _mk_label(gate_shop_panel, "GOLD 0", Vector2(620, 10), Vector2(200, 34), 18, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(gate_shop_gold_label)
