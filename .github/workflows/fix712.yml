@@ -1,0 +1,32 @@
+name: Fill Gates 7.12 build line
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill the 7.12 Build line
+        run: |
+          python3 - <<'PY'
+          p = 'CHANGELOG.md'
+          s = open(p).read()
+          build = "apply run 52607462820 (commit 117fcd7); Build APK run 52607977084 green (parse + smoke BOOT v7.12, GFX711 1 tex_sets=28 emissive=12 hunters=20 shadow_classes=4, MENU, NET78 1, CLOUD_MP 1); Windows Desktop run 52608021610 green; Linux Desktop run 52608026439 green (export smoke pass). tag v7.12 = 117fcd7. arm64 gates-arm64-117fcd7.apk 124,657,057 B sha256 2a90fadd1458427b5c5fc4539eb2b485db7e16b73d8c285b3ab8cf3fca89d820; arm32 gates-arm32-117fcd7.apk 127,589,797 B sha256 9ed42b128941eb211f0ed4e268fe8e22c1563d0bf32c07b5675b0312e8d74870; x86_64 gates-x86_64-117fcd7.apk 126,606,747 B sha256 fe16998708c57676b3dbc3de0f0fa62fc73dbcdf9be3b28871622fa623885b55; Gates-7.12.exe 201,421,696 B sha256 06695ed277c1b817fe72afc16ff88f2f698847f8128dcbb5e528c62c32c74b56; Gates-7.12-linux.x86_64 172,704,896 B sha256 699df5d9a5e61d71f5a31308fedad52842818186f1d412b4e622d9d478030595"
+          marker = '- Build: PENDING\n\n## 7.11'
+          assert marker in s
+          s = s.replace(marker, '- Build: ' + build + '\n\n## 7.11', 1)
+          open(p, 'w').write(s)
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "Pally"
+          git config user.email "amkderb@users.noreply.github.com"
+          git add CHANGELOG.md
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Pally: fill Gates 7.12 build line [skip ci]"
+          git push origin HEAD:main
