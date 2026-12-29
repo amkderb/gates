@@ -10,7 +10,7 @@ on:
       exe_name:
         description: "Name of the exe release asset"
         required: false
-        default: "Gates-7.5.exe"
+        default: "Gates-7.6.exe"
       release_tag:
         description: "Release tag to attach the exe to"
         required: false
@@ -93,7 +93,7 @@ jobs:
           tag_name: ${{ inputs.release_tag }}
           append_body: true
           body: |
-            Windows desktop build (Gates 7.5, x86_64): one file, Gates-7.5.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
+            Windows desktop build (Gates 7.6, x86_64): one file, Gates-7.6.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause.
           files: out/${{ inputs.exe_name }}
           fail_on_unmatched_files: true
         env:
