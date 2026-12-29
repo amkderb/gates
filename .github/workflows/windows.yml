@@ -81,32 +81,20 @@ jobs:
           ls -la out
           test -s out/gates.exe
           if [ -s out/gates.pck ]; then echo "pck was not embedded"; exit 1; fi
-      - name: Export Linux Desktop x86_64 (release, PCK embedded)
-        run: |
-          set -e
-          ./godot/godot --headless --path . --export-release "Linux Desktop" out/gates.x86_64 2>&1 | tail -40
-          ls -la out
-          test -s out/gates.x86_64
-          if [ -s out/gates.pck ]; then echo "pck was not embedded"; exit 1; fi
-          cp out/gates.x86_64 "out/${{ inputs.bin_name }}"
-          chmod +x "out/${{ inputs.bin_name }}"
-          sha256sum "out/${{ inputs.bin_name }}" | tee out/sha-linux.txt
-          stat -c '%s bytes' "out/${{ inputs.bin_name }}"
       - name: Name the single exe and hash it
         run: |
           set -e
           cp out/gates.exe "out/${{ inputs.exe_name }}"
           sha256sum "out/${{ inputs.exe_name }}" | tee out/sha.txt
           stat -c '%s bytes' "out/${{ inputs.exe_name }}"
-      - name: Publish exe and Linux build to release
+      - name: Publish exe to release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag }}
           append_body: true
           body: |
             Windows desktop build (Gates 7.11, x86_64): one file, Gates-7.11.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause. 7.11: texture quality pass 2 with richer albedo, stronger normals, emissive rune/ember maps and second variants; distinct looks for every hunter, shadow class, enemy kind and boss; full canon hunter roster with rank and stats.
-          files: |
-            out/${{ inputs.exe_name }}
+          files: out/${{ inputs.exe_name }}
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
