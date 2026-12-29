@@ -1,0 +1,29 @@
+name: Fill Gates 7.7 build line
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill 7.7 build line and push
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'CHANGELOG.md'
+          s = open(p, encoding='utf-8').read()
+          build = 'Build: apply run 52497443015 (commit 0d4c3b9); Build APK run 52497536135. arm64 gates-arm64-0d4c3b9.apk 28,771,429 B sha256 b749bd672d07d2d802c0e9dc73e61370361aa764cf2472431e9f31ad51bb6eb4; arm32 gates-arm32-0d4c3b9.apk 31,704,169 B sha256 fb5e4d2632f5818c4e15e2405460714fa896b06c84898c2097fb67ed63e5d67f; x86_64 gates-x86_64-0d4c3b9.apk 30,721,119 B sha256 18029bc3b7d8c08ea8a0b12e037fb593f79a8847211101e38473b2c764c8141c'
+          pat = re.compile(r'(## 7\.7 \(vc69\).*?\n- Build: )PENDING', re.S)
+          m = pat.search(s)
+          assert m, 'no 7.7 PENDING line'
+          s = s[:m.start()] + m.group(1) + build + s[m.end():]
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          git rm --ignore-unmatch .github/workflows/fill79.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "Pally: fill Gates 7.7 build line in CHANGELOG [skip ci]"
+          git push origin HEAD:main
