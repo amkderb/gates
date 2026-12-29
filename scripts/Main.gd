@@ -326,25 +326,42 @@ const TUT_COMBAT: Array = [
 	{"id": "dodge", "title": "DODGE", "text": "Tap DODGE to roll through an attack. You are invincible mid-roll.", "btn": "dodge", "key": "SHIFT / K"},
 	{"id": "perfect_dash", "title": "PERFECT DASH", "text": "When the training brute winds up, DODGE glows gold. Dodge inside that window for a PERFECT DASH.", "btn": "dodge", "key": "SHIFT / K"},
 	{"id": "shadow_step", "title": "SHADOW STEP", "text": "The SHADOW STEP button appears above DODGE for a moment. Tap it to blink behind the enemy.", "btn": "step", "key": "F"},
+	{"id": "bars", "title": "STAMINA + MANA", "text": "STAMINA (green bar) pays for skills, MANA (blue bar) for their runes. Both refill over time.", "btn": "", "key": "", "auto": 6.0},
+	{"id": "potion", "title": "POTIONS", "text": "Tap the POTION button. HEALING, GREATER, STAMINA and MANA potions live there - tap one to drink it.", "btn": "potion", "key": ""},
+	{"id": "shop", "title": "STORE", "text": "SHOP opens the Store: potions and gate boosts for gold. Restricted inside the job change quest.", "btn": "shop", "key": ""},
+	{"id": "inventory", "title": "INVENTORY", "text": "Tap INV. Potions, gear, weapons, the blade collection and quest items live here.", "btn": "inventory", "key": ""},
+	{"id": "gate_settings", "title": "SETTINGS IN A GATE", "text": "Tap SET. Settings always opens in a gate, even while the job change quest is locked.", "btn": "gate_settings", "key": ""},
 	{"id": "rune", "title": "ELEMENTAL RUNES", "text": "Switch runes and ascend rarity in SKILLS.", "btn": "", "key": "", "auto": 5.0},
 	{"id": "skill", "title": "SKILL", "text": "Tap your first skill button.", "btn": "skill0", "key": "1"},
 	{"id": "swap", "title": "WEAPON SWAP", "text": "Tap SWAP (or R) to switch weapons.", "btn": "swap", "key": "R"},
 	{"id": "counter", "title": "COUNTER", "text": "When a heavy attack glows, tap the COUNTER circle to break it and fill the BREAK gauge.", "btn": "qte", "key": "Q / E"},
 	{"id": "break", "title": "BREAK GAUGE", "text": "Land a combo finisher to crack its BREAK gauge (x1.5 damage).", "btn": "attack", "key": "SPACE / J"},
 	{"id": "ult", "title": "ULTIMATE", "text": "Tap the ULTIMATE bar to unleash MONARCH'S WRATH.", "btn": "ult", "key": "8"},
-	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE to raise it as your shadow.", "btn": "arise", "key": "tap ARISE"},
+	{"id": "arise", "title": "ARISE", "text": "Defeat the training goblin, then tap ARISE. On a boss ARISE is a dice roll: 4, 5 or 6 works, three tries.", "btn": "arise", "key": "tap ARISE"},
 	{"id": "done", "title": "PRACTICE COMPLETE", "text": "Next: the hub tour.", "btn": "", "key": "", "auto": 3.0}
 ]
 
 const TUT_HUB: Array = [
-	{"panel": "tutorial", "btn": "TUTORIAL", "text": "Practice dungeon: every control, step by step."},
-	{"panel": "gates", "btn": "GATES", "text": "13 gates  ·  TOWER 100 floors  ·  CHALLENGES  ·  MODES  ·  SIDE GATES  ·  BOARD  ·  ARCHIVE"},
-	{"panel": "story", "btn": "STORY", "text": "58 chapters, in order."},
-	{"panel": "skills", "btn": "SKILLS", "text": "Level to Lv 5  ·  runes  ·  rarity."},
-	{"panel": "character", "btn": "CHARACTER", "text": "STR  ·  AGI  ·  VIT  ·  INT  ·  PER  ·  hunters."},
-	{"panel": "shadows", "btn": "SQUAD", "text": "Active army up to 4 (cap grows with army level)  ·  names and grades  ·  upgrade  ·  evolve  ·  promote  ·  leader."},
-	{"panel": "shop", "btn": "SHOP", "text": "Weapons  ·  artifacts  ·  hunters  ·  resources."},
-	{"panel": "settings", "btn": "SETTINGS", "text": "Graphics  ·  accessibility  ·  audio  ·  save."}
+	{"panel": "view", "btn": "VIEW", "text": "VIEW spins the plaza camera around your hunter."},
+	{"panel": "tutorial", "btn": "TUTORIAL", "text": "TUTORIAL replays this practice dungeon any time."},
+	{"panel": "milestones", "btn": "MILESTONES", "text": "MILESTONES track goals for shadows, weapons, hunters, gates, tower and rank - claim their rewards here."},
+	{"panel": "hunters", "btn": "HUNTERS", "text": "HUNTERS: set your three team slots and who you play as - a team gives a SUPPORT skill in a gate."},
+	{"panel": "shop", "btn": "SHOP", "text": "SHOP: weapons, artifacts, hunters and resources for gold, Shades, Traces and Abyssal shards."},
+	{"panel": "activity", "btn": "ACTIVITY", "text": "ACTIVITY: idle gold and EXP pile up while you are away. Claim them here."},
+	{"panel": "gates", "btn": "GATES", "text": "GATES: 13 gates, the Trial Tower, challenges, extra modes, side gates, the quest board and the archive."},
+	{"panel": "auto", "btn": "", "text": "STORE: inside a normal gate, the SHOP button opens the Store - potions and gate boosts for gold. It is restricted in the job change quest.", "auto": 6.5},
+	{"panel": "character", "btn": "CHARACTER", "text": "CHARACTER: spend stat points on STR, AGI, VIT, INT and PER."},
+	{"panel": "gear", "btn": "GEAR", "text": "GEAR: equipped gear, spare gear, FORGE and the two weapon slots W1 and W2."},
+	{"panel": "shadows", "btn": "SQUAD", "text": "SQUAD: your shadow army. CHOOSE TEAM sets who fights with you, CHOOSE LEADER picks the active leader."},
+	{"panel": "skills", "btn": "SKILLS", "text": "SPELLS: upgrade each skill, pick its rune and raise the rune's rarity. Skills spend STAMINA and MANA."},
+	{"panel": "codex", "btn": "CODEX", "text": "CODEX: the story so far and your hunter profile."},
+	{"panel": "achievements", "btn": "ACHIEVEMENTS", "text": "ACHIEVEMENTS: the feats you have earned."},
+	{"panel": "quests", "btn": "QUESTS", "text": "QUESTS: the daily quests. Fail one and your next gate starts with max HP -30%."},
+	{"panel": "settings", "btn": "SETTINGS", "text": "SETTINGS: graphics, accessibility, audio, language and save."},
+	{"panel": "inventory", "btn": "INVENTORY", "text": "INVENTORY: potions, quest items, gear, weapons and the blade collection."},
+	{"panel": "auto", "btn": "", "text": "JOB CHANGE QUEST (GATES > THE GATE): a count-up clock runs from 00:00:00. Survive to Igris; last past the System's predicted fall and beat the magi for bonus points.", "auto": 7.5},
+	{"panel": "auto", "btn": "", "text": "Igris drops a heartstone: using it ends the run and forfeits the job. Clearing offers three class cards for your job - REPLAY THE GATE (Change your job) changes it later.", "auto": 7.5},
+	{"panel": "auto", "btn": "", "text": "ARISE on a boss is a dice roll: 4, 5 or 6 succeeds, and you get three tries.", "auto": 6.0}
 ]
 
 const MILESTONES: Array = [
@@ -899,6 +916,7 @@ func _ready() -> void:
 	_dbg("[GATES] COPY_72 1")
 	_dbg("[GATES] STORY_MANHWA 58 arcs=22")
 	_dbg("[GATES] MAGI_NERF 1 cd=%.1f range=%.0f speed=%.1f test=%.1f dmg=%.2f life=%.1f" % [EnemyScript.MAGI_SHOOT_CD, EnemyScript.MAGI_FIRE_RANGE, EnemyScript.MAGI_BOLT_SPEED, EnemyScript.MAGI_BOLT_SPEED_TEST, EnemyScript.MAGI_BOLT_DMG, EnemyScript.MAGI_BOLT_LIFE])
+	_dbg("[GATES] TUTORIAL_76 1 combat=%d hub=%d" % [TUT_COMBAT.size(), TUT_HUB.size()])
 	_dbg("[GATES] SKILL_COST ruler=%d/%d dash=%d/%d" % [skill_stamina_cost("ruler"), skill_mana_cost("ruler"), skill_stamina_cost("dash"), skill_mana_cost("dash")])
 	_dbg("[GATES] GATE_EXIT_FLOW 1")
 	_dbg("[GATES] SQUAD_TOGGLE 1")
@@ -3460,8 +3478,10 @@ func start_tutorial_gate() -> void:
 	if state != "menu":
 		return
 	if tutorial_active and tutorial_mode == "hub":
-		# the hub tour's first step points at TUTORIAL; starting the practice dungeon counts as that step
-		tutorial_hub_step += 1
+		# 7.6: the hub tour's TUTORIAL step starts the practice dungeon; the tour resumes after it
+		if tutorial_hub_step >= 0 and tutorial_hub_step < TUT_HUB.size():
+			if str((TUT_HUB[tutorial_hub_step] as Dictionary).get("panel", "")) == "tutorial":
+				tutorial_hub_step += 1
 		if ui != null and ui.has_method("hide_tour_card"):
 			ui.hide_tour_card()
 		tutorial_active = false
@@ -3491,6 +3511,14 @@ func _tut_key_hint(d: Dictionary) -> String:
 		tn = "SWAP BUTTON (BOTTOM)"
 	elif btn == "step":
 		tn = "SHADOW STEP BUTTON"
+	elif btn == "potion":
+		tn = "POTION BUTTON (TOP LEFT)"
+	elif btn == "shop":
+		tn = "SHOP BUTTON (TOP LEFT)"
+	elif btn == "inventory":
+		tn = "INV BUTTON (TOP LEFT)"
+	elif btn == "gate_settings":
+		tn = "SET BUTTON (TOP RIGHT)"
 	if key == "":
 		return "TOUCH: %s" % tn
 	return "TOUCH: %s    -    KEYBOARD: %s" % [tn, key]
@@ -3531,6 +3559,7 @@ func skip_tutorial() -> void:
 		_dbg("[GATES] TOUR_SKIPPED")
 
 func _end_practice() -> void:
+	var was_replay: bool = tutorial_replay
 	tutorial_practice = false
 	tutorial_replay = false
 	tutorial_active = false
@@ -3547,9 +3576,9 @@ func _end_practice() -> void:
 		ui.set_tutorial("")
 	show_menu()
 	var td: Dictionary = _tut2()
-	if not bool(td.get("hub", false)):
+	if not bool(td.get("hub", false)) or was_replay:
 		if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
-			tutorial_hub_step = 1
+			tutorial_hub_step = 0
 		_start_hub_tour()
 	_dbg("[GATES] PRACTICE_DONE")
 
@@ -3614,6 +3643,10 @@ func _migrate_p41() -> void:
 func _start_combat_tutorial() -> void:
 	tutorial_active = true
 	tutorial_mode = "combat"
+	# 7.6: the POINTS step needs a potion in the bag
+	var pd: Dictionary = _potions_dict()
+	if int(pd.get("heal", 0)) <= 0:
+		pd["heal"] = 1
 	tutorial_step = -1
 	tutorial_ev = 0
 	tutorial_t = 0.0
@@ -3724,6 +3757,9 @@ func _tut_set_step(step: int) -> void:
 		tutorial_dummy.brk_val = 0.0
 		tutorial_dummy.broken_t = 0.0
 		cancel_qte()
+	elif id == "bars":
+		stamina = stamina_max()
+		mana = mana_max()
 	elif id == "ult":
 		ult_charge = ULT_MAX
 		ult_ready_marked = false
@@ -3812,22 +3848,32 @@ func _show_hub_tour_step() -> void:
 	_tut_speak(str(d["text"]))
 	_dbg("[GATES] TOUR %d %s" % [tutorial_hub_step, str(d["panel"])])
 
-func tut_hub_open(panel_name: String) -> void:
+func tut_hub_advance() -> void:
 	if not tutorial_active or tutorial_mode != "hub":
-		return
-	if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
-		return
-	var d: Dictionary = TUT_HUB[tutorial_hub_step]
-	if panel_name != str(d["panel"]):
-		return
-	if panel_name == "tutorial":
-		# the TUTORIAL button itself starts the practice dungeon and advances the tour
 		return
 	tutorial_hub_step += 1
 	if tutorial_hub_step >= TUT_HUB.size():
 		_finish_hub_tour()
 	else:
 		_show_hub_tour_step()
+
+func tut_hub_open(panel_name: String) -> void:
+	if not tutorial_active or tutorial_mode != "hub":
+		return
+	if tutorial_hub_step < 0 or tutorial_hub_step >= TUT_HUB.size():
+		return
+	var d: Dictionary = TUT_HUB[tutorial_hub_step]
+	if str(d.get("panel", "")) == "auto":
+		return
+	if panel_name != str(d["panel"]):
+		return
+	if panel_name == "tutorial":
+		# the TUTORIAL button itself starts the practice dungeon and advances the tour
+		return
+	tut_hub_advance()
+
+func tut_note(ev: String) -> void:
+	_tut_event(ev)
 
 func _finish_hub_tour() -> void:
 	tutorial_active = false
@@ -3927,6 +3973,9 @@ func _tutorial_update(delta: float) -> void:
 			_tut_advance()
 		elif tutorial_ev == 0 and ult_charge < ULT_MAX and not ult_seq_active:
 			ult_charge = ULT_MAX
+	elif id == "potion" or id == "shop" or id == "inventory" or id == "gate_settings":
+		if tutorial_ev >= 1:
+			_tut_advance()
 	elif id == "arise":
 		if tutorial_ev >= 1:
 			_tut_advance()

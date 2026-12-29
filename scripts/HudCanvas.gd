@@ -392,6 +392,22 @@ func _draw_tut_highlight(hl: String, lay: Dictionary, pulse: float) -> void:
 		var ur: Rect2 = lay["ult"]
 		draw_rect(Rect2(ur.position.x - 8, ur.position.y - 8, ur.size.x + 16, ur.size.y + 16), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), false, 6.0)
 		_draw_ctext("TAP THE ULTIMATE BAR  -  KEY 8", Vector2(ur.position.x + ur.size.x * 0.5, ur.position.y - 26.0), 17, Color(0.85, 0.95, 1.0, 1.0))
+	elif hl == "potion":
+		var pr: Rect2 = Rect2(112, 64, 200, 38)
+		draw_rect(Rect2(pr.position.x - 5, pr.position.y - 5, pr.size.x + 10, pr.size.y + 10), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), false, 4.0)
+		_draw_ctext("TAP POTION  -  DRINK ONE", Vector2(pr.position.x + pr.size.x * 0.5, pr.position.y + pr.size.y + 20.0), 14, Color(0.85, 0.95, 1.0, 1.0))
+	elif hl == "shop":
+		var sr: Rect2 = Rect2(16, 64, 90, 38)
+		draw_rect(Rect2(sr.position.x - 5, sr.position.y - 5, sr.size.x + 10, sr.size.y + 10), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), false, 4.0)
+		_draw_ctext("SHOP  -  THE STORE", Vector2(sr.position.x + sr.size.x * 0.5, sr.position.y + sr.size.y + 20.0), 14, Color(0.85, 0.95, 1.0, 1.0))
+	elif hl == "inventory":
+		var ir: Rect2 = Rect2(16, 104, 90, 38)
+		draw_rect(Rect2(ir.position.x - 5, ir.position.y - 5, ir.size.x + 10, ir.size.y + 10), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), false, 4.0)
+		_draw_ctext("INV  -  INVENTORY", Vector2(ir.position.x + ir.size.x * 0.5, ir.position.y + ir.size.y + 20.0), 14, Color(0.85, 0.95, 1.0, 1.0))
+	elif hl == "gate_settings":
+		var gr: Rect2 = Rect2(1092, 10, 102, 44)
+		draw_rect(Rect2(gr.position.x - 5, gr.position.y - 5, gr.size.x + 10, gr.size.y + 10), Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), false, 4.0)
+		_draw_ctext("SET  -  SETTINGS", Vector2(gr.position.x + gr.size.x * 0.5, gr.position.y + gr.size.y + 20.0), 14, Color(0.85, 0.95, 1.0, 1.0))
 	elif hl == "arise":
 		var tc: Vector2 = lay["arise"]
 		draw_arc(tc, float(lay["arise_r"]) + 16.0, 0.0, TAU, 48, Color(COL_SYSTEM.r, COL_SYSTEM.g, COL_SYSTEM.b, pulse), 6.0)

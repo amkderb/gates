@@ -2,6 +2,8 @@
 
 GATES - designed, coded and built for Ace.
 
+Version 7.6 - THE TUTORIAL UPDATE: the optional tutorial tours every hub button (VIEW, TUTORIAL, MILESTONES, HUNTERS, SHOP, ACTIVITY, GATES, STORE, CHARACTER, GEAR, SQUAD, SPELLS, CODEX, ACHIEVEMENTS, QUESTS, SETTINGS, INVENTORY), covers the Job Change Quest and the 3-try ARISE dice, and the practice dungeon teaches stamina/mana, potions, the in-gate Store, inventory, squad and settings.
+
 Version 7.5 - THE MAGE NERF + ONE-FILE WINDOWS EXE: the hooded magi fire slower, weaker, shorter-range bolts with a little aim spread so the hunter can close in, and Gates ships a single self-contained Windows desktop .exe (PCK embedded).
 
 Version 7.4 - THE STORY UPDATE: all 58 story chapters rewritten from the Solo Leveling manhwa arc by arc (D-Rank Dungeon to Academy), with the manhwa's real cast, ranks, chapter ranges, System windows and lines; Igris spelling fixed; Archive lore corrected.

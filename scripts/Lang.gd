@@ -246,7 +246,7 @@ const D: Dictionary = {
 	"GATES v6.7 - changes save the moment you tap them.": "GATES v6.7 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.8 - changes save the moment you tap them.": "GATES v6.8 - التغييرات تُحفظ لحظة الضغط.",
 	"GATES v6.9 - changes save the moment you tap them.": "GATES v6.9 - التغييرات تُحفظ لحظة الضغط.",
-	"GATES v7.5 - the magi trial is fair now; one-file Windows exe.": "GATES v7.5 - تجربة السحرة أصبحت عادلة الآن؛ ملف Windows واحد.",
+	"GATES v7.6 - the tutorial now covers the whole hub and every gate control.": "GATES v7.6 - الشرح يغطي الآن الساحة كاملة وكل أزرار البوابة.",
 	"GREATER HEALING POTION": "جرعة الشفاء الكبرى",
 	"Nothing here yet.": "لا شيء هنا بعد.",
 	"No potions.": "لا توجد جرعات.",

@@ -1,3 +1,10 @@
+## 7.6 - THE TUTORIAL UPDATE: a full hub tour and a full practice dungeon
+
+- HUB TOUR: the optional tour now walks every hub button in order - VIEW, TUTORIAL, MILESTONES, HUNTERS, SHOP, ACTIVITY, GATES, STORE, CHARACTER, GEAR, SQUAD (Choose Leader / Choose Team), SPELLS (skills, runes, rarity), CODEX, ACHIEVEMENTS, QUESTS, SETTINGS, INVENTORY - then short info cards on the Job Change Quest (count-up clock, Igris, bonus points, heartstone forfeit, class cards, replay to change job) and the 3-try ARISE dice roll.
+- PRACTICE DUNGEON: move, look, attack, dodge, perfect dash, shadow step, STAMINA + MANA bars, the POTION button, the in-gate SHOP / Store, INV, SET (settings in a gate), runes, skill, weapon swap, counter, break gauge, ultimate and ARISE. The practice bag holds one healing potion. Every control step waits for the real tap or key and highlights the button.
+- Optional throughout: SKIP on both cards; TUTORIAL replays the practice dungeon and then the whole tour.
+- Version 7.6 / versionCode 68. No eggs, no Google Play, no texture files.
+
 ## 7.5 - THE MAGE NERF + ONE-FILE WINDOWS EXE: fair magi, single Gates-7.5.exe
 
 - The hooded magi of the Job Change trial are nerfed so you can close in: first shot after 2.6 s then one bolt every 3.2 s (was 1.7 s / 2.1 s), they only start firing inside 10 m (was 13 m), bolts travel 7.0 m/s (was 10.5), hit for x0.50 ATK (was x0.80), live 2.0 s (was 3.2 s), and each bolt has a small random aim spread (+-0.12 rad). One bolt per magus per shot, puppet summoning and everything else unchanged.

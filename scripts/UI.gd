@@ -281,6 +281,7 @@ var tour_hl: Array = []
 var tour_pulse: float = 0.0
 # 4.0 Part 2: hub buttons, new panels, photo mode, save import
 var tutorial_btn: Button = null
+var tour_auto_t: float = 0.0
 var shop_btn: Button = null
 var hunters_btn: Button = null
 var milestones_btn: Button = null
@@ -878,7 +879,7 @@ func _build_menu() -> void:
 	_mk_label(menu_root, "GATES", Vector2(470, 10), Vector2(340, 42), 30, TEXT_MAIN, HORIZONTAL_ALIGNMENT_CENTER)
 	menu_gold_label = _mk_label(menu_root, "GOLD 0", Vector2(880, 6), Vector2(250, 48), 19, COL_CURRENCY, HORIZONTAL_ALIGNMENT_RIGHT)
 	_bold_number(menu_gold_label)
-	_mk_label(menu_root, "v7.5", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
+	_mk_label(menu_root, "v7.6", Vector2(1116, 18), Vector2(148, 24), 10, Color(0.68, 0.76, 0.86), HORIZONTAL_ALIGNMENT_RIGHT)
 	# 6.7: job, tier, kills and bonus points on the hub itself
 	menu_job_label = _mk_label(menu_root, "", Vector2(16, 66), Vector2(640, 22), 11, COL_SYSTEM, HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -1520,7 +1521,7 @@ func _build_settings_view(p_parent: Control, extras: bool) -> Dictionary:
 		w["info"] = _mk_label(p_parent, "", Vector2(620, 280), Vector2(550, 210), 10, TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT)
 	(w["info"] as Label).vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	(w["info"] as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(w["info"] as Label).text = Lang.t("GATES v7.5 - the magi trial is fair now; one-file Windows exe.")
+	(w["info"] as Label).text = Lang.t("GATES v7.6 - the tutorial now covers the whole hub and every gate control.")
 	return w
 
 # ---------------- 3.8: ACCESSIBILITY ----------------
@@ -1891,9 +1892,13 @@ func set_tour_card(text: String, btn: String, n: int, total: int) -> void:
 	if tour_card == null:
 		return
 	tour_card.visible = true
-	tour_card_step.text = Lang.t("HUB TOUR %d / %d  -  TAP %s" % [n, total, btn])
+	if btn != "":
+		tour_card_step.text = Lang.t("HUB TOUR %d / %d  -  TAP %s" % [n, total, btn])
+	else:
+		tour_card_step.text = Lang.t("HUB TOUR %d / %d" % [n, total])
 	tour_card_text.text = Lang.t(text)
 	tour_pulse = 0.0
+	tour_auto_t = 0.0
 
 func hide_tour_card() -> void:
 	if tour_card != null:
@@ -1908,7 +1913,9 @@ func _tour_target_control() -> Control:
 	var step: int = int(main.tutorial_hub_step)
 	if step < 0 or step >= main.TUT_HUB.size():
 		return null
-	var bname: String = str((main.TUT_HUB[step] as Dictionary)["btn"])
+	var bname: String = str((main.TUT_HUB[step] as Dictionary).get("btn", ""))
+	if bname == "":
+		return null
 	if bname == "GATES" and gates_btn != null:
 		return gates_btn
 	for c in menu_root.get_children():
@@ -1943,6 +1950,16 @@ func _update_tour_overlay(delta: float) -> void:
 				(cr as ColorRect).visible = false
 		return
 	tour_pulse += delta
+	if main != null and main.tutorial_active and main.tutorial_mode == "hub" and main.state == "menu" and menu_root.visible and not modal_root.visible:
+		var hs: int = int(main.tutorial_hub_step)
+		if hs >= 0 and hs < main.TUT_HUB.size():
+			var hd: Dictionary = main.TUT_HUB[hs]
+			if hd.has("auto"):
+				tour_auto_t += delta
+				if tour_auto_t >= float(hd["auto"]):
+					tour_auto_t = 0.0
+					if main.has_method("tut_hub_advance"):
+						main.tut_hub_advance()
 	var a: float = 0.5 + 0.4 * (0.5 + 0.5 * sin(tour_pulse * 5.0))
 	var tc: Control = _tour_target_control()
 	if tc != null and is_instance_valid(tc) and menu_root.visible and not modal_root.visible:
@@ -2652,6 +2669,8 @@ func _on_gates_btn() -> void:
 func _on_hub_rotate() -> void:
 	if main != null:
 		main.hub_tap_rotate()
+		if main.has_method("tut_hub_open"):
+			main.tut_hub_open("view")
 
 func _on_skip_tut() -> void:
 	if main == null:
@@ -3670,6 +3689,8 @@ func _on_gate_shop() -> void:
 	if not main.get_tree().paused:
 		return
 	gate_shop_root.visible = true
+	if main.has_method("tut_note"):
+		main.tut_note("shop")
 	_refresh_gate_shop()
 	joy_id = -1
 	joy_knob = Vector2.ZERO
@@ -3721,6 +3742,8 @@ func _on_gate_potion() -> void:
 	if not main.get_tree().paused:
 		return
 	potion_pop_root.visible = true
+	if main.has_method("tut_note"):
+		main.tut_note("potion")
 	_refresh_potion_pop()
 	joy_id = -1
 	joy_knob = Vector2.ZERO
@@ -3776,6 +3799,8 @@ func _on_gate_inventory() -> void:
 	if not main.get_tree().paused:
 		return
 	gate_inv_root.visible = true
+	if main.has_method("tut_note"):
+		main.tut_note("inventory")
 	_refresh_inventory_views()
 	joy_id = -1
 	joy_knob = Vector2.ZERO
@@ -3959,6 +3984,8 @@ func _on_gate_settings() -> void:
 		gate_settings_panel.visible = true
 		if gate_acc_panel != null:
 			gate_acc_panel.visible = false
+		if main.has_method("tut_note"):
+			main.tut_note("gate_settings")
 		refresh_settings()
 		joy_id = -1
 		joy_knob = Vector2.ZERO
@@ -3972,6 +3999,8 @@ func _on_gate_settings() -> void:
 	_on_pause()
 	if pause_root.visible:
 		_on_pause_settings()
+		if main.has_method("tut_note"):
+			main.tut_note("gate_settings")
 	else:
 		hud_settings_mode = false
 
