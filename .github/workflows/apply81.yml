@@ -1,0 +1,25 @@
+name: Apply Gates 7.8 (vc70) b
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply Gates 7.8 source and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download latest --pattern gates78b-upload.tar.gz --dir /tmp/up --clobber
+          tar xzf /tmp/up/gates78b-upload.tar.gz -C .
+          git status --short
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm --ignore-unmatch .github/workflows/apply80.yml .github/workflows/apply81.yml
+          git add -A
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "7.8 (vc70): CLOUD SAVE + PLAY WITH FRIENDS - nickname+passcode accounts with a cloud save (Supabase gates_accounts + 3 RPCs, anon key only, SHA-256 passcode hash, first-login load-or-upload choice, auto-sync in the hub, offline untouched), co-op rooms (CREATE ROOM / JOIN ROOM with a 10-char room code, ready states, host picks the gate and starts, host-authoritative enemies/boss at 10 Hz, client damage requests, melee/slam damage to clients, avatars, own rewards), NET78/CLOUD_MP boot markers [skip ci]"
+          git push origin HEAD:main
+          gh release delete-asset latest gates78-upload.tar.gz -y || true
+          gh release delete-asset latest gates78b-upload.tar.gz -y || true
