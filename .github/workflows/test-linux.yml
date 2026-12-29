@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag holding the Linux asset ('latest' for the latest release)"
+        description: "Release tag holding the Linux asset (the Gates release tag is 'latest')"
         required: false
         default: "latest"
       bin_name:
@@ -40,11 +40,7 @@ jobs:
         run: |
           set -e
           mkdir -p dl
-          if [ "$TAG" = "latest" ]; then
-            gh release download --repo "${{ github.repository }}" --pattern "$BIN" --dir dl
-          else
-            gh release download "$TAG" --repo "${{ github.repository }}" --pattern "$BIN" --dir dl
-          fi
+          gh release download "$TAG" --repo "${{ github.repository }}" --pattern "$BIN" --dir dl
           ls -la dl
       - name: Smoke test the exported binary (headless under xvfb)
         env:
