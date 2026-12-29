@@ -10,11 +10,11 @@ on:
       bin_name:
         description: "Linux release asset name"
         required: false
-        default: "Gates-7.10-linux.x86_64"
+        default: "Gates-7.11-linux.x86_64"
       boot_marker:
         description: "Boot marker expected when the binary prints [GATES] lines"
         required: false
-        default: "[GATES] BOOT v7.10"
+        default: "[GATES] BOOT v7.11"
 
 permissions:
   contents: read
