@@ -10,7 +10,7 @@ on:
       exe_name:
         description: "Name of the exe release asset"
         required: false
-        default: "Gates-7.11.exe"
+        default: "Gates-7.12.exe"
       release_tag:
         description: "Release tag to attach the exe to"
         required: false
@@ -93,7 +93,7 @@ jobs:
           tag_name: ${{ inputs.release_tag }}
           append_body: true
           body: |
-            Windows desktop build (Gates 7.11, x86_64): one file, Gates-7.11.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause. 7.11: texture quality pass 2 with richer albedo, stronger normals, emissive rune/ember maps and second variants; distinct looks for every hunter, shadow class, enemy kind and boss; full canon hunter roster with rank and stats.
+            Windows desktop build (Gates 7.12, x86_64): one file, Gates-7.12.exe - download it and run it, no other files needed. Mouse: click = tap, drag = touch drag. Keyboard: WASD/arrows move, Space/J attack, Shift/K dodge, 1-9 skills + ultimate (8), R swap weapon, Q/E counter, G summon squad, H hunter support, F shadow step, , / . camera, Esc/P pause. 7.12: texture legibility pass per Instinct's 7.11 review - flagstone stone_floor/v2/runes, dark bronze gold_trim, dark oiled weapon_steel, low-noise damascus weapon_steel_v2 (red band bug gone), brown leather_v2, leather v1 stitch column removed, plated boss_armor (no gold lattice).
           files: out/${{ inputs.exe_name }}
           fail_on_unmatched_files: true
         env:
